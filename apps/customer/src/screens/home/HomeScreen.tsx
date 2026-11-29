@@ -26,6 +26,7 @@ import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
 import { RegionalTab } from './regional/RegionalTab';
+import { UdupiWelcomeBanner } from './regional/components/UdupiWelcomeBanner';
 import { headerColorFor, useHomeHeaderThemeStore } from './header-theme/homeHeaderTheme';
 import { UdupiModeTip } from '../../features/onboarding-tips/UdupiModeTip';
 import type { AppStackParamList } from '../../navigation/types';
@@ -52,7 +53,10 @@ function HomeSectionList({ header, onSelectCategory, onScroll, activeTab, preord
 }) {
   const allItems = useAllTabSectionItems(onSelectCategory);
   const sectionItems = udupi
-    ? [{ key: 'udupi', node: udupiTab ? <HomeCategoryContent key={udupiTab.id} tab={udupiTab} /> : <RegionalTab /> }]
+    ? [
+      { key: 'udupi-welcome', node: <UdupiWelcomeBanner /> },
+      { key: 'udupi', node: udupiTab ? <HomeCategoryContent key={udupiTab.id} tab={udupiTab} /> : <RegionalTab /> },
+    ]
     : preorder
     ? [{ key: 'preorder', node: <PreorderTabContent /> }]
     : activeTab
