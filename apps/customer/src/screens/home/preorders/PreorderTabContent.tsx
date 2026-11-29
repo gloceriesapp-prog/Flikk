@@ -1,23 +1,35 @@
-// Home's Pre-order tab: every pre-order product open for booking near the
+// Pre-order catalogue: every product open for booking near the
 // pin, three to a row under the pre-order banner.
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { DEFAULT_PREORDER_BANNER } from '../../../../../../packages/home-content/sectionLayout.js';
 import { AppImage } from '../../../components/AppImage';
 import { ProductCard } from '../products/ProductCard';
 import { SectionSkeleton } from '../loading/SectionSkeleton';
+import { useLocationStore } from '../../../store/useLocationStore';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { AppStackParamList } from '../../../navigation/types';
 import { usePreorders } from './usePreorders';
 import { openPreorderProducts } from './openPreorders';
 import { PREORDER_BACKGROUND } from './PreorderSection';
 
 export function PreorderTabContent() {
-  const { data, isPending } = usePreorders();
+  const { data, isPending, isError, refetch } = usePreorders();
+  const location = useLocationStore(state => state.location);
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const products = openPreorderProducts(data);
   return (
     <View className="pb-6 pt-4">
       <View className="mx-4 overflow-hidden rounded-3xl" style={{ backgroundColor: PREORDER_BACKGROUND }}>
         <AppImage source={{ uri: DEFAULT_PREORDER_BANNER }} style={{ width: '100%', aspectRatio: 3.4 }} resizeMode="cover" accessibilityLabel="Pre-order now" />
       </View>
-      {isPending ? <SectionSkeleton /> : products.length ? (
+      {!location ? <View className="items-center gap-3 px-6 py-10">
+        <Text className="text-center text-sm text-ink/60">Choose your delivery address to see available pre-orders.</Text>
+        <Pressable onPress={() => navigation.navigate('SelectLocation')} className="rounded-xl bg-primary px-5 py-3"><Text className="font-semibold text-white">Choose location</Text></Pressable>
+      </View> : isError ? <View className="items-center gap-3 px-6 py-10">
+        <Text className="text-center text-sm text-ink/60">We couldn’t load pre-orders. Please try again.</Text>
+        <Pressable onPress={() => void refetch()} className="rounded-xl bg-primary px-5 py-3"><Text className="font-semibold text-white">Try again</Text></Pressable>
+      </View> : isPending ? <SectionSkeleton /> : products.length ? (
         <View className="mt-4 flex-row flex-wrap justify-between gap-y-5 px-4">
           {products.map((product) => <ProductCard key={product.id} product={product} widthClassName="w-[31.5%]" />)}
         </View>

@@ -14,8 +14,8 @@ import { useHomeReady } from './loading/useHomeReady';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeCategoryTabs } from './components/HomeCategoryTabs';
 import { HomeCategoryContent } from './category-page/HomeCategoryContent';
-import { ALL_TAB, PREORDER_TAB } from './data/categoryTabs';
-import { PreorderTabContent } from './preorders/PreorderTabContent';
+import { ALL_TAB, SWEETS_TAB } from './data/categoryTabs';
+import { SweetsTabContent } from './sweets/SweetsTabContent';
 import type { RemoteHomeTab } from './data/useHomeTabs';
 import { usePublishHeaderScroll } from './top-header/topHeaderScroll';
 import { UnavailableZoneScreen } from './unavailable-zone/UnavailableZoneScreen';
@@ -38,15 +38,15 @@ const renderSection = ({ item }: { item: HomeSectionItem }) => item.node;
 
 // Its own component so the section feeds only subscribe once Home is actually
 // serviceable (HomeScreen returns early before this otherwise), as before.
-function HomeSectionList({ header, onSelectCategory, onScroll, activeTab, preorder, udupi, udupiTab }: {
+function HomeSectionList({ header, onSelectCategory, onScroll, activeTab, sweets, udupi, udupiTab }: {
   header: ReactElement;
   onSelectCategory: (id: string) => void;
   onScroll: ScrollHandlerProcessed;
   // A header category tab shows that category's content in place of All.
   activeTab?: RemoteHomeTab;
+  // Built-in Sweets is used only without a managed Sweets tab.
+  sweets: boolean;
   // Udupi mode (header switch): the admin's regional content only.
-  // The built-in Pre-order tab is picked.
-  preorder: boolean;
   udupi: boolean;
   // The admin's "Udupi" Home tab; without one, the regional content.
   udupiTab?: RemoteHomeTab;
@@ -57,14 +57,14 @@ function HomeSectionList({ header, onSelectCategory, onScroll, activeTab, preord
       { key: 'udupi-welcome', node: <UdupiWelcomeBanner /> },
       { key: 'udupi', node: udupiTab ? <HomeCategoryContent key={udupiTab.id} tab={udupiTab} /> : <RegionalTab /> },
     ]
-    : preorder
-    ? [{ key: 'preorder', node: <PreorderTabContent /> }]
+    : sweets
+    ? [{ key: 'sweets', node: <SweetsTabContent /> }]
     : activeTab
     ? [{ key: activeTab.id, node: <HomeCategoryContent key={activeTab.id} tab={activeTab} /> }]
     : allItems;
   const listRef = useRef<Animated.FlatList<HomeSectionItem>>(null);
   // A new tab starts from its top, under the expanded header.
-  useLayoutEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [activeTab?.id, preorder, udupi]);
+  useLayoutEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [activeTab?.id, sweets, udupi]);
   return (
     // Virtualized: each Home section is one list item, so only those near the
     // viewport stay mounted (windowSize 5 = two screens either side) instead
@@ -110,8 +110,9 @@ export function HomeScreen({ navigation }: Props) {
   const [activeTabId, setActiveTabId] = useState(ALL_TAB.id);
   const udupi = useHomeModeStore((state) => state.mode === 'udupi');
   // A tab admin removes falls back to All.
-  const activeTab = realTabs.find((tab) => tab.id === activeTabId);
-  const preorder = activeTabId === PREORDER_TAB.id;
+  const activeTab = realTabs.find(tab => tab.id === activeTabId ||
+    (activeTabId === SWEETS_TAB.id && [tab.name, tab.label].some(name => /^sweets$/i.test(name?.trim() ?? ''))));
+  const sweets = activeTabId === SWEETS_TAB.id && !activeTab;
   const openingCategory = useRef(false);
   useFocusEffect(useCallback(() => { openingCategory.current = false; }, []));
   const openCategory = useCallback((tabId: string) => {
@@ -132,7 +133,7 @@ export function HomeScreen({ navigation }: Props) {
 
   const { scrollY, scrollHandler } = useHomeBrowseScroll();
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const headerColor = headerColorFor({ udupi, preorder, tabName: activeTab?.name });
+  const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   useLayoutEffect(() => { setHeaderColor(headerColor); }, [headerColor, setHeaderColor]);
   // Reset only on unmount, never through a temporary All colour on each switch.
@@ -141,7 +142,7 @@ export function HomeScreen({ navigation }: Props) {
   const selectCategory = useCallback((id: string) => {
     if (id === activeTabId) return;
     const selected = realTabs.find(tab => tab.id === id);
-    setHeaderColor(headerColorFor({ udupi, preorder: id === PREORDER_TAB.id, tabName: selected?.name }));
+    setHeaderColor(headerColorFor({ udupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name }));
     scrollY.set(0);
     setActiveTabId(id);
   }, [activeTabId, realTabs, scrollY, setHeaderColor, udupi]);
@@ -174,7 +175,7 @@ export function HomeScreen({ navigation }: Props) {
         onSelectCategory={openCategory}
         onScroll={scrollHandler}
         activeTab={activeTab}
-        preorder={preorder}
+        sweets={sweets}
         udupi={udupi}
         udupiTab={realTabs.find(isUdupiTab)}
         header={
@@ -182,7 +183,7 @@ export function HomeScreen({ navigation }: Props) {
           // only the category row is Home's own, pinned on scroll. Udupi
           // mode has no categories to switch between.
           <View className="bg-white">
-            {!udupi && <HomeCategoryTabs activeId={preorder ? PREORDER_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} scrollY={scrollY} />}
+            {!udupi && <HomeCategoryTabs activeId={sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} scrollY={scrollY} />}
           </View>
         }
       />

@@ -9,7 +9,7 @@ import { useCopyImage } from '../../../api/appConfig';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
 import { colors } from '../../../theme/tokens';
-import { ALL_TAB, PREORDER_TAB, buildHomeCategories } from '../data/categoryTabs';
+import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
 import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
 import { fadeProgress, useHeaderTint, useTintToWhite } from '../header-theme/homeHeaderTheme';
@@ -67,12 +67,10 @@ export function HomeCategoryTabs({ activeId, onSelect, scrollY }: {
   const groceryImage = useCopyImage('home.quickCategories.groceryImageUrl', GROCERY_QUICK_CATEGORY_IMAGE);
   // Admin App content; blank keeps the basket icon.
   const allImage = useCopyImage('home.categoryTabs.allImageUrl', '');
-  const preorderImage = useCopyImage('home.categoryTabs.preorderImageUrl', '');
   const scrollRef = useRef<ScrollView>(null);
   // Each tab is as wide as its label, so remember where each one landed.
   const tabX = useRef(new Map<string, number>());
-  // Pre-order is built in, always last.
-  const categories = [...buildHomeCategories(tabs), PREORDER_TAB];
+  const categories = buildHeaderCategories(tabs);
   const [rowWidth, setRowWidth] = useState(0);
   const tabWidth = evenTabWidth(rowWidth, categories.length);
 
@@ -92,7 +90,7 @@ export function HomeCategoryTabs({ activeId, onSelect, scrollY }: {
         {categories.map((category, index) => {
           const tab = tabs.find((item) => item.id === category.id);
           const isGrocery = !!tab && (tab.contentKey === 'grocery' || ['grocery', 'groceries'].includes(tab.name.trim().toLowerCase()));
-          const { imageUrl } = category.id === ALL_TAB.id ? { imageUrl: allImage || undefined } : category.id === PREORDER_TAB.id ? { imageUrl: preorderImage || undefined } : quickCategoryArtwork({
+          const { imageUrl } = category.id === ALL_TAB.id ? { imageUrl: allImage || undefined } : quickCategoryArtwork({
             tabImage: tab?.imageUrl,
             isGrocery,
             groceryImage,
