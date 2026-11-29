@@ -4,7 +4,7 @@
 // header's category row (HomeCategoryTabs) swaps the body to that category
 // in place; the quick-categories grid still opens the HomeCategory page.
 
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
@@ -64,7 +64,7 @@ function HomeSectionList({ header, onSelectCategory, onScroll, activeTab, preord
     : allItems;
   const listRef = useRef<Animated.FlatList<HomeSectionItem>>(null);
   // A new tab starts from its top, under the expanded header.
-  useEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [activeTab?.id, preorder, udupi]);
+  useLayoutEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [activeTab?.id, preorder, udupi]);
   return (
     // Virtualized: each Home section is one list item, so only those near the
     // viewport stay mounted (windowSize 5 = two screens either side) instead
@@ -134,10 +134,17 @@ export function HomeScreen({ navigation }: Props) {
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
   const headerColor = headerColorFor({ udupi, preorder, tabName: activeTab?.name });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
-  useEffect(() => {
-    setHeaderColor(headerColor);
-    return () => setHeaderColor(null);
-  }, [headerColor, setHeaderColor]);
+  useLayoutEffect(() => { setHeaderColor(headerColor); }, [headerColor, setHeaderColor]);
+  // Reset only on unmount, never through a temporary All colour on each switch.
+  useEffect(() => () => setHeaderColor(null), [setHeaderColor]);
+  useLayoutEffect(() => { scrollY.set(0); }, [udupi, activeTabId, scrollY]);
+  const selectCategory = useCallback((id: string) => {
+    if (id === activeTabId) return;
+    const selected = realTabs.find(tab => tab.id === id);
+    setHeaderColor(headerColorFor({ udupi, preorder: id === PREORDER_TAB.id, tabName: selected?.name }));
+    scrollY.set(0);
+    setActiveTabId(id);
+  }, [activeTabId, realTabs, scrollY, setHeaderColor, udupi]);
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
@@ -175,7 +182,7 @@ export function HomeScreen({ navigation }: Props) {
           // only the category row is Home's own, pinned on scroll. Udupi
           // mode has no categories to switch between.
           <View className="bg-white">
-            {!udupi && <HomeCategoryTabs activeId={preorder ? PREORDER_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={setActiveTabId} scrollY={scrollY} />}
+            {!udupi && <HomeCategoryTabs activeId={preorder ? PREORDER_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} scrollY={scrollY} />}
           </View>
         }
       />

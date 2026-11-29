@@ -2,6 +2,7 @@
 // Udupi-local picks (the admin "regional" tab content). Shared by the header
 // switch and HomeScreen, which are siblings, so it lives in a store.
 import { create } from 'zustand';
+import { useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 
 export type HomeMode = 'gloceries' | 'udupi';
 
@@ -15,9 +16,13 @@ interface HomeModeState {
   setMode: (mode: HomeMode) => void;
 }
 
-export const useHomeModeStore = create<HomeModeState>((set) => ({
+export const useHomeModeStore = create<HomeModeState>((set, get) => ({
   mode: 'gloceries',
-  setMode: (mode) => set({ mode }),
+  setMode: (mode) => {
+    if (get().mode === mode) return;
+    useHomeHeaderThemeStore.getState().setModeColor(mode === 'udupi');
+    set({ mode });
+  },
 }));
 
 // The admin's "Udupi" Home tab is reached through this switch, not the

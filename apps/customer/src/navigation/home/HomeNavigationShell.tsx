@@ -16,6 +16,7 @@ import type { AppStackParamList } from '../types';
 import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
 import { AppTopHeader } from '../../screens/home/top-header/AppTopHeader';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
+import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
 
 interface Props {
@@ -46,6 +47,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
   const canPromptForRating = route.name === 'Home' || route.name === 'HomeCategory' ||
     route.name === 'Purchase' || route.name === 'Reorder' || route.name === 'Categories' || route.name === 'Store';
   return (
+    <HomeHeaderThemeProvider>
     <HomeNavigationProgressContext.Provider value={hidden}>
     <TopHeaderScrollContext.Provider value={headerScroll}>
       <View className="flex-1">
@@ -86,5 +88,6 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
       </View>
     </TopHeaderScrollContext.Provider>
     </HomeNavigationProgressContext.Provider>
+    </HomeHeaderThemeProvider>
   );
 }
