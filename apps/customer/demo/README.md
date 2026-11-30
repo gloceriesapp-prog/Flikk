@@ -53,3 +53,10 @@ use its existing restart prompt or a subsequent cold launch to apply one.
 
 The `config/` folder is part of the native-input inventory because it controls
 app identity, deep links and the bundle/runtime configuration.
+
+## Verified installed baseline
+
+`installed-build.json` records the verified internal iPhone build, its exact
+source commit, runtime and artifact checksum. The app was installed and launched
+on the registered iPhone on 30 November 2026. Use that source commit for
+`DEMO_NATIVE_BUILD_COMMIT` until a newer native demo build is installed.
