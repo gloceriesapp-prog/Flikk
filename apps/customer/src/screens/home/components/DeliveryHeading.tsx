@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { HeaderDeliveryStatus } from './headerDeliveryStatus';
@@ -17,8 +17,8 @@ export function DeliveryHeading({ minutes, light, highDemand = false, rainNearby
   const measureEstimate = useCallback((width: number) => setEstimateWidth(Math.ceil(width)), []);
   const finishIntro = useCallback(() => setIntroComplete(true), []);
   if (status === 'on_hold' || status === 'unavailable') return <Text accessibilityRole="header" style={[styles.text, { color: light ? '#000000' : '#FFFFFF' }]}>{status === 'on_hold' ? 'Delivery on hold' : 'Currently unavailable'}</Text>;
-  return <View style={styles.heading}>
-    <View style={[styles.estimate, { width: introComplete && estimateWidth > 0 ? estimateWidth : '100%' }]}><DeliveryEstimate minutes={minutes} light={light} onIntroComplete={finishIntro} onFullWidth={measureEstimate} /></View>
+  return <View testID="home-delivery-status-row" style={[styles.heading, Platform.OS === 'android' && styles.androidHeading]}>
+    <View testID="home-delivery-estimate" style={[styles.estimate, Platform.OS === 'android' && styles.androidEstimate, { width: introComplete && estimateWidth > 0 ? estimateWidth : '100%' }]}><DeliveryEstimate minutes={minutes} light={light} onIntroComplete={finishIntro} onFullWidth={measureEstimate} /></View>
     {highDemand && introComplete && estimateWidth > 0 && <HighDemandBadge />}
     {rainNearby && introComplete && estimateWidth > 0 && <RainNearbyBadge />}
   </View>;
@@ -96,15 +96,18 @@ function DeliveryEstimate({ minutes, light, onIntroComplete, onFullWidth }: { mi
           <Animated.Text numberOfLines={1} style={[styles.text, { color, width: sizes.short }, shortOpacity]}>{shortLabel}</Animated.Text>
           <Animated.Text numberOfLines={1} style={[styles.text, styles.overlap, { color, width: sizes.full }, fullOpacity]}>{fullLabel}</Animated.Text>
         </Animated.View>
-      </View> : <Text numberOfLines={1} style={[styles.text, { color }]}>{introPlayed || reducedMotion || (ready && !fits) ? fullLabel : `Gloceries ${shortLabel}`}</Text>}
+      </View> : <Text numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'android'} minimumFontScale={0.75} style={[styles.text, { color }]}>{introPlayed || reducedMotion || (ready && !fits) ? fullLabel : `Gloceries ${shortLabel}`}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Keep ETA typography intact; badges wrap when both cannot fit on a small phone.
+  // Android shares this row with the profile controls: reserve badge space
+  // and fit the full ETA into the remaining width instead of wrapping it.
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, width: '100%' },
   estimate: { flexShrink: 0, maxWidth: '100%' },
+  androidHeading: { flexWrap: 'nowrap' },
+  androidEstimate: { flexShrink: 1, minWidth: 0 },
   container: { width: '100%', minHeight: 28 },
   text: { fontFamily: GILROY.extrabold, fontSize: 22, lineHeight: 28, includeFontPadding: false },
   measurements: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },

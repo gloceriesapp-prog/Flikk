@@ -1,5 +1,5 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { DeliveryHeading } from '../src/screens/home/components/DeliveryHeading';
 
 let mockFinish: ((finished: boolean) => void) | undefined;
@@ -47,4 +47,25 @@ it('waits for successful intro completion, keeps full minutes, and responds to t
   await view.rerender(<DeliveryHeading minutes={31} light highDemand />);
   expect(view.getByLabelText('High demand')).toBeTruthy();
   expect(view.getByLabelText('Delivery in 31 minutes')).toBeTruthy();
+});
+
+
+it('fits the full Android ETA beside the status badge after the intro', async () => {
+  const originalOS = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+  try {
+    const view = await render(<DeliveryHeading minutes={29} light highDemand />);
+    for (const [text, width] of [['Gloceries ', 100], ['in 29 min', 85], ['In 29 minutes', 150]] as const) {
+      await fireEvent(view.getAllByText(text, { includeHiddenElements: true })[0], 'layout', { nativeEvent: { layout: { width } } });
+    }
+    await fireEvent(view.getByTestId('home-delivery-heading'), 'layout', { nativeEvent: { layout: { width: 118 } } });
+    expect(view.getByLabelText('High demand')).toBeTruthy();
+    expect(view.getByTestId('home-delivery-status-row')).toHaveStyle({ flexDirection: 'row', flexWrap: 'nowrap' });
+    expect(view.getByTestId('home-delivery-estimate')).toHaveStyle({ flexShrink: 1, minWidth: 0 });
+    expect(view.getByText('In 29 minutes')).toHaveProp('adjustsFontSizeToFit', true);
+    expect(view.getByText('In 29 minutes')).toHaveProp('minimumFontScale', 0.75);
+    expect(view.getByLabelText('Delivery in 29 minutes')).toBeTruthy();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS });
+  }
 });
