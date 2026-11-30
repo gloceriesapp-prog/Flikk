@@ -86,3 +86,34 @@ focused set has 24 passing tests. TypeScript and targeted ESLint pass.
 During verification the USB reverse rule disappeared, leaving the app disconnected
 from Metro. Restored tcp:8081 forwarding and confirmed the local Bridgeless runtime
 reconnected before the final trace and screenshot. No authentication data was read.
+
+## Header motion and Android control parity
+
+A further physical-device check reproduced the header problem: the shared shell
+was shrinking header siblings of the list, changing the scroll viewport. The search
+row also remained pinned. A category tap reset the shared offset before the newly
+selected feed mounted, so the visible tint/collapse state could disagree with the
+native list's position while React was still switching content.
+
+Home now uses a measured header overlay plus a matching list spacer. The overlay
+translates on the UI thread; it never resizes the list viewport during scrolling.
+Only the category row is sticky. Delivery, mode switch and search scroll away
+as one block. Store and dedicated category page headers retain their own layouts.
+The shared scroll offset resets with the new feed's mount, not ahead of it. The
+spacer uses the animated tint too, avoiding a fractional-layout white seam.
+
+The blue product control uses shared cross-platform plus/minus geometry, explicit
+quantity font metrics (no Android font padding), reduced-motion-aware press feedback
+and synchronized 180 ms easing for the pill and image notch. Stock, cart identity,
+pack selection and price logic are unchanged.
+
+Validation: on CPH2381, captured expanded / collapsed / small-reverse-scroll states;
+only the category row stayed pinned. Confirmed Fresh green, Dairy blue and Udupi
+red backgrounds. Added one MTR Coriander Powder, observed the quantity pill and
+floating cart, then removed that test item to restore the cart. Physical iOS parity
+has not been inspected in this run; both platforms use the same shared control.
+The full customer run passed 139 suites / 658 tests; the new header and quantity
+checks also passed (2 suites / 5 tests). TypeScript and targeted ESLint passed.
+No new zero-jank/every-device or release-FPS claim is made. Repeated USB disconnects
+interrupted the additional React profiler connection; restored forwarding and
+restarted only the local customer app to ensure the final source loaded.

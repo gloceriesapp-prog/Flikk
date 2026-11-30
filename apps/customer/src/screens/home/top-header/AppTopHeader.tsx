@@ -21,10 +21,11 @@ import { TopHeaderScrollContext } from './topHeaderScroll';
 
 const WHITE = { backgroundColor: '#FFFFFF' };
 
-export function AppTopHeader() {
+export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const fallbackScroll = useSharedValue(0);
-  const scrollY = useContext(TopHeaderScrollContext) ?? fallbackScroll;
+  const publishedScroll = useContext(TopHeaderScrollContext);
+  const scrollY = scrollWithPage ? fallbackScroll : publishedScroll ?? fallbackScroll;
   const isClosed = useIsOutsideOperatingHours();
   const gradient = useActiveHeaderGradient('all', false);
   // The Gloceries / Udupi switch belongs to Home only, not Store.
@@ -37,7 +38,7 @@ export function AppTopHeader() {
 
   return (
     <View className="overflow-hidden">
-      {showModeSwitch && <HomeModeSwitch scrollY={scrollY} />}
+      {showModeSwitch && <HomeModeSwitch scrollY={scrollY} includeSafeArea={!scrollWithPage} />}
       <View className={showModeSwitch ? undefined : 'pt-safe'}>
         {showModeSwitch
           ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, headerStyle]} />

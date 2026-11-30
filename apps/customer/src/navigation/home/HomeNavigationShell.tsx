@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { NavigationContext, NavigationRouteContext, type NavigationProp, type RouteProp } from '@react-navigation/native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +16,8 @@ import type { AppStackParamList } from '../types';
 import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
 import { AppTopHeader } from '../../screens/home/top-header/AppTopHeader';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
+import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrollingHeader';
+import { HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
 import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
 
@@ -40,7 +42,13 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
   const { isServiceable } = useNearestStore();
   const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory');
   // Home and Store share one header instance, so a tab switch keeps it.
-  const showTopHeader = isServiceable && (route.name === 'Home' || route.name === 'Store');
+  const showHomeHeader = isServiceable && route.name === 'Home';
+  const showTopHeader = isServiceable && route.name === 'Store';
+  const [homeHeaderHeight, setHomeHeaderHeight] = useState(0);
+  const measureHomeHeader = (event: LayoutChangeEvent) => {
+    const height = Math.ceil(event.nativeEvent.layout.height);
+    if (height > 0) setHomeHeaderHeight(previous => previous === height ? previous : height);
+  };
   const headerScroll = useSharedValue(0);
   const showCart = showStandaloneCart(route.name, showBar, cartQuantity);
   const reserveCartSpace = showCart && !usesFloatingCollectionCart(route.name);
@@ -59,10 +67,17 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
             </NavigationRouteContext.Provider>
           </NavigationContext.Provider>
         )}
+        {showHomeHeader && <NavigationContext.Provider value={navigation}>
+          <NavigationRouteContext.Provider value={route}>
+            <HomeScrollingHeader top={insets.top} height={homeHeaderHeight} onLayout={measureHomeHeader} />
+          </NavigationRouteContext.Provider>
+        </NavigationContext.Provider>}
         {/* The space reserved under the content for the floating cart must be
             painted: unpainted, the root window colour (the blue splash colour)
             showed as a full-width blue strip behind the Cart pill. */}
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
+        <HomeHeaderHeightContext.Provider value={showHomeHeader ? homeHeaderHeight : 0}>
+          <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: showHomeHeader ? insets.top : 0, paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
+        </HomeHeaderHeightContext.Provider>
         </HomeRevealSurface>
         {showCart && (
           <NavigationContext.Provider value={navigation}>

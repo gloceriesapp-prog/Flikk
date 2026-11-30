@@ -66,14 +66,13 @@ export function HomeScreen({ navigation }: Props) {
   useLayoutEffect(() => { setHeaderColor(headerColor); }, [headerColor, setHeaderColor]);
   // Reset only on unmount, never through a temporary All colour on each switch.
   useEffect(() => () => setHeaderColor(null), [setHeaderColor]);
-  useLayoutEffect(() => { scrollY.set(0); }, [udupi, activeTabId, scrollY]);
+  const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);
   const selectCategory = useCallback((id: string) => {
     if (id === activeTabId) return;
     const selected = realTabs.find(tab => tab.id === id);
     setHeaderColor(headerColorFor({ udupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name }));
-    scrollY.set(0);
     setActiveTabId(id);
-  }, [activeTabId, realTabs, scrollY, setHeaderColor, udupi]);
+  }, [activeTabId, realTabs, setHeaderColor, udupi]);
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
@@ -108,6 +107,7 @@ export function HomeScreen({ navigation }: Props) {
       <HomeBrowseFeed
         onSelectCategory={openCategory}
         onScroll={scrollHandler}
+        onResetScroll={resetScroll}
         activeTab={content.activeTab}
         sweets={content.sweets}
         udupi={content.udupi}

@@ -1,7 +1,7 @@
-import { memo, useContext, useEffect, useMemo, useState } from 'react';
+import { memo, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
-import { useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
+import { useSharedValue, withTiming, ReduceMotion, Easing } from 'react-native-reanimated';
 import { ProductCardWidthContext } from './ProductCardLayout';
 import { NotchedProductGallery } from './image-area/NotchedProductGallery';
 import { CART_CONTROL_DURATION, notchedCardMetrics } from './image-area/notchedCardGeometry';
@@ -93,8 +93,8 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const metrics = notchedCardMetrics(imageWidth || 120);
   const expanded = quantity > 0 && !chooseOptions;
   const buttonWidth = useSharedValue(expanded ? metrics.pillWidth : metrics.diameter);
-  useEffect(() => {
-    buttonWidth.value = withTiming(expanded ? metrics.pillWidth : metrics.diameter, { duration: CART_CONTROL_DURATION, reduceMotion: ReduceMotion.System });
+  useLayoutEffect(() => {
+    buttonWidth.value = withTiming(expanded ? metrics.pillWidth : metrics.diameter, { duration: CART_CONTROL_DURATION, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
   }, [expanded, metrics.pillWidth, metrics.diameter, buttonWidth]);
 
   const cartControl = !isAvailable ? null : (

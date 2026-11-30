@@ -1,6 +1,6 @@
-import { memo, useMemo, type ReactElement } from 'react';
+import { memo, useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
 import { View } from 'react-native';
-import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
 import { CategoryDeliveryNote, MEAT_CATEGORIES } from '../category-page/components/CategoryDeliveryNote';
 import { useManagedHomeSectionItems } from '../content/ManagedHomeTab';
@@ -11,9 +11,11 @@ import { FestivalGreetingPanel } from '../festival/greeting/FestivalGreetingPane
 import { UdupiWelcomeBanner } from '../regional/components/UdupiWelcomeBanner';
 import { useAllTabSectionItems } from '../sections/AllTabSections';
 import { SweetsTabContent } from '../sweets/SweetsTabContent';
+import { useHeaderTint } from '../header-theme/homeHeaderTheme';
+import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import type { HomeBrowseItem } from './homeBrowseTypes';
 
-interface ListProps { header: ReactElement; onScroll: ScrollHandlerProcessed }
+interface ListProps { header: ReactElement; onScroll: ScrollHandlerProcessed; onResetScroll: () => void }
 interface FeedProps extends ListProps {
   onSelectCategory: (id: string) => void;
   activeTab?: RemoteHomeTab;
@@ -27,11 +29,17 @@ const FOOTER = <View className="h-60" />;
 
 // One vertical virtualizer, including for managed categories. Batch whole
 // sections individually so their product cards never all mount in one commit.
-function HomeBrowseList({ items, header, onScroll }: ListProps & { items: HomeBrowseItem[] }) {
-  return <Animated.FlatList style={{ flex: 1 }} data={items} keyExtractor={sectionKey} renderItem={renderSection}
-    initialNumToRender={1} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50}
-    removeClippedSubviews={false} ListFooterComponent={FOOTER} ListHeaderComponent={header}
-    stickyHeaderIndices={[0]} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" />;
+function HomeBrowseList({ items, header, onScroll, onResetScroll }: ListProps & { items: HomeBrowseItem[] }) {
+  const headerHeight = useContext(HomeHeaderHeightContext);
+  useLayoutEffect(onResetScroll, [onResetScroll]);
+  const rows = useMemo(() => [{ key: '__home-category-header', node: header }, ...items], [header, items]);
+  const tint = useHeaderTint();
+  const spacerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
+  const spacer = useMemo(() => <Animated.View style={[{ height: headerHeight }, spacerStyle]} />, [headerHeight, spacerStyle]);
+  return <Animated.FlatList style={{ flex: 1 }} data={rows} keyExtractor={sectionKey} renderItem={renderSection}
+    initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50}
+    removeClippedSubviews={false} ListFooterComponent={FOOTER} ListHeaderComponent={spacer}
+    stickyHeaderIndices={[1]} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" />;
 }
 
 // These observers exist only while All is visible; hidden modes do not keep

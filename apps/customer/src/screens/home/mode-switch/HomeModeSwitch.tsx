@@ -49,7 +49,7 @@ function ModeTab({ label, active, onPress, tint }: {
 }
 
 // Folds with the location row; the switch never leaves a separate divider.
-export function HomeModeSwitch({ scrollY }: { scrollY: SharedValue<number> }) {
+export function HomeModeSwitch({ scrollY, includeSafeArea = true }: { scrollY: SharedValue<number>; includeSafeArea?: boolean }) {
   const mode = useHomeModeStore((state) => state.mode);
   const setMode = useHomeModeStore((state) => state.setMode);
   const tint = useHeaderTint();
@@ -64,7 +64,7 @@ export function HomeModeSwitch({ scrollY }: { scrollY: SharedValue<number> }) {
     return { height: (1 - progress) * rowHeight, opacity: 1 - progress };
   });
   return (
-    <Animated.View className="pt-safe" style={stripStyle}>
+    <Animated.View className={includeSafeArea ? "pt-safe" : undefined} style={stripStyle}>
       <Animated.View className="overflow-hidden" style={foldStyle}>
         <View accessibilityRole="tablist" className="flex-row gap-3 px-4 pt-1" onLayout={event => {
           const measured = event.nativeEvent?.layout?.height;
