@@ -129,11 +129,6 @@ const SECTION_REGISTRY: Record<string, RenderSection> = {
 const EMPTY_PRODUCTS: Product[] = [];
 const EMPTY_PICKS: Record<string, Product[]> = {};
 
-// Items rendered on first paint (HomeScreen's initialNumToRender): the welcome
-// banner plus 6 sections reliably overflow a phone viewport, so the rest mount
-// off-screen as the list fills in — no layout jump, no blank flash.
-export const ABOVE_FOLD_ITEM_COUNT = 7;
-
 // One section, memoized: React.memo skips the whole subtree (and never calls
 // its registry renderer) when its props are referentially equal, so a single
 // landing query no longer re-renders sections whose inputs didn't change.

@@ -1,4 +1,5 @@
-import { render } from '@testing-library/react-native';
+import { render, renderHook } from '@testing-library/react-native';
+import { useManagedHomeSectionItems } from '../src/screens/home/content/ManagedHomeTab';
 import { DEFAULT_CONTENT, type HomeContentDocument } from '../src/screens/home/content/contracts';
 import { FestivalTab } from '../src/screens/home/festival/FestivalTab';
 
@@ -51,4 +52,17 @@ it('applies published titles, manual selections, ordering and visibility to the 
   await view.rerender(<FestivalTab tab={tab} />);
   expect(view.queryByText('Store puja favourites')).toBeNull();
   expect(view.queryByText('Flowers & garlands')).toBeNull();
+});
+
+it('exposes ordered shelf rows without eagerly mounting their product cards', async () => {
+  const puja = mockContent.sections.find(section => section.id === 'festival-puja')!;
+  const second = { ...puja, id: 'second-shelf', title: 'Second published shelf' };
+  mockContent.sections = [puja, second];
+  const hook = await renderHook(() => useManagedHomeSectionItems('festivals'));
+  expect(hook.result.current.map(row => row.key)).toEqual(['festival-puja', 'second-shelf', 'footer-space']);
+  const visible = await render(hook.result.current[0].node);
+  expect(visible.getByText('Puja essentials')).toBeTruthy();
+  expect(visible.queryByText('Second published shelf')).toBeNull();
+  await visible.rerender(hook.result.current[1].node);
+  expect(visible.getByText('Second published shelf')).toBeTruthy();
 });

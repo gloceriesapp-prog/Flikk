@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
 import { useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
@@ -75,7 +75,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const packs: string[] = product.variants?.length ? product.variants.map(variant => variant.label) : product.sizeOptions ?? [weight];
   const additionalSizeCount = new Set(packs.map(label => label.trim().toLowerCase()).filter(Boolean)).size - 1;
 
-  const photos = product.imageUrls?.length ? product.imageUrls : imageUrl ? [imageUrl] : [];
+  const photos = useMemo(() => product.imageUrls?.length ? product.imageUrls : imageUrl ? [imageUrl] : [], [product.imageUrls, imageUrl]);
   const discount = discountPercentLabel(price, originalPrice);
   const stockStatus = isAvailable
     ? stockLabel(product.availableQuantity, (product.availableQuantity ?? 0) < 5)

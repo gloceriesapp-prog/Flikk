@@ -18,6 +18,7 @@
 // Query is disabled until a delivery location exists — asking "what's
 // nearest me" with no "me" to measure from doesn't have a real answer.
 
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { shopIsOpen } from '../../../utils/storeOpening';
 import { useBrowseClock } from '../../../utils/useBrowseClock';
@@ -68,7 +69,7 @@ export function useNearbyStores() {
     enabled: deliveryLocation !== null,
   });
 
-  const stores: NearbyStore[] = (query.data ?? []).map((row) => ({
+  const stores = useMemo<NearbyStore[]>(() => (query.data ?? []).map((row) => ({
     id: row.id,
     name: row.name,
     photoUrl: row.photo_url ?? undefined,
@@ -76,7 +77,7 @@ export function useNearbyStores() {
     isOpen: shopIsOpen({ isActive: row.is_active, openTime: row.open_time, closeTime: row.close_time, availabilityOverride: row.availability_override, availabilityOverrideUntil: row.availability_override_until }, new Date(timestamp)),
     openTime: row.open_time ?? undefined,
     locality: row.address_line?.trim() || row.city?.trim() || undefined,
-  }));
+  })), [query.data, timestamp]);
 
   return { ...query, data: stores };
 }

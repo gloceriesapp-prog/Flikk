@@ -1,0 +1,75 @@
+import { memo, useMemo, type ReactElement } from 'react';
+import { View } from 'react-native';
+import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
+import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
+import { CategoryDeliveryNote, MEAT_CATEGORIES } from '../category-page/components/CategoryDeliveryNote';
+import { useManagedHomeSectionItems } from '../content/ManagedHomeTab';
+import type { HomeContentKey } from '../content/contracts';
+import type { RemoteHomeTab } from '../data/useHomeTabs';
+import { HomeTabExtras, HomeTabTileGrid } from '../hometab/HomeTabTileGrid';
+import { FestivalGreetingPanel } from '../festival/greeting/FestivalGreetingPanel';
+import { UdupiWelcomeBanner } from '../regional/components/UdupiWelcomeBanner';
+import { useAllTabSectionItems } from '../sections/AllTabSections';
+import { SweetsTabContent } from '../sweets/SweetsTabContent';
+import type { HomeBrowseItem } from './homeBrowseTypes';
+
+interface ListProps { header: ReactElement; onScroll: ScrollHandlerProcessed }
+interface FeedProps extends ListProps {
+  onSelectCategory: (id: string) => void;
+  activeTab?: RemoteHomeTab;
+  sweets: boolean;
+  udupi: boolean;
+  udupiTab?: RemoteHomeTab;
+}
+const sectionKey = (item: HomeBrowseItem) => item.key;
+const renderSection = ({ item }: { item: HomeBrowseItem }) => item.node;
+const FOOTER = <View className="h-60" />;
+
+// One vertical virtualizer, including for managed categories. Batch whole
+// sections individually so their product cards never all mount in one commit.
+function HomeBrowseList({ items, header, onScroll }: ListProps & { items: HomeBrowseItem[] }) {
+  return <Animated.FlatList style={{ flex: 1 }} data={items} keyExtractor={sectionKey} renderItem={renderSection}
+    initialNumToRender={1} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50}
+    removeClippedSubviews={false} ListFooterComponent={FOOTER} ListHeaderComponent={header}
+    stickyHeaderIndices={[0]} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" />;
+}
+
+// These observers exist only while All is visible; hidden modes do not keep
+// rendering its feed updates or assigning all of its product rows.
+function AllFeed({ onSelectCategory, ...list }: ListProps & { onSelectCategory: (id: string) => void }) {
+  const items = useAllTabSectionItems(onSelectCategory);
+  return <HomeBrowseList {...list} items={items} />;
+}
+
+function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: HomeContentKey; tab?: RemoteHomeTab; udupi: boolean }) {
+  const sections = useManagedHomeSectionItems(tabKey);
+  const items = useMemo(() => {
+    const rows: HomeBrowseItem[] = [];
+    if (udupi) rows.push({ key: 'udupi-welcome', node: <UdupiWelcomeBanner /> });
+    if (tabKey === 'meat') rows.push({ key: 'delivery-note', node: <CategoryDeliveryNote categories={MEAT_CATEGORIES} /> });
+    if (tabKey === 'festivals' && tab?.festival?.enabled) rows.push({ key: 'festival-greeting', node: <View style={{ backgroundColor: tab.festival.backgroundColor }}><FestivalGreetingPanel festival={tab.festival} /></View> });
+    if (tab && tabKey !== 'festivals' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
+    rows.push(...sections);
+    if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
+    return rows;
+  }, [sections, tab, tabKey, udupi]);
+  return <HomeBrowseList {...list} items={items} />;
+}
+
+export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, udupi, udupiTab, onSelectCategory, ...list }: FeedProps) {
+  const tab = udupi ? udupiTab : activeTab;
+  const kind = tab ? homeCategoryKind(tab) : undefined;
+  const tabKey: HomeContentKey | undefined = tab?.contentKey?.startsWith('custom-')
+    ? tab.contentKey as HomeContentKey
+    : udupi && (!tab || kind === 'regional') ? 'regional'
+    : kind === 'groceries' ? 'grocery'
+    : kind === 'fresh' || kind === 'regional' || kind === 'meat' ? kind
+    : kind === 'festival' || kind === 'festivals' ? 'festivals' : undefined;
+  if (tabKey) return <ManagedFeed key={`${udupi ? 'udupi' : 'category'}:${tab?.id ?? tabKey}`} {...list} tabKey={tabKey} tab={tab} udupi={udupi} />;
+  if (tab) return <HomeBrowseList key={tab.id} {...list} items={[
+    ...(udupi ? [{ key: 'udupi-welcome', node: <UdupiWelcomeBanner /> }] : []),
+    { key: tab.id, node: <HomeCategoryContent tab={tab} /> },
+  ]} />;
+  if (sweets) return <HomeBrowseList {...list} items={[{ key: 'sweets', node: <SweetsTabContent /> }]} />;
+  return <AllFeed {...list} onSelectCategory={onSelectCategory} />;
+});

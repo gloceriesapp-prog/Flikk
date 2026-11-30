@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Fragment, memo, useMemo, useState } from 'react';
+import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
 import { ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -12,7 +13,6 @@ import { useHomeContent } from './useHomeContent';
 import {
   selectContentProducts,
   type HomeContentKey,
-  type HomeContentDocument,
   type HomeContentSection,
 } from './contracts';
 import { ContentState } from './ContentState';
@@ -29,7 +29,7 @@ import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
 import { FRESH_EMPTY_COPY, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
 
 type Inventory = ReturnType<typeof useNearbyGroceryInventory>;
-function ManagedSection({
+const ManagedSection = memo(function ManagedSection({
   tabKey,
   section,
   inventory,
@@ -39,12 +39,10 @@ function ManagedSection({
   inventory: Inventory;
 }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const products = useMemo(() => selectContentProducts(
+    inventory.visibleProducts, section.selection, section.limit,
+  ).map(mapContentProduct), [inventory.visibleProducts, section.selection, section.limit]);
   if (section.kind === 'brands') return <ContentPopularBrands section={section} tabKey={tabKey} />;
-  const products = selectContentProducts(
-    inventory.visibleProducts,
-    section.selection,
-    section.limit,
-  ).map(mapContentProduct);
   const openCollection = (itemId?: string) =>
     navigation.navigate('HomeContentCollection', { tabKey, sectionId: section.id, itemId });
   const items = section.items.filter(
@@ -235,67 +233,43 @@ function ManagedSection({
         ))}
     </View>
   );
-}
-function PublishedTab({
-  tabKey,
-  content,
-}: {
-  tabKey: HomeContentKey;
-  content: HomeContentDocument;
-}) {
-  const inventory = useNearbyGroceryInventory(tabKey);
+});
+
+// Home's outer FlatList consumes these rows directly. Dedicated pages can
+// render the same rows inside their own scroller without nesting vertical lists.
+export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseItem[] {
+  const { data, isPending, isError, refetch } = useHomeContent();
+  const record = data?.find(row => row.tabKey === tabKey);
+  const inventory = useNearbyGroceryInventory(tabKey, Boolean(record?.content.enabled));
   const [freshMode, setFreshMode] = useState<FreshProduceMode>('everyday');
-  // Reveal one complete first-load layout. Cached shelves remain on screen
-  // during refetches; a slow shop must not create a spinner in every section.
-  if (inventory.isLoading)
-    return <View className="pt-8"><ContentState {...inventory} loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all} /></View>;
-  if (tabKey === 'fresh') {
-    const sections = partitionFreshSections(content.sections);
-    const selectedSections = sections[freshMode];
-    const render = (section: HomeContentSection) => <ManagedSection key={section.id} tabKey={tabKey} section={section} inventory={inventory} />;
-    return <View>
-      {sections.intro.map(render)}
-      <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} />
-      {selectedSections.length ? selectedSections.map(render) : (
-        <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View>
-      )}
-      {sections.footer.map(render)}
-      {!sections.footer.length && <View className="h-44" />}
-    </View>;
-  }
-  return (
-    <View>
-      {content.sections
-        .filter((section) => section.enabled)
-        .map((section) => (
-          <ManagedSection
-            key={section.id}
-            tabKey={tabKey}
-            section={section}
-            inventory={inventory}
-          />
-        ))}
-      {!content.sections.some((section) => section.enabled && section.kind === 'footer') && (
-        <View className="h-44" />
-      )}
-    </View>
-  );
+  return useMemo(() => {
+    if (!record) return [{ key: 'content-state', node: <View className="pt-8"><ContentState
+      isLoading={isPending} isError={isError} retry={() => void refetch()}
+      emptyMessage="This tab is not available right now."
+      loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all} /></View> }];
+    if (!record.content.enabled) return [];
+    if (inventory.isLoading) return [{ key: 'inventory-loading', node: <View className="pt-8"><ContentState {...inventory}
+      loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all} /></View> }];
+    const content = record.content;
+    const row = (section: HomeContentSection): HomeBrowseItem => ({ key: section.id,
+      node: <ManagedSection tabKey={tabKey} section={section} inventory={inventory} /> });
+    if (tabKey === 'fresh') {
+      const sections = partitionFreshSections(content.sections);
+      const selected = sections[freshMode];
+      return [
+        ...sections.intro.map(row),
+        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} /> },
+        ...(selected.length ? selected.map(row) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
+        ...sections.footer.map(row),
+        ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),
+      ];
+    }
+    const sections = content.sections.filter(section => section.enabled);
+    return [...sections.map(row), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
+  }, [record, inventory, tabKey, freshMode, isPending, isError, refetch]);
 }
+
 export function ManagedHomeTab({ tabKey }: { tabKey: HomeContentKey }) {
-  const query = useHomeContent();
-  const record = query.data?.find((row) => row.tabKey === tabKey);
-  if (!record)
-    return (
-      <View className="pt-8">
-        <ContentState
-          isLoading={query.isPending}
-          isError={query.isError}
-          retry={() => void query.refetch()}
-          emptyMessage="This tab is not available right now."
-          loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all}
-        />
-      </View>
-    );
-  if (!record.content.enabled) return null;
-  return <PublishedTab tabKey={tabKey} content={record.content} />;
+  const items = useManagedHomeSectionItems(tabKey);
+  return <View>{items.map(item => <Fragment key={item.key}>{item.node}</Fragment>)}</View>;
 }

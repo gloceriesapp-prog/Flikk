@@ -18,7 +18,7 @@
 // mounting. Gating on isDetailOpen is deliberate: calling it unconditionally
 // here made a full Home grid fire ~36 similar-product requests on one open.
 
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { prefetchImages } from '../../../components/AppImage';
 import { ProductDetailSheet } from '../../../components/ProductDetailSheet/ProductDetailSheet';
 import { useSimilarProducts } from '../../../components/ProductDetailSheet/useSimilarProducts';
@@ -77,6 +77,7 @@ const ProductCardShell = memo(function ProductCardShell({
   availabilityLabel?: string;
 }) {
   const matchedOption = product.options?.find((option) => option.id === product.initialOptionId);
+  const displayProduct = useMemo(() => searchProductDisplay(product), [product]);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFlavourOpen, setIsFlavourOpen] = useState(false);
 
@@ -99,7 +100,7 @@ const ProductCardShell = memo(function ProductCardShell({
   return (
     <>
       <ProductCardView
-        product={searchProductDisplay(product)}
+        product={displayProduct}
         widthClassName={widthClassName}
         showDiscountBadge={showDiscountBadge}
         showImage={showImage}

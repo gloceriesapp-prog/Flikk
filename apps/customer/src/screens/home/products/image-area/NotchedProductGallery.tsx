@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { memo, useId, useMemo, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import Svg, { ClipPath, Defs, ForeignObject, G, Path } from 'react-native-svg';
 import Animated, { useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -10,7 +10,7 @@ import { notchedCardPath } from './notchedCardGeometry';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G<{ matrix?: number[] }>);
 
-export function NotchedProductGallery({ images, width, height, diameter, buttonWidth, available }: {
+export const NotchedProductGallery = memo(function NotchedProductGallery({ images, width, height, diameter, buttonWidth, available }: {
   images: readonly string[]; width: number; height: number; diameter: number; buttonWidth: SharedValue<number>; available: boolean;
 }) {
   const baseId = `product-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -56,4 +56,4 @@ export function NotchedProductGallery({ images, width, height, diameter, buttonW
         borderWidth: 1, borderColor: '#738078', backgroundColor: i === index ? '#738078' : '#FFFFFF' }} />)}
     </View>}
   </View>;
-}
+});
