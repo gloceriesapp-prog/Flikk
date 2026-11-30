@@ -35,13 +35,12 @@ describe('slots and hero', () => {
   it('a disabled hero falls back too', () => {
     expect(build(ist(TUESDAY, '13:00'), { config: withConfig(c => { c.items['village-fresh'].enabled = false; }) }).hero.id).toBe('fruits-vegetables');
   });
-  it('hero carries up to 4 in-stock products to rotate, MRP only when real', () => {
+  it('does not rotate automatically selected stock photos on the main card', () => {
     const top = [1, 2, 3, 4, 5].map(n => ({ id: `p${n}`, name: `Fish ${n}`, price: 100 + n, mrp: n === 2 ? 90 : 150, imageUrl: `https://img/p${n}` }));
     const hero = build(ist(TUESDAY, '07:30'), { a: availability({ fish: { ...stat(4, 180, 220), arrivedMinute: 400, top } }) }).hero;
-    expect(hero.products?.map(p => p.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
-    expect(hero.products?.[1]?.mrp).toBeNull(); // 90 is not above 102
-    expect(hero.products?.[0]).toMatchObject({ name: 'Fish 1', price: 101, mrp: 150, imageUrl: 'https://img/p1' });
-    expect(build(ist(TUESDAY, '07:30')).hero.products).toBeUndefined(); // no peeks, no rotation
+    expect(hero.products).toBeUndefined();
+    expect(hero.imageUrl).toBeNull();
+    expect(hero.imageUrls).toEqual([]);
   });
   it('hero tag and price are honest', () => {
     const hero = build(ist(TUESDAY, '07:30')).hero;
@@ -114,19 +113,36 @@ describe('data checks, backups and trace', () => {
     expect(ids(grid)).toEqual(['milk-breakfast', 'your-usuals', 'breakfast-ready', 'daily-essentials']);
     expect(status(grid, 'tea-coffee')).toBe('replaced');
   });
-  it('Namma Brands needs 3+ local brands in stock and shows their logos', () => {
+  it('Namma Brands needs 3+ local brands in stock without substituting their logos', () => {
     const two = availability({ localBrands: { count: 2, brandIds: ['b1', 'b2'], logoUrls: ['https://logo/1'] } });
     expect(ids(build(ist(TUESDAY, '14:00'), { a: two }))).not.toContain('namma-brands');
     const card = build(ist(TUESDAY, '14:00')).cards.find(c => c.id === 'namma-brands');
-    expect(card).toMatchObject({ tag: 'Local makers', line: 'Made in Udupi', imageUrls: ['https://logo/1'], target: { type: 'brands' } });
+    expect(card).toMatchObject({ tag: 'Local makers', line: 'Made in Udupi', imageUrls: [], target: { type: 'brands' } });
   });
-  it('picked images show only products in stock now, else automatic images', () => {
+  it('picked products without custom artwork never fall back to catalogue photos', () => {
     const id = '00000000-0000-4000-8000-000000000001';
     const picked = withConfig(c => { c.items['tea-coffee'].images = { mode: 'picked', productIds: [id] }; });
     const card = build(ist(TUESDAY, '07:30'), { config: picked, a: availability({ products: { [id]: { id, name: 'Chai', price: 40, mrp: null, imageUrl: 'https://img/picked' } } }) }).cards.find(c => c.id === 'tea-coffee');
-    expect(card?.imageUrls).toEqual(['https://img/picked']);
+    expect(card?.imageUrls).toEqual([]);
     const gone = build(ist(TUESDAY, '07:30'), { config: picked }).cards.find(c => c.id === 'tea-coffee');
-    expect(gone?.imageUrls).toEqual(['https://img/a']); // one image per card
+    expect(gone?.imageUrls).toEqual([]);
+  });
+  it('uses independent custom images on small and main cards, regardless of product photos', () => {
+    const config = withConfig(c => {
+      c.items['tea-coffee'].imageUrl = 'https://custom/tea.webp';
+      c.items['todays-catch'].imageUrl = 'https://custom/main.webp';
+      c.items['todays-catch'].images = { mode: 'picked', productIds: ['p1'], photos: { p1: 'https://custom/slide.webp' } };
+    });
+    const grid = build(ist(TUESDAY, '07:30'), { config, a: availability({ products: { p1: { id: 'p1', name: 'Fish', price: 100, mrp: 120, imageUrl: 'https://catalogue/fish' } } }) });
+    expect(grid.cards.find(c => c.id === 'tea-coffee')).toMatchObject({ imageUrl: 'https://custom/tea.webp', imageUrls: ['https://custom/tea.webp'] });
+    expect(grid.hero).toMatchObject({ imageUrl: 'https://custom/main.webp', imageUrls: ['https://custom/main.webp'], price: { amount: 180, mrp: 220 } });
+    expect(grid.hero.products).toBeUndefined();
+  });
+  it('keeps existing custom card-slot artwork but never auto-fills a missing slot', () => {
+    const config = withConfig(c => { c.items['tea-coffee'].images = { mode: 'picked', productIds: ['p1'], photos: { p1: 'https://custom/tea.webp' } }; });
+    const a = availability({ products: { p1: { id: 'p1', name: 'Tea', price: 50, mrp: 60, imageUrl: 'https://catalogue/tea' } } });
+    expect(build(ist(TUESDAY, '07:30'), { config, a }).cards.find(c => c.id === 'tea-coffee')?.imageUrl).toBe('https://custom/tea.webp');
+    expect(build(ist(TUESDAY, '07:30'), { config, a: availability({ products: {} }) }).cards.find(c => c.id === 'tea-coffee')?.imageUrl).toBeNull();
   });
   it('a custom photo replaces the product photo; price, MRP and name stay the product\'s', () => {
     const [a1, a2] = ['00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2'];
@@ -137,7 +153,6 @@ describe('data checks, backups and trace', () => {
     const config = withConfig(c => { c.items['todays-catch'].images = { mode: 'picked', productIds: [a1, a2], photos: { [a2]: 'https://custom/prawns' } }; });
     const hero = build(ist(TUESDAY, '07:30'), { config, a: availability({ products }) }).hero;
     expect(hero.products).toEqual([
-      { id: a1, name: 'Seer Fish', price: 599, mrp: 1295, imageUrl: 'https://img/seer' },
       { id: a2, name: 'Prawns', price: 320, mrp: null, imageUrl: 'https://custom/prawns' }, // MRP below price is not shown
     ]);
   });

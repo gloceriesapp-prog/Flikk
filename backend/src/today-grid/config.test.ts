@@ -56,6 +56,11 @@ describe('validateConfig', () => {
     expect(messages(pick('snack-time', 1, { [ids[0]!]: 'http://img/x.webp' }))).toMatch(/https/);
     expect(messages(pick('snack-time', 1, { [ids[3]!]: 'https://img/x.webp' }))).toMatch(/belong to one of the picked/);
   });
+  it('validates custom card artwork and preserves it through config reads', () => {
+    expect(paths({ items: { 'tea-coffee': { imageUrl: 'http://custom/tea' } } })).toContain('items.tea-coffee.imageUrl');
+    expect(readConfig({ items: { 'tea-coffee': { imageUrl: 'https://custom/tea.webp' }, 'todays-catch': { imageUrl: 'https://custom/main.webp' } } }).items['todays-catch'].imageUrl).toBe('https://custom/main.webp');
+    expect(validateConfig({ items: { 'tea-coffee': { imageUrl: null } } }).config.items['tea-coffee'].imageUrl).toBeNull();
+  });
   it('card page banner: https link or none', () => {
     expect(paths({ items: { 'snack-time': { bannerUrl: 'https://images.gloceries.com/appsui/x.webp' } } })).toEqual([]);
     expect(paths({ items: { 'snack-time': { bannerUrl: null } } })).toEqual([]);

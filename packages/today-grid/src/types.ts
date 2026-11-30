@@ -116,7 +116,8 @@ export interface GridCard {
   accent: string;
   tagBg: string;
   tagText: string;
-  imageUrls: string[];
+  imageUrl?: string | null; // explicit custom artwork; absent on older backend responses
+  imageUrls: string[]; // custom artwork only (legacy response compatibility)
   target: CardTarget;
   price?: { amount: number; mrp: number | null }; // hero only
   products?: ProductPeek[]; // hero only: rotates through these (max 4)

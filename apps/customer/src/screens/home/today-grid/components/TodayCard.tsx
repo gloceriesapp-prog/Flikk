@@ -1,6 +1,5 @@
 import { Pressable, Text } from 'react-native';
 import type { GridCard } from '../api';
-import { photosFor } from '../fallbackPhotos';
 import { BORDER, RADIUS, TAG_HEIGHT, titleMetrics, twoLineTitle } from '../layout';
 import { CardImages } from './CardImages';
 import { CardTag } from './CardTag';
@@ -18,7 +17,7 @@ export function TodayCard({ card, width, height, onPress }: { card: GridCard; wi
       <Text numberOfLines={2} className="mt-1.5 px-1.5 text-center font-semibold tracking-[-0.2px] text-ink"
         style={{ fontSize: title.size, lineHeight: title.line, height: title.height }}>{twoLineTitle(card.title)}</Text>
       {/* Down to the bottom edge: card height minus the text above and the 1 pt border (top + bottom). */}
-      <CardImages urls={photosFor(card.id, card.imageUrls, 1)} height={Math.max(1, height - top - 2)} />
+      <CardImages urls={card.imageUrl ? [card.imageUrl] : []} height={Math.max(1, height - top - 2)} />
     </Pressable>
   );
 }

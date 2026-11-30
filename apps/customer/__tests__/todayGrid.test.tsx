@@ -11,7 +11,7 @@ jest.mock('../src/screens/home/today-grid/api', () => ({ postGridEvents: (...arg
 jest.mock('@sentry/react-native', () => ({ addBreadcrumb: jest.fn() }));
 
 const card = (id: string, patch: Partial<GridCard> = {}): GridCard => ({ id: id as GridCard['id'], title: id, tag: 'From ₹10', line: 'line', accent: '#155DFC', tagBg: '#155DFC',
-  tagText: '#FFFFFF', imageUrls: ['https://img/a'], target: { type: 'categories', categories: ['Snacks'] }, bannerUrl: null, categories: ['Snacks'], ...patch });
+  tagText: '#FFFFFF', imageUrl: 'https://custom/card', imageUrls: ['https://img/a'], target: { type: 'categories', categories: ['Snacks'] }, bannerUrl: null, categories: ['Snacks'], ...patch });
 const hero = card('todays-catch', { title: "Today's Catch", tag: 'Landed 6:40 AM', tagBg: '#0B1F4D', tagText: '#FFD84D', price: { amount: 180, mrp: 220 } });
 const grid = (n: number): TodayGrid & { hero: GridCard } => ({ enabled: true, hero, slot: 'morning', generatedAt: '2026-12-15T02:00:00Z',
   cards: ['milk-breakfast', 'your-usuals', 'breakfast-ready', 'tea-coffee'].slice(0, n).map(id => card(id)) });
@@ -58,11 +58,24 @@ it('logs one impression per card per session', async () => {
   expect(events.filter(e => e.type === 'impression').map(e => e.cardId)).toEqual(['todays-catch', 'milk-breakfast', 'your-usuals', 'breakfast-ready', 'tea-coffee']);
 });
 
-it('a card or hero without photos gets stand-in product photos, never an empty foot', async () => {
+it('never substitutes catalogue or placeholder images for missing custom artwork', async () => {
   const g = grid(4);
-  await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, imageUrls: [] }, cards: g.cards.map((c, i) => (i ? c : { ...c, imageUrls: [] })) }} onTap={jest.fn()} />);
-  const stand = screen.getAllByTestId('today-photo').filter((n) => String(n.props.source?.uri).startsWith('https://images.gloceries.com/products/'));
-  expect(stand).toHaveLength(2); // hero: 1, first card: 1
+  await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, imageUrl: null }, cards: g.cards.map(c => ({ ...c, imageUrl: null })) }} onTap={jest.fn()} />);
+  expect(screen.queryAllByTestId('today-photo')).toHaveLength(0);
+});
+
+it('shows uploaded artwork on every card, including a main card without a price', async () => {
+  const g = grid(4);
+  await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, price: undefined, imageUrl: 'https://custom/main' } }} onTap={jest.fn()} />);
+  const urls = screen.getAllByTestId('today-photo').map(n => n.props.source.uri);
+  expect(urls).toEqual(['https://custom/main', ...Array(4).fill('https://custom/card')]);
+});
+
+it('ignores automatic images from an older server response', async () => {
+  const g = grid(0);
+  await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, imageUrl: undefined, products: [{ id: 'a', name: 'Unrelated', price: 100, mrp: null, imageUrl: 'https://catalogue/random' }] } }} onTap={jest.fn()} />);
+  expect(screen.queryAllByTestId('today-photo')).toHaveLength(0);
+  expect(screen.queryByText('Unrelated')).toBeNull();
 });
 
 it('no sub heading on any card: titles only', async () => {
@@ -91,7 +104,7 @@ it('hero slides through its products right to left, looping back to the first', 
     { id: 'a', name: 'Seer Fish', price: 599, mrp: 1295, imageUrl: 'https://img/a' },
     { id: 'b', name: 'Prawns', price: 320, mrp: null, imageUrl: 'https://img/b' },
   ];
-  await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, products } }} onTap={jest.fn()} />);
+  await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, imageUrl: null, products } }} onTap={jest.fn()} />);
   // Slides side by side + a copy of the first at the end for the loop.
   expect(screen.getAllByText('Seer Fish')).toHaveLength(2);
   expect(screen.getAllByText('Prawns')).toHaveLength(1);

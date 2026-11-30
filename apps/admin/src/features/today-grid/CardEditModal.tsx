@@ -30,6 +30,7 @@ function Count({ value, max }: { value: string; max: number }) {
 
 export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item: ItemConfig; onClose: () => void; onApply: (item: ItemConfig) => void }) {
   const [draft, setDraft] = useState<ItemConfig>(item);
+  const [imageUploading, setImageUploading] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [subcategories, setSubcategories] = useState<SubCategoryOption[]>([]);
@@ -45,14 +46,14 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
   const errors = useMemo(() => validateConfig({ items: { [id]: draft } }).errors, [id, draft]);
   const errorFor = (fieldName: string) => errors.filter((e) => e.path === `items.${id}.${fieldName}`);
   const ratio = contrastRatio(draft.accent, draft.tagText);
-  const set = (patch: Partial<ItemConfig>) => setDraft({ ...draft, ...patch });
+  const set = (patch: Partial<ItemConfig>) => setDraft(previous => ({ ...previous, ...patch }));
   const setTarget = (target: CardTarget) => set({ target });
-  // Preview: the picked slots' photos (custom or product), and for the big
-  // card the first pick's live price / MRP.
+  // Preview uses uploaded artwork only, just like the customer grid.
   const picks = draft.images.mode === 'picked' ? draft.images.productIds.map((pid) => products.find((p) => p.id === pid)).filter((p): p is Product => !!p) : [];
   const customPhotos = draft.images.mode === 'picked' ? draft.images.photos ?? {} : {};
-  const previewPhotos = picks.map((p) => customPhotos[p.id] || p.imageUrl).filter((url): url is string => !!url);
-  const previewPrice = picks[0] ? { amount: picks[0].price, mrp: picks[0].originalPrice ?? null } : { amount: 25, mrp: 30 };
+  const customPicks = picks.filter((p) => !!customPhotos[p.id]);
+  const previewPhotos = draft.imageUrl ? [draft.imageUrl] : customPicks.map((p) => customPhotos[p.id]!);
+  const previewPrice = !draft.imageUrl && customPicks[0] ? { amount: customPicks[0].price, mrp: customPicks[0].originalPrice ?? null } : undefined;
 
 
   return createPortal(
@@ -130,6 +131,16 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
                 </select></label>
             ) : null}
             <div>
+              <p className="mb-1 text-xs font-medium text-muted">{facts.type === 'hero' ? 'Main card image' : 'Card image'}</p>
+              <p className="mb-2 text-[11px] text-muted">Upload your own artwork. It appears on this home card without changing its background or composition. No automatic product photo is used.</p>
+              <div className="flex items-center gap-3">
+                <ProductImageUpload key={draft.imageUrl ?? 'card-image'} imageUrl={draft.imageUrl ?? undefined} bucket="appsui" small onUploadingChange={setImageUploading} onChange={(url) => set({ imageUrl: url || null })} />
+                {draft.imageUrl && <button type="button" onClick={() => set({ imageUrl: null })} className="rounded-lg border border-border px-2.5 py-1 text-xs text-ink">Remove card image</button>}
+              </div>
+              <FieldErrors errors={errorFor('imageUrl')} />
+              <p className="mt-1 text-[11px] text-muted">{draft.imageUrl ? 'Your uploaded image is used for this card.' : 'No image uploaded: no product photo will be substituted.'}</p>
+            </div>
+            <div>
               <p className="mb-1 text-xs font-medium text-muted">Page banner (top of the page this card opens; wide, e.g. 1200×525 px)</p>
               <div className="flex items-center gap-2">
                 <ProductImageUpload key={draft.bannerUrl ?? 'none'} imageUrl={draft.bannerUrl ?? undefined} bucket="appsui" small onChange={(url) => set({ bannerUrl: url || null })} />
@@ -139,10 +150,11 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
               </div>
               <FieldErrors errors={errorFor('bannerUrl')} />
             </div>
-            <div>
-              <PhotoSlotsEditor id={id} images={draft.images} products={products} onChange={(images) => set({ images })} />
+            {facts.type === 'hero' && !draft.imageUrl && <details>
+              <summary className="cursor-pointer text-xs font-medium text-muted">Optional rotating custom images</summary>
+              <div className="mt-2"><PhotoSlotsEditor id={id} images={draft.images} products={products} onChange={(images) => set({ images })} /></div>
               <FieldErrors errors={errorFor('images')} />
-            </div>
+            </details>}
           </div>
           <div className="flex flex-col items-center gap-2">
             <p className="text-xs font-medium text-muted">Preview</p>
@@ -155,7 +167,7 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
         <div className="flex items-center justify-end gap-2 border-t border-border p-4">
           {errors.length ? <span className="mr-auto text-xs text-danger">{errors.length} issue{errors.length === 1 ? '' : 's'} to fix</span> : null}
           <button type="button" onClick={onClose} className="rounded-[10px] border border-border px-4 py-2 text-sm font-medium text-ink">Cancel</button>
-          <button type="button" disabled={errors.length > 0} onClick={() => onApply(draft)} className="rounded-[10px] bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-40">Apply to draft</button>
+          <button type="button" disabled={errors.length > 0 || imageUploading} onClick={() => onApply(draft)} className="rounded-[10px] bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-40">{imageUploading ? 'Uploading image…' : 'Apply to draft'}</button>
         </div>
       </div>
     </div>,

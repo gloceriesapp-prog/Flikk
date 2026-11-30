@@ -150,6 +150,7 @@ export interface GridCard {
     accent: string;
     tagBg: string;
     tagText: string;
+    imageUrl?: string | null;
     imageUrls: string[];
     target: CardTarget;
     price?: {

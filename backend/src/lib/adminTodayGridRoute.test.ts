@@ -62,6 +62,17 @@ describe('save draft', () => {
     expect((saved.config as typeof DEFAULT_CONFIG).items['tea-coffee']).toMatchObject({ updatedBy: 'ops@example.com', updatedAt: expect.any(String) });
     expect((saved.config as typeof DEFAULT_CONFIG).items['snack-time'].updatedBy).toBeNull();
   });
+  it('saves and publishes custom artwork for both small and main cards', async () => {
+    const config = edit(c => {
+      c.items['tea-coffee'].imageUrl = 'https://custom/tea.webp';
+      c.items['todays-catch'].imageUrl = 'https://custom/main.webp';
+    });
+    expect((await json(await PUT(req({ config })))).status).toBe(200);
+    expect((await json(await PUBLISH(req({ versionId: 1 })))).status).toBe(200);
+    const view = (await json(await GET())).body as { published: { config: typeof DEFAULT_CONFIG } };
+    expect(view.published.config.items['tea-coffee'].imageUrl).toBe('https://custom/tea.webp');
+    expect(view.published.config.items['todays-catch'].imageUrl).toBe('https://custom/main.webp');
+  });
   it('rejects unknown placeholders and failing contrast with exact paths', async () => {
     const bad = await json(await PUT(req({ config: edit(c => { c.items['tea-coffee'].tag = 'Landed {time}'; c.items['snack-time'].accent = '#F2A900'; }) })));
     expect(bad.status).toBe(422);

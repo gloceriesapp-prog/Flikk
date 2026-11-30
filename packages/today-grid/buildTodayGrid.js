@@ -75,37 +75,35 @@ export function renderTag(item, stat, a) {
         cutoff: a.preorder.cutoffMinute != null ? formatIstMinute(a.preorder.cutoffMinute, true) : null,
     }) ?? item.fallbackTag;
 }
-// The admin's picked products that are in stock now, in order, each with
-// its custom photo if one was uploaded; price, MRP and name stay the
-// product's own. Products with no photo at all are skipped.
+// Only explicit custom artwork can appear on the grid. Picked hero slides
+// retain live stock, name and pricing, but never use catalogue photos.
 export function pickedSlots(item, a, slots) {
     if (item.images.mode !== 'picked')
         return [];
     const photos = item.images.photos ?? {};
     return item.images.productIds
-        .flatMap(id => (a.products[id] ? [{ ...a.products[id], imageUrl: photos[id] ?? a.products[id].imageUrl }] : []))
+        .flatMap(id => (a.products[id] ? [{ ...a.products[id], imageUrl: photos[id] ?? '' }] : []))
         .filter(p => p.imageUrl)
         .slice(0, slots);
 }
-// Card image: one per card (picked slot first, else automatic). The hero's
-// rotation is `products`, below; its own image is its first product.
-function images(item, stat, a) {
-    const picked = pickedSlots(item, a, 1);
-    return (picked.length ? picked.map(p => p.imageUrl) : stat.imageUrls).slice(0, 1);
+// A card's own artwork wins. Retain previously uploaded custom slot artwork
+// for smaller cards; automatic stock photos and brand logos are never used.
+function cardImage(id, item, a) {
+    return item.imageUrl || (ITEM_FACTS[id].type !== 'hero' ? pickedSlots(item, a, 1)[0]?.imageUrl : null) || null;
 }
 function toCard(id, item, stat, a) {
+    const imageUrl = cardImage(id, item, a);
     return {
         id, title: item.title, tag: renderTag(item, stat, a), line: item.line, accent: item.accent, tagBg: item.accent, tagText: item.tagText,
-        imageUrls: images(item, stat, a),
+        imageUrl, imageUrls: imageUrl ? [imageUrl] : [],
         bannerUrl: item.bannerUrl, categories: item.categories,
         target: item.target.type === 'categories' && !item.target.categories.length ? { type: 'categories', categories: item.categories } : item.target,
     };
 }
-// Hero rotation: the admin's picked products (up to IMAGE_SLOTS.hero), else
-// the top in-stock products its data check counted. MRP kept only if real.
-function heroProducts(item, used, a) {
-    const picked = pickedSlots(item, a, IMAGE_SLOTS.hero);
-    const list = picked.length ? picked : (used.top ?? []).filter(p => p.imageUrl).slice(0, IMAGE_SLOTS.hero);
+// A main-card image is static. Optional custom product slides rotate only
+// when no main artwork is set, with their own live price and real MRP.
+function heroProducts(item, a) {
+    const list = item.imageUrl ? [] : pickedSlots(item, a, IMAGE_SLOTS.hero);
     return list.length ? { products: list.map(p => ({ ...p, mrp: p.mrp != null && p.mrp > p.price ? p.mrp : null })) } : {};
 }
 // ---- modifiers -----------------------------------------------------------
@@ -158,7 +156,7 @@ export function buildTodayGrid({ now, user, availability: a, config, festival })
     const hero = {
         ...toCard(heroId, heroCfg, used, a),
         ...(used.minPrice != null ? { price: { amount: used.minPrice, mrp: used.minPriceMrp != null && used.minPriceMrp > used.minPrice ? used.minPriceMrp : null } } : {}),
-        ...heroProducts(heroCfg, used, a),
+        ...heroProducts(heroCfg, a),
     };
     note({ id: heroId, status: 'shown', reason: heroId === slot.hero ? 'hero for this slot' : 'fallback hero', position: 0 });
     const { cards: modified, notes } = applyModifiers(slot.cards, clock, now, user, config, festival);

@@ -2,14 +2,13 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
 import { AppImage } from '../../../../components/AppImage';
 import type { GridCard, ProductPeek } from '../api';
-import { photosFor } from '../fallbackPhotos';
 import { BORDER, RADIUS, TAG_LEAD_BG, TAG_VALUE_BG, TAG_VALUE_TEXT, titleMetrics, twoLineTitle } from '../layout';
 import { CardTag } from './CardTag';
 
 export const ROTATE_MS = 3000;
 const SLIDE_MS = 450;
 const rupees = (value: number) => `₹${Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2)}`;
-type Slide = { key: string; name: string; price: number; mrp: number | null; imageUrl: string };
+type Slide = { key: string; name: string; price: number | null; mrp: number | null; imageUrl: string | null };
 
 // Tall deal card: tag tab, title, then its products (up to 4) sliding right
 // to left every 3 s: MRP struck on the dark chip (only when real), store
@@ -23,7 +22,7 @@ export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; wi
   const title = titleMetrics(width);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID="today-hero"
-      accessibilityLabel={`${hero.title}, ${hero.tag}${first ? `. ${first.name ? `${first.name}, ` : ''}${rupees(first.price)}` : ''}`}
+      accessibilityLabel={`${hero.title}, ${hero.tag}${first?.price != null ? `. ${first.name ? `${first.name}, ` : ''}${rupees(first.price)}` : ''}`}
       className="items-center overflow-hidden bg-white active:opacity-90"
       style={{ width, height, borderRadius: RADIUS, borderWidth: 1, borderColor: BORDER }}>
       <CardTag label={hero.tag} />
@@ -40,10 +39,10 @@ export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; wi
 }
 
 function HeroSlide({ slide, width }: { slide: Slide; width: number }) {
-  const mrp = slide.mrp != null && slide.mrp > slide.price ? slide.mrp : null;
+  const mrp = slide.price != null && slide.mrp != null && slide.mrp > slide.price ? slide.mrp : null;
   return (
     <View className="h-full items-center" style={{ width }}>
-      <View className="mt-2.5 items-center">
+      {slide.price != null && <View className="mt-2.5 items-center">
         {mrp != null ? (
           <View className="rounded-t-lg px-2 py-0.5" style={{ backgroundColor: TAG_LEAD_BG }}>
             <Text className="text-[12px] font-semibold text-white/75 line-through">{rupees(mrp)}</Text>
@@ -53,21 +52,22 @@ function HeroSlide({ slide, width }: { slide: Slide; width: number }) {
           <Text className="text-[20px] font-bold tracking-[-0.4px]" style={{ color: TAG_VALUE_TEXT }}>{rupees(slide.price)}</Text>
         </View>
         {slide.name ? <Text numberOfLines={2} className="mt-1 px-1.5 text-center text-[13px] font-semibold leading-[16px] text-ink">{slide.name}</Text> : null}
-      </View>
+      </View>}
       {/* Photo fills everything below, flush with the card's bottom edge. */}
       <View className="w-full flex-1 justify-end pt-2">
-        <AppImage source={{ uri: slide.imageUrl }} resizeMode="contain" contentPosition="bottom center" accessible={false} testID="today-photo" style={{ width: '100%', height: '100%' }} />
+        {slide.imageUrl && <AppImage source={{ uri: slide.imageUrl }} resizeMode="contain" contentPosition="bottom center" accessible={false} testID="today-photo" style={{ width: '100%', height: '100%' }} />}
       </View>
     </View>
   );
 }
 
-// The hero's products; with none, its own lowest price and photo.
+// Older servers may still send automatic product images: ignore those until
+// they support the explicit custom-artwork field. No unrelated-photo fallback.
 function heroSlides(hero: GridCard): Slide[] {
-  const products: ProductPeek[] = hero.products ?? [];
+  if (hero.imageUrl) return [{ key: hero.id, name: '', price: hero.price?.amount ?? null, mrp: hero.price?.mrp ?? null, imageUrl: hero.imageUrl }];
+  const products: ProductPeek[] = hero.imageUrl === null ? hero.products ?? [] : [];
   if (products.length) return products.map((p) => ({ key: p.id, name: p.name, price: p.price, mrp: p.mrp, imageUrl: p.imageUrl }));
-  if (!hero.price) return [];
-  return [{ key: hero.id, name: '', price: hero.price.amount, mrp: hero.price.mrp, imageUrl: photosFor(hero.id, hero.imageUrls, 1)[0]! }];
+  return hero.price ? [{ key: hero.id, name: '', price: hero.price.amount, mrp: hero.price.mrp, imageUrl: null }] : [];
 }
 
 // Track offset: every ROTATE_MS slide one card width left (next comes in from
