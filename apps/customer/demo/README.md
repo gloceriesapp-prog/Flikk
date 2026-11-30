@@ -36,7 +36,7 @@ From `apps/customer`, using the committed source containing all desired changes:
 4. Install the finished internal-build link on the registered iPhone. Enable
    Developer Mode if iOS requires it.
 5. Record the build ID and exact source commit, then verify login, location,
-   bento artwork, variants, cart, and cart. Place an order only when a real purchase is intended. Quit the app, stop Metro,
+   bento artwork, variants, and cart. Place an order only when a real purchase is intended. Quit the app, stop Metro,
    disconnect from the Mac, and relaunch on mobile data to confirm independence.
 
 The current source must be committed before upload. Cloud build service fees depend on the Expo account plan.
