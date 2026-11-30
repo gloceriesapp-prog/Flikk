@@ -3,11 +3,14 @@ const { validateApiUrl } = require('../../packages/shared/config/api-url.cjs');
 const { googleServicesFile: resolveGoogleServicesFile } = require('../../packages/shared/config/google-services.cjs');
 const { resolveNativeMapKeys } = require('../../packages/shared/config/google-maps.cjs');
 const buildProfile = process.env.EAS_BUILD_PROFILE;
+const { DEMO, isDemoVariant, validateDemoApiUrl } = require('./config/app-variant.cjs');
+const isDemo = isDemoVariant(process.env);
 const nativeRuntime = require('./native-runtime.json');
-const updateChannel = process.env.CUSTOMER_UPDATE_CHANNEL || 'production';
-if (!['preview', 'production'].includes(updateChannel)) throw new Error('Unsupported customer update channel.');
+const updateChannel = process.env.CUSTOMER_UPDATE_CHANNEL || (isDemo ? DEMO.channel : 'production');
+if (!['preview', 'production', 'demo'].includes(updateChannel)) throw new Error('Unsupported customer update channel.');
+if ((isDemo && updateChannel !== DEMO.channel) || (!isDemo && updateChannel === DEMO.channel)) throw new Error('The demo update channel requires the demo app identity.');
 const releaseBuild = process.env.CUSTOMER_DIRECT_ANDROID_RELEASE === 'true' || process.env.CUSTOMER_DIRECT_IOS_RELEASE === 'true'
-  || ['preview', 'production'].includes(buildProfile);
+  || ['preview', 'production', 'demo'].includes(buildProfile) || isDemo;
 const developmentApi = buildProfile ? buildProfile.startsWith('development') : process.env.NODE_ENV !== 'production' && process.env.APP_ENV !== 'production';
 // eas-cli evaluates this file on the developer's machine *before* it pulls the
 // EAS environment variables (it needs extra.eas.projectId first), so a release
@@ -16,7 +19,8 @@ const developmentApi = buildProfile ? buildProfile.startsWith('development') : p
 // local pre-read is skipped entirely: it may see a developer's LAN URL from
 // .env.local, which never reaches the builder (it is not committed).
 if (developmentApi || process.env.EAS_BUILD === 'true') {
-  validateApiUrl(process.env.EXPO_PUBLIC_API_URL, developmentApi);
+  if (isDemo) validateDemoApiUrl(process.env.EXPO_PUBLIC_API_URL);
+  else validateApiUrl(process.env.EXPO_PUBLIC_API_URL, developmentApi);
 }
 
 // Native SDK keys are platform-specific; server keys never enter the app.
@@ -34,11 +38,11 @@ const googleServicesFile = resolveGoogleServicesFile(__dirname, 'com.gloceries.c
 
 module.exports = {
   expo: {
-    name: 'Gloceries',
+    name: isDemo ? DEMO.name : 'Gloceries',
     // Slug stays 'customer': it is bound to extra.eas.projectId below —
     // renaming it would detach the EAS project (builds/updates/credentials).
     slug: 'customer',
-    scheme: 'gloceries',
+    scheme: isDemo ? DEMO.scheme : 'gloceries',
     version: '1.0.5',
     // Native changes require a new runtime ID and a store build. The release
     // and OTA guards compare native inputs against the installed build commit.
@@ -48,7 +52,7 @@ module.exports = {
       // JS downloads while idle; native applies cached updates only on a new launch.
       checkAutomatically: 'ON_ERROR_RECOVERY',
       ...(process.env.CUSTOMER_DIRECT_ANDROID_RELEASE === 'true' || process.env.CUSTOMER_DIRECT_IOS_RELEASE === 'true'
-        ? { requestHeaders: { 'expo-channel-name': updateChannel } } : {}),
+        || isDemo ? { requestHeaders: { 'expo-channel-name': updateChannel } } : {}),
     },
     orientation: 'portrait',
     // Brand placeholders (lime + Gilroy "g", generated) — replace with designer assets before store listing.
@@ -56,10 +60,10 @@ module.exports = {
     userInterfaceStyle: 'light',
     ios: {
       // iOS has a separate native runtime, including its Custom UPI module.
-      runtimeVersion: nativeRuntime.ios,
+      runtimeVersion: isDemo ? `${nativeRuntime.ios}-demo-1` : nativeRuntime.ios,
       // Initial App Store launch is iPhone-only. Enable iPad after tablet QA.
       supportsTablet: false,
-      bundleIdentifier: 'com.gloceries.customer',
+      bundleIdentifier: isDemo ? DEMO.bundleIdentifier : 'com.gloceries.customer',
       ...(process.env.CUSTOMER_DIRECT_IOS_RELEASE === 'true'
         ? { buildNumber: require('./scripts/ios-release-config.cjs').iosBuildNumber(process.env) } : {}),
       // Pin the intended team on developer machines/CI with multiple certificates.
@@ -173,6 +177,7 @@ module.exports = {
       './plugins/withUpiAppsModule',
     ],
     extra: {
+      appVariant: isDemo ? 'demo' : 'production',
       release: { sourceCommit: process.env.EXPO_PUBLIC_SOURCE_COMMIT || process.env.GITHUB_SHA || process.env.EAS_BUILD_GIT_COMMIT_HASH || null },
       eas: {
         projectId: easProjectId,

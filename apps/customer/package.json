@@ -78,7 +78,10 @@
     "verify:ios-privacy": "node scripts/verify-ios-privacy.cjs",
     "verify:ios-symbols": "node scripts/collect-ios-symbols.cjs",
     "eas-build-post-install": "node scripts/eas-build-post-install.cjs",
-    "test": "jest"
+    "test": "jest",
+    "build:demo:ios": "eas build --platform ios --profile demo",
+    "verify:demo": "node scripts/verify-demo.cjs",
+    "update:demo:ios": "node scripts/demo-update.cjs"
   },
   "private": true,
   "jest": {

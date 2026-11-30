@@ -14,7 +14,7 @@ function isNativeInput(file) {
     || /^(config\/|patches\/)/.test(file)
     || /^packages\/(?!home-content\/)/.test(file)
     || /^apps\/customer\/(package(-lock)?\.json|app\.config\.[cm]?js|app\.json|eas\.json|babel\.config\.[cm]?js|metro\.config\.[cm]?js|native-runtime\.json)$/.test(file)
-    || /^apps\/customer\/(plugins\/|modules\/|native[^/]*\/|patches\/|android\/|ios\/|assets\/(fonts\/|.*icon|.*splash|customer-welcome-launch\.png))/.test(file)
+    || /^apps\/customer\/(config\/|plugins\/|modules\/|native[^/]*\/|patches\/|android\/|ios\/|assets\/(fonts\/|.*icon|.*splash|customer-welcome-launch\.png))/.test(file)
     || /^apps\/customer\/scripts\/(release-config|ios-release-config|ota\/native-compatibility)\.cjs$/.test(file);
 }
 function sourceIdentity(ref = 'HEAD') {
