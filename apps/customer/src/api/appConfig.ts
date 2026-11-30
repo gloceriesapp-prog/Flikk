@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 // Admin-editable customer copy and links (GET /app-config, backed by the
 // app_content singleton the admin "App content" page edits), the FAQ and the
 // release gate (migration 112, admin "App settings" page). Every field has a
@@ -84,7 +85,7 @@ export function useCopy(key: string, fallback?: string): string {
 // For components that resolve several keys (e.g. a list of sections).
 export function useCopyText(): (key: string, fallback?: string) => string {
   const { copy } = useAppConfig();
-  return (key, fallback) => resolveCopy(copy, key, fallback);
+  return useCallback((key: string, fallback?: string) => resolveCopy(copy, key, fallback), [copy]);
 }
 
 // Admin artwork override (registry kind 'image'): an https URL, else the

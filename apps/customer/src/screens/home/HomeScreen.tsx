@@ -77,6 +77,12 @@ export function HomeScreen({ navigation }: Props) {
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
+  const categoryHeader = useMemo(() => (
+    <View className="bg-white">
+      {!udupi && <HomeCategoryTabs activeId={sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} scrollY={scrollY} />}
+    </View>
+  ), [udupi, sweets, activeTab?.id, selectCategory, scrollY]);
+
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a
   // section-level swap (see UnavailableZoneScreen.tsx's own note).
@@ -106,14 +112,7 @@ export function HomeScreen({ navigation }: Props) {
         sweets={content.sweets}
         udupi={content.udupi}
         udupiTab={realTabs.find(isUdupiTab)}
-        header={
-          // Blue header + search live in the shared shell header above;
-          // only the category row is Home's own, pinned on scroll. Udupi
-          // mode has no categories to switch between.
-          <View className="bg-white">
-            {!udupi && <HomeCategoryTabs activeId={sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} scrollY={scrollY} />}
-          </View>
-        }
+        header={categoryHeader}
       />
       {/* First open only: points out the Udupi switch at the top. */}
       <UdupiModeTip ready={isFocused} />

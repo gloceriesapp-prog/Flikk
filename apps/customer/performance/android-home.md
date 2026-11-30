@@ -56,3 +56,33 @@ Continue this workflow for future shelves: profile the actual interaction, keep
 expensive content below an interruptible boundary, and virtualize by real sections
 rather than wrapping a whole catalogue in one list item. Avoid adding speculative
 memoization without a recorded rerender problem.
+
+## Quick-category follow-up
+
+The first pass left a separate All-to-Fresh interaction problem. A warm-cache tap
+rendered 857 components in the old feed before the new category appeared (502 ms).
+`useHomeTabs` recreated merged tab objects on every render and `useCopyText`
+returned a new callback. Both invalidated otherwise memoized/deferred inputs.
+
+The follow-up preserves those identities until real server data changes, memoizes
+the category header, and gives horizontal product shelves their own horizontal
+virtualizer (four initial cards, one per subsequent batch, three-viewport window).
+The rail also supplies its exact width through a layout context, eliminating the
+per-card measurement render before mounting the SVG gallery. Standalone/grid cards
+keep the existing measured-width fallback. No stock or cart rules changed.
+
+Repeat All-to-Fresh trace on the same phone: selection commit 137 ms / 209 components,
+versus 502 ms / 857 components. The previous pair of product/image commits (316 ms
+then 460 ms in the intermediate run) became a 416 ms initial card batch followed by
+a 198 ms section batch. This still contains development/profiler overhead and is
+not a zero-jank or every-device guarantee. Native release frame validation remains
+necessary before setting a universal performance target.
+
+Tests additionally verify stable tab/copy identities while admin edits still update,
+and that a 40-product horizontal shelf mounts the first visible cards, reaches its
+last product by scrolling, and keeps the correct product action identity. The full
+focused set has 24 passing tests. TypeScript and targeted ESLint pass.
+
+During verification the USB reverse rule disappeared, leaving the app disconnected
+from Metro. Restored tcp:8081 forwarding and confirmed the local Bridgeless runtime
+reconnected before the final trace and screenshot. No authentication data was read.

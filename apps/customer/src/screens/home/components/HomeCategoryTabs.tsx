@@ -2,7 +2,7 @@
 // tab swaps the Home body to that category in place (HomeScreen.tsx) instead
 // of opening a page. Pictures reuse the Quick categories artwork rules.
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useCopyImage } from '../../../api/appConfig';
@@ -37,7 +37,7 @@ export function evenTabWidth(rowWidth: number, count: number): number | undefine
 const SOFT_SHAPE = { borderTopLeftRadius: TAB_RADIUS, borderTopRightRadius: TAB_RADIUS };
 
 // The row wears the header colour (header-theme/) and whitens with scrollY.
-export function HomeCategoryTabs({ activeId, onSelect, scrollY }: {
+export const HomeCategoryTabs = memo(function HomeCategoryTabs({ activeId, onSelect, scrollY }: {
   activeId: string;
   onSelect: (id: string) => void;
   scrollY?: SharedValue<number>;
@@ -154,4 +154,4 @@ export function HomeCategoryTabs({ activeId, onSelect, scrollY }: {
       </ScrollView>
     </Animated.View>
   );
-}
+});

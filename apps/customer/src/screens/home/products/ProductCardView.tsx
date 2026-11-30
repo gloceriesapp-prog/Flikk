@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
 import { useSharedValue, withTiming, ReduceMotion } from 'react-native-reanimated';
+import { ProductCardWidthContext } from './ProductCardLayout';
 import { NotchedProductGallery } from './image-area/NotchedProductGallery';
 import { CART_CONTROL_DURATION, notchedCardMetrics } from './image-area/notchedCardGeometry';
 import { stockLabel } from '../../../components/stockLabel';
@@ -86,7 +87,9 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const incrementItem = useCartStore((state) => state.incrementItem);
   const decrementItem = useCartStore((state) => state.decrementItem);
 
-  const [imageWidth, setImageWidth] = useState(0);
+  const knownWidth = useContext(ProductCardWidthContext);
+  const [measuredWidth, setImageWidth] = useState(0);
+  const imageWidth = knownWidth ?? measuredWidth;
   const metrics = notchedCardMetrics(imageWidth || 120);
   const expanded = quantity > 0 && !chooseOptions;
   const buttonWidth = useSharedValue(expanded ? metrics.pillWidth : metrics.diameter);
@@ -110,6 +113,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
         <View className="relative mb-1">
           <View testID={`product-image-${id}`} className="relative w-full" style={{ aspectRatio: 4 / 4.5 }}
             onLayout={event => {
+              if (knownWidth !== undefined) return;
               const width = event.nativeEvent?.layout?.width;
               if (width == null || !Number.isFinite(width) || width <= 0) return;
               setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
