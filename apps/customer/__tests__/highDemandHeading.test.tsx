@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { AppState, Platform } from 'react-native';
 import { DeliveryHeading } from '../src/screens/home/components/DeliveryHeading';
 
@@ -65,6 +65,11 @@ it('fits the full Android ETA beside the status badge after the intro', async ()
     expect(view.getByText('In 29 minutes')).toHaveProp('adjustsFontSizeToFit', true);
     expect(view.getByText('In 29 minutes')).toHaveProp('minimumFontScale', 0.75);
     expect(view.getByLabelText('Delivery in 29 minutes')).toBeTruthy();
+    // A second status stays visible without squeezing ETA + demand off the row.
+    await view.rerender(<DeliveryHeading minutes={29} light highDemand rainNearby />);
+    expect(within(view.getByTestId('home-delivery-status-row')).getByLabelText('High demand')).toBeTruthy();
+    expect(within(view.getByTestId('home-delivery-status-row')).queryByLabelText('Rain nearby')).toBeNull();
+    expect(view.getByLabelText('Rain nearby')).toBeTruthy();
   } finally {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS });
   }

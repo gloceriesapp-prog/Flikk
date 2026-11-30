@@ -16,11 +16,15 @@ export function DeliveryHeading({ minutes, light, highDemand = false, rainNearby
   const [estimateWidth, setEstimateWidth] = useState(0);
   const measureEstimate = useCallback((width: number) => setEstimateWidth(Math.ceil(width)), []);
   const finishIntro = useCallback(() => setIntroComplete(true), []);
+  const extraRainRow = Platform.OS === 'android' && highDemand && rainNearby;
   if (status === 'on_hold' || status === 'unavailable') return <Text accessibilityRole="header" style={[styles.text, { color: light ? '#000000' : '#FFFFFF' }]}>{status === 'on_hold' ? 'Delivery on hold' : 'Currently unavailable'}</Text>;
-  return <View testID="home-delivery-status-row" style={[styles.heading, Platform.OS === 'android' && styles.androidHeading]}>
+  return <View>
+    <View testID="home-delivery-status-row" style={[styles.heading, Platform.OS === 'android' && styles.androidHeading]}>
     <View testID="home-delivery-estimate" style={[styles.estimate, Platform.OS === 'android' && styles.androidEstimate, { width: introComplete && estimateWidth > 0 ? estimateWidth : '100%' }]}><DeliveryEstimate minutes={minutes} light={light} onIntroComplete={finishIntro} onFullWidth={measureEstimate} /></View>
     {highDemand && introComplete && estimateWidth > 0 && <HighDemandBadge />}
-    {rainNearby && introComplete && estimateWidth > 0 && <RainNearbyBadge />}
+    {rainNearby && !extraRainRow && introComplete && estimateWidth > 0 && <RainNearbyBadge />}
+    </View>
+    {extraRainRow && introComplete && estimateWidth > 0 && <View style={styles.extraStatus}><RainNearbyBadge /></View>}
   </View>;
 }
 
@@ -108,6 +112,7 @@ const styles = StyleSheet.create({
   estimate: { flexShrink: 0, maxWidth: '100%' },
   androidHeading: { flexWrap: 'nowrap' },
   androidEstimate: { flexShrink: 1, minWidth: 0 },
+  extraStatus: { alignSelf: 'flex-start', marginTop: 4 },
   container: { width: '100%', minHeight: 28 },
   text: { fontFamily: GILROY.extrabold, fontSize: 22, lineHeight: 28, includeFontPadding: false },
   measurements: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },
