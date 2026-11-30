@@ -66,10 +66,10 @@ export type CardTarget =
   | { type: 'brands' }
   | { type: 'action'; id: 'add-usuals' | 'party-form' | 'preorder-list' | 'popular' | 'offers' | 'bulk' };
 
-// A card's photo slots. 'auto' = top in-stock products. 'picked' = these
-// products, in order (price, MRP and name always come live from the product;
-// `photos` may swap in a custom photo per product). How many slots a card
-// has: IMAGE_SLOTS by type (hero 4 rotating, other cards 2).
+// The hero's rotating products (IMAGE_SLOTS.hero). 'picked' = these
+// products in order: price, MRP and name come live from the product, the
+// picture is the admin's custom photo for it (`photos`); a pick without a
+// custom photo is not shown. Product photos are never used on the grid.
 export type ImageSource = { mode: 'auto' } | { mode: 'picked'; productIds: string[]; photos?: Record<string, string> };
 
 export interface ItemConfig {
@@ -83,6 +83,7 @@ export interface ItemConfig {
   categories: string[]; // data-check list for category cards
   target: CardTarget;
   images: ImageSource;
+  imageUrl: string | null; // the card's own custom image (https); null = no image
   bannerUrl: string | null; // card page artwork (https), null = the grid header artwork
   updatedBy?: string | null;
   updatedAt?: string | null;

@@ -33,15 +33,14 @@ const DAILY = ['Milk & Dairy Drinks', 'Rice, Atta & Dal', 'Oils & Ghee', 'Bath &
 const list = (categories) => ({ type: 'categories', categories });
 const W = '#FFFFFF', Y = '#FFD84D';
 function item(title, line, tag, fallbackTag, accent, target, categories = [], tagText = W) {
-    return { enabled: true, title, line, tag, fallbackTag, accent, tagText, categories, target, images: { mode: 'auto' }, bannerUrl: null };
+    return { enabled: true, title, line, tag, fallbackTag, accent, tagText, categories, target, images: { mode: 'auto' }, imageUrl: null, bannerUrl: null };
 }
 // Spec hues #F2A900 / #1FA35C / #E8552A / #0096C7 fail 4.5:1 under white tag
 // text, so defaults use darker shades of the same hue (#9A6700 / #1E7A45 /
 // #C2410C / #0369A1). The originals stay in the presets; saving them with a
 // failing text colour is blocked by validateConfig.
-// Photo slots per card type: the hero rotates up to 4 products (photo,
-// price, MRP, name); every other card shows one image across its foot (a
-// wide photo can hold several products).
+// Image slots per card type: the hero rotates up to 4 picked products (custom
+// photo, price, MRP, name); every other card shows its one custom image.
 export const IMAGE_SLOTS = { hero: 4, rotating: 1, special: 1 };
 export const imageSlotsFor = (id) => IMAGE_SLOTS[ITEM_FACTS[id].type];
 export const DEFAULT_ITEMS = {

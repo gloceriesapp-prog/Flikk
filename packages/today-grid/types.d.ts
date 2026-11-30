@@ -91,6 +91,7 @@ export interface ItemConfig {
     categories: string[];
     target: CardTarget;
     images: ImageSource;
+    imageUrl: string | null;
     bannerUrl: string | null;
     updatedBy?: string | null;
     updatedAt?: string | null;

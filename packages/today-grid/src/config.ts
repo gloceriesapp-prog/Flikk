@@ -70,6 +70,7 @@ function readItem(id: ItemId, raw: unknown): ItemConfig {
     categories: strings(r.categories, LIMITS.categories) ?? base.categories,
     target: readTarget(r.target) ?? base.target,
     images: images.mode === 'picked' && picked.length ? { mode: 'picked', productIds: picked, ...(Object.keys(photos).length ? { photos } : {}) } : { mode: 'auto' },
+    imageUrl: httpsUrl(r.imageUrl) ? (r.imageUrl as string).trim() : r.imageUrl === null ? null : base.imageUrl,
     bannerUrl: httpsUrl(r.bannerUrl) ? (r.bannerUrl as string).trim() : r.bannerUrl === null ? null : base.bannerUrl,
     updatedBy: str(r.updatedBy) ?? null,
     updatedAt: str(r.updatedAt) ?? null,
@@ -148,6 +149,7 @@ function itemErrors(id: ItemId, raw: unknown): ConfigError[] {
     const options = [contrastRatio(item.accent, other) >= MIN_TAG_CONTRAST ? `use ${other} text` : null, passingShade(item.accent, item.tagText) ? `use accent ${passingShade(item.accent, item.tagText)}` : null].filter(Boolean);
     at('accent', `Tag text on this accent is ${ratio}:1; it must be at least ${MIN_TAG_CONTRAST}:1.`, options.join(' or ') || undefined);
   }
+  if (r.imageUrl !== undefined && r.imageUrl !== null && !httpsUrl(r.imageUrl)) at('imageUrl', 'Card image must be an https:// image link.');
   if (r.bannerUrl !== undefined && r.bannerUrl !== null && !httpsUrl(r.bannerUrl)) at('bannerUrl', 'Page banner must be an https:// image link.');
   if (r.target !== undefined && !readTarget(r.target)) at('target', 'Choose a valid target (categories, a sub-category, pinned products, a tab, brands or an action).');
   const images = obj(r.images);
