@@ -4,8 +4,9 @@
 // The hosted URL is saved on the product, store or content record.
 
 import { useEffect, useRef, useState } from 'react';
+import { useProductPhotoCrop } from './photo-crop/useProductPhotoCrop';
 import { ImagePlus, Loader2 } from '@/components/icons';
-import { uploadPhoto } from '@/lib/productPhotoUpload';
+import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 
 export function ProductImageUpload({
   imageUrl,
@@ -14,7 +15,11 @@ export function ProductImageUpload({
   small = false,
   onUploadingChange,
   badge,
+  preserveOriginal = false,
+  onPhotoUploaded,
 }: {
+  preserveOriginal?: boolean;
+  onPhotoUploaded?: (photo: UploadedPhoto) => void;
   imageUrl: string | undefined;
   onChange: (url: string, bgColor: string | null) => void | Promise<void>;
   small?: boolean;
@@ -23,6 +28,7 @@ export function ProductImageUpload({
   badge?: React.ReactNode;
   bucket?: 'appsui' | 'banners' | 'categories' | 'festivals' | 'illustrations' | 'products' | 'stores' | 'product-images' | 'store-images' | 'category-images' | 'home-tab-images' | 'home-tab-banner-images';
 }) {
+  const { preparePhotos, cropDialog } = useProductPhotoCrop();
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -40,12 +46,18 @@ export function ProductImageUpload({
 
     setError(null);
     setWarning(null);
-    setPreview(URL.createObjectURL(file));
     setUploading(true);
     onUploadingChange?.(true);
 
     try {
-      const photo = await uploadPhoto(file, bucket);
+      const productPhoto = ['products', 'product-images'].includes(bucket);
+      const selected = productPhoto ? await preparePhotos([file]) : [file];
+      if (!selected) return;
+      const prepared = selected[0]!;
+      setPreview(URL.createObjectURL(prepared));
+      const uploadedPhoto = await uploadPhoto(prepared, bucket);
+      onPhotoUploaded?.(uploadedPhoto);
+      const photo = preserveOriginal ? originalProductPhoto(uploadedPhoto) : uploadedPhoto;
       setWarning(photo.warning ?? null);
       setUploaded(true);
       await onChange(photo.url, photo.bgColor);
@@ -62,6 +74,7 @@ export function ProductImageUpload({
 
   return (
     <div className="shrink-0">
+      {cropDialog}
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
@@ -89,7 +102,7 @@ export function ProductImageUpload({
       {error && <p className={`mt-1 ${small ? 'w-20' : 'w-28'} text-[10px] font-medium text-danger`}>{error}</p>}
       {warning && !error && <p className={`mt-1 ${small ? 'w-20' : 'w-28'} text-[10px] font-medium text-amber-600`}>{warning}</p>}
       {/* Product photos are cut out and centred by the photo worker after the product is saved. */}
-      {uploaded && !error && !small && ['products', 'product-images'].includes(bucket) && (
+      {uploaded && !error && !small && !preserveOriginal && ['products', 'product-images'].includes(bucket) && (
         <p className="mt-1 w-28 text-[10px] text-muted">Background is removed automatically a few seconds after you save.</p>
       )}
     </div>

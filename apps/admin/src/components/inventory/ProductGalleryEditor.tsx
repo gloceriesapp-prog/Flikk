@@ -2,8 +2,9 @@
 
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ImagePlus, X } from '@/components/icons';
+import { useProductPhotoCrop } from './photo-crop/useProductPhotoCrop';
 import { MAX_EXTRA_IMAGES } from '@/lib/productValidation';
-import { uploadPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
+import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 
 export function ProductGalleryEditor({
   urls,
@@ -15,7 +16,11 @@ export function ProductGalleryEditor({
   onUpload,
   onUploadingChange,
   statusBadge,
+  preserveOriginal = false,
+  onPhotoUploaded,
 }: {
+  preserveOriginal?: boolean;
+  onPhotoUploaded?: (photo: UploadedPhoto) => void;
   urls: string[];
   hasCover: boolean;
   coverUrl?: string;
@@ -26,6 +31,8 @@ export function ProductGalleryEditor({
   onUpload: (photos: UploadedPhoto[], replaceCover: boolean) => void;
   onUploadingChange: (uploading: boolean) => void;
 }) {
+  const { preparePhotos, cropDialog } = useProductPhotoCrop();
+  const [preparing, setPreparing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const replaceCoverOnPick = useRef(false);
   const inFlight = useRef(false);
@@ -39,7 +46,7 @@ export function ProductGalleryEditor({
   }
 
   async function uploadBatch(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    let files = Array.from(event.target.files ?? []);
     event.target.value = '';
     if (inFlight.current || !files.length) return;
     const replaceCover = replaceCoverOnPick.current;
@@ -51,16 +58,26 @@ export function ProductGalleryEditor({
 
     inFlight.current = true;
     setErrors([]);
-    setRemaining(files.length);
+    setPreparing(true);
     onUploadingChange(true);
+    const upload = async (file: File) => {
+      const photo = await uploadPhoto(file, 'product-images');
+      onPhotoUploaded?.(photo);
+      return preserveOriginal ? originalProductPhoto(photo) : photo;
+    };
     const photos: UploadedPhoto[] = [];
     const failures: string[] = [];
     try {
+      const adjusted = await preparePhotos(files);
+      if (!adjusted) return;
+      files = adjusted;
+      setPreparing(false);
+      setRemaining(files.length);
       const hasDesignatedCover = replaceCover || !hasCover;
       if (hasDesignatedCover) {
         const cover = files[0]!;
         try {
-          photos.push(await uploadPhoto(cover, 'product-images'));
+          photos.push(await upload(cover));
         } catch (error) {
           setErrors([`Main photo (${cover.name}) could not be uploaded. ${error instanceof Error ? error.message : 'Please try again.'}`]);
           return;
@@ -71,7 +88,7 @@ export function ProductGalleryEditor({
       // returns results in file order even when the second one finishes first.
       for (let offset = Number(hasDesignatedCover); offset < files.length; offset += 2) {
         const group = files.slice(offset, offset + 2);
-        const results = await Promise.allSettled(group.map((file) => uploadPhoto(file, 'product-images')));
+        const results = await Promise.allSettled(group.map((file) => upload(file)));
         results.forEach((result, index) => {
           if (result.status === 'fulfilled') photos.push(result.value);
           else {
@@ -85,6 +102,7 @@ export function ProductGalleryEditor({
       setErrors(failures);
     } finally {
       inFlight.current = false;
+      setPreparing(false);
       setRemaining(0);
       onUploadingChange(false);
     }
@@ -99,9 +117,10 @@ export function ProductGalleryEditor({
 
   return (
     <div className="flex flex-col gap-2">
+      {cropDialog}
       {coverFields && (
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => choosePhotos(true)} disabled={remaining > 0}
+          <button type="button" onClick={() => choosePhotos(true)} disabled={preparing || remaining > 0}
             aria-label="Select main product image and gallery photos"
             className="relative flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border border-border bg-accent text-muted disabled:opacity-60">
             {coverUrl ? (
@@ -166,7 +185,7 @@ export function ProductGalleryEditor({
           </div>
         ))}
         {available > 0 && (
-          <button type="button" onClick={() => choosePhotos(false)} disabled={remaining > 0}
+          <button type="button" onClick={() => choosePhotos(false)} disabled={preparing || remaining > 0}
             className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-accent text-muted disabled:opacity-60">
             <ImagePlus size={20} />
             <span className="text-[10px] font-medium">Add photos</span>
