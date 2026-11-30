@@ -248,8 +248,9 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
       emptyMessage="This tab is not available right now."
       loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all} /></View> }];
     if (!record.content.enabled) return [];
-    if (inventory.isLoading) return [{ key: 'inventory-loading', node: <View className="pt-8"><ContentState {...inventory}
-      loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all} /></View> }];
+    // Published artwork/categories do not depend on shop inventory. Render
+    // their rows immediately; each product shelf owns its loading state and
+    // can reveal products as the first shop responds.
     const content = record.content;
     const row = (section: HomeContentSection): HomeBrowseItem => ({ key: section.id,
       node: <ManagedSection tabKey={tabKey} section={section} inventory={inventory} /> });

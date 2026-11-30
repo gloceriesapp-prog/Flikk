@@ -117,3 +117,19 @@ checks also passed (2 suites / 5 tests). TypeScript and targeted ESLint passed.
 No new zero-jank/every-device or release-FPS claim is made. Repeated USB disconnects
 interrupted the additional React profiler connection; restored forwarding and
 restarted only the local customer app to ensure the final source loaded.
+
+## Final loading and navigation checks
+
+Managed categories no longer block their entire published layout on all nearby
+inventory requests. Configured artwork/categories can render immediately, loaded
+products appear while another shop is pending, and empty shelves continue to show
+their loading state. A pending request does not falsely mark a shelf unavailable.
+The measured Home spacer remains available while another route is open so returning
+Home does not change its saved list geometry.
+
+Final targeted checks passed: TypeScript, ESLint, and 11 tests covering partial shop
+loading, pending empty shelves, inventory updates, header motion and quantity
+controls. The earlier complete run passed 139 suites / 658 tests. After the
+interruption, the Mac detected no Android device; final on-device reload requires
+the phone to be reconnected. The previous physical-device checks remain documented
+above; there is no new release-FPS measurement.

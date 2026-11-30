@@ -4,13 +4,16 @@ import { DEFAULT_CONTENT, type HomeContentDocument } from '../src/screens/home/c
 import { FestivalTab } from '../src/screens/home/festival/FestivalTab';
 
 let mockContent: HomeContentDocument;
+let mockInventoryLoading = false;
+const readyProducts = [{ id: 'wick', name: 'Cotton wick', category: 'Puja', store_id: 'store', price: 20, original_price: 25 }];
+let mockProducts = readyProducts;
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
 jest.mock('../src/screens/home/content/useHomeContent', () => ({ useHomeContent: () => ({
   data: [{ tabKey: 'festivals', content: mockContent }], isPending: false, isError: false,
 }) }));
 jest.mock('../src/screens/home/groceries/useNearbyGroceryInventory', () => ({ useNearbyGroceryInventory: () => ({
-  visibleProducts: [{ id: 'wick', name: 'Cotton wick', category: 'Puja', store_id: 'store', price: 20, original_price: 25 }],
-  inventory: [], hasLocation: true, isLoading: false, isError: false, retry: jest.fn(),
+  visibleProducts: mockProducts,
+  inventory: [], hasLocation: true, isLoading: mockInventoryLoading, isError: false, retry: jest.fn(),
 }) }));
 jest.mock('../src/screens/home/content/productMapping', () => ({ mapContentProduct: (row: unknown) => row }));
 jest.mock('../src/screens/home/components/SectionTitle', () => ({ SectionTitle: 'Text' }));
@@ -26,7 +29,11 @@ jest.mock('../src/screens/home/festival/greeting/FestivalGreetingPanel', () => (
 jest.mock('../src/screens/home/hometab/HomeTabTileGrid', () => ({ HomeTabTileGrid: () => null }));
 const tab = { id: 'festivals', name: 'Festivals', tiles: [], banners: [], contentKey: 'festivals' as const };
 
-beforeEach(() => { mockContent = JSON.parse(JSON.stringify(DEFAULT_CONTENT.festivals)); });
+beforeEach(() => {
+  mockContent = JSON.parse(JSON.stringify(DEFAULT_CONTENT.festivals));
+  mockInventoryLoading = false;
+  mockProducts = readyProducts;
+});
 
 it('renders published festival shelves with real stock and hides empty shelves', async () => {
   const view = await render(<FestivalTab tab={tab} />);
@@ -65,4 +72,18 @@ it('exposes ordered shelf rows without eagerly mounting their product cards', as
   expect(visible.queryByText('Second published shelf')).toBeNull();
   await visible.rerender(hook.result.current[1].node);
   expect(visible.getByText('Second published shelf')).toBeTruthy();
+});
+
+it('shows the first shop products while another shop is still loading', async () => {
+  mockInventoryLoading = true;
+  const view = await render(<FestivalTab tab={tab} />);
+  expect(view.getByText('Puja essentials')).toBeTruthy();
+});
+
+it('renders the published layout while empty shelves remain loading rather than unavailable', async () => {
+  mockInventoryLoading = true;
+  mockProducts = [];
+  const view = await render(<FestivalTab tab={tab} />);
+  expect(view.getByText('Puja essentials')).toBeTruthy();
+  expect(view.queryByText('No available products nearby right now.')).toBeNull();
 });

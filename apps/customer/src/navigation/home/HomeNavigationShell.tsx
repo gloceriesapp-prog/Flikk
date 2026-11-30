@@ -75,7 +75,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
         {/* The space reserved under the content for the floating cart must be
             painted: unpainted, the root window colour (the blue splash colour)
             showed as a full-width blue strip behind the Cart pill. */}
-        <HomeHeaderHeightContext.Provider value={showHomeHeader ? homeHeaderHeight : 0}>
+        <HomeHeaderHeightContext.Provider value={homeHeaderHeight}>
           <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: showHomeHeader ? insets.top : 0, paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
         </HomeHeaderHeightContext.Provider>
         </HomeRevealSurface>
