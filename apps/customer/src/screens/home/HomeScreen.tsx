@@ -8,7 +8,8 @@ import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, use
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
+import { HomeSearchSheet } from './top-header/HomeSearchSheet';
 import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { HomeBrowseFeed } from './browse/HomeBrowseFeed';
 import { HomeLoader } from './loading/HomeLoader';
@@ -23,7 +24,7 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, useHomeHeaderThemeStore } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHeaderTint, useHomeHeaderThemeStore } from './header-theme/homeHeaderTheme';
 import { UdupiModeTip } from '../../features/onboarding-tips/UdupiModeTip';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -77,11 +78,15 @@ export function HomeScreen({ navigation }: Props) {
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
+  const tint = useHeaderTint();
+  const stickyBackground = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
+
   const categoryHeader = useMemo(() => (
-    <View className="bg-white">
+    <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
+      <HomeSearchSheet scrollY={scrollY} />
       {!udupi && <HomeCategoryTabs activeId={sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} scrollY={scrollY} />}
-    </View>
-  ), [udupi, sweets, activeTab?.id, selectCategory, scrollY]);
+    </Animated.View>
+  ), [udupi, sweets, activeTab?.id, selectCategory, scrollY, stickyBackground]);
 
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a

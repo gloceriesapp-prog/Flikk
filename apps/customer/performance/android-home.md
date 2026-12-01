@@ -166,3 +166,21 @@ This is functional/device verification, not a cold-network latency benchmark or
 release-FPS claim. Fast flings and first-time large downloads can still outrun the
 bounded look-ahead window; no cache was cleared or user data reset for testing.
 Relevant native APIs: https://docs.expo.dev/versions/latest/sdk/image/.
+
+## Sticky search and categories
+
+Updated the requested scroll behaviour: Home's search/New for you sheet and
+category tabs now form one sticky list row. Mode, delivery and location remain
+in the measured translating header, keeping the viewport fixed. The shared search
+sheet retains its 28px top corners over the animated header tint, so its curved
+edges remain visible while pinned. Udupi pins search without introducing category
+tabs there. Store retains its existing header composition.
+
+TypeScript, targeted ESLint and six suites / ten tests passed. On CPH2381,
+verified search and categories remain together while scrolling, with the top
+corners intact. Screenshot: /private/tmp/flikk-sticky-search-categories.png.
+The absolute header overlay also collapses its hit area with its translation;
+otherwise Android intercepted search taps in the empty clipped header window.
+Verified the pinned search opens the dedicated Search screen and keyboard.
+The regression test covers partial collapse, a zero-height collapsed hit area
+and small reverse scrolls. The list viewport itself never resizes.

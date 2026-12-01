@@ -11,7 +11,7 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: (factory: () => unknown) => factory(),
 }));
 
-it('moves the full header out without resizing the page or reopening on small upward scrolls', async () => {
+it('moves the delivery header out and clears its hit area without reopening on small upward scrolls', async () => {
   const scroll = { value: 0 } as SharedValue<number>;
   const measure = jest.fn();
   const screen = () => <TopHeaderScrollContext.Provider value={scroll}>
@@ -21,17 +21,23 @@ it('moves the full header out without resizing the page or reopening on small up
   const movingStyle = () => StyleSheet.flatten(view.getByTestId('home-moving-header').props.style);
   const windowStyle = () => StyleSheet.flatten(view.getByTestId('home-header-window').props.style);
   expect(movingStyle().transform).toEqual([{ translateY: 0 }]);
+  expect(windowStyle().height).toBe(190);
   await fireEvent(view.getByTestId('home-moving-header'), 'layout', { nativeEvent: { layout: { height: 190 } } });
   expect(measure).toHaveBeenCalledTimes(1);
   for (const y of [240, 220, 195]) {
     scroll.value = y;
     await view.rerender(screen());
     expect(movingStyle().transform).toEqual([{ translateY: -190 }]);
-    expect(windowStyle().height).toBe(190);
+    expect(windowStyle().height).toBe(0);
+    expect(windowStyle().position).toBe('absolute');
   }
   scroll.value = 0;
   await view.rerender(screen());
   expect(movingStyle().transform).toEqual([{ translateY: 0 }]);
+  scroll.value = 90;
+  await view.rerender(screen());
+  expect(movingStyle().transform).toEqual([{ translateY: -90 }]);
+  expect(windowStyle().height).toBe(100);
   scroll.value = -20;
   await view.rerender(screen());
   expect(movingStyle().transform).toEqual([{ translateY: 0 }]);
