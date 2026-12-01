@@ -15,6 +15,7 @@ import {
   type HomeContentKey,
   type HomeContentSection,
 } from './contracts';
+import { sectionPreviewImages } from './sectionPreviewImages';
 import { ContentState } from './ContentState';
 import { ContentImage } from './ContentImage';
 import { ContentHeroHeader } from './ContentHeroHeader';
@@ -253,6 +254,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
     // can reveal products as the first shop responds.
     const content = record.content;
     const row = (section: HomeContentSection): HomeBrowseItem => ({ key: section.id,
+      getImageUrls: () => sectionPreviewImages(section, inventory.visibleProducts),
       node: <ManagedSection tabKey={tabKey} section={section} inventory={inventory} /> });
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);

@@ -1,6 +1,6 @@
 // Home All tab renders sections in the order configured in Admin.
 
-import { memo, useMemo, type ReactElement } from 'react';
+import { memo, useMemo } from 'react';
 import { View } from 'react-native';
 import { CategorySections } from '../../../components/CategorySections/CategorySections';
 import { BrandFooter } from '../../../components/BrandFooter';
@@ -10,14 +10,15 @@ import { DealsForYouSection } from '../deals/DealsForYouSection';
 import { EverydayEssentialsSection } from '../everyday-essentials/EverydayEssentialsSection';
 import { useEverydayEssentials } from '../everyday-essentials/useEverydayEssentials';
 import { usePopularProducts } from '../trending/useTrendingThisWeek';
-import { useCopyText } from '../../../api/appConfig';
+import { useCopyImage, useCopyText } from '../../../api/appConfig';
 import { assignHomeRows } from './distinctRows';
 import { resolveAllTabSections } from './allTabLayout';
 import { useHomePicks } from './useHomePicks';
 import { MostBoughtSection } from '../most-bought/MostBoughtSection';
 import { NearbyStoresSection } from '../nearby-stores/NearbyStoresSection';
 import { QuickCategoriesSection } from '../quick-categories/QuickCategoriesSection';
-import { HomeWelcomeBanner } from '../welcome-banner/HomeWelcomeBanner';
+import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
+import { HomeWelcomeBanner, WELCOME_ARTWORK_URI } from '../welcome-banner/HomeWelcomeBanner';
 import { EverydayDairySection } from '../everyday-dairy/EverydayDairySection';
 import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 import { NewOnGloceriesSection } from '../new-on-gloceries/NewOnGloceriesSection';
@@ -36,10 +37,7 @@ import { PreorderSection } from '../preorders/PreorderSection';
 import { TodayGridSection } from '../today-grid/TodayGridSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
-export interface HomeSectionItem {
-  key: string;
-  node: ReactElement;
-}
+export type HomeSectionItem = HomeBrowseItem;
 
 // Everything a section renderer might need, resolved once per render.
 interface SectionCtx {
@@ -197,6 +195,7 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   const { data: sectionConfig } = useHomeSections();
   const picks = picksQuery.data ?? EMPTY_PICKS;
   const t = useCopyText();
+  const welcomeImage = useCopyImage('home.welcome.imageUrl', WELCOME_ARTWORK_URI);
 
   // The header's category row replaces the Quick categories grid on Home.
   // The welcome banner shows unless its Home Sections row is switched off.
@@ -271,6 +270,7 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> }];
     if (welcomeOn) items.push({
       key: 'welcome-banner',
+      getImageUrls: () => [welcomeImage],
       node: (
         // Inset to the content width under the header's white sheet.
         <View className="bg-white pt-3">
@@ -288,6 +288,9 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       if (!render) continue; // config key with no code section yet
       items.push({
         key: cfg.key,
+        getImageUrls: () => [cfg.bannerImageUrl || undefined,
+          ...(usesPicks ? ctx.picks[cfg.key] ?? [] : ctx.rows[cfg.key as ProductRowKey] ?? ctx.picks[cfg.key] ?? [])
+            .slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl)],
         node: (
           <HomeSection
             renderSection={render}
@@ -303,5 +306,5 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       });
     }
     return items;
-  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn]);
+  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
 }

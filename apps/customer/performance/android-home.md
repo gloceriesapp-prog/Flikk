@@ -133,3 +133,36 @@ controls. The earlier complete run passed 139 suites / 658 tests. After the
 interruption, the Mac detected no Android device; final on-device reload requires
 the phone to be reconnected. The previous physical-device checks remain documented
 above; there is no new release-FPS measurement.
+
+## Image look-ahead loading
+
+Images previously relied mostly on a native request after their section mounted.
+Home now supplies lazy image metadata to the vertical virtualizer: its next three
+rows can warm their actual configured artwork and selected product covers before
+mounting. Shared horizontal product rails warm their next six covers; visible
+galleries warm only their next two adjacent photos. No inventory query, price,
+stock, selection or cart rule changes.
+
+One disk-only prefetch queue shares duplicate requests, allows two active downloads,
+caps each scope at 16 URLs and pending work at 32, and remembers at most 256 results.
+Upcoming covers precede secondary gallery photos. Scrolling replaces pending
+windows; unmount, hidden Home and background state stop scheduling that work.
+The two already active downloads may finish because expo-image does not expose a
+prefetch cancellation handle. Failed warming does not mark an image loaded and can
+retry after a short cooldown. Visible native image requests receive high priority;
+offscreen requests stay low. Early resizing and native memory/disk cache remain.
+Startup warming also uses disk rather than decoding six full-size images eagerly.
+
+Validation: all 143 customer suites / 669 tests pass, including unmounted-row
+look-ahead, queue bounds, duplicate sharing, stale-window removal, failure retry,
+cover priority, selected-artwork matching and existing image/cart/variant flows.
+TypeScript and targeted ESLint pass. Reloaded Metro's Flikk-local checkout on the
+connected CPH2381, verified Fresh product images and category artwork during
+scrolling and the category-only pinned header. Runtime inspection reported no
+mounted-component rendering errors or warnings. The existing Potato cart item was
+preserved. Screenshots are in /private/tmp/flikk-image-lookahead-*.png for this run.
+
+This is functional/device verification, not a cold-network latency benchmark or
+release-FPS claim. Fast flings and first-time large downloads can still outrun the
+bounded look-ahead window; no cache was cleared or user data reset for testing.
+Relevant native APIs: https://docs.expo.dev/versions/latest/sdk/image/.

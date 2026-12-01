@@ -2,6 +2,7 @@ import { memo, useId, useMemo, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import Svg, { ClipPath, Defs, ForeignObject, G, Path } from 'react-native-svg';
 import Animated, { useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useAdjacentImagePreload } from '../../../../components/media/useImageLookahead';
 import { AppImage } from '../../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../theme/placeholderImage';
 import { cardDotWindow } from '../../../../components/ProductImageGallery';
@@ -21,6 +22,7 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
   const [swiped, setSwiped] = useState(false);
   const offset = useSharedValue(0);
   const photos = images.length ? images : [PLACEHOLDER_IMAGE_URI];
+  useAdjacentImagePreload(photos.slice(index + 1, index + 3));
   const pathProps = useAnimatedProps(() => ({ d: notchedCardPath(width, height, diameter, Math.max(0, buttonWidth.value - diameter), available) }));
   const slideProps = useAnimatedProps(() => ({ matrix: [1, 0, 0, 1, offset.value, 0] }));
   const pan = useMemo(() => PanResponder.create({
@@ -42,7 +44,7 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
         <AnimatedG animatedProps={slideProps}>
           {photos.map((uri, i) => i === 0 || swiped ? <ForeignObject key={`${i}:${uri}`} x={i * width} y={0} width={width} height={height}>
             <View style={{ width, height }}>
-              <AppImage source={{ uri }} style={{ width, height }} resizeMode="contain" transition={0}
+              <AppImage source={{ uri }} style={{ width, height }} resizeMode="contain" transition={0} priority={i === index ? undefined : 'low'}
                 onLoad={() => setLoaded(previous => previous.has(uri) ? previous : new Set([...previous, uri]))} />
             </View>
           </ForeignObject> : null)}

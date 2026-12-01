@@ -9,6 +9,7 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, Text, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { HomeBrowseFeed } from './browse/HomeBrowseFeed';
 import { HomeLoader } from './loading/HomeLoader';
 import { useHomeReady } from './loading/useHomeReady';
@@ -104,6 +105,7 @@ export function HomeScreen({ navigation }: Props) {
     <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
       {/* The header stays blue while scrolling, so icons stay white. */}
       {isFocused && <StatusBar style="light" />}
+      <ImageRequestPriorityBoundary priority={isFocused ? 'normal' : 'low'}>
       <HomeBrowseFeed
         onSelectCategory={openCategory}
         onScroll={scrollHandler}
@@ -114,6 +116,7 @@ export function HomeScreen({ navigation }: Props) {
         udupiTab={realTabs.find(isUdupiTab)}
         header={categoryHeader}
       />
+      </ImageRequestPriorityBoundary>
       {/* First open only: points out the Udupi switch at the top. */}
       <UdupiModeTip ready={isFocused} />
     </Animated.View>

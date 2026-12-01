@@ -1,4 +1,4 @@
-import { memo, useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
+import { memo, useCallback, useContext, useLayoutEffect, useMemo, type ReactElement } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
@@ -13,6 +13,8 @@ import { useAllTabSectionItems } from '../sections/AllTabSections';
 import { SweetsTabContent } from '../sweets/SweetsTabContent';
 import { useHeaderTint } from '../header-theme/homeHeaderTheme';
 import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
+import { useImageLookahead } from '../../../components/media/useImageLookahead';
+import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { HomeBrowseItem } from './homeBrowseTypes';
 
 interface ListProps { header: ReactElement; onScroll: ScrollHandlerProcessed; onResetScroll: () => void }
@@ -24,7 +26,7 @@ interface FeedProps extends ListProps {
   udupiTab?: RemoteHomeTab;
 }
 const sectionKey = (item: HomeBrowseItem) => item.key;
-const renderSection = ({ item }: { item: HomeBrowseItem }) => item.node;
+const sectionImages = (item: HomeBrowseItem) => item.getImageUrls?.() ?? [];
 const FOOTER = <View className="h-60" />;
 
 // One vertical virtualizer, including for managed categories. Batch whole
@@ -33,10 +35,15 @@ function HomeBrowseList({ items, header, onScroll, onResetScroll }: ListProps & 
   const headerHeight = useContext(HomeHeaderHeightContext);
   useLayoutEffect(onResetScroll, [onResetScroll]);
   const rows = useMemo(() => [{ key: '__home-category-header', node: header }, ...items], [header, items]);
+  const { visibleIndices, onViewableItemsChanged, viewabilityConfig, parentPriority } = useImageLookahead<HomeBrowseItem>(rows, sectionImages, 2, 3);
+  const renderSection = useCallback(({ item, index }: { item: HomeBrowseItem; index: number }) => (
+    <ImageRequestPriorityBoundary priority={parentPriority === 'low' || !visibleIndices.has(index) ? 'low' : 'high'}>{item.node}</ImageRequestPriorityBoundary>
+  ), [visibleIndices, parentPriority]);
   const tint = useHeaderTint();
   const spacerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
   const spacer = useMemo(() => <Animated.View style={[{ height: headerHeight }, spacerStyle]} />, [headerHeight, spacerStyle]);
   return <Animated.FlatList style={{ flex: 1 }} data={rows} keyExtractor={sectionKey} renderItem={renderSection}
+    onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={viewabilityConfig}
     initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50}
     removeClippedSubviews={false} ListFooterComponent={FOOTER} ListHeaderComponent={spacer}
     stickyHeaderIndices={[1]} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" />;
@@ -56,9 +63,9 @@ function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: Home
     if (udupi) rows.push({ key: 'udupi-welcome', node: <UdupiWelcomeBanner /> });
     if (tabKey === 'meat') rows.push({ key: 'delivery-note', node: <CategoryDeliveryNote categories={MEAT_CATEGORIES} /> });
     if (tabKey === 'festivals' && tab?.festival?.enabled) rows.push({ key: 'festival-greeting', node: <View style={{ backgroundColor: tab.festival.backgroundColor }}><FestivalGreetingPanel festival={tab.festival} /></View> });
-    if (tab && tabKey !== 'festivals' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
+    if (tab && tabKey !== 'festivals' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', getImageUrls: () => tab.banners.map(banner => banner.imageUrl), node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
     rows.push(...sections);
-    if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
+    if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
     return rows;
   }, [sections, tab, tabKey, udupi]);
   return <HomeBrowseList {...list} items={items} />;
@@ -76,7 +83,7 @@ export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, 
   if (tabKey) return <ManagedFeed key={`${udupi ? 'udupi' : 'category'}:${tab?.id ?? tabKey}`} {...list} tabKey={tabKey} tab={tab} udupi={udupi} />;
   if (tab) return <HomeBrowseList key={tab.id} {...list} items={[
     ...(udupi ? [{ key: 'udupi-welcome', node: <UdupiWelcomeBanner /> }] : []),
-    { key: tab.id, node: <HomeCategoryContent tab={tab} /> },
+    { key: tab.id, getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeCategoryContent tab={tab} /> },
   ]} />;
   if (sweets) return <HomeBrowseList {...list} items={[{ key: 'sweets', node: <SweetsTabContent /> }]} />;
   return <AllFeed {...list} onSelectCategory={onSelectCategory} />;
