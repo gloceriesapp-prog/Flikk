@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -58,7 +58,7 @@ export function CategoryDetailContent({
   const categoryProducts = useCategoryProducts(isReal && activeSubId === 'all' ? categoryId : '', filters);
   const subProducts = useSubCategoryProducts(isReal && activeSubId !== 'all' ? activeSubId : undefined, filters);
   const activeQuery = activeSubId === 'all' ? categoryProducts : subProducts;
-  const products = activeQuery.data?.pages.flatMap(page => page.products) ?? [];
+  const products = useMemo(() => [...new Map((activeQuery.data?.pages.flatMap(page => page.products) ?? []).map(product => [product.id, product])).values()], [activeQuery.data?.pages]);
   const facets = activeQuery.data?.pages[0]?.facets;
   const retry = () => {
     if (!isReal) return;
@@ -86,7 +86,7 @@ export function CategoryDetailContent({
           onFiltersChange={setFilters}
           serverTypes={facets?.types}
           serverBrands={facets?.brands}
-          onLoadMore={() => { if (activeQuery.hasNextPage && !activeQuery.isFetchingNextPage) void activeQuery.fetchNextPage(); }}
+          onLoadMore={() => { if (activeQuery.hasNextPage && !activeQuery.isFetching && !activeQuery.isFetchNextPageError) void activeQuery.fetchNextPage({ cancelRefetch: false }); }}
           loadingMore={activeQuery.isFetchingNextPage}
         />
       </View>

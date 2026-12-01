@@ -3,6 +3,8 @@ import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 // tiles above a paged product grid. Search and recommendations keep store scope.
 
 import { useEffect, useState } from 'react';
+import { useProductListLoading } from '../../components/media/useProductListLoading';
+import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { Pressable, Text, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
@@ -53,6 +55,9 @@ function StoreDetailContent({ navigation, route }: Props) {
   const selectedCategory = categories.find(c => c.id === selectedId);
   const selectedSubcategory = subcategories.find(c => c.id === subcategory);
   const listIdentity = [selectedId, subcategory, query, vegOnly, dealsOnly, sort, priceRange].join('|');
+  const loading = useProductListLoading(visibleProducts, 2, () => {
+    if (catalog.hasNextPage && !catalog.isFetching && !catalog.isFetchNextPageError) void catalog.fetchNextPage({ cancelRefetch: false });
+  });
 
   return (
     <View className="flex-1 bg-white pt-safe">
@@ -113,6 +118,8 @@ function StoreDetailContent({ navigation, route }: Props) {
               key={listIdentity}
               onEndReached={() => { if (catalog.hasNextPage && !catalog.isFetching && !catalog.isFetchNextPageError) void catalog.fetchNextPage(); }}
               onEndReachedThreshold={0.4}
+              onViewableItemsChanged={loading.onViewableItemsChanged}
+              viewabilityConfig={loading.viewabilityConfig}
               data={visibleProducts}
               numColumns={2}
               ListFooterComponent={catalog.hasNextPage || catalog.isError ? (
@@ -150,9 +157,11 @@ function StoreDetailContent({ navigation, route }: Props) {
                   <>{catalog.isPending ? <ScreenSkeleton columns={2} label="Loading store products" /> : <Text className="text-sm text-ink/50">{catalog.isError ? 'Couldn’t load products.' : emptyText}</Text>}</>
                 </View>
               }
-              renderItem={({ item }: { item: Product }) => (
+              renderItem={({ item, index }: { item: Product; index: number }) => (
                 <View style={{ flex: 1, paddingHorizontal: 6, paddingBottom: 24 }}>
+                  <ImageRequestPriorityBoundary priority={loading.visibleIndices.has(index) ? 'high' : 'low'}>
                   <ProductCard product={item} widthClassName="w-full" showDiscountBadge />
+                  </ImageRequestPriorityBoundary>
                 </View>
               )}
             />

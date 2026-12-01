@@ -2,6 +2,8 @@ import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
+import { useProductListLoading } from '../../../components/media/useProductListLoading';
+import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { Product } from '../../home/products/types';
 import { GroceryProductTile } from '../../home/groceries/components/GroceryProductTile';
 import { CategoryFilterBar } from '../filters/CategoryFilterBar';
@@ -34,6 +36,7 @@ export function CategoryProductPane({
   const types = useMemo(() => serverTypes ? serverTypes.map(label => ({ id: label.toLowerCase(), label })) : getTypeOptions(products), [products, serverTypes]);
   const brands = useMemo(() => (serverBrands ?? []).map(name => ({ id: name, name, productIds: [] })), [serverBrands]);
   const filteredProducts = products;
+  const loading = useProductListLoading(filteredProducts, columns, onLoadMore);
   const changeFilters = (next: ProductFilters) => {
     onFiltersChange(next);
     list.current?.scrollToOffset({ offset: 0, animated: false });
@@ -49,6 +52,8 @@ export function CategoryProductPane({
           ref={list}
           data={filteredProducts}
           numColumns={columns}
+          onViewableItemsChanged={loading.onViewableItemsChanged}
+          viewabilityConfig={loading.viewabilityConfig}
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.4}
           ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color="#155DFC" /> : null}
@@ -65,9 +70,11 @@ export function CategoryProductPane({
               </>}
             </View>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <View style={{ flex: 1, paddingHorizontal: 6, paddingBottom: 24 }}>
+              <ImageRequestPriorityBoundary priority={loading.visibleIndices.has(index) ? 'high' : 'low'}>
               <GroceryProductTile product={item} previewOnly={previewOnly} />
+              </ImageRequestPriorityBoundary>
             </View>
           )}
         />

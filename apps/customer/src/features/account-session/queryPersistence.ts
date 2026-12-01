@@ -1,4 +1,5 @@
-import { defaultShouldDehydrateQuery, dehydrate, hydrate, type DehydratedState, type Query, type QueryClient } from '@tanstack/react-query';
+import { defaultShouldDehydrateQuery, hydrate, type DehydratedState, type Query, type QueryClient } from '@tanstack/react-query';
+import { createCatalogueSnapshotEncoder } from './catalogueSnapshot';
 // Offline cold start: public catalogue queries are saved to device storage so
 // a launch with no network paints the last Home/catalogue (under the
 // OfflineBanner) instead of a blank "Finding shops" screen. Hand-rolled on
@@ -35,6 +36,7 @@ export function createQueryPersistence(storage: PersistStorage, buster: string, 
     return {
         attach(client: QueryClient): Promise<unknown> {
             detach();
+            const encode = createCatalogueSnapshotEncoder(MAX_BYTES, shouldPersistQuery);
             let attached = true;
             let timer: ReturnType<typeof setTimeout> | undefined;
             let unsubscribe = () => { };
@@ -42,8 +44,8 @@ export function createQueryPersistence(storage: PersistStorage, buster: string, 
                 timer = undefined;
                 if (!attached) return;
                 void run(async () => {
-                    const value = JSON.stringify({ buster, savedAt: now(), state: dehydrate(client, { shouldDehydrateQuery: shouldPersistQuery }) } satisfies Saved);
-                    await (value.length > MAX_BYTES ? storage.removeItem(STORAGE_KEY) : storage.setItem(STORAGE_KEY, value));
+                    const value = encode(client, buster, now());
+                    await storage.setItem(STORAGE_KEY, value);
                 });
             };
             detach = () => { attached = false; clearTimeout(timer); unsubscribe(); };

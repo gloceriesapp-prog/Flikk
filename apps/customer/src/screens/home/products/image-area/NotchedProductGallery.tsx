@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import { memo, useId, useMemo, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 import Svg, { ClipPath, Defs, ForeignObject, G, Path } from 'react-native-svg';
@@ -11,6 +12,13 @@ import { notchedCardPath } from './notchedCardGeometry';
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedG = Animated.createAnimatedComponent(G<{ matrix?: number[] }>);
 
+// Viewport priority changes must update only the tiny preloader and native
+// images, not rebuild the entire SVG gallery on each viewability boundary.
+function AdjacentPhotoWarmer({ photos, index }: { photos: readonly string[]; index: number }) {
+  useAdjacentImagePreload(photos.slice(index + 1, index + 3));
+  return null;
+}
+
 export const NotchedProductGallery = memo(function NotchedProductGallery({ images, width, height, diameter, buttonWidth, available }: {
   images: readonly string[]; width: number; height: number; diameter: number; buttonWidth: SharedValue<number>; available: boolean;
 }) {
@@ -22,7 +30,6 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
   const [swiped, setSwiped] = useState(false);
   const offset = useSharedValue(0);
   const photos = images.length ? images : [PLACEHOLDER_IMAGE_URI];
-  useAdjacentImagePreload(photos.slice(index + 1, index + 3));
   const pathProps = useAnimatedProps(() => ({ d: notchedCardPath(width, height, diameter, Math.max(0, buttonWidth.value - diameter), available) }));
   const slideProps = useAnimatedProps(() => ({ matrix: [1, 0, 0, 1, offset.value, 0] }));
   const pan = useMemo(() => PanResponder.create({
@@ -37,6 +44,7 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
     onPanResponderTerminate: () => { offset.set(withTiming(-index * width, { duration: 180 })); },
   }), [photos.length, index, width, offset]);
   return <View testID="product-photo-pager" style={{ width, height }} {...pan.panHandlers}>
+    <AdjacentPhotoWarmer photos={photos} index={index} />
     <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} accessible={false}>
       <Defs><ClipPath id={id}><AnimatedPath animatedProps={pathProps} /></ClipPath></Defs>
       <G clipPath={`url(#${id})`}>

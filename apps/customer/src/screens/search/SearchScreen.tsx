@@ -2,6 +2,8 @@ import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 // Item-only search: live products and their admin-added flavours, with
 // product suggestions while typing and a paged results grid on submission.
 import { useMemo, useState } from 'react';
+import { useProductListLoading } from '../../components/media/useProductListLoading';
+import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { FlashList } from '@shopify/flash-list';
@@ -65,6 +67,9 @@ export function SearchScreen({ navigation, route }: Props) {
   // Only then do we surface the product grid; while a query is still
   // resolving we show the spinner alone, as before.
   const showResults = isSearching && submitted && !search.isError && !isLoadingProducts && !search.isDebouncing;
+  const loading = useProductListLoading(showResults ? matchingProducts : [], 2, () => {
+    if (showResults && search.hasNextPage && !search.isFetchingNextPage && !search.isFetchNextPageError) void search.fetchNextPage({ cancelRefetch: false });
+  });
   const hasNoResults = showResults && matchingProducts.length === 0;
 
   return (
@@ -86,6 +91,8 @@ export function SearchScreen({ navigation, route }: Props) {
             if (showResults && search.hasNextPage && !search.isFetchingNextPage && !search.isFetchNextPageError) void search.fetchNextPage();
           }}
           onEndReachedThreshold={0.4}
+          onViewableItemsChanged={loading.onViewableItemsChanged}
+          viewabilityConfig={loading.viewabilityConfig}
           showsVerticalScrollIndicator={false}
           // 15 (container) + 5 (cell/header) = 20px outer gutter (px-5), and a
           // 10px inter-column gap, matching the old flex-wrap grid's spacing.
@@ -121,10 +128,11 @@ export function SearchScreen({ navigation, route }: Props) {
             ) : null
           }
           ListFooterComponent={search.isFetchingNextPage ? <ActivityIndicator className="py-4" color="#155DFC" /> : null}
-          renderItem={({ item }: { item: Product }) => {
+          renderItem={({ item, index }: { item: Product; index: number }) => {
             const availability = productAvailability(item);
             return (
               <View style={{ flex: 1, paddingHorizontal: 5, paddingBottom: 20 }}>
+                <ImageRequestPriorityBoundary priority={loading.visibleIndices.has(index) ? 'high' : 'low'}>
                 <ProductCard
                   product={item}
                   widthClassName="w-full"
@@ -133,6 +141,7 @@ export function SearchScreen({ navigation, route }: Props) {
                   isAvailable={availability.isAvailable}
                   availabilityLabel={availability.label}
                 />
+                </ImageRequestPriorityBoundary>
               </View>
             );
           }}

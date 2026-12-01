@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCollectionCategories } from './useCollectionCategories';
 import { CategoryDetailContent } from '../../category-detail/CategoryDetailScreen';
 import { catalogueParent, filterCollectionCategory } from './collectionSidebar';
@@ -17,6 +17,8 @@ import { selectContentProducts } from './contracts';
 import { useHomeContent } from './useHomeContent';
 import { mapContentProduct } from './productMapping';
 import { ContentState } from './ContentState';
+import { useProductListLoading } from '../../../components/media/useProductListLoading';
+import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'HomeContentCollection'>;
 export function HomeContentCollectionScreen(props: Props) {
@@ -33,11 +35,11 @@ function CollectionContent({ route, navigation }: Props) {
   const section = content?.enabled
     ? content.sections.find((s) => s.id === sectionId && s.enabled)
     : undefined;
-  const items = section?.items.filter((item) => item.enabled) ?? [];
+  const items = useMemo(() => section?.items.filter((item) => item.enabled) ?? [], [section]);
   const selected = items.find((item) => item.id === selectedId);
   const accessible = Boolean(section && (!itemId || selected));
   const inventory = useCollectionInventory(tabKey, sectionId, selected?.id, accessible);
-  const collectionProducts =
+  const collectionProducts = useMemo(() =>
     items.length && !selected
       ? [
           ...new Map(
@@ -46,18 +48,18 @@ function CollectionContent({ route, navigation }: Props) {
               .map((product) => [product.id, product]),
           ).values(),
         ]
-      : inventory.visibleProducts;
-  const raw =
+      : inventory.visibleProducts, [items, selected, inventory.visibleProducts]);
+  const raw = useMemo(() =>
     section && accessible
       ? section.kind === 'categories' ? categoryTileProducts(collectionProducts, selected ? [selected] : items) : selectContentProducts(collectionProducts, selected?.selection ?? section.selection)
-      : [];
+      : [], [section, accessible, collectionProducts, selected, items]);
   const isCategoryTile = section?.kind === 'categories' && Boolean(itemId);
   const isCatalogueTile = isCategoryTile && selected?.selection.mode === 'automatic';
   const isProductCollection = isCategoryTile && selected?.selection.mode === 'manual';
   const categoryQuery = useCollectionCategories(isCatalogueTile ? raw : [], selected?.selection.categoryIds ?? []);
   const scopedCategories = categoryQuery.data ?? [];
-  const categoryProducts = isCatalogueTile ? filterCollectionCategory(raw, selectedCategoryId) : raw;
-  const products = categoryProducts.map(mapContentProduct);
+  const categoryProducts = useMemo(() => isCatalogueTile ? filterCollectionCategory(raw, selectedCategoryId) : raw, [isCatalogueTile, raw, selectedCategoryId]);
+  const products = useMemo(() => categoryProducts.map(mapContentProduct), [categoryProducts]);
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } = inventory;
   const loadMore = useCallback(() => {
     if (!hasNextPage || isFetching || isFetchNextPageError) return;
@@ -85,6 +87,7 @@ function CollectionContent({ route, navigation }: Props) {
     : displayItems;
   const showSidebar = accessible && !isProductCollection && sidebarItems.length > 0;
   const columns = showSidebar ? 2 : 3;
+  const loading = useProductListLoading(products, columns, loadMore);
   if (parentCategoryId) {
     return <CategoryDetailContent
       key={parentCategoryId}
@@ -132,6 +135,8 @@ function CollectionContent({ route, navigation }: Props) {
               key={columns}
               data={products}
               numColumns={columns}
+              onViewableItemsChanged={loading.onViewableItemsChanged}
+              viewabilityConfig={loading.viewabilityConfig}
               onEndReached={loadMore}
               onEndReachedThreshold={0.5}
               ListFooterComponent={
@@ -150,9 +155,11 @@ function CollectionContent({ route, navigation }: Props) {
               }
               keyExtractor={(product) => product.id}
               contentContainerStyle={{ paddingHorizontal: 8, paddingTop: 12, paddingBottom }}
-              renderItem={({ item }) => (
+              renderItem={({ item, index }) => (
                 <View className="w-full px-1 pb-6">
+                  <ImageRequestPriorityBoundary priority={loading.visibleIndices.has(index) ? 'high' : 'low'}>
                   <GroceryProductTile product={item} previewOnly={false} />
+                  </ImageRequestPriorityBoundary>
                 </View>
               )}
             />

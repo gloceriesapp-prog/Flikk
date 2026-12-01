@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState }
 import type { ViewToken } from 'react-native';
 import { imageWarmQueue } from './imageWarmService';
 import { ImageRequestPriorityContext } from './ImageRequestPriority';
+import { imageLookaheadRange } from './imageLoadingPolicy';
 
 export function upcomingImageUrls<T>(items: readonly T[], from: number, count: number, imagesFor: (item: T) => readonly (string | undefined)[]) {
   return items.slice(Math.max(0, from), Math.max(0, from) + count).flatMap(item => imagesFor(item)).filter(Boolean).slice(0, 16);
@@ -15,11 +16,18 @@ export function useImageLookahead<T>(items: readonly T[], imagesFor: (item: T) =
   const enabled = parentPriority !== 'low';
   const [owner] = useState(() => Symbol('image-window'));
   const last = useRef(initialVisible - 1);
+  const [startedAt] = useState(() => Date.now());
+  const travel = useRef({ first: 0, time: startedAt });
+  const range = useRef({ from: initialVisible, count: ahead, backwards: false });
   const latest = useRef({ items, imagesFor, enabled, ahead });
   const [visibleIndices, setVisibleIndices] = useState<ReadonlySet<number>>(() => new Set(Array.from({ length: initialVisible }, (_, i) => i)));
   useLayoutEffect(() => {
     latest.current = { items, imagesFor, enabled, ahead };
-    if (enabled) imageWarmQueue.setWindow(owner, upcomingImageUrls(items, last.current + 1, ahead, imagesFor));
+    if (enabled) {
+      const window = range.current;
+      const urls = upcomingImageUrls(items, window.from, window.count, imagesFor);
+      imageWarmQueue.setWindow(owner, window.backwards ? urls.reverse() : urls);
+    }
     else imageWarmQueue.release(owner);
   }, [items, imagesFor, enabled, ahead, owner]);
   useEffect(() => () => imageWarmQueue.release(owner), [owner]);
@@ -29,7 +37,12 @@ export function useImageLookahead<T>(items: readonly T[], imagesFor: (item: T) =
     if (!indices.length) return;
     last.current = Math.max(...indices);
     const current = latest.current;
-    if (current.enabled) imageWarmQueue.setWindow(owner, upcomingImageUrls(current.items, last.current + 1, current.ahead, current.imagesFor));
+    const first = Math.min(...indices), now = Date.now();
+    const window = imageLookaheadRange(first, last.current, travel.current, now, current.ahead);
+    range.current = window;
+    travel.current = { first, time: now };
+    const urls = upcomingImageUrls(current.items, window.from, window.count, current.imagesFor);
+    if (current.enabled) imageWarmQueue.setWindow(owner, window.backwards ? urls.reverse() : urls);
   }, [owner]);
   return { visibleIndices, onViewableItemsChanged, viewabilityConfig: VIEWABILITY, parentPriority };
 }

@@ -1,5 +1,7 @@
+/** @jsxImportSource react */
 import { memo, useLayoutEffect } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GILROY } from '../../../theme/fonts';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { CART_CONTROL_DURATION } from './image-area/notchedCardGeometry';
 
@@ -34,24 +36,31 @@ export const ProductCardCartControl = memo(function ProductCardCartControl({ nam
 
   return <Animated.View style={[{ height: Math.max(44, diameter) }, animatedStyle]}>
     <View pointerEvents="none" style={{ position: 'absolute', top: padding / 2, bottom: padding / 2, left: padding / 2, right: padding / 2, borderRadius: diameter / 2, backgroundColor: '#155DFC' }} />
-    {expanded ? <View className="h-full flex-row items-center" style={{ paddingHorizontal: padding / 2 + 3 }}>
+    {expanded ? <View style={[styles.row, { paddingHorizontal: padding / 2 + 3 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${name}`}
         onPress={event => { event.stopPropagation(); onDecrement(); }}
-        className="h-full flex-1 items-center justify-center" onPressIn={onPressIn} onPressOut={onPressOut}>
+        style={styles.step} onPressIn={onPressIn} onPressOut={onPressOut}>
         <QuantityGlyph minus size={Math.min(20, diameter * 0.4)} />
       </Pressable>
-      <Text accessibilityLiveRegion="polite" style={{ includeFontPadding: false, textAlignVertical: 'center', lineHeight: 18 }} className="min-w-[16px] text-center text-[13px] font-semibold text-white">{quantity}</Text>
+      <Text accessibilityLiveRegion="polite" style={styles.quantity}>{quantity}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${name}`}
         onPress={event => { event.stopPropagation(); onIncrement(); }}
-        className="h-full flex-1 items-center justify-center" onPressIn={onPressIn} onPressOut={onPressOut}>
+        style={styles.step} onPressIn={onPressIn} onPressOut={onPressOut}>
         <QuantityGlyph size={Math.min(20, diameter * 0.4)} />
       </Pressable>
     </View> : <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to cart`}
-      onPress={event => { event.stopPropagation(); onAdd(); }} className="h-full w-full items-center justify-center"
+      onPress={event => { event.stopPropagation(); onAdd(); }} style={styles.add}
       onPressIn={onPressIn} onPressOut={onPressOut}>
       <QuantityGlyph size={20} />
     </Pressable>}
   </Animated.View>;
+});
+
+const styles = StyleSheet.create({
+  row: { height: '100%', flexDirection: 'row', alignItems: 'center' },
+  step: { height: '100%', flex: 1, alignItems: 'center', justifyContent: 'center' },
+  add: { height: '100%', width: '100%', alignItems: 'center', justifyContent: 'center' },
+  quantity: { minWidth: 16, textAlign: 'center', fontSize: 13, fontFamily: GILROY.semibold, color: '#FFFFFF', includeFontPadding: false, textAlignVertical: 'center', lineHeight: 18 },
 });
 
 // Geometry, rather than a font or platform SVG renderer, keeps the glyphs

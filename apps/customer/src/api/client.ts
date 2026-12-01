@@ -1,4 +1,5 @@
 import { useLocationStore } from '../store/useLocationStore';
+import { trackBrowseRequest } from '../components/media/browseDiagnostics';
 // Thin instantiation of @gloceries/shared's createApiClient — the actual
 // fetch/error-shaping/401-refresh/network-error logic now lives in one place
 // (packages/shared/src/auth/client.ts) instead of being hand-copied per app
@@ -109,6 +110,7 @@ export async function apiRequest<T>(path: string, options?: ApiRequestOptions): 
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; deadline.abort(); }, options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
   let result: T;
+  const finishMeasurement = options?.auth === false && (!options.method || options.method === 'GET') ? trackBrowseRequest(path) : undefined;
   try {
     result = await client.apiRequest<T>(path, { ...options, signal: deadline.signal });
   } catch (error) {
@@ -116,6 +118,7 @@ export async function apiRequest<T>(path: string, options?: ApiRequestOptions): 
     if (error instanceof ApiError && error.code === 'ACCOUNT_BLOCKED' && snapshot.accessToken) void signOutBlocked(snapshot.sessionEpoch, error.message);
     throw error;
   } finally {
+    finishMeasurement?.();
     clearTimeout(timer);
     callerSignal?.removeEventListener('abort', cancel);
   }

@@ -10,15 +10,18 @@ const imagesFor = (uri: string) => [uri];
 beforeEach(() => jest.clearAllMocks());
 
 it('warms upcoming unmounted rows, follows scrolling and releases obsolete screen work', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(1000);
   const hook = await renderHook(() => useImageLookahead(rows, imagesFor, 2, 3));
   expect(imageWarmQueue.setWindow).toHaveBeenLastCalledWith(expect.any(Symbol), rows.slice(2, 5));
   const stableCallback = hook.result.current.onViewableItemsChanged;
+  clock.mockReturnValue(3000);
   await act(() => stableCallback({ viewableItems: [{ index: 6, isViewable: true, item: rows[6], key: '6' } as ViewToken] }));
   expect(imageWarmQueue.setWindow).toHaveBeenLastCalledWith(expect.any(Symbol), rows.slice(7, 10));
   expect(hook.result.current.onViewableItemsChanged).toBe(stableCallback);
   expect(hook.result.current.visibleIndices.has(6)).toBe(true);
   await hook.unmount();
   expect(imageWarmQueue.release).toHaveBeenCalled();
+  clock.mockRestore();
 });
 
 it('does not preload a rail mounted inside an offscreen section', async () => {
