@@ -76,6 +76,7 @@ export type ImageSource = { mode: 'auto' } | { mode: 'picked'; productIds: strin
 
 export interface ItemConfig {
   enabled: boolean;
+  displayMode?: 'automatic' | 'manual'; // manual bypasses stock rules, not scheduling or service area
   title: string; // <= 24
   line: string; // <= 40
   tag: string; // may hold the card's supported {placeholders}
