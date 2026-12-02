@@ -159,7 +159,7 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
                 <span className="text-xs font-medium text-muted">Hero content</span>
                 <select className={field} value={carousel ? 'products' : 'image'} onChange={event => {
                   const heroContent = event.target.value as 'image' | 'products';
-                  set({ heroContent, ...(heroContent === 'products' && draft.images.mode !== 'picked' ? { images: { mode: 'picked', productIds: [] } } : {}) });
+                  set({ heroContent, ...(heroContent === 'products' && draft.images.mode !== 'picked' ? { images: { mode: 'picked', productIds: [] } } : heroContent === 'image' && draft.images.mode === 'picked' && !draft.images.productIds.length ? { images: { mode: 'auto' } } : {}) });
                 }}>
                   <option value="image">Static image</option>
                   <option value="products">Product carousel · up to 4 slides</option>
