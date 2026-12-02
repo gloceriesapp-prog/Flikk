@@ -69,14 +69,17 @@ export type CardTarget =
   | { type: 'action'; id: 'add-usuals' | 'party-form' | 'preorder-list' | 'popular' | 'offers' | 'bulk' };
 
 // The hero's rotating products (IMAGE_SLOTS.hero). 'picked' = these
-// products in order: price, MRP and name come live from the product, the
+// Products stay linked to catalogue availability. Optional displayPrices affect
+// hero presentation only; catalogue/cart/checkout prices are never changed. The
 // picture is the admin's custom photo for it (`photos`); a pick without a
 // custom photo is not shown. Product photos are never used on the grid.
-export type ImageSource = { mode: 'auto' } | { mode: 'picked'; productIds: string[]; photos?: Record<string, string> };
+export interface HeroDisplayPrices { price?: number; mrp?: number; storePrice?: number }
+export type ImageSource = { mode: 'auto' } | { mode: 'picked'; productIds: string[]; photos?: Record<string, string>; displayPrices?: Record<string, HeroDisplayPrices> };
 
 export interface ItemConfig {
   enabled: boolean;
   displayMode?: 'automatic' | 'manual'; // manual bypasses stock rules, not scheduling or service area
+  heroContent?: 'image' | 'products'; // explicit choice; absent preserves legacy image priority
   title: string; // <= 24
   line: string; // <= 40
   tag: string; // may hold the card's supported {placeholders}

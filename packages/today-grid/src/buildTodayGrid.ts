@@ -67,7 +67,19 @@ function automaticItemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: A
 // Manual cards still use real data when available. With no qualifying data,
 // show the uploaded creative and fallback tag, never made-up prices/counts.
 export function itemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: Availability, newUserThreshold: number): Stat | null {
+  if (ITEM_FACTS[id].type === 'hero' && item.heroContent === 'products') {
+    const products = pickedSlots(item, a, IMAGE_SLOTS.hero);
+    if (!products.length) return item.displayMode === 'manual' ? EMPTY_STAT : null;
+    const cheapest = products.reduce((low, product) => product.price < low.price ? product : low);
+    const discounts = products.flatMap(product => product.mrp != null && product.mrp > product.price ? [Math.floor((product.mrp - product.price) / product.mrp * 100)] : []);
+    return { count: products.length, minPrice: cheapest.price, minPriceMrp: cheapest.mrp,
+      maxDiscountPct: discounts.length ? Math.max(...discounts) : null, imageUrls: products.map(product => product.imageUrl), top: products };
+  }
   return automaticItemStat(id, item, user, a, newUserThreshold) ?? (item.displayMode === 'manual' ? EMPTY_STAT : null);
+}
+
+export function heroUsesCarousel(item: ItemConfig): boolean {
+  return item.heroContent === 'products' || (item.heroContent === undefined && !item.imageUrl && item.images.mode === 'picked');
 }
 
 const rupees = (amount: number) => (Number.isInteger(amount) ? String(amount) : amount.toFixed(2));
@@ -83,12 +95,17 @@ export function renderTag(item: ItemConfig, stat: Stat, a: Availability): string
 }
 
 // Only explicit custom artwork can appear on the grid. Picked hero slides
-// retain live stock, name and pricing, but never use catalogue photos.
+// retain live stock and name, with optional hero-only display pricing.
 export function pickedSlots(item: ItemConfig, a: Availability, slots: number): ProductPeek[] {
   if (item.images.mode !== 'picked') return [];
   const photos = item.images.photos ?? {};
   return item.images.productIds
-    .flatMap(id => (a.products[id] ? [{ ...a.products[id]!, imageUrl: photos[id] ?? '' }] : []))
+    .flatMap(id => {
+      const product = a.products[id];
+      if (!product) return [];
+      const display = item.images.mode === 'picked' ? item.images.displayPrices?.[id] : undefined;
+      return [{ ...product, price: display?.price ?? product.price, mrp: display?.mrp ?? product.mrp, imageUrl: photos[id] ?? '' }];
+    })
     .filter(p => p.imageUrl)
     .slice(0, slots);
 }
@@ -100,7 +117,7 @@ function cardImage(id: ItemId, item: ItemConfig, a: Availability): string | null
 }
 
 function toCard(id: ItemId, item: ItemConfig, stat: Stat, a: Availability): GridCard {
-  const imageUrl = cardImage(id, item, a);
+  const imageUrl = ITEM_FACTS[id].type === 'hero' && heroUsesCarousel(item) ? null : cardImage(id, item, a);
   return {
     id, title: item.title, tag: renderTag(item, stat, a), line: item.line, accent: item.accent, tagBg: item.accent, tagText: item.tagText,
     imageUrl, imageUrls: imageUrl ? [imageUrl] : [],
@@ -113,7 +130,7 @@ function toCard(id: ItemId, item: ItemConfig, stat: Stat, a: Availability): Grid
 // A main-card image is static. Optional custom product slides rotate only
 // when no main artwork is set, with their own live price and real MRP.
 function heroProducts(item: ItemConfig, a: Availability): { products?: ProductPeek[] } {
-  const list = item.imageUrl ? [] : pickedSlots(item, a, IMAGE_SLOTS.hero);
+  const list = heroUsesCarousel(item) ? pickedSlots(item, a, IMAGE_SLOTS.hero) : [];
   return list.length ? { products: list.map(p => ({ ...p, mrp: p.mrp != null && p.mrp > p.price ? p.mrp : null })) } : {};
 }
 

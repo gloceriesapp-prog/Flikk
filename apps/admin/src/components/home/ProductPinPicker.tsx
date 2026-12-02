@@ -12,23 +12,24 @@ import { formatCurrency } from '@/lib/format';
 import { MAX_PINS } from '@/lib/homeSectionPins';
 import type { Product } from '@/lib/types';
 
-export function ProductPinPicker({ productIds, products, capacity, onChange }: {
+export function ProductPinPicker({ productIds, products, capacity, limit = MAX_PINS, onChange }: {
   productIds: string[];
   products: Product[];
   capacity: number;
+  limit?: number;
   onChange: (ids: string[]) => void;
 }) {
   const [query, setQuery] = useState('');
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (q.length < 2) return [];
+    if (q.length < 2 || productIds.length >= limit) return [];
     const pinned = new Set(productIds);
     return products
       .filter((p) => !pinned.has(p.id) && (p.approvalStatus ?? 'approved') === 'approved'
         && (p.name.toLowerCase().includes(q) || p.storeName.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)))
       .slice(0, 8);
-  }, [query, products, productIds]);
+  }, [query, products, productIds, limit]);
 
   const move = (index: number, dir: -1 | 1) => {
     const next = [...productIds];
@@ -77,8 +78,8 @@ export function ProductPinPicker({ productIds, products, capacity, onChange }: {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={productIds.length >= MAX_PINS ? `Up to ${MAX_PINS} products per section` : 'Search products, stores or categories'}
-          disabled={productIds.length >= MAX_PINS}
+          placeholder={productIds.length >= limit ? `Up to ${limit} products` : 'Search products, stores or categories'}
+          disabled={productIds.length >= limit}
           className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-3 text-sm text-ink"
         />
       </div>

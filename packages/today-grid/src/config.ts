@@ -60,9 +60,11 @@ function readItem(id: ItemId, raw: unknown): ItemConfig {
   const images = obj(r.images);
   const picked = Array.isArray(images.productIds) ? [...new Set(images.productIds.filter((p): p is string => typeof p === 'string' && UUID.test(p)))].slice(0, imageSlotsFor(id)) : [];
   const photos = Object.fromEntries(Object.entries(obj(images.photos)).filter(([pid, url]) => picked.includes(pid) && httpsUrl(url)).map(([pid, url]) => [pid, (url as string).trim()]));
+  const displayPrices = Object.fromEntries(Object.entries(obj(images.displayPrices)).filter(([pid]) => picked.includes(pid)).map(([pid, value]) => [pid, Object.fromEntries(Object.entries(obj(value)).filter(([key, amount]) => ['price', 'mrp', 'storePrice'].includes(key) && typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 && amount <= 10000000))]));
   return {
     enabled: typeof r.enabled === 'boolean' ? r.enabled : base.enabled,
     displayMode: r.displayMode === 'manual' ? 'manual' : 'automatic',
+    ...(ITEM_FACTS[id].type === 'hero' && (r.heroContent === 'image' || r.heroContent === 'products') ? { heroContent: r.heroContent } : {}),
     title: str(r.title) || base.title,
     line: str(r.line) ?? base.line,
     tag: str(r.tag) || base.tag,
@@ -71,7 +73,7 @@ function readItem(id: ItemId, raw: unknown): ItemConfig {
     tagText: r.tagText === '#FFD84D' ? '#FFD84D' : r.tagText === '#FFFFFF' ? '#FFFFFF' : base.tagText,
     categories: strings(r.categories, LIMITS.categories) ?? base.categories,
     target: readTarget(r.target) ?? base.target,
-    images: images.mode === 'picked' && picked.length ? { mode: 'picked', productIds: picked, ...(Object.keys(photos).length ? { photos } : {}) } : { mode: 'auto' },
+    images: images.mode === 'picked' && picked.length ? { mode: 'picked', productIds: picked, ...(Object.keys(photos).length ? { photos } : {}), ...(Object.keys(displayPrices).length ? { displayPrices } : {}) } : { mode: 'auto' },
     imageUrl: httpsUrl(r.imageUrl) ? (r.imageUrl as string).trim() : r.imageUrl === null ? null : base.imageUrl,
     bannerUrl: httpsUrl(r.bannerUrl) ? (r.bannerUrl as string).trim() : r.bannerUrl === null ? null : base.bannerUrl,
     ...(r.page === undefined ? {} : { page: readCardPage(r.page) }),
@@ -134,6 +136,11 @@ function itemErrors(id: ItemId, raw: unknown): ConfigError[] {
   const at = (field: string, message: string, suggestion?: string) => errors.push({ path: `items.${id}.${field}`, message, ...(suggestion ? { suggestion } : {}) });
   errors.push(...cardPageErrors(r.page).map(error => ({ ...error, path: `items.${id}.${error.path}` })));
   const item = readItem(id, raw);
+  if (r.heroContent !== undefined && (facts.type !== 'hero' || !['image', 'products'].includes(String(r.heroContent)))) at('heroContent', 'Choose Static image or Product carousel for a hero card.');
+  if (r.heroContent === 'products') {
+    if (item.images.mode !== 'picked' || !item.images.productIds.length) at('images', 'Choose 1–4 products for the hero carousel.');
+    else if (item.images.productIds.some(pid => !obj(obj(r.images).photos)[pid])) at('images', 'Add an image for every hero slide, or choose Use product photo.');
+  }
   if (r.displayMode !== undefined && r.displayMode !== 'automatic' && r.displayMode !== 'manual') at('displayMode', 'Choose Automatic or Manual display.');
   if (str(r.title) !== undefined && (!str(r.title) || str(r.title)!.length > LIMITS.title)) at('title', `Title must be 1–${LIMITS.title} characters.`);
   const titleHoles = placeholdersIn(item.title);
@@ -161,6 +168,16 @@ function itemErrors(id: ItemId, raw: unknown): ConfigError[] {
   const slots = imageSlotsFor(id);
   if (images.mode === 'picked' && (!Array.isArray(images.productIds) || images.productIds.length < 1 || images.productIds.length > slots))
     at('images', `This card has ${slots} photo slot${slots === 1 ? '' : 's'}: pick 1–${slots} products, or use automatic photos.`);
+  if (images.displayPrices !== undefined && (images.displayPrices === null || typeof images.displayPrices !== 'object' || Array.isArray(images.displayPrices))) at('images', 'Display prices must be keyed by selected product.');
+  for (const [pid, value] of Object.entries(obj(images.displayPrices))) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) at('images', 'Enter display prices for this slide.');
+    if (facts.type !== 'hero' || !Array.isArray(images.productIds) || !images.productIds.includes(pid)) at('images', 'Display prices must belong to a selected hero product.');
+    for (const [key, amount] of Object.entries(obj(value))) {
+      if (!['price', 'mrp', 'storePrice'].includes(key) || typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0 || amount > 10000000) at('images', 'Display prices must be valid amounts between 0 and 10000000.');
+    }
+    const price = obj(value).price, mrp = obj(value).mrp;
+    if (typeof price === 'number' && typeof mrp === 'number' && mrp < price) at('images', 'Display MRP cannot be below the display selling price.');
+  }
   for (const [pid, url] of Object.entries(obj(images.photos))) {
     if (!Array.isArray(images.productIds) || !images.productIds.includes(pid)) at('images', 'A custom photo must belong to one of the picked products.');
     else if (!httpsUrl(url)) at('images', 'Custom photos must be https:// image links.');
