@@ -74,16 +74,23 @@ export type CardTarget = {
     type: 'action';
     id: 'add-usuals' | 'party-form' | 'preorder-list' | 'popular' | 'offers' | 'bulk';
 };
+export interface HeroDisplayPrices {
+    price?: number;
+    mrp?: number;
+    storePrice?: number;
+}
 export type ImageSource = {
     mode: 'auto';
 } | {
     mode: 'picked';
     productIds: string[];
     photos?: Record<string, string>;
+    displayPrices?: Record<string, HeroDisplayPrices>;
 };
 export interface ItemConfig {
     enabled: boolean;
     displayMode?: 'automatic' | 'manual';
+    heroContent?: 'image' | 'products';
     title: string;
     line: string;
     tag: string;
