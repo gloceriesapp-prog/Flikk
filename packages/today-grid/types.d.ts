@@ -83,6 +83,7 @@ export type ImageSource = {
 };
 export interface ItemConfig {
     enabled: boolean;
+    displayMode?: 'automatic' | 'manual';
     title: string;
     line: string;
     tag: string;

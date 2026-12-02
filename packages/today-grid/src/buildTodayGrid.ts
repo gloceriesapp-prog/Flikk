@@ -45,7 +45,7 @@ export function itemConfig(id: ItemId, config: TodayGridConfig, festival: Festiv
 }
 
 // The live stat behind an item, or null (with the failed rule) when it has no data.
-export function itemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: Availability, newUserThreshold: number): Stat | null {
+function automaticItemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: Availability, newUserThreshold: number): Stat | null {
   const byCategories = () => mergeStats(item.categories.map(name => a.categories[name] ?? EMPTY_STAT));
   switch (ITEM_FACTS[id].check) {
     case 'categories': { const s = byCategories(); return s.count >= MIN_ITEMS ? s : null; }
@@ -62,6 +62,12 @@ export function itemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: Ava
     case 'vegetables': return a.vegetables.count >= MIN_ITEMS ? a.vegetables : null;
     case 'always': return a.fruitsAndVegetables;
   }
+}
+
+// Manual cards still use real data when available. With no qualifying data,
+// show the uploaded creative and fallback tag, never made-up prices/counts.
+export function itemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: Availability, newUserThreshold: number): Stat | null {
+  return automaticItemStat(id, item, user, a, newUserThreshold) ?? (item.displayMode === 'manual' ? EMPTY_STAT : null);
 }
 
 const rupees = (amount: number) => (Number.isInteger(amount) ? String(amount) : amount.toFixed(2));

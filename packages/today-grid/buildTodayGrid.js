@@ -40,7 +40,7 @@ export function itemConfig(id, config, festival) {
         target: item.target.type === 'categories' ? { type: 'categories', categories: f.categories } : item.target };
 }
 // The live stat behind an item, or null (with the failed rule) when it has no data.
-export function itemStat(id, item, user, a, newUserThreshold) {
+function automaticItemStat(id, item, user, a, newUserThreshold) {
     const byCategories = () => mergeStats(item.categories.map(name => a.categories[name] ?? EMPTY_STAT));
     switch (ITEM_FACTS[id].check) {
         case 'categories': {
@@ -63,6 +63,11 @@ export function itemStat(id, item, user, a, newUserThreshold) {
         case 'vegetables': return a.vegetables.count >= MIN_ITEMS ? a.vegetables : null;
         case 'always': return a.fruitsAndVegetables;
     }
+}
+// Manual cards still use real data when available. With no qualifying data,
+// show the uploaded creative and fallback tag, never made-up prices/counts.
+export function itemStat(id, item, user, a, newUserThreshold) {
+    return automaticItemStat(id, item, user, a, newUserThreshold) ?? (item.displayMode === 'manual' ? EMPTY_STAT : null);
 }
 const rupees = (amount) => (Number.isInteger(amount) ? String(amount) : amount.toFixed(2));
 // Honest numbers: placeholders come only from live data, else the fallback tag.

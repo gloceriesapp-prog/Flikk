@@ -62,6 +62,7 @@ function readItem(id: ItemId, raw: unknown): ItemConfig {
   const photos = Object.fromEntries(Object.entries(obj(images.photos)).filter(([pid, url]) => picked.includes(pid) && httpsUrl(url)).map(([pid, url]) => [pid, (url as string).trim()]));
   return {
     enabled: typeof r.enabled === 'boolean' ? r.enabled : base.enabled,
+    displayMode: r.displayMode === 'manual' ? 'manual' : 'automatic',
     title: str(r.title) || base.title,
     line: str(r.line) ?? base.line,
     tag: str(r.tag) || base.tag,
@@ -133,6 +134,7 @@ function itemErrors(id: ItemId, raw: unknown): ConfigError[] {
   const at = (field: string, message: string, suggestion?: string) => errors.push({ path: `items.${id}.${field}`, message, ...(suggestion ? { suggestion } : {}) });
   errors.push(...cardPageErrors(r.page).map(error => ({ ...error, path: `items.${id}.${error.path}` })));
   const item = readItem(id, raw);
+  if (r.displayMode !== undefined && r.displayMode !== 'automatic' && r.displayMode !== 'manual') at('displayMode', 'Choose Automatic or Manual display.');
   if (str(r.title) !== undefined && (!str(r.title) || str(r.title)!.length > LIMITS.title)) at('title', `Title must be 1–${LIMITS.title} characters.`);
   const titleHoles = placeholdersIn(item.title);
   if (titleHoles.some(p => !(id === 'festival-needs' && p === 'festival'))) at('title', 'Titles cannot hold {placeholders} (only Festival Needs may use {festival}).');

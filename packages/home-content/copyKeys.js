@@ -5,6 +5,7 @@
 // kind: 'image' keys hold an https artwork URL (admin shows an uploader);
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
+  'home.todayGrid.headerImageUrl': { default: '', hint: 'Home Today on Gloceries header artwork. Blank keeps the built-in artwork.', kind: 'image' },
   'home.highDemand.enabled': { default: 'false', hint: 'High demand indicator beside delivery time. Does not change delivery estimates or fees.', kind: 'toggle' },
   // Home artwork and tiles (blank = built-in artwork / behaviour).
   'home.welcome.imageUrl': { default: '', hint: 'Home welcome banner artwork (16:9, e.g. 1920x1080). Blank = built-in artwork', kind: 'image' },
