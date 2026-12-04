@@ -24,9 +24,23 @@ backend `/payments/upi-intent` endpoint derives ownership, amount and contact
 from persisted data, atomically claims the attempt, and creates or reuses one
 provider payment. The app launches the exact provider URI with the selected
 Android package through the native `UpiApps` module. It never rewrites payment
-parameters. A real receipt email is required before creating an order for this
-flow; synthetic phone-login email addresses are rejected. Contacts are stored
-privately through `/payments/contact`.
+parameters. By default a real receipt email is collected before creating an
+order; synthetic phone-login email addresses are rejected. For a merchant whose
+S2S intent API has been verified to accept email omission, the backend can set
+`RAZORPAY_UPI_EMAIL_OPTIONAL=true`. Its additive
+`/payments/availability.upi_email_optional` capability lets Android and iOS cart
+and recovered payments skip the email form. Android’s server intent and iOS’s
+Custom UI SDK request omit the email field entirely. iOS also skips the saved
+receipt-email lookup and uses only the real account phone. The switch defaults
+off; missing capability fields retain legacy behavior. The selected iOS app
+identifier still comes from Razorpay discovery. Contacts are stored privately
+through `/payments/contact` only when the merchant requires them.
+
+The Razorpay Checkout Features dashboard's Optional selection is visible in the
+hosted checkout preview, but is not by itself evidence that S2S accepts omission.
+Verify one merchant-approved pending live checkout and selected-app handoff
+before enabling this switch for customers. Do not invent an email or interpret
+an app activity result as captured payment.
 
 Direct UPI requires Razorpay live keys, including on a local backend. Test-mode
 mock payees are not valid bank UPI IDs. `/payments/availability.upi_intent`
@@ -68,8 +82,9 @@ the loading state. `quote/useCheckoutQuote.ts` loads the server bill; every
 payable display uses it, including additional-shop pickups. Order creation
 requires a signed quote and a fresh server check. Price/pack/fee changes require
 explicit confirmation. Quote errors disable ordering, with a retry action.
-Receipts and payment processing use the saved order/trip total. Tip controls
-are hidden until collection and payout are complete. See
+Receipts and payment processing use the saved order/trip total, tip included.
+`components/RiderTipCard.tsx` sets the cart's `tipAmount`; the quote prices it
+and the rider is paid all of it on delivery (migration 20261115090000). See
 `backend/CHECKOUT_QUOTES.md` for the server contract and deployment dependency.
 
 `quote/useCartAvailability.ts` checks every pack/shop against the selected saved
@@ -150,3 +165,8 @@ email is absent. Card number, expiry, CVV and issuer verification remain in
 the native provider flow. Order amounts stay server-owned; signatures/capture
 are verified on the server before a receipt is shown. Recovery uses the same
 card-only configuration against the existing saved order.
+
+The optional-email capability was verified against the live Android S2S path.
+The iOS implementation now honors the same switch, but its native Custom UI
+SDK acceptance and external-app cancellation/return must still be verified on
+the replacement TestFlight build; Android success does not establish that result.

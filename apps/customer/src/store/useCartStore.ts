@@ -27,7 +27,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { cartIdentity } from './cartIdentity';
+import { cartIdentity, type CutSize, type Serving } from './cartIdentity';
+import { cartConflict, type CartPreorder } from './preorder';
 import { useAuthStore } from './useAuthStore';
 
 export interface CartItem {
@@ -35,6 +36,17 @@ export interface CartItem {
   isAvailable?: boolean;
   productId?: string;
   variantId?: string;
+  // Chosen piece size for a chicken product (part of the line id).
+  cutSize?: CutSize;
+  // Chosen flavour (part of the line id) and its name for display.
+  optionId?: string;
+  optionName?: string;
+  // Chilled / room temperature, only when the product offers both (part of
+  // the line id). A product with one is served that way without asking.
+  serving?: Serving;
+  // Pre-order lines only (store/preorder.ts): the bulk minimum. The line
+  // starts at it and never drops below it.
+  preorderMinQty?: number;
   name: string;
   weight: string;
   price: number;
@@ -80,11 +92,22 @@ interface CartState {
   lastAddedItemId: string | null;
   recentItemIds: string[];
   appliedPromo: AppliedPromo | null;
-  addItem: (product: CartProduct) => void;
+  // Rider tip in whole rupees (0 = none). Priced by the server quote and paid
+  // to the rider in full; not saved with the cart draft.
+  tipAmount: number;
+  // A pre-order cart's delivery day + slot; null for a quick-delivery cart.
+  preorder: CartPreorder | null;
+  // A pre-order line needs the day + slot; it applies to the whole cart.
+  addItem: (product: CartProduct, preorder?: CartPreorder, amount?: number) => void;
+  // Move a pre-order cart to another day/slot (no-op for other carts).
+  setPreorder: (preorder: CartPreorder) => void;
+  // Book a quick-delivery cart into a morning slot (null = deliver now).
+  setMorningSlot: (slot: CartPreorder | null) => void;
   incrementItem: (id: string) => void;
   decrementItem: (id: string) => void;
   removeItem: (id: string) => void;
   setAppliedPromo: (promo: AppliedPromo | null) => void;
+  setTipAmount: (tip: number) => void;
   clear: () => void;
 }
 
@@ -129,8 +152,11 @@ export const useCartStore = create<CartState>()(
       lastAddedItemId: null,
       recentItemIds: [],
       appliedPromo: null,
+      tipAmount: 0,
+      preorder: null,
 
-      addItem: (product) => {
+      addItem: (product, preorder, amount) => {
+        if (amount != null && (!Number.isInteger(amount) || amount < 1 || amount > 999)) return;
         product = { ...product, ...cartIdentity(product) };
         if (product.isAvailable === false || product.variantId?.startsWith('preview-')) return;
         // A product with no real store id (any feed that hasn't been wired
@@ -139,16 +165,22 @@ export const useCartStore = create<CartState>()(
         // same guard this store has always had, unrelated to the
         // multi-store change above.
         if (!product.storeId) return;
+        // addToCart asks before replacing a cart this can't join.
+        if (product.preorderMinQty != null && !preorder) return;
+        if (cartConflict(useCartStore.getState().items, product)) return;
 
         set((state) => {
           const existing = state.items.find((item) => item.id === product.id);
+          const added = amount ?? (existing ? 1 : product.preorderMinQty ?? 1);
+          const nextQuantity = (existing?.quantity ?? 0) + added;
+          if (nextQuantity > 999 || nextQuantity < (product.preorderMinQty ?? 1)) return state;
           const items = existing
             ? state.items.map((item) =>
-                item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item,
+                item.id === product.id ? { ...item, quantity: nextQuantity } : item,
               )
-            : [...state.items, { ...product, quantity: 1 }];
+            : [...state.items, { ...product, quantity: nextQuantity }];
           return {
-            items, appliedPromo: null, lastAddedItemId: product.id,
+            items, appliedPromo: null, lastAddedItemId: product.id, preorder: preorder ?? state.preorder,
             recentItemIds: getCartPreviewIds(items, state.recentItemIds, product.id),
           };
         });
@@ -166,9 +198,9 @@ export const useCartStore = create<CartState>()(
         set((state) => {
           const items = state.items
             .map((item) => (item.id === id ? { ...item, quantity: item.quantity - 1 } : item))
-            .filter((item) => item.quantity > 0);
+            .filter((item) => item.quantity >= (item.preorderMinQty ?? 1));
           return {
-            items,
+            items, preorder: items.length ? state.preorder : null,
             appliedPromo: null,
             lastAddedItemId: items.some((item) => item.id === state.lastAddedItemId)
               ? state.lastAddedItemId : items[items.length - 1]?.id ?? null,
@@ -180,7 +212,7 @@ export const useCartStore = create<CartState>()(
         set((state) => {
           const items = state.items.filter((item) => item.id !== id);
           return {
-            items,
+            items, preorder: items.length ? state.preorder : null,
             appliedPromo: null,
             lastAddedItemId: items.some((item) => item.id === state.lastAddedItemId)
               ? state.lastAddedItemId : items[items.length - 1]?.id ?? null,
@@ -190,25 +222,34 @@ export const useCartStore = create<CartState>()(
 
       setAppliedPromo: (promo) => set({ appliedPromo: promo }),
 
-      clear: () => set({ items: [], appliedPromo: null, lastAddedItemId: null, recentItemIds: [] }),
+      setTipAmount: (tip) => set({ tipAmount: tip }),
+
+      setPreorder: (preorder) => set((state) => (state.preorder ? { preorder } : {})),
+
+      setMorningSlot: (slot) => set((state) => (state.items.some((item) => item.preorderMinQty != null) ? {} : { preorder: slot })),
+
+      clear: () => set({ items: [], appliedPromo: null, tipAmount: 0, lastAddedItemId: null, recentItemIds: [], preorder: null }),
     }),
     {
       name: 'gloceries-cart',
       version: 2,
       skipHydration: true,
       // Legacy drafts have no provable owner. Never expose them to a new account.
-      migrate: () => ({ items: [], lastAddedItemId: null, recentItemIds: [], appliedPromo: null, ownerId: null }),
-      partialize: (state) => ({ items: state.items, lastAddedItemId: state.lastAddedItemId,
+      migrate: () => ({ items: [], lastAddedItemId: null, recentItemIds: [], appliedPromo: null, preorder: null, ownerId: null }),
+      partialize: (state) => ({ items: state.items, lastAddedItemId: state.lastAddedItemId, preorder: state.preorder,
         recentItemIds: state.recentItemIds, appliedPromo: null,
         ownerId: useAuthStore.getState().customerId }),
       merge: (saved, current) => {
-        const draft = saved as { ownerId?: string | null; items?: CartItem[]; recentItemIds?: string[] } | undefined;
+        const draft = saved as { ownerId?: string | null; items?: CartItem[]; recentItemIds?: string[]; preorder?: CartPreorder | null } | undefined;
         const owner = useAuthStore.getState().customerId;
         if (!owner || draft?.ownerId !== owner || !Array.isArray(draft.items)) return current;
         const items = draft.items.filter(item => item && typeof item.id === 'string' && typeof item.storeId === 'string'
           && Number.isFinite(item.price) && Number.isSafeInteger(item.quantity) && item.quantity > 0)
           .map(item => ({ ...item, ...cartIdentity(item) })).filter(item => !item.variantId?.startsWith('preview-'));
-        return { ...current, items, appliedPromo: null, recentItemIds: getCartPreviewIds(items, draft.recentItemIds),
+        // A pre-order line without its day + slot can't check out; drop the draft.
+        const preorder = draft.preorder && typeof draft.preorder.date === 'string' && typeof draft.preorder.slotId === 'string' ? draft.preorder : null;
+        if (items.some(item => item.preorderMinQty != null) && !preorder) return current;
+        return { ...current, items, preorder, appliedPromo: null, recentItemIds: getCartPreviewIds(items, draft.recentItemIds),
           lastAddedItemId: items[items.length - 1]?.id ?? null };
       },
       storage: createJSONStorage(() => cartStorage),

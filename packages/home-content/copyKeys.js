@@ -5,16 +5,27 @@
 // kind: 'image' keys hold an https artwork URL (admin shows an uploader);
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
+  'home.highDemand.enabled': { default: 'false', hint: 'High demand indicator beside delivery time. Does not change delivery estimates or fees.', kind: 'toggle' },
   // Home artwork and tiles (blank = built-in artwork / behaviour).
-  'home.welcome.imageUrl': { default: '', hint: 'Home welcome banner artwork (wide, about 3:1). Blank = built-in artwork', kind: 'image' },
+  'home.welcome.imageUrl': { default: '', hint: 'Home welcome banner artwork (16:9, e.g. 1920x1080). Blank = built-in artwork', kind: 'image' },
   'home.welcome.label': { default: 'Welcome. Shop the stores you already love.', hint: 'Home welcome banner text read by screen readers' },
   'home.quickCategories.groceryImageUrl': { default: '', hint: 'Groceries quick-category tile artwork. Blank = built-in artwork', kind: 'image' },
-  'home.quickCategories.hiddenTabs': { default: 'Bakery, Bakeries', hint: 'Comma-separated tab names left out of the Home quick-category tiles (the tabs still exist). Type - to show every tab' },
+  'home.categoryTabs.allImageUrl': { default: '', hint: 'Home top category row "All" picture (square, 132x132 px, transparent PNG/WebP). Blank = basket icon', kind: 'image' },
+  'home.newForYou.image1': { default: '', hint: 'Home "NEW for you" tile beside search, picture 1 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
+  'home.newForYou.image2': { default: '', hint: 'Home "NEW for you" tile beside search, picture 2 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
+  'home.newForYou.image3': { default: '', hint: 'Home "NEW for you" tile beside search, picture 3 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
+  'home.newForYou.image4': { default: '', hint: 'Home "NEW for you" tile beside search, picture 4 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
+  'home.quickCategories.hiddenTabs': { default: 'Bakery, Bakeries', hint: 'Legacy comma-separated Home shortcut hiding. Per-card Show/Hide in Quick categories & tabs overrides this. Type - to hide none' },
   'home.groceries.headerImageUrl': { default: '', hint: 'Groceries category page header artwork. Blank = built-in artwork', kind: 'image' },
-  'stores.promo.imageUrl': { default: '', hint: 'Store list promo banner artwork (wide, 160px tall). Blank = built-in artwork', kind: 'image' },
+  'search.nearYou.imageUrl': { default: '', hint: 'Search screen "Available near you" banner on top of its product box (wide, about 2.4:1, e.g. 1200x500). Blank = the coastal Udupi sunrise artwork', kind: 'image' },
+  'search.nearYou.title': { default: 'Available near you', hint: 'Search screen product box title (shown on the banner, top-left)' },
+  'stores.promo.imageUrl': { default: '', hint: 'Store page top banner artwork (16:9, e.g. 1920x1080, same as Home welcome). Blank = built-in artwork', kind: 'image' },
+  'stores.requestProduct.imageUrl': { default: '', hint: 'Store list and Categories "Didn\'t find an item?" artwork (square, transparent PNG/WebP, 512x512). Blank = built-in grocery artwork', kind: 'image' },
   // Home "All" tab section headings (a Home Sections title override wins).
   'home.quickCategories.title': { default: 'Quick categories', hint: 'Home quick-categories heading' },
-  'home.everydayDairy.title': { default: 'Everyday Dairy', hint: 'Home dairy row heading' },
+  'home.everydayDairy.title': { default: 'Our Local Favourites', hint: 'Home dairy row heading' },
+  'home.preorders.title': { default: 'Pre-order now', hint: 'Home pre-order section heading' },
+  'home.preorders.subtitle': { default: 'Book your basket', hint: 'Home pre-order section sub-text' },
   'home.trending.title': { default: 'Popular This Week', hint: 'Home 7-day popular row heading' },
   'home.trending.subtitle': { default: '', hint: 'Home 7-day popular row sub-text' },
   'home.mostBought.title': { default: 'Most Bought Near You', hint: 'Home 30-day most-bought row heading' },
@@ -27,7 +38,7 @@ export const COPY_KEYS = {
   'home.todaysBestDeals.title': { default: 'Today’s Best Deals', hint: 'Home best-deals row heading' },
   'home.priceDrops.title': { default: 'Biggest Price Drops', hint: 'Home price-drop row heading' },
   'home.priceDrops.subtitle': { default: '', hint: 'Home price-drop row sub-text' },
-  'home.everydayEssentials.title': { default: 'Everyday Essentials', hint: 'Home catalogue grid heading' },
+  'home.everydayEssentials.title': { default: 'Daily Essentials', hint: 'Home catalogue grid heading' },
   'home.everydayEssentials.subtitle': { default: '', hint: 'Home catalogue grid sub-text' },
   'home.newOnGloceries.title': { default: 'New on Gloceries', hint: 'Home newly-onboarded stores heading' },
   'home.newOnGloceries.subtitle': { default: '', hint: 'Home new stores sub-text' },
@@ -48,10 +59,10 @@ export const COPY_KEYS = {
   'home.search.placeholder': { default: '', hint: 'Home search bar text. Blank = rotating product suggestions' },
   'cart.empty.title': { default: 'Your cart is empty', hint: 'Empty cart heading' },
   'cart.empty.subtitle': { default: 'Add something from a store to see it here.', hint: 'Empty cart sub-text' },
-  'checkout.placeOrder.cta': { default: 'Place order', hint: 'Cart place-order button label' },
+  'checkout.placeOrder.cta': { default: 'Proceed to Payment', hint: 'Cart button that opens Choose how to pay' },
   'orders.empty.title': { default: 'No orders yet.', hint: 'Orders screen heading when there are no orders' },
   'support.hours.text': { default: '', hint: 'Support availability line on the Help screen, e.g. "We reply 7 AM – 10 PM". Blank = hidden' },
-  'serviceability.unavailable.title': { default: 'We’re on our way to you.', hint: 'Area not serviceable heading' },
+  'serviceability.unavailable.title': { default: 'Your Area Could Be Next!', hint: 'Area not serviceable heading' },
 };
 
 export function copyDefault(key) {

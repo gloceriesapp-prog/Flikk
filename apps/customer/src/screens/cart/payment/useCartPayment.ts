@@ -5,7 +5,7 @@ import { beginCheckoutFlow } from '../../../features/checkout-recovery/checkoutA
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CheckoutQuote } from '../../../api/checkout';
 import { fetchCheckoutQuote } from '../../../api/checkout';
-import { quotedCartItems, quoteHasPriceChanges } from '../quote/quoteItems';
+import { quotedCartItems, quoteHasPriceChanges, matchesQuotedLine } from '../quote/quoteItems';
 import type { CartItem } from '../../../store/useCartStore';
 import { checkoutItems, cartPurchaseSignature } from '../../../store/cartIdentity';
 import { Alert } from 'react-native';
@@ -14,9 +14,13 @@ import { createOrder } from '../../../api/orders';
 import { createTrip } from '../../../api/trips';
 import type { ApiAddress } from '../../../api/addresses';
 import { useAuthStore } from '../../../store/useAuthStore';
-import { fetchAvailableWallets, fetchNetbankingBanks, fetchPendingPayments, recoverPayment, createPaymentOrder, verifyPayment, fetchPaymentPreference, rememberPaymentMethod, fetchPaymentContact } from '../../../api/payments';
+import { fetchAvailableWallets, fetchNetbankingBanks, fetchPendingPayments, recoverPayment, createPaymentOrder, verifyPayment, fetchPaymentPreference, rememberPaymentMethod } from '../../../api/payments';
+import { popularUpiApps } from '../../../payments/popularUpiApps';
 import { openRazorpayCheckout } from '../../../payments/openRazorpayCheckout';
-import { assertDirectUpiConfigured, prepareUpiIntent, usesDirectUpiIntent } from '../../../payments/upiIntent';
+import { usePaymentReceiptEmail } from '../../../payments/usePaymentReceiptEmail';
+import { usesIosUpiCheckout } from '../../../payments/iosUpiCheckout';
+import { requiresUpiReceiptEmail } from '../../../payments/upiReceiptRequirement';
+import { prepareUpiIntent, usesDirectUpiIntent } from '../../../payments/upiIntent';
 import type { UpiApp } from '../../../payments/upiApps';
 import { detectInstalledUpiApps } from '../../../payments/installedUpiApps';
 import { keepsCheckoutAttempt } from './attemptPolicy';
@@ -38,12 +42,14 @@ interface Props {
 }
 
 export function useCartPayment({ navigation, selectedAddress, selectedPaymentMethod, selectedWallet, selectedNetbankingBank, quote, onQuoteChanged }: Props) {
+  const receiptEmail = usePaymentReceiptEmail();
   const items = useCartStore((state) => state.items);
   const orderingHours = useOrderingHours();
   const storeCount = useCartStore(selectCartStoreCount);
   const isMultiStore = storeCount > 1;
   const appliedPromo = useCartStore((state) => state.appliedPromo);
   const promoCode = appliedPromo?.code;
+  const tipAmount = useCartStore((state) => state.tipAmount);
   const grandTotal = quote?.bill.total ?? null;
   const clear = useCartStore((state) => state.clear);
 
@@ -59,7 +65,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     const preference = accessToken ? fetchPaymentPreference().catch(() => ({ method: null })) : Promise.resolve({ method: null });
     Promise.all([detectInstalledUpiApps().catch(() => [] as UpiApp[]), preference]).then(([apps, saved]) => {
       if (cancelled) return;
-      setMethodState({ token: accessToken, method: saved.method, apps });
+      setMethodState({ token: accessToken, method: saved.method, apps: popularUpiApps(apps) });
     });
     return () => { cancelled = true; };
   }, [accessToken]);
@@ -73,29 +79,28 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
   useLayoutEffect(() => {
     latestSelection.current = { addressId: selectedAddress?.id, paymentMethod, bankCode: selectedNetbankingBank?.code, walletContact: selectedWallet?.contact };
   }, [selectedAddress?.id, paymentMethod, selectedNetbankingBank?.code, selectedWallet?.contact]);
-  const choosePayment = () => navigation.navigate('PaymentMethod', { selectedMethod: paymentMethod, selectedNetbankingBank: paymentMethod === 'netbanking' ? selectedNetbankingBank : undefined, selectedAddressId: selectedAddress?.id });
+  const choosePayment = () => navigation.navigate('PaymentMethod', { selectedMethod: paymentMethod, selectedNetbankingBank: paymentMethod === 'netbanking' ? selectedNetbankingBank : undefined, selectedAddressId: selectedAddress?.id, amount: grandTotal ?? undefined });
 
-  async function goToReceipt(order: { orderId: string; orderNumber: string; placedAt: string; avgPrepMinutes: number | null; estimatedDeliveryMinutes?: number | null; estimatedDeliveryAt?: string | null; amount: number; items: CartItem[] }, methodLabel: string, successfulMethod: PaymentMethod) {
+  async function goToOrderPlaced(order: { orderId: string; orderNumber: string; placedAt: string; avgPrepMinutes: number | null; estimatedDeliveryMinutes?: number | null; estimatedDeliveryAt?: string | null; amount: number; items: CartItem[] }, methodLabel: string, successfulMethod: PaymentMethod) {
     if (!stillOwner()) return;
     const orderedItems = order.items;
-    const orderedAmount = order.amount;
-    const orderedAddress = selectedAddress ? `${selectedAddress.label} · ${selectedAddress.line1}` : 'your saved address';
+    // Read before the cart is cleared: the booked day and slot, if any.
+    const preorderLabel = useCartStore.getState().preorder?.label ?? null;
     void rememberPaymentMethod(successfulMethod, isMultiStore ? { tripId: order.orderId } : { orderId: order.orderId }).catch(() => {});
     await clearCommittedAttempt(isMultiStore ? { tripId: order.orderId } : { orderId: order.orderId });
     if (!stillOwner()) return;
     if (cartPurchaseSignature(useCartStore.getState().items) === cartPurchaseSignature(orderedItems)) clear();
-    navigation.navigate('Receipt', {
+    navigation.navigate('OrderPlaced', {
       orderId: order.orderId,
       orderNumber: order.orderNumber,
-      amount: orderedAmount,
-      items: orderedItems,
+      amount: order.amount,
       paymentMethodLabel: methodLabel,
-      placedAt: order.placedAt,
-      avgPrepMinutes: order.avgPrepMinutes,
+      // Reached for cash on delivery or once an online payment is verified.
+      paid: successfulMethod !== 'cod',
+      isTrip: isMultiStore,
       estimatedDeliveryMinutes: order.estimatedDeliveryMinutes,
       estimatedDeliveryAt: order.estimatedDeliveryAt,
-      isTrip: isMultiStore,
-      deliveryAddress: orderedAddress,
+      preorderLabel,
     });
   }
 
@@ -136,14 +141,15 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           throw new Error('This bank is no longer available. Choose another bank in payment methods.');
         }
       }
-      if (usesDirectUpiIntent(paymentMethod)) {
-        await assertDirectUpiConfigured(paymentMethod);
+      if (usesDirectUpiIntent(paymentMethod) || usesIosUpiCheckout(paymentMethod)) {
+        const requiresEmail = await requiresUpiReceiptEmail(paymentMethod);
         if (!stillOwner()) return;
-        const contact = await fetchPaymentContact();
-        if (!stillOwner()) return;
-        if (!contact.email) throw new Error('Razorpay requires a saved account email for direct UPI payments. Choose another payment method or contact support.');
+        if (requiresEmail) {
+          const email = await receiptEmail.requestEmail();
+          if (!stillOwner() || !email) return;
+        }
       }
-      const cartKey = JSON.stringify({ items: checkoutItems(items), promo: promoCode ?? null });
+      const cartKey = JSON.stringify({ items: checkoutItems(items), promo: promoCode ?? null, tip: tipAmount });
       let saved = await readAttempt();
       if (saved) {
         const committed = await findAttempt(saved.id);
@@ -174,12 +180,11 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
       // Always recheck before creation. An alert is explicit consent; cancelling
       // refreshes the bill without placing an order or starting payment.
       const input = checkoutItems(items);
-      const freshQuote = await fetchCheckoutQuote(input, promoCode, selectedAddress.id);
+      const freshQuote = await fetchCheckoutQuote(input, promoCode, selectedAddress.id, tipAmount);
       onQuoteChanged();
       if (freshQuote.version !== quote.version || quoteHasPriceChanges(items, freshQuote)) {
         const changes = freshQuote.items.flatMap((line) => {
-          const source = items.find((item) => (item.productId ?? item.id.split('::')[0]) === line.product_id
-            && (!item.variantId || item.variantId === line.variant_id));
+          const source = items.find((item) => matchesQuotedLine(item, line));
           return source && source.price !== line.unit_price_at_order
             ? [`${source.name}: ₹${source.price} → ₹${line.unit_price_at_order}`] : [];
         }).slice(0, 5);
@@ -188,12 +193,14 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           [{ text: 'Review cart', style: 'cancel', onPress: () => resolve(false) },
             { text: 'Confirm and order', onPress: () => resolve(true) }],
           { cancelable: true, onDismiss: () => resolve(false) }));
-        if (!confirmed) return;
+        // Pay can start from Choose how to pay: show the cart to review.
+        if (!confirmed) { navigation.popTo('Cart'); return; }
       }
       // Cart/address changes while a request or confirmation is pending
       // invalidate this attempt rather than ordering an earlier selection.
       if (JSON.stringify(checkoutItems(useCartStore.getState().items)) !== JSON.stringify(input)
         || useCartStore.getState().appliedPromo?.code !== promoCode
+        || useCartStore.getState().tipAmount !== tipAmount
         || latestSelection.current.addressId !== selectedAddress.id
         || latestSelection.current.paymentMethod !== paymentMethod
         || latestSelection.current.bankCode !== selectedNetbankingBank?.code
@@ -207,8 +214,11 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
       const attemptId = saved?.id ?? await newAttemptId();
       if (!stillOwner()) return;
       const common = { attempt_id: attemptId, address_id: selectedAddress.id, items: checkoutItems(orderedItems),
-        quote_token: freshQuote.token, promo_code: promoCode, payment_method: intendedPaymentMethod };
-      const orderInput = { ...common, store_id: items[0]!.storeId };
+        quote_token: freshQuote.token, promo_code: promoCode, payment_method: intendedPaymentMethod,
+        ...(tipAmount > 0 ? { tip_amount: tipAmount } : {}) };
+      const cartSlot = useCartStore.getState().preorder;
+      const orderInput = { ...common, store_id: items[0]!.storeId,
+        ...(cartSlot ? { preorder: { date: cartSlot.date, slot_id: cartSlot.slotId } } : {}) };
       // Await durable persistence BEFORE submitting the order request.
       await saveAttempt({ id: attemptId, kind: isMultiStore ? 'trip' : 'order',
         input: isMultiStore ? common : orderInput, cartKey });
@@ -245,7 +255,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           };
 
       if (paymentMethod === 'cod') {
-        await goToReceipt(orderSummary, 'Cash on Delivery', 'cod');
+        await goToOrderPlaced(orderSummary, 'Cash on Delivery', 'cod');
         return;
       }
 
@@ -266,6 +276,14 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
       // callback is never enough to show a receipt: verify captured state.
       const providerOrder = await createPaymentOrder(payTarget);
       if (!stillOwner()) return;
+      if (usesIosUpiCheckout(paymentMethod)) {
+        navigation.navigate('PaymentProcessing', {
+          target: payTarget, appName: upiApps.find(app => paymentMethod === `upi_app:${app.id}`)?.name ?? 'your UPI app',
+          paymentMethod, amount: confirmedAmount, order: orderSummary, items: orderedItems,
+          deliveryAddress, isTrip: isMultiStore, expiresAt: providerOrder.expiresAt, iosUpiOrder: providerOrder,
+        });
+        return;
+      }
       // Customers can change methods inside secure checkout, so the receipt
       // must not falsely claim that a preferred UPI app/card actually charged.
       const label = 'Online payment';
@@ -273,7 +291,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
       if (!stillOwner()) return;
       const verified = await verifyPayment(payTarget, result).catch(() => ({ ok: false }));
       if (!stillOwner()) return;
-      if (verified.ok) await goToReceipt(orderSummary, label, paymentMethod);
+      if (verified.ok) await goToOrderPlaced(orderSummary, label, paymentMethod);
       else navigation.navigate('PaymentProcessing', {
         target: payTarget, appName: 'your payment provider', paymentMethod,
         amount: confirmedAmount, order: orderSummary, items: orderedItems,
@@ -314,5 +332,5 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     }
   }
 
-  return { paymentMethod, upiApps, grandTotal, isPlacingOrder, methodsReady, choosePayment, placeOrder: handlePay };
+  return { receiptEmailForm: receiptEmail.emailForm, paymentMethod, upiApps, grandTotal, isPlacingOrder, methodsReady, choosePayment, placeOrder: handlePay };
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,12 +17,16 @@ import {
 } from './contracts';
 import { ContentState } from './ContentState';
 import { ContentImage } from './ContentImage';
+import { ContentHeroHeader } from './ContentHeroHeader';
 import { ContentProducts } from './ContentProducts';
+import { ContentPopularBrands } from './ContentPopularBrands';
 import { ContentTiles } from './ContentTiles';
 import { mapContentProduct } from './productMapping';
 import { HomeGrownBackground } from '../fresh/home-grown-nearby/HomeGrownBackground';
 import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
+import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
+import { FRESH_EMPTY_COPY, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
 
 type Inventory = ReturnType<typeof useNearbyGroceryInventory>;
 function ManagedSection({
@@ -34,6 +39,7 @@ function ManagedSection({
   inventory: Inventory;
 }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  if (section.kind === 'brands') return <ContentPopularBrands section={section} tabKey={tabKey} />;
   const products = selectContentProducts(
     inventory.visibleProducts,
     section.selection,
@@ -63,7 +69,7 @@ function ManagedSection({
   const hasItems =
     section.kind === 'stores'
       ? shops.length > 0
-      : ['categories', 'brands'].includes(section.kind)
+      : section.kind === 'categories'
         ? items.length > 0
         : products.length > 0;
   if (
@@ -113,11 +119,9 @@ function ManagedSection({
     <ContentState
       {...inventory}
       emptyMessage={
-        section.kind === 'brands'
-          ? 'Local brands will appear here soon.'
-          : section.kind === 'stores'
-            ? 'No nearby shops have these products available right now.'
-            : 'No available products nearby right now.'
+        section.kind === 'stores'
+          ? 'No nearby shops have these products available right now.'
+          : 'No available products nearby right now.'
       }
     />
   );
@@ -127,7 +131,7 @@ function ManagedSection({
         products={products}
         sectionTitle={section.title || 'products'}
         label={section.buttonLabel}
-        avatarCount={section.kind === 'hero' ? 2 : 3}
+        avatarCount={section.showProductImages === false ? 0 : section.kind === 'hero' ? 2 : 3}
         onPress={() => openCollection()}
       />
     </View>
@@ -161,21 +165,7 @@ function ManagedSection({
         {section.id === 'home-grown-nearby' && (
           <HomeGrownBackground color={section.backgroundColor || '#FFFFFF'} />
         )}
-        <View className="relative mb-2 min-h-[128px] items-end">
-          <ContentImage section={section} side={section.id === 'home-grown-nearby'} />
-          <Text
-            accessibilityRole="header"
-            numberOfLines={3}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-            className="absolute left-0 right-0 top-0 z-10 px-6 pt-5 text-[26px] font-bold leading-[32px] tracking-[-0.8px] text-[#34452A]"
-          >
-            {section.title}
-          </Text>
-        </View>
-        {section.subtitle && (
-          <Text className="mb-4 px-5 text-[13px] text-ink/60">{section.subtitle}</Text>
-        )}
+        <ContentHeroHeader section={section} />
         {products.length ? <ContentProducts products={products} section={section} /> : state}
         {button}
       </View>
@@ -189,11 +179,15 @@ function ManagedSection({
           {button}
         </>
       )}
-      {(section.kind === 'categories' || section.kind === 'brands') && (
+      {section.kind === 'categories' && (
         <>
           {items.length ? (
             <ContentTiles
-              featuredCategories={tabKey === 'grocery' && section.id === 'shop-by-category'}
+              tabKey={tabKey}
+              featuredCategories={tabKey === 'grocery' && section.kind === 'categories'}
+              freshCategories={(tabKey === 'fresh' || tabKey === 'regional') && section.kind === 'categories'}
+              fullImageCategories={tabKey === 'regional' && section.kind === 'categories'}
+              archedCategories={tabKey === 'meat' && section.kind === 'categories'}
               section={{ ...section, items }}
               products={inventory.visibleProducts}
               onOpen={(item) => openCollection(item.id)}
@@ -250,10 +244,25 @@ function PublishedTab({
   content: HomeContentDocument;
 }) {
   const inventory = useNearbyGroceryInventory(tabKey);
+  const [freshMode, setFreshMode] = useState<FreshProduceMode>('everyday');
   // Reveal one complete first-load layout. Cached shelves remain on screen
   // during refetches; a slow shop must not create a spinner in every section.
   if (inventory.isLoading)
-    return <View className="pt-8"><ContentState {...inventory} loadingMessage={BROWSE_LOADING_COPY[tabKey]} /></View>;
+    return <View className="pt-8"><ContentState {...inventory} loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all} /></View>;
+  if (tabKey === 'fresh') {
+    const sections = partitionFreshSections(content.sections);
+    const selectedSections = sections[freshMode];
+    const render = (section: HomeContentSection) => <ManagedSection key={section.id} tabKey={tabKey} section={section} inventory={inventory} />;
+    return <View>
+      {sections.intro.map(render)}
+      <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} />
+      {selectedSections.length ? selectedSections.map(render) : (
+        <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View>
+      )}
+      {sections.footer.map(render)}
+      {!sections.footer.length && <View className="h-44" />}
+    </View>;
+  }
   return (
     <View>
       {content.sections
@@ -283,7 +292,7 @@ export function ManagedHomeTab({ tabKey }: { tabKey: HomeContentKey }) {
           isError={query.isError}
           retry={() => void query.refetch()}
           emptyMessage="This tab is not available right now."
-          loadingMessage={BROWSE_LOADING_COPY[tabKey]}
+          loadingMessage={BROWSE_LOADING_COPY[tabKey as keyof typeof BROWSE_LOADING_COPY] ?? BROWSE_LOADING_COPY.all}
         />
       </View>
     );

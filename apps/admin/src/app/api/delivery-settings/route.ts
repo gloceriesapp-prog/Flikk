@@ -44,9 +44,29 @@ export async function PATCH(request: Request) {
       throw new Error('Free-delivery threshold must be a real number, 0 or more.');
     }
     if (!Number.isFinite(handlingFee) || handlingFee < 0) throw new Error('Handling fee must be a real number, 0 or more.');
+    const feeDisplay: Record<string, number | boolean | null> = {};
+    for (const [field, column] of [
+      ['originalDeliveryFee', 'original_delivery_fee'],
+      ['originalHandlingFee', 'original_handling_fee'],
+    ] as const) {
+      const value = body[field];
+      if (value === undefined) continue;
+      if (value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 99999999.99 || Math.abs(value * 100 - Math.round(value * 100)) > 0.000001)) {
+        throw new Error('Original fees must be blank or a non-negative amount with at most two decimal places.');
+      }
+      feeDisplay[column] = value;
+    }
+    for (const [field, column] of [
+      ['deliveryFeeShowFree', 'delivery_fee_show_free'],
+      ['handlingFeeShowFree', 'handling_fee_show_free'],
+    ] as const) {
+      if (body[field] === undefined) continue;
+      if (typeof body[field] !== 'boolean') throw new Error('Show FREE must be on or off.');
+      feeDisplay[column] = body[field];
+    }
     // Rider payouts (migration 104) and the extra-store fee (migration 108)
     // are optional here: omitted = unchanged.
-    const riderPayouts: { rider_base_payout?: number; rider_extra_stop_payout?: number; extra_stop_fee?: number } = {};
+    const riderPayouts: { rider_base_payout?: number; rider_extra_stop_payout?: number; extra_stop_fee?: number; rider_per_km_payout?: number } = {};
     for (const [field, column, label] of [
       ['riderBasePayout', 'rider_base_payout', 'Rider pay per delivery'],
       ['riderExtraStopPayout', 'rider_extra_stop_payout', 'Rider payout per extra store'],
@@ -57,6 +77,13 @@ export async function PATCH(request: Request) {
         throw new Error(`${label} must be a real number, 0 or more.`);
       }
       riderPayouts[column] = body[field];
+    }
+    // Rider pay per road km (migration 20261115090000, CHECK 0..100).
+    if (body.riderPerKmPayout !== undefined) {
+      if (typeof body.riderPerKmPayout !== 'number' || !Number.isFinite(body.riderPerKmPayout) || body.riderPerKmPayout < 0 || body.riderPerKmPayout > 100) {
+        throw new Error('Rider pay per km must be between 0 and 100.');
+      }
+      riderPayouts.rider_per_km_payout = body.riderPerKmPayout;
     }
 
     // Delivery reach and distance pricing (migration 104): optional here,
@@ -87,13 +114,21 @@ export async function PATCH(request: Request) {
         holds[column] = body[key];
       }
     }
-    const storeResponse: { store_response_timeout_minutes?: number } = {};
+    const storeResponse: { store_response_timeout_minutes?: number; bulk_response_timeout_minutes?: number } = {};
     if (body.storeResponseTimeoutMinutes !== undefined) {
       const minutes = body.storeResponseTimeoutMinutes;
       if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 3 || minutes > 120) {
         throw new Error('Store response time must be a whole number between 3 and 120 minutes.');
       }
       storeResponse.store_response_timeout_minutes = minutes;
+    }
+    // Bulk chicken orders (migration 20261104130000): the store gets longer.
+    if (body.bulkResponseTimeoutMinutes !== undefined) {
+      const minutes = body.bulkResponseTimeoutMinutes;
+      if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 5 || minutes > 240) {
+        throw new Error('Bulk order response time must be a whole number between 5 and 240 minutes.');
+      }
+      storeResponse.bulk_response_timeout_minutes = minutes;
     }
     if (body.deliveryFeeTiers !== undefined) {
       if (!Array.isArray(body.deliveryFeeTiers) || body.deliveryFeeTiers.length > 10) {
@@ -134,6 +169,7 @@ export async function PATCH(request: Request) {
         free_delivery_threshold: freeDeliveryThreshold,
         handling_fee: handlingFee,
         estimated_delivery_minutes: estimatedDeliveryMinutes,
+        ...feeDisplay,
         ...riderPayouts,
         ...reach,
         ...hours,

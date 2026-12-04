@@ -1,3 +1,4 @@
+import { similarProductPage } from '../customer-experience/similarProducts.js';
 import { deliveryStores } from '../customer-experience/browse.js';
 import { publicStore } from '../stores/publicStore.js';
 // Customer-facing browse/catalog. Source: specs/01-customer-app/api.md
@@ -5,6 +6,7 @@ import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { nearbyStores, readCoordinates } from '../discovery/nearbyStores.js';
+import { applyCustomerPrices } from '../lib/customerPrice.js';
 
 export const storesRouter = Router();
 // Cross-store assortment is scoped once; missing pins yield no products.
@@ -51,10 +53,11 @@ const MAX_ALLOWED_DISTANCE_KM = 50;
 // product and a fresh-catalog product map through the identical
 // mapApiProduct() on the client, not two subtly different row shapes.
 export const PRODUCT_WITH_VARIANTS_SELECT =
-  '*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*)';
+  '*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), product_options(stock_quantity, id, name, image_url, extra_image_urls, sort_order, is_available, price_overrides)';
 
 // Every one of this file's customer-facing feeds also filters
-// .eq('approval_status', 'approved')
+// .eq('approval_status', 'approved') and leaves out pre-order products (Home
+// Pre-orders section only, GET /browse/preorders)
 // Product submissions remain pending until approved by an admin.
 // (routes/partner.ts POST /products) starts 'pending' and only a founder's
 // approval in admin (apps/admin's Inventory) flips it, same gate store
@@ -141,13 +144,14 @@ storesRouter.get('/products/deals', async (req, res, next) => {
     const { data, error } = await supabase
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
-      .eq('approval_status', 'approved')
+      .is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('preorder_enabled', false)
       .in('store_id', res.locals.deliveryStores ?? [])
       .not('original_price', 'is', null)
       .order('name')
       .limit(12);
     if (error) throw error;
-    res.json(data);
+    res.json(applyCustomerPrices(data));
   } catch (err) {
     next(err);
   }
@@ -162,13 +166,14 @@ storesRouter.get('/products/catalog', async (req, res, next) => {
     const { data, error } = await supabase
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
-      .eq('approval_status', 'approved')
+      .is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('preorder_enabled', false)
       .in('store_id', res.locals.deliveryStores ?? [])
       .order('created_at', { ascending: false })
       .order('name')
       .limit(20);
     if (error) throw error;
-    res.json(data);
+    res.json(applyCustomerPrices(data));
   } catch (err) {
     next(err);
   }
@@ -191,52 +196,18 @@ storesRouter.get('/products/catalog', async (req, res, next) => {
 // customer is already shopping) and, since a store selling a single
 // product is essentially never the case, means the peek-pager has
 // something to show for virtually every real product.
+// The paged contract supports See all; keep the legacy array for older apps.
+storesRouter.get('/products/similar/page', async (req, res, next) => {
+  try {
+    const page = await similarProductPage(req.query, res.locals.deliveryStores ?? [], PRODUCT_WITH_VARIANTS_SELECT);
+    res.json({ ...page, products: applyCustomerPrices(page.products) });
+  } catch (error) { next(error); }
+});
 storesRouter.get('/products/similar', async (req, res, next) => {
   try {
-    const category = req.query.category as string | undefined;
-    const excludeId = req.query.exclude as string | undefined;
-    const storeId = req.query.storeId as string | undefined;
-    if (!category) throw new AppError(400, 'MISSING_CATEGORY', 'category query param is required.');
-
-    let query = supabase
-      .from('products')
-      .select(PRODUCT_WITH_VARIANTS_SELECT)
-      .eq('approval_status', 'approved')
-      .in('store_id', res.locals.deliveryStores ?? [])
-      .eq('category', category)
-      .order('name')
-      .limit(4);
-    if (excludeId) query = query.neq('id', excludeId);
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    if (data && data.length > 0) {
-      res.json(data);
-      return;
-    }
-
-    if (!storeId) {
-      res.json([]);
-      return;
-    }
-
-    let fallbackQuery = supabase
-      .from('products')
-      .select(PRODUCT_WITH_VARIANTS_SELECT)
-      .eq('approval_status', 'approved')
-      .in('store_id', res.locals.deliveryStores ?? [])
-      .eq('store_id', storeId)
-      .order('name')
-      .limit(4);
-    if (excludeId) fallbackQuery = fallbackQuery.neq('id', excludeId);
-
-    const { data: fallbackData, error: fallbackError } = await fallbackQuery;
-    if (fallbackError) throw fallbackError;
-    res.json(fallbackData);
-  } catch (err) {
-    next(err);
-  }
+    const page = await similarProductPage({ ...req.query, limit: req.query.limit ?? '6' }, res.locals.deliveryStores ?? [], PRODUCT_WITH_VARIANTS_SELECT);
+    res.json(applyCustomerPrices(page.products));
+  } catch (error) { next(error); }
 });
 
 // One store's own catalog — StoreDetailScreen.tsx (apps/customer). A
@@ -260,7 +231,8 @@ storesRouter.get('/:id/products', async (req, res, next) => {
     let query = supabase
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
-      .eq('approval_status', 'approved')
+      .is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('preorder_enabled', false)
       .eq('store_id', req.params.id)
       ;
     if (dealsOnly) query = query.not('original_price', 'is', null);
@@ -271,7 +243,7 @@ storesRouter.get('/:id/products', async (req, res, next) => {
       throw new AppError(400, 'INVALID_PAGE', 'Page size must be between 1 and 60.');
     const { data, error } = await query.order('id').limit(rawLimit === undefined ? 30 : Number(rawLimit));
     if (error) throw error;
-    res.json(data);
+    res.json(applyCustomerPrices(data));
   } catch (err) {
     next(err);
   }

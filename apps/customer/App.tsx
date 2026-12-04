@@ -1,27 +1,36 @@
 import { withCrashReporting } from './src/observability/crashReporting';
 import { detachNotifications } from './src/features/notifications/native';
 import './global.css';
-import { accountQueryClient, registerAccountReset } from './src/features/account-session/accountCache';
+import { accountQueryClient, configureQueryPersistence, registerAccountReset } from './src/features/account-session/accountCache';
+import { createQueryPersistence } from './src/features/account-session/queryPersistence';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from './src/store/useAuthStore';
 import { useCartStore } from './src/store/useCartStore';
 import { useWishlistStore } from './src/store/useWishlistStore';
 import { useLocationStore } from './src/store/useLocationStore';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { wireOnlineManager, createNetInfoSubscriber, onlineStore } from './src/network/online';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Platform, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
+import { useBackgroundUpdates } from './src/features/app-updates/useBackgroundUpdates';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { StartupAppearanceContext } from './src/components/startupAppearance';
 import { GILROY_FONT_FILES } from './src/theme/fonts';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { OfflineBanner } from './src/components/OfflineBanner';
-import { ReleaseGate } from './src/features/app-release/ReleaseGate';
+import { APP_VERSION, ReleaseGate } from './src/features/app-release/ReleaseGate';
+
+// NativeWind identifies this provider by displayName/name when injecting CSS
+// safe-area variables. Release minification renames the function, so keep an
+// explicit name to prevent headers and checkout controls entering system areas.
+Object.assign(SafeAreaProvider, { displayName: 'SafeAreaProvider' });
 
 registerAccountReset(() => {
   detachNotifications();
@@ -29,6 +38,11 @@ registerAccountReset(() => {
   useWishlistStore.getState().reset();
   void useLocationStore.getState().clear().catch(() => {});
 });
+
+// Public catalogue queries survive a relaunch so an offline start shows the
+// last Home under OfflineBanner. Busted per app version (cached shapes can
+// change between releases); wiped on account reset (accountCache).
+configureQueryPersistence(createQueryPersistence(AsyncStorage, APP_VERSION ?? 'unknown'));
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -40,9 +54,9 @@ void SplashScreen.preventAutoHideAsync();
 // a white strip pinned to the bottom inset, below the OS buttons (the OS
 // always draws them on top) and pointerEvents="none" so it never eats a tap.
 // Height 0 (buttonless gesture nav with no inset) renders nothing.
-function AndroidNavBarScrim() {
+function AndroidNavBarScrim({ hidden }: { hidden: boolean }) {
   const insets = useSafeAreaInsets();
-  if (Platform.OS !== 'android' || insets.bottom === 0) return null;
+  if (hidden || Platform.OS !== 'android' || insets.bottom === 0) return null;
   return (
     <View
       pointerEvents="none"
@@ -62,7 +76,17 @@ wireOnlineManager(onlineManager, (setOnline) =>
   }),
 );
 
+// React Native has no window focus: without this, react-query treats the app
+// as always focused, so refetchInterval polls with refetchIntervalInBackground:
+// false kept running while backgrounded and nothing refreshed on return.
+focusManager.setEventListener(handleFocus => {
+  const subscription = AppState.addEventListener('change', state => handleFocus(state === 'active'));
+  return () => subscription.remove();
+});
+
 function App() {
+  useBackgroundUpdates();
+  const [startupVisible, setStartupVisible] = useState(false);
   useAuthStore(state => state.sessionEpoch);
   useAuthStore(state => state.customerId);
   const queryClient = accountQueryClient();
@@ -111,11 +135,13 @@ function App() {
                 RootNavigator, the global style could override any
                 per-screen style="light" override (e.g. HomeScreen.tsx's own),
                 regardless of which screen was actually focused. */}
-            <StatusBar style="light" />
+            <StatusBar style="dark" hidden={false} />
             <ErrorBoundary>
-              <ReleaseGate>
-                <RootNavigator />
-              </ReleaseGate>
+              <StartupAppearanceContext.Provider value={setStartupVisible}>
+                <ReleaseGate>
+                  <RootNavigator />
+                </ReleaseGate>
+              </StartupAppearanceContext.Provider>
             </ErrorBoundary>
             {/* App-wide, overlays everything; renders null while online. */}
             <OfflineBanner />
@@ -123,7 +149,7 @@ function App() {
         </KeyboardProvider>
         {/* White backing for Android's transparent system nav bar — topmost so
             it covers the inset strip on every screen, non-interactive. */}
-        <AndroidNavBarScrim />
+        <AndroidNavBarScrim hidden={startupVisible} />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

@@ -1,95 +1,69 @@
-// Real per-size pricing selector — per an explicit reference image
-// (Blinkit's own "128 g" / "3 x 128 g" card grid). Only renders when a
-// product actually has more than one real variant (Product['variants'],
-// backend's product_variants table) — a single-size product has nothing
-// to choose between, so it keeps the plain weight/price row
-// ProductDetailInfo already rendered before this component existed
-// (that's the "if there is no options" case: this file renders nothing,
-// the caller's own fallback UI is what shows).
-//
-// Text-only cards (the reference's other variant, no per-card image) —
-// per an explicit ask.
-//
-// Each card shows its own real price/discount/per-100 line (getPerUnitPriceLabel
-// — same util ProductCardView.tsx uses) — selecting a card is NOT cosmetic
-// here, unlike the old sizeOptions chip row: the caller (ProductDetailInfo)
-// threads the selected variant's id/price down to ProductDetailFooter so
-// "250 g" and "1 kg" of the same product genuinely add to the cart as two
-// different-priced lines, not the same line at whichever price was
-// selected last.
-
-import { Pressable, Text, View } from 'react-native';
+// Real pack selection: each id and price still feeds the checkout footer.
+// The border stock label stays in its original position between the lines.
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { StockBorderLabel } from '../StockBorderLabel';
+import { stockLabel } from '../stockLabel';
+import { priceComparison, discountPercentLabel } from '../priceComparison';
 import { RupeePrice } from '../RupeePrice';
+import { GILROY } from '../../theme/fonts';
 import type { Product } from '../../screens/home/products/types';
+import { actionColors } from '../../theme/tokens';
 
 type ProductVariant = NonNullable<Product['variants']>[number];
-
 interface Props {
   variants: ProductVariant[];
   selectedId: string;
   onSelect: (id: string) => void;
+  deliveryLabel?: string;
+}
+const CARD_WIDTH = 176;
+const SELECTED = actionColors.fill;
+const money = (amount: number) => Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+
+export function discountPercentOf(price: number, originalPrice?: number): number | null {
+  return priceComparison(price, originalPrice).discount ?? null;
 }
 
-export function ProductVariantOptions({ variants, selectedId, onSelect }: Props) {
-  if (variants.length <= 1) return null;
-
-  return (
-    <View className="gap-2.5">
-      {/* <Text className="text-[13px] font-semibold text-ink/50">
-        Quantity: {variants.find((v) => v.id === selectedId)?.label}
-      </Text> */}
-
-      <View className="flex-row flex-wrap gap-3">
-        {variants.map((variant) => {
-          const isSelected = variant.id === selectedId;
-          const discountPercent =
-            variant.originalPrice && variant.originalPrice > variant.price
-              ? Math.round((1 - variant.price / variant.originalPrice) * 100)
-              : null;
-
-          return (
-            <Pressable
-              key={variant.id}
-              disabled={variant.isAvailable === false}
-              accessibilityState={{ disabled: variant.isAvailable === false }}
-              onPress={() => onSelect(variant.id)}
-              className="w-[41%] gap-1.5 rounded-[16px] border p-3"
-              style={{
-                opacity: variant.isAvailable === false ? 0.45 : 1,
-                borderColor: isSelected ? '#2457F5' : '#DADADA',
-                backgroundColor: isSelected ? '#F3F6FF' : '#FFFFFF',
-              }}
-            >
-              <Text
-                className="text-[14px] font-semibold text-ink"
-                numberOfLines={1}
-              >
-                {variant.label}{variant.isAvailable === false ? variant.unavailableReason === 'stock_unconfirmed' ? ' · Stock updating' : ' · Out of stock' : ''}
-              </Text>
-
-              {discountPercent !== null && discountPercent > 0 && (
-                <Text className="text-[13px] font-bold text-[#155dfc]">
-                  Save {discountPercent}%
-                </Text>
-              )}
-
-              <View className="flex-row items-center gap-1">
-                <RupeePrice amount={variant.price} size={18} />
-
-                {discountPercent !== null && (
-                  <RupeePrice amount={variant.originalPrice ?? 0} size={13} strike color="#101C1066" />
-                )}
-              </View>
-
-              {/* {perUnitLabel && (
-      <Text className="text-[10px] font-medium text-ink/40">
-        {perUnitLabel}
-      </Text>
-    )} */}
-            </Pressable>
-          );
-        })}
+function UnitCard({ variant, selected, onSelect, deliveryLabel }: { variant: ProductVariant; selected: boolean; onSelect: () => void; deliveryLabel?: string }) {
+  const outOfStock = variant.isAvailable === false;
+  const percent = discountPercentLabel(variant.price, variant.originalPrice);
+  const showMrp = variant.originalPrice != null && variant.originalPrice > variant.price;
+  return <View style={{ width: CARD_WIDTH, paddingBottom: 8 }}>
+    <Pressable disabled={outOfStock} onPress={onSelect} accessibilityRole="radio"
+      accessibilityLabel={`${variant.label}, ₹${money(variant.price)}`}
+      accessibilityState={{ selected, disabled: outOfStock }}
+      className="gap-2 rounded-2xl bg-white px-3 pb-4 pt-3"
+      style={{ minHeight: 104, borderWidth: selected ? 1.5 : 1, borderColor: selected ? SELECTED : '#E1E4E8' }}>
+      <View className="flex-row items-start justify-between gap-2">
+        <Text className="min-w-0 flex-1 text-[14px] leading-[19px] text-[#737579]" style={{ fontFamily: GILROY.semibold }} numberOfLines={2}>{variant.label}</Text>
+        {percent ? <Text className="pt-0.5 text-[11px] leading-[16px]" style={{ fontFamily: GILROY.bold, color: '#258C3D' }}>{percent}% OFF</Text> : null}
       </View>
-    </View>
-  );
+      <View className="flex-row flex-wrap items-center" style={{ columnGap: 4, rowGap: 2 }}>
+        <RupeePrice amount={money(variant.price)} size={16} style={{ fontFamily: GILROY.bold }} />
+        {showMrp && <RupeePrice amount={money(variant.originalPrice!)} size={12} strike color="#9B9EA4" style={{ fontFamily: GILROY.medium }} />}
+        {variant.unitPriceLabel && <Text className="text-[10px] leading-[14px] text-[#9B9EA4]" style={{ fontFamily: GILROY.medium }}>({variant.unitPriceLabel})</Text>}
+      </View>
+      {outOfStock ? <Text className="text-[12px] text-[#737579]" style={{ fontFamily: GILROY.medium }}>{variant.unavailableReason === 'stock_unconfirmed' ? 'Stock updating' : 'Out of stock'}</Text> : deliveryLabel ? <View className="flex-row items-center gap-1">
+        <Svg width={12} height={14} viewBox="0 0 24 24" fill="none" accessible={false}>
+          <Path d="M13.5 2 5 13h6l-.5 9L19 10h-6l.5-8Z" fill="#505257" />
+        </Svg>
+        <Text className="text-[12px] text-[#505257]" style={{ fontFamily: GILROY.semibold }}>{deliveryLabel}</Text>
+      </View> : null}
+    </Pressable>
+    <StockBorderLabel label={stockLabel(variant.availableQuantity, !outOfStock)} />
+  </View>;
+}
+
+export function ProductVariantOptions({ variants, selectedId, onSelect, deliveryLabel }: Props) {
+  if (variants.length <= 1) return null;
+  const selected = variants.find(variant => variant.id === selectedId) ?? variants[0]!;
+  return <View className="gap-2.5">
+    <Text className="text-[14px] leading-[20px] text-[#737579]" style={{ fontFamily: GILROY.medium }}>
+      Pack sizes - <Text className="text-ink" style={{ fontFamily: GILROY.bold }}>{selected.label}</Text>
+    </Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+      {variants.map(variant => <UnitCard key={variant.id} variant={variant} selected={variant.id === selectedId} onSelect={() => onSelect(variant.id)} deliveryLabel={deliveryLabel} />)}
+    </ScrollView>
+  </View>;
 }

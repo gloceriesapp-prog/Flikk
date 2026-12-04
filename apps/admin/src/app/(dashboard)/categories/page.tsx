@@ -10,6 +10,7 @@
 // and this page refetches both lists afterward rather than optimistically
 // patching local state.
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, Pencil, Plus } from '@/components/icons';
 import type { Category, CategorySection, NewCategoryInput } from '@/lib/types';
@@ -47,27 +48,25 @@ export default function CategoriesPage() {
     Promise.resolve().then(loadData);
   }, [loadData]);
 
-  async function handleAddSection(name: string) {
-    const res = await fetch('/api/category-sections', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, sortOrder: sections.length }),
-    });
+  // Title actions: one request shape, the server's error message on failure,
+  // then a reload so titles and the grouped grid stay in step.
+  async function sectionRequest(url: string, init: RequestInit, fallback: string) {
+    const res = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json' } });
     if (!res.ok) {
       const body = await res.json().catch(() => null);
-      throw new Error(body?.error ?? 'Add failed.');
+      throw new Error(body?.error ?? fallback);
     }
     await loadData();
   }
 
-  async function handleDeleteSection(id: string) {
-    const res = await fetch(`/api/category-sections/${id}`, { method: 'DELETE' });
-    if (!res.ok) {
-      const body = await res.json().catch(() => null);
-      throw new Error(body?.error ?? 'Delete failed.');
-    }
-    await loadData();
-  }
+  const handleAddSection = (name: string) =>
+    sectionRequest('/api/category-sections', { method: 'POST', body: JSON.stringify({ name, sortOrder: sections.length }) }, 'Add failed.');
+  const handleRenameSection = (id: string, name: string) =>
+    sectionRequest(`/api/category-sections/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) }, 'Rename failed.');
+  const handleToggleSectionHome = (id: string, showOnHome: boolean) =>
+    sectionRequest(`/api/category-sections/${id}`, { method: 'PATCH', body: JSON.stringify({ showOnHome }) }, 'Could not update the title.');
+  const handleDeleteSection = (id: string) =>
+    sectionRequest(`/api/category-sections/${id}`, { method: 'DELETE' }, 'Delete failed.');
 
   async function handleAdd(newCategory: NewCategoryInput) {
     const res = await fetch('/api/categories', {
@@ -113,6 +112,8 @@ export default function CategoriesPage() {
   // deleted) get their own trailing "No title" group so they're still
   // visible and editable here rather than silently vanishing from the list.
   const untitled = categories.filter((c) => !sections.some((s) => s.id === c.sectionId));
+  const categoryCounts: Record<string, number> = {};
+  for (const c of categories) if (c.sectionId) categoryCounts[c.sectionId] = (categoryCounts[c.sectionId] ?? 0) + 1;
   const groups = [
     ...sections.map((section) => ({ section, items: categories.filter((c) => c.sectionId === section.id) })),
     ...(untitled.length > 0 ? [{ section: null, items: untitled }] : []),
@@ -123,6 +124,7 @@ export default function CategoriesPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="page-title">Categories</h1>
+          <Link href="/popular-brands" className="mt-2 inline-flex text-sm font-semibold text-brand underline">Manage popular brands</Link>
           <p className="text-sm text-muted">
             {loading ? 'Loading…' : `${categories.length} categories across ${sections.length} titles.`}
           </p>
@@ -147,7 +149,14 @@ export default function CategoriesPage() {
         </p>
       )}
 
-      <SectionTitlesBar sections={sections} onAdd={handleAddSection} onDelete={handleDeleteSection} />
+      <SectionTitlesBar
+        sections={sections}
+        categoryCounts={categoryCounts}
+        onAdd={handleAddSection}
+        onRename={handleRenameSection}
+        onToggleHome={handleToggleSectionHome}
+        onDelete={handleDeleteSection}
+      />
 
       {groups.map((group) => (
         <div key={group.section?.id ?? 'untitled'} className="flex flex-col gap-3">
@@ -171,6 +180,9 @@ export default function CategoriesPage() {
                 <p className="text-sm font-medium text-ink" title={category.name}>
                   {category.name}
                 </p>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${category.showOnHome ? 'bg-brand-soft text-brand' : 'bg-accent text-muted'}`}>
+                  {category.showOnHome ? 'On Home' : 'Not on Home'}
+                </span>
                 <span className="flex items-center gap-1 text-xs font-medium text-muted opacity-0 group-hover:opacity-100">
                   <Pencil size={11} />
                   Edit

@@ -132,7 +132,16 @@ it('blocks unresolved addresses and allows retry for the same selected pin', asy
   await settleTimers();
   expect(view.getByText('Real street, Kaup')).toBeTruthy();
   await fireEvent.press(view.getByText('Confirm Location'));
-  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' });
+  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', source: 'manual' });
+});
+
+it('keeps current-location mode when confirming a GPS-selected pin', async () => {
+  const view = await render(screen({ latitude: 13.2, longitude: 74.7, fromGps: true }));
+  await fireEvent(view.getByTestId('map'), 'onMapReady');
+  await settleTimers();
+  await fireEvent.press(view.getByText('Confirm Location'));
+  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7,
+    addressLabel: 'Real street, Kaup', city: 'Kaup', source: 'device' });
 });
 
 it('ignores an older camera read that completes after a newer gesture', async () => {
@@ -157,7 +166,7 @@ it('retains a verified pin after an unsuccessful search without blocking confirm
   await fireEvent.changeText(input, 'Unknown address');
   await fireEvent(input, 'onSubmitEditing');
   await fireEvent.press(view.getByText('Confirm Location'));
-  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' });
+  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', source: 'manual' });
 });
 
 it('does not starve an address request when the map reports minor GPS settling', async () => {
@@ -191,7 +200,9 @@ it('resolves a current-location action without waiting for a native settle and r
     const target = mockAnimateCamera.mock.calls.at(-1)[0].center;
     expect(target).toEqual({ latitude: mockLiveFix!.latitude, longitude: mockLiveFix!.longitude });
     expect(view.getByTestId('device-location-marker').props.coordinate).toEqual(target);
+  expect(view.getByTestId('device-location-dot-marker').props.coordinate).toEqual(target);
     expect(view.getByTestId('live-location-pin').props.coordinate).toEqual(target);
+  expect(view.getByTestId('live-location-pin').props.zIndex).toBeGreaterThan(view.getByTestId('device-location-dot-marker').props.zIndex);
     expect(view.queryByTestId('manual-location-pin')).toBeNull();
     expect(mockAdoptDeviceFix).toHaveBeenCalledTimes(1);
   } finally {
@@ -244,7 +255,7 @@ it('keeps the manually selected delivery pin when a later GPS update arrives', a
   await settleTimers();
   expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
   await fireEvent.press(view.getByText('Confirm Location'));
-  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.3, longitude: 74.8, addressLabel: 'Real street, Kaup', city: 'Kaup' });
+  expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.3, longitude: 74.8, addressLabel: 'Real street, Kaup', city: 'Kaup', source: 'manual' });
   expect(view.queryByTestId('live-location-pin')).toBeNull();
 });
 
@@ -282,7 +293,7 @@ it('offers a fresh native map instance when loading stalls', async () => {
   const view = await render(screen({ latitude: 13.2, longitude: 74.7 }));
   await act(async () => { jest.advanceTimersByTime(10000); });
   await fireEvent.press(view.getByLabelText('Retry loading map'));
-  expect(view.getByText('Loading map…')).toBeTruthy();
+  expect(view.getByLabelText('Loading map')).toBeTruthy();
   expect(view.queryByLabelText('Retry loading map')).toBeNull();
   expect(mockNavigate).not.toHaveBeenCalled();
   expect(mockSetLocation).not.toHaveBeenCalled();
@@ -300,13 +311,15 @@ it('keeps the native live pin and confirmed coordinates on small GPS refinements
   await view.rerender(screen({ fromGps: true }));
   const target = { latitude: 13.20001, longitude: 74.7 };
   expect(view.getByTestId('live-location-pin').props.coordinate).toEqual(target);
+  expect(view.getByTestId('live-location-pin').props.zIndex).toBeGreaterThan(view.getByTestId('device-location-dot-marker').props.zIndex);
   expect(view.getByTestId('device-location-marker').props.coordinate).toEqual(target);
+  expect(view.getByTestId('device-location-dot-marker').props.coordinate).toEqual(target);
   expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
   await fireEvent.press(view.getByText('Confirm Location'));
   expect(mockSetLocation).toHaveBeenCalledWith(expect.objectContaining(target));
 });
 
-it('recenters immediately using a fresh native watch sample', async () => {
+it('requests a fresh acquisition instead of reusing the previous cached point', async () => {
   const geo = require('../src/location/geocoding');
   const original = geo.requestLocationPermission;
   geo.requestLocationPermission = async () => true;
@@ -314,8 +327,9 @@ it('recenters immediately using a fresh native watch sample', async () => {
   try {
     const view = await render(screen());
     await fireEvent.press(view.getByText('Use my current location'));
-    expect(mockDeviceFix).not.toHaveBeenCalled();
-    expect(mockAdoptDeviceFix).toHaveBeenCalledWith(expect.objectContaining({ accuracy: 10 }));
+    expect(mockDeviceFix).toHaveBeenCalledTimes(1);
+    expect(mockDeviceFix).toHaveBeenCalledWith({ fresh: true });
+    expect(mockAdoptDeviceFix).toHaveBeenCalledWith(expect.objectContaining({ accuracy: 5 }));
   } finally { geo.requestLocationPermission = original; }
 });
 
@@ -403,6 +417,18 @@ it('keeps one live halo without overlapping accuracy circles for precise GPS fix
   expect(view.queryByTestId('device-location-accuracy')).toBeNull();
   expect(view.getByTestId('device-location-marker').props.coordinate).toEqual({ latitude: 13.2, longitude: 74.7 });
   expect(view.getByTestId('device-location-halo')).toBeTruthy();
+  expect(view.getByTestId('device-location-dot')).toBeTruthy();
+  expect(view.getByTestId('device-location-dot-marker').props.zIndex).toBeGreaterThan(2);
+  expect(view.getByTestId('device-location-marker').props.tracksViewChanges).toBe(true);
+  await fireEvent(view.getByTestId('device-location-halo'), 'layout', {
+    nativeEvent: { layout: { width: 64, height: 64, x: 0, y: 0 } },
+  });
+  await settleTimers();
+  expect(view.getByTestId('device-location-marker').props.tracksViewChanges).toBe(false);
+  mockLiveFix = { ...mockLiveFix!, latitude: 13.21, timestamp: Date.now() };
+  await view.rerender(screen({ fromGps: true }));
+  expect(view.getByTestId('device-location-marker').props.coordinate.latitude).toBe(13.21);
+  expect(view.getByTestId('device-location-marker').props.tracksViewChanges).toBe(false);
   mockLiveFix = null;
   await view.rerender(screen({ fromGps: true }));
   expect(view.queryByTestId('device-location-accuracy')).toBeNull();

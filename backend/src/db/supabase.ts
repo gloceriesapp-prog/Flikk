@@ -46,13 +46,23 @@ const agent = new Agent({
   connections: 60,
 });
 
-const fetchWithAgent: typeof fetch = measureDatabaseFetch((input, init) => undiciFetch(input as never, { ...init, dispatcher: agent } as never) as never);
+// Every Supabase REST/Auth call gets a deadline: without one undici waits up
+// to 5 minutes, so a slow database piles requests up behind the 60 sockets
+// instead of failing them. supabase-js turns the abort into an { error }.
+// Aborting only drops the response; a write still commits or rolls back on
+// its own, and checkout/payment writes are idempotent on retry.
+const DATABASE_TIMEOUT_MS = 10_000;
+const fetchWithAgent: typeof fetch = measureDatabaseFetch((input, init) => {
+  const deadline = AbortSignal.timeout(DATABASE_TIMEOUT_MS);
+  const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+  return undiciFetch(input as never, { ...init, signal, dispatcher: agent } as never) as never;
+});
 
 // Service-role client: bypasses RLS. Backend-only, never shipped to any app.
 // Role-scoping is enforced in application code (see middleware/auth.ts) since
 // every request here already carries a verified role.
 export const supabase = createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
-  auth: { persistSession: false },
+  auth: { persistSession: false, autoRefreshToken: false },
   global: { fetch: fetchWithAgent },
 });
 
@@ -68,8 +78,12 @@ export const supabase = createClient(env.supabaseUrl, env.supabaseServiceRoleKey
 // for the rest of the process's life. Isolating the two GoTrue calls onto
 // their own client instance keeps that mutation from ever touching the
 // client the rest of the app relies on staying service_role.
+// autoRefreshToken off: outside a browser it defaults on and starts a timer
+// that keeps refreshing the last session this client signed in or refreshed.
+// That spent the customer's refresh token behind the phone's back, so the
+// phone's next refresh came back "already used" and the app logged out.
 export const supabaseAuth = createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
-  auth: { persistSession: false },
+  auth: { persistSession: false, autoRefreshToken: false },
   global: { fetch: fetchWithAgent },
 });
 

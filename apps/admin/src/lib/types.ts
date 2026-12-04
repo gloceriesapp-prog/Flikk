@@ -367,6 +367,7 @@ export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 // inventory sync with store POS is explicitly out of scope until MVP
 // validates). stockStatus is store-reported, not live-polled.
 export interface Product {
+  quickTabKey?: string;
   id: string;
   name: string;
   category: string;
@@ -381,6 +382,31 @@ export interface Product {
   // placeholder (see (dashboard)/inventory/page.tsx) whenever a product has
   // none — never a random stock photo.
   imageUrl?: string;
+  // Further photos after imageUrl, in display order (products.extra_image_urls,
+  // at most MAX_EXTRA_IMAGES). The customer app swipes through cover + these.
+  extraImageUrls?: string[];
+  // Flavours customers pick from (product_options); empty = none.
+  options?: ProductOption[];
+  // Chicken only (Meat, Eggs & Fish): customers pick small/medium/large
+  // pieces, and from bulkMinKg kg in one order it is a bulk order the store
+  // confirms (products.cut_options_enabled / bulk_min_kg).
+  cutOptionsEnabled?: boolean;
+  bulkMinKg?: number | null;
+  // Charge the store no commission on this product (products.waive_commission).
+  waiveCommission?: boolean;
+  // Card shows the price per kg / L / piece (products.show_unit_price).
+  showUnitPrice?: boolean;
+  // Can be booked into the early morning slot (products.morning_slot):
+  // milk, bread, fish. Not for pre-order-only products.
+  morningSlot?: boolean;
+  // Drinks: sold chilled, at room temperature, or both (customer picks)
+  // (products.serving_options). Empty = no choice shown.
+  servingOptions?: Serving[];
+  // Pre-order only (products.preorder_*): shown solely in the customer Home
+  // Pre-orders section, ordered for a later day/slot at least preorderMinQty.
+  preorderEnabled?: boolean;
+  preorderMinQty?: number;
+  preorderLeadDays?: number;
   // Pastel card background extracted from imageUrl at upload time
   // (lib/bgColor.ts, app/api/upload), or a category tint / neutral mist
   // when extraction wasn't possible — see lib/productValidation.ts
@@ -400,7 +426,7 @@ export interface Product {
   // (mock-data.ts) rather than free text, so the customer app doesn't end
   // up with a dozen near-duplicate ribbon strings across stores.
   localName?: string;
-  isVeg?: boolean;
+  isVeg?: boolean | null;
   freshnessTag?: string;
   // Shown on the customer app's ProductDetailSheet (that Product's own
   // description field) — a short paragraph, not required for a card to be
@@ -420,6 +446,12 @@ export interface Product {
   // unified yet. Optional — a product with none just doesn't appear in any
   // category browse grid, only in the general catalog feeds.
   subCategoryId?: string;
+  // Brand (brands table); none for loose produce and local items.
+  // null on save clears it.
+  brandId?: string | null;
+  // Master item (catalogue_items) this product was added from.
+  catalogueItemId?: string | null;
+  brandName?: string;
   // 'pending' when a store owner added/edited it from the partner app
   // (backend's POST/PATCH /partner/products) — invisible on every
   // customer-facing feed until this flips to 'approved' (see this
@@ -454,6 +486,23 @@ export interface PendingProductChanges {
   variants?: ProductVariant[];
 }
 
+export const SERVINGS = ['chilled', 'room_temperature'] as const;
+export type Serving = typeof SERVINGS[number];
+export const SERVING_LABEL: Record<Serving, string> = { chilled: 'Chilled', room_temperature: 'Room temperature' };
+
+// One flavour of a product, with optional store-price overrides per pack.
+export interface ProductOption {
+  stockQuantity?: number | null;
+  priceOverrides?: Record<string, { price?: number; originalPrice?: number }>;
+  /** Stable identity for an unsaved editor row; never persisted. */
+  editorId?: string;
+  extraImageUrls?: string[];
+  id?: string;
+  name: string;
+  imageUrl?: string;
+  isAvailable: boolean;
+}
+
 export interface ProductVariant {
   id?: string;
   unitType: 'g' | 'kg' | 'ml' | 'l' | 'pc';
@@ -464,6 +513,9 @@ export interface ProductVariant {
   // stock_quantity). Checkout only sells counted packs, so Add/Edit require
   // it; undefined = never counted.
   stockQuantity?: number;
+  // Gloceries' extra in rupees on top of `price` (the store price). Admin
+  // only; customers pay price + this, capped at MRP (customerUnitPrice).
+  platformMarkup?: number;
 }
 
 // What AddProductModal actually collects and POSTs to /api/products —
@@ -471,7 +523,16 @@ export interface ProductVariant {
 // `storeName` (the API derives it server-side via the stores join, same
 // mapRowToProduct used for reads — the modal only knows storeId, picked
 // from a real StoreOption).
-export type NewProductInput = Omit<Product, 'id' | 'storeName'>;
+export type NewProductInput = Omit<Product, 'id' | 'storeName' | 'brandName'>;
+
+// A brand a product can belong to (Amul, Cadbury, ...), picked or created
+// from the product form. The logo shows next to the brand in the apps.
+export interface Brand {
+  id: string;
+  name: string;
+  logoUrl?: string;
+  isActive: boolean;
+}
 
 // Categories screen — the real name+photo pair the customer app's own
 // Categories browse grid reads (backend/src/routes/categories.ts ->
@@ -485,6 +546,9 @@ export interface Category {
   imageUrl?: string;
   sortOrder: number;
   isActive: boolean;
+  // Shown in the Home screen's category section (the Categories screen
+  // lists every active category regardless).
+  showOnHome: boolean;
   // Which title/group this category shows under on the customer app's
   // Categories screen (e.g. "Groceries & Staples") — see CategorySection
   // below. Optional at the type level since a category can technically
@@ -503,6 +567,8 @@ export interface CategorySection {
   id: string;
   name: string;
   sortOrder: number;
+  // Home's category section shows this whole title (its tiles) when on.
+  showOnHome: boolean;
 }
 
 export type NewCategoryInput = Omit<Category, 'id'>;
@@ -515,11 +581,19 @@ export type NewCategoryInput = Omit<Category, 'id'>;
 // "Home Categories" page (app/(dashboard)/home-categories) is a
 // completely separate screen from "Categories" for exactly that reason.
 export interface HomeTab {
+  showInQuickCategories?: boolean | null;
+  quickSortOrder?: number | null;
+  quickCategoryId?: string | null;
+  quickSubcategoryId?: string | null;
+
   id: string;
   name: string;
   imageUrl?: string;
   sortOrder: number;
   isActive: boolean;
+  // Categories-page section whose categories this tab shows as tiles, after
+  // its own tiles (home_tabs.section_id, backend GET /home-tabs).
+  sectionId: string | null;
 }
 
 export interface HomeTabTile {

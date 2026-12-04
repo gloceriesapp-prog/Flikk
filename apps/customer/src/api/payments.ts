@@ -10,6 +10,8 @@ import type { PaymentMethod } from '../payments/paymentMethod';
 export interface PaymentAvailability {
   online: boolean;
   upi_intent?: boolean;
+  // Absent on older servers: keep their existing contact requirement.
+  upi_email_optional?: boolean;
   cod: boolean;
   min_order_value: number;
 }
@@ -74,6 +76,18 @@ export function createUpiIntentSession(target: PaymentTarget): Promise<RazorpayU
 export interface PaymentContact { email: string | null; required: true }
 export function fetchPaymentContact(): Promise<PaymentContact> {
   return apiRequest('/payments/contact');
+}
+
+export function savePaymentContact(email: string): Promise<PaymentContact> {
+  return apiRequest('/payments/contact', { method: 'PATCH', body: { email } });
+}
+
+export async function fetchPaymentCustomer({ includeEmail = true }: { includeEmail?: boolean } = {}): Promise<{ email: string | null; contact: string }> {
+  const [receipt, account] = await Promise.all([
+    includeEmail ? fetchPaymentContact() : Promise.resolve({ email: null }),
+    apiRequest<{ phone: string }>('/auth/me'),
+  ]);
+  return { email: receipt.email, contact: account.phone };
 }
 
 // The server verifies a complete SDK signature (when provided), then fetches

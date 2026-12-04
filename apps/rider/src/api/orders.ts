@@ -1,6 +1,5 @@
-// Real GET /rider/assignments + PATCH /orders/:id/status — replaces
-// data/mockOrders.ts's generateMockOrder as this app's actual order
-// source. toRiderOrder below is the one place backend truth gets
+// Real GET /rider/assignments + PATCH /orders/:id/status — this app's only
+// order source. toRiderOrder below is the one place backend truth gets
 // translated into the RiderOrder shape every screen already renders, so
 // screens themselves never needed to change.
 
@@ -11,20 +10,23 @@ import { readyAtOf } from '../utils/storePacking';
 // Payout comes from the backend (rider_payout, backend/src/lib/
 // riderDeliveryMoney.ts): what this order — or, on a trip leg, the whole
 // trip — pays the rider under the admin pay settings, or the earning already
-// recorded once delivered. No surge or tips exist in the schema, so surge
-// stays 0.
+// recorded once delivered. rider_payout includes the customer's tip
+// (rider_tip); RiderOrder keeps them apart (payout + tip), as every screen
+// shows the tip as its own line. No surge exists, so surge stays 0.
 
 type BackendOrderStatus = 'placed' | 'packed' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'failed';
 
 interface RawOrderItem {
   quantity: number;
   unit_at_order?: string | null;
-  products: { name: string; unit: string } | null;
+  products: { name: string; unit: string; image_url?: string | null } | null;
 }
 
 interface RawAssignment {
   id: string;
+  order_number: string;
   status: BackendOrderStatus;
+  rider_arrived_at?: string | null;
   // When the store expects to finish packing (absent on an older backend).
   preparation_deadline_at?: string | null;
   placed_at: string;
@@ -45,6 +47,10 @@ interface RawAssignment {
   rider_payout: number;
   rider_payout_base: number;
   rider_payout_extra_stop: number;
+  // Tip inside rider_payout, and the road km the pay was priced on (absent
+  // from an older backend).
+  rider_tip?: number;
+  road_km?: number | null;
 }
 
 // client (and its auth-store → RN chain) is imported lazily so this module's
@@ -66,21 +72,23 @@ export async function updateOrderStatus(orderId: string, status: BackendOrderSta
   return apiRequest(`/orders/${orderId}/status`, { method: 'PATCH', body: { status, reason, otp } });
 }
 
+export async function markOrderArrived(orderId: string): Promise<void> {
+  const { apiRequest } = await import('./client');
+  await apiRequest(`/rider/orders/${orderId}/arrival`, { method: 'POST' });
+}
+
 // 'placed' reaches this app when the rider took the order while the store
 // was still packing (riders are offered it once the store accepts, backend
 // migration 20261026090000): it is 'assigned' like a packed order, flagged
-// packing so pickup waits for the store. out_for_delivery always maps to
-// 'picked_up' here: whether a specific order is further along, at its own
-// local-only 'arrived_at_customer' milestone (no backend column for
-// this — it's a client-side sub-stage, see useRiderOrdersStore.ts's own
-// note), is merged in by the store, not decided here.
-function toLocalStatus(status: BackendOrderStatus): RiderOrder['status'] | null {
+// packing so pickup waits for the store. The arrival timestamp splits
+// out_for_delivery into driving and waiting for delivery proof.
+function toLocalStatus(status: BackendOrderStatus, arrivedAt?: string | null): RiderOrder['status'] | null {
   switch (status) {
     case 'placed':
     case 'packed':
       return 'assigned';
     case 'out_for_delivery':
-      return 'picked_up';
+      return arrivedAt ? 'arrived_at_customer' : 'picked_up';
     case 'delivered':
       return 'delivered';
     case 'cancelled':
@@ -97,19 +105,21 @@ function toLocalStatus(status: BackendOrderStatus): RiderOrder['status'] | null 
 }
 
 export function toRiderOrder(row: RawAssignment): RiderOrder | null {
-  const status = toLocalStatus(row.status);
+  const status = toLocalStatus(row.status, row.rider_arrived_at);
   if (!status) return null;
 
   const items: OrderItemLine[] = row.order_items.map((oi) => ({
     name: oi.products?.name ?? 'Item',
     quantity: oi.quantity,
     unit: oi.unit_at_order ?? oi.products?.unit ?? undefined,
+    imageUrl: oi.products?.image_url ?? undefined,
   }));
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   // Trip legs all share the one trip-level payout (same value on every
   // leg's card, not multiplied per leg) — MultiStopJobCard's own note on
   // why it doesn't sum this across legs.
-  const payout = Number(row.rider_payout) || 0;
+  const tip = Number(row.rider_tip) || 0;
+  const payout = Math.round(((Number(row.rider_payout) || 0) - tip) * 100) / 100;
 
   const storeCoords =
     row.stores?.lat != null && row.stores?.lng != null ? { latitude: row.stores.lat, longitude: row.stores.lng } : null;
@@ -120,9 +130,9 @@ export function toRiderOrder(row: RawAssignment): RiderOrder | null {
 
   return {
     id: row.id,
-    // Real backend orders have no separate human-readable order number —
-    // derived from the order's own real uuid, not fabricated.
-    orderNumber: `FLK-${row.id.slice(0, 6).toUpperCase()}`,
+    // orders.order_number (GLO-XXXX-XXXX), generated by the database and
+    // shown identically in the customer, partner and admin apps.
+    orderNumber: row.order_number,
     storeName: row.stores?.name ?? 'Store',
     // Real fixed store address the owner typed at onboarding
     // (stores.manual_address, e.g. "Near Bus Stand, opp. Xyz") — falls back
@@ -149,8 +159,10 @@ export function toRiderOrder(row: RawAssignment): RiderOrder | null {
     payout,
     baseFare: Number(row.rider_payout_base) || 0,
     extraStopFare: Number(row.rider_payout_extra_stop) || 0,
+    ...(tip > 0 ? { tip } : {}),
     surge: 0,
-    distanceKm: storeCoords && customerCoords ? distanceKm(storeCoords, customerCoords) : 0,
+    // Road km the per-km pay used when the server sent it, else straight line.
+    distanceKm: row.road_km != null ? Number(row.road_km) : storeCoords && customerCoords ? distanceKm(storeCoords, customerCoords) : 0,
     status,
     placedAt: row.placed_at,
     deliveredAt: row.delivered_at ?? undefined,

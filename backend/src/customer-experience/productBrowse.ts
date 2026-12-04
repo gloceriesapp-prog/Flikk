@@ -1,22 +1,28 @@
+import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from '../routes/stores.js';
 import { browsePage, deliveryStores, hydrateBrowse, optionalUuid } from './browse.js';
+import { PREORDER_SLOT_SELECT } from '../lib/preorders.js';
+import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
 export const productBrowseRouter = Router();
 productBrowseRouter.get('/search', async (req, res, next) => {
   try {
     const q = req.query.q;
     if (typeof q !== 'string' || q.trim().length < 2 || q.length > 100) throw new AppError(400, 'INVALID_SEARCH', 'Search must have 2–100 characters.');
     const stores = await deliveryStores(req.query);
-    const page = browsePage(req.query, ['search', q.trim(), stores]);
-    const { data, error } = stores.length ? await supabase.rpc('search_customer_product_ids', {
+    const page = browsePage(req.query, ['search-flavours-v2', q.trim(), stores]);
+    const { data, error } = stores.length ? await supabase.rpc('search_customer_product_matches', {
       p_stores: stores, p_query: q.trim(), p_after_score: page.after?.score ?? null, p_after_id: page.after?.id ?? null, p_limit: page.limit + 1,
     }) : { data: [], error: null };
     if (error) throw error;
-    const rows = (data ?? []) as { id: string; score: number }[];
+    const rows = (data ?? []) as { id: string; score: number; matched_option_id?: string | null }[];
     const selected = rows.slice(0, page.limit);
-    res.json({ products: await hydrateBrowse(selected, stores, PRODUCT_WITH_VARIANTS_SELECT), nextCursor: rows.length > page.limit ? page.cursor(selected.at(-1)!) : null });
+    const products = await hydrateBrowse(selected, stores, PRODUCT_WITH_VARIANTS_SELECT) as unknown as Record<string, unknown>[];
+    const matches = new Map(selected.map((row) => [row.id, row.matched_option_id ?? null]));
+    res.json({ products: applyCustomerPrices(products.map((product) => ({ ...product, matched_option_id: matches.get(String(product.id)) ?? null }))),
+      nextCursor: rows.length > page.limit ? page.cursor(selected.at(-1)!) : null });
   } catch (error) { next(error); }
 });
 // Trending = 7-day units sold, Most Bought = 30-day (product_popularity_daily).
@@ -43,24 +49,48 @@ productBrowseRouter.get('/deals', async (req, res, next) => {
     res.json(await hydrateBrowse(data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT));
   } catch (error) { next(error); }
 });
-// Hand-picked products per Home section (admin Home Sections / Inventory
-// "Show on home"), only from stores that deliver here, in the admin's order:
-// { "trending": [product, ...], "custom-xxxxxx": [...] }.
+// Home section previews use products from the customer's delivery stores.
+// Older app versions still request their saved manual picks.
 productBrowseRouter.get('/home-picks', async (req, res, next) => {
   try {
     const stores = await deliveryStores(req.query);
-    const { data, error } = stores.length ? await supabase.rpc('home_pick_product_ids', { p_stores: stores }) : { data: [], error: null };
+    const supportsCategories = req.query.category_sources === '1';
+    const [{ data, error }, premiumKeys] = stores.length ? await Promise.all([supabase.rpc(
+      supportsCategories ? 'home_section_preview_ids' : 'home_pick_product_ids', { p_stores: stores },
+    ), premiumSectionKeys()]) : [{ data: [], error: null }, new Set<string>()];
     if (error) throw error;
     const pins = (data ?? []) as { section_key: string; id: string }[];
     const ids = [...new Set(pins.map(pin => pin.id))].map(id => ({ id }));
-    const byId = new Map((await hydrateBrowse(ids, stores, PRODUCT_WITH_VARIANTS_SELECT))
-      .map(row => [(row as unknown as { id: string }).id, row]));
+    // Bound the PostgREST URL when many shelves have their own previews.
+    const products = [];
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      products.push(...await hydrateBrowse(ids.slice(offset, offset + 100), stores, PRODUCT_WITH_VARIANTS_SELECT));
+    }
+    const byId = new Map(products.map(row => [
+      (row as unknown as { id: string }).id, supportsCategories ? applyCustomerPrices(row) : row,
+    ]));
     const picks: Record<string, unknown[]> = {};
     for (const pin of pins) {
       const product = byId.get(pin.id);
-      if (product) (picks[pin.section_key] ??= []).push(product);
+      if (product) (picks[pin.section_key] ??= []).push(premiumKeys.has(pin.section_key) ? withPremiumCard(product) : product);
     }
     res.json(picks);
+  } catch (error) { next(error); }
+});
+// Home Pre-orders section: pre-order products from stores that deliver here,
+// plus the delivery slots a customer picks from (lib/preorders.ts).
+productBrowseRouter.get('/preorders', async (req, res, next) => {
+  try {
+    const stores = await deliveryStores(req.query);
+    const [ids, slots] = await Promise.all([
+      stores.length ? supabase.from('products').select('id').in('store_id', stores).eq('approval_status', 'approved')
+        .is('quick_tab_key', null)
+        .eq('preorder_enabled', true).order('name').limit(40) : Promise.resolve({ data: [], error: null }),
+      supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).order('sort_order'),
+    ]);
+    if (ids.error) throw ids.error;
+    if (slots.error) throw slots.error;
+    res.json({ products: await hydrateBrowse(ids.data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT, true), slots: slots.data ?? [] });
   } catch (error) { next(error); }
 });
 productBrowseRouter.get('/category', async (req, res, next) => {
@@ -80,7 +110,43 @@ productBrowseRouter.get('/category', async (req, res, next) => {
     ]) : [{ data: [], error: null }, { data: { types: [], brands: [] }, error: null }];
     if (error || facets.error) throw error || facets.error;
     const rows = (data ?? []) as { id: string; score: number }[]; const selected = rows.slice(0, page.limit);
-    res.json({ products: await hydrateBrowse(selected, stores, PRODUCT_WITH_VARIANTS_SELECT), facets: facets.data,
+    res.json({ products: applyCustomerPrices(await hydrateBrowse(selected, stores, PRODUCT_WITH_VARIANTS_SELECT)), facets: facets.data,
       nextCursor: rows.length > page.limit ? page.cursor(selected.at(-1)!) : null });
+  } catch (error) { next(error); }
+});
+
+productBrowseRouter.get('/brand/:id', async (req, res, next) => {
+  try {
+    const brandId = optionalUuid(req.params.id);
+    const { data: brand, error: brandError } = await supabase.from('brands')
+      .select('id, name, logo_url, popular_image_url, popular_banner_url')
+      .eq('id', brandId).eq('is_active', true).maybeSingle();
+    if (brandError) throw brandError;
+    if (!brand) throw new AppError(404, 'BRAND_NOT_FOUND', 'This brand is unavailable.');
+    const stores = await deliveryStores(req.query);
+    const page = browsePage(req.query, ['brand', brand.id, stores]);
+    let products: unknown[] = [];
+    let nextCursor: string | null = null;
+    if (stores.length) {
+      let query = supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
+        .eq('brand_id', brand.id).in('store_id', stores)
+        .is('quick_tab_key', null)
+        .eq('approval_status', 'approved').eq('preorder_enabled', false)
+        .order('id').limit(page.limit + 1);
+      if (page.after) query = query.gt('id', page.after.id);
+      const { data, error } = await query;
+      if (error) throw error;
+      const rows = data ?? [];
+      products = applyCustomerPrices(rows.slice(0, page.limit));
+      const last = rows[page.limit - 1];
+      if (rows.length > page.limit && last) {
+        nextCursor = page.cursor({ id: last.id, score: 0 });
+      }
+    }
+    res.json({
+      brand: { id: brand.id, name: brand.name, imageUrl: brand.popular_image_url ?? brand.logo_url, bannerUrl: brand.popular_banner_url ?? null },
+      products,
+      nextCursor,
+    });
   } catch (error) { next(error); }
 });

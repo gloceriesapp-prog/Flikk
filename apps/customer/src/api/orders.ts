@@ -1,3 +1,4 @@
+import type { CutSize, Serving } from '../store/cartIdentity';
 import { invalidatePurchaseHistory } from '../features/purchases/invalidateHistory';
 // Maps to POST /orders, GET /orders, GET /orders/:id (backend/src/routes/
 // orders.ts) — order creation (called from CheckoutScreen) and the real
@@ -6,7 +7,7 @@ import { invalidatePurchaseHistory } from '../features/purchases/invalidateHisto
 // select (order_items joined with products for name/image, stores for
 // name) — no field here is invented.
 
-import { apiRequest } from './client';
+import { ApiError, apiRequest } from './client';
 import { mapApiProduct, type ApiProduct } from './products';
 import type { Product } from '../screens/home/products/types';
 import type { OrderStatus } from '../screens/track-order/data';
@@ -16,6 +17,9 @@ export interface CreateOrderItem {
   variant_id?: string | null;
   expected_unit_price?: number;
   quantity: number;
+  cut_size?: CutSize;
+  option_id?: string;
+  serving?: Serving;
 }
 
 export interface CreateOrderInput {
@@ -32,6 +36,10 @@ export interface CreateOrderInput {
   // Cart-level coupon (api/promos.ts) — re-validated server-side, never
   // trusted from the client's own earlier POST /promos/validate call.
   promo_code?: string;
+  // Rider tip in whole rupees (0-500), inside the quoted total.
+  tip_amount?: number;
+  // Pre-order carts only: delivery day (India date) + slot (store/preorder.ts).
+  preorder?: { date: string; slot_id: string };
   // 'cod' | 'online' — CheckoutScreen.tsx already knows which by the time
   // it calls this (a payment method must be selected before Pay is
   // reachable at all). Lets backend/src/jobs/expireUnpaidOrders.ts tell a
@@ -48,6 +56,10 @@ export interface ApiOrderItem {
   unit_price_at_order: number;
   variant_id?: string | null;
   unit_at_order?: string | null;
+  cut_size?: CutSize | null;
+  option_name_at_order?: string | null;
+  option_id?: string | null;
+  serving?: Serving | null;
   variant_mrp_at_order?: number | null;
   // Checkout snapshot; absent/null for orders created before migration 060.
   unit_mrp_at_order?: number | null;
@@ -68,6 +80,9 @@ export interface ApiOrder {
   rider_id?: string | null;
   estimated_delivery_minutes?: number | null;
   estimated_delivery_at?: string | null;
+  // Pre-orders: the chosen delivery window (null for quick delivery).
+  deliver_from?: string | null;
+  deliver_until?: string | null;
   id: string;
   order_number: string;
   // Detail endpoints return the address linked to this order, rather
@@ -109,7 +124,11 @@ export interface ApiOrder {
   placed_at: string;
   packed_at: string | null;
   picked_up_at: string | null;
+  rider_arrived_at?: string | null;
   delivered_at: string | null;
+  // Set by an admin when the customer complained about this order
+  // (migration 20261127090000); absent until that migration is applied.
+  complaint_reported_at?: string | null;
   // Real orders.delivery_otp (backend/migrations/049_delivery_otp.sql) — a
   // 4-digit code the customer reads out to the rider at the door. Only set
   // while the order is out_for_delivery (issued at pickup, nulled the instant
@@ -182,6 +201,24 @@ export function cancelOrder(orderId: string, reason: string): Promise<ApiOrder> 
 export async function fetchBuyItAgain(): Promise<Product[]> {
   const rows = await apiRequest<ApiProduct[]>('/orders/buy-it-again');
   return rows.map(mapApiProduct);
+}
+
+// GET /orders/reorder-items — the Re-order tab: live products from recent
+// placed orders (delivered, on the way and scheduled), newest first. Until
+// the backend ships, fall back to Buy It Again (delivered orders only).
+// An older server routes the path to GET /orders/:id, which answers
+// TRACKING_UNAVAILABLE (not a uuid) or 404.
+// days: only orders placed in the last N days (Buy again tab); omitted, all
+// recent orders (Reorder items on a delivered order).
+export async function fetchReorderItems(days?: number): Promise<Product[]> {
+  try {
+    return (await apiRequest<ApiProduct[]>(`/orders/reorder-items${days ? `?days=${days}` : ''}`)).map(mapApiProduct);
+  } catch (error) {
+    // Older servers without this endpoint: repeat buys, which carry no dates,
+    // so a time-limited list stays empty rather than showing old items.
+    if (error instanceof ApiError && (error.status === 404 || error.code === 'TRACKING_UNAVAILABLE')) return days ? [] : fetchBuyItAgain();
+    throw error;
+  }
 }
 
 export interface OrderHistoryPage { items: ApiOrder[]; nextCursor: string | null }

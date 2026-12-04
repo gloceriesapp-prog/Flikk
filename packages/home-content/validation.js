@@ -75,13 +75,20 @@ function validateSelection(raw, path) {
   };
 }
 export function validateContent(raw) {
-  const doc = object(raw, 'content', ['schemaVersion', 'tabTitle', 'enabled', 'sections']);
+  const doc = object(raw, 'content', ['schemaVersion', 'tabTitle', 'headerImageUrl', 'enabled', 'sections', 'freshTabs']);
   if (doc.schemaVersion !== 1) fail('schemaVersion', 'unsupported version');
   const sections = unique(
     list(doc.sections, 'sections', 40).map((rawSection, index) => {
       const path = `sections[${index}]`,
-        s = object(rawSection, path, Object.keys(createSection('products', 'new')));
+        s = object(rawSection, path, [...Object.keys(createSection('products', 'new')), 'categoryCardStyle', 'showProductImages', 'freshPlacement']);
+      if (s.freshPlacement !== undefined && (s.kind === 'footer' || !['intro', 'everyday', 'fruits', 'village', 'both'].includes(s.freshPlacement)))
+        fail(path + '.freshPlacement', 'choose a valid Fresh section placement');
       if (!SECTION_KINDS.includes(s.kind)) fail(path + '.kind', 'invalid section type');
+      if (s.categoryCardStyle !== undefined &&
+        (s.kind !== 'categories' || !['standard', 'photo'].includes(s.categoryCardStyle)))
+        fail(path + '.categoryCardStyle', 'choose a valid style for category tiles');
+      if (s.showProductImages !== undefined && s.kind !== 'hero')
+        fail(path + '.showProductImages', 'only split banners support this setting');
       if (!['horizontal', 'grid'].includes(s.layout) || ![2, 3, 4].includes(s.columns))
         fail(path, 'invalid layout');
       if (!Number.isInteger(s.limit) || s.limit < 1 || s.limit > 24)
@@ -94,18 +101,23 @@ export function validateContent(raw) {
       )
         fail(path + '.imageAspectRatio', 'use a number from 0.3 to 5');
       return {
+        ...(s.freshPlacement === undefined ? {} : { freshPlacement: s.freshPlacement }),
         id: key(s.id, path + '.id'),
         kind: s.kind,
         title: text(s.title, path + '.title'),
         subtitle: text(s.subtitle, path + '.subtitle', 300),
         enabled: boolean(s.enabled, path + '.enabled'),
         layout: s.layout,
+        ...(s.categoryCardStyle === undefined ? {} : { categoryCardStyle: s.categoryCardStyle }),
         columns: s.columns,
         limit: s.limit,
         backgroundColor: color(s.backgroundColor, path),
         imageUrl: url(s.imageUrl, path),
         imageAspectRatio: s.imageAspectRatio,
         imageFade: boolean(s.imageFade, path),
+        ...(s.showProductImages === undefined ? {} : {
+          showProductImages: boolean(s.showProductImages, path + '.showProductImages'),
+        }),
         buttonEnabled: boolean(s.buttonEnabled, path),
         buttonLabel: text(s.buttonLabel, path, 60, true),
         hideWhenEmpty: boolean(s.hideWhenEmpty, path),
@@ -136,9 +148,22 @@ export function validateContent(raw) {
       ? section.kind === 'stores' ? 3 : section.limit : 0)
       + section.items.filter(item => item.enabled).length, 0);
   if (previewBudget > 600) fail('sections', 'combined preview budget must not exceed 600 products per shop');
+  let freshTabs;
+  if (doc.freshTabs !== undefined) {
+    const tabs = object(doc.freshTabs, 'freshTabs', ['everyday', 'fruits', 'village']);
+    freshTabs = {
+      everyday: text(tabs.everyday, 'freshTabs.everyday', 24, true),
+      ...(tabs.fruits === undefined ? {} : { fruits: text(tabs.fruits, 'freshTabs.fruits', 24, true) }),
+      village: text(tabs.village, 'freshTabs.village', 24, true),
+    };
+    const titles = [freshTabs.everyday, freshTabs.fruits, freshTabs.village].filter(Boolean).map(title => title.toLowerCase());
+    if (new Set(titles).size !== titles.length) fail('freshTabs', 'use a different title for each choice');
+  }
   return {
+    ...(freshTabs ? { freshTabs } : {}),
     schemaVersion: 1,
     tabTitle: text(doc.tabTitle, 'tabTitle', 32, true),
+    ...(doc.headerImageUrl === undefined ? {} : { headerImageUrl: url(doc.headerImageUrl, 'headerImageUrl') }),
     enabled: boolean(doc.enabled, 'enabled'),
     sections,
   };

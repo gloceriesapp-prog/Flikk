@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 // Home Categories — Home screen's own top tab row (All/Groceries/Fresh/
 // Bakery/..., apps/customer/src/screens/home/components/CategoryTabs.tsx)
 // and each tab's tile grid. Deliberately its own page, own tables
@@ -12,9 +14,11 @@
 // for, not a single flat list mixing tabs and tiles together.
 
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Pencil, Plus, Trash2 } from '@/components/icons';
+import { QuickCategorySettings } from '@/components/home/QuickCategorySettings';
+import { Check, ChevronDown, Pencil, Plus, Trash2 } from '@/components/icons';
 import type { HomeTab, HomeTabBanner, HomeTabTile, HomeTabTileLinkType } from '@/lib/types';
 import { fetchHomeTabBanners, fetchHomeTabs, fetchHomeTabTiles } from '@/lib/supabase/homeTabs';
+import { fetchCategorySections } from '@/lib/supabase/categorySections';
 import { fetchCategories } from '@/lib/supabase/categories';
 import { fetchAllSubCategoryOptions } from '@/lib/supabase/subcategories';
 import { fetchStores } from '@/lib/supabase/stores';
@@ -94,6 +98,7 @@ export default function HomeCategoriesPage() {
   const [addingBanner, setAddingBanner] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [sections, setSections] = useState<{ id: string; name: string }[]>([]);
 
   const loadTabs = useCallback(async () => {
     setLoadError(null);
@@ -134,6 +139,33 @@ export default function HomeCategoriesPage() {
       )
       .catch(() => setError('Could not load categories/stores for tile links.'));
   }, []);
+
+  useEffect(() => {
+    fetchCategorySections()
+      .then((rows) => setSections(rows.map((row) => ({ id: row.id, name: row.name }))))
+      .catch(() => setError('Could not load Categories-page sections.'));
+  }, []);
+
+  // Links a tab to a Categories-page section: the customer app then shows
+  // that section's categories as tiles after this tab's own tiles, and keeps
+  // them current as categories are added there.
+  async function handleTabSectionChange(tab: HomeTab, sectionId: string | null) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/home-tabs/${tab.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: tab.name, sortOrder: tab.sortOrder, isActive: tab.isActive, sectionId }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error ?? 'Save failed.');
+      }
+      await loadTabs();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not link the section — try again.');
+    }
+  }
 
   const loadBanners = useCallback(async (tabId: string) => {
     setBannersLoading(true);
@@ -226,6 +258,35 @@ export default function HomeCategoriesPage() {
       await loadTabs();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save the card image — try again.');
+    }
+  }
+
+  // Order of the customer Home top row (after the fixed All tab). Swap the
+  // two neighbours, then save 0..n-1 for every tab whose position changed.
+  async function handleMoveTab(index: number, step: -1 | 1) {
+    const target = index + step;
+    if (target < 0 || target >= tabs.length) return;
+    const next = [...tabs];
+    [next[index], next[target]] = [next[target], next[index]];
+    setTabs(next);
+    setError(null);
+    try {
+      for (const [position, tab] of next.entries()) {
+        if (tab.sortOrder === position) continue;
+        const res = await fetch(`/api/home-tabs/${tab.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: tab.name, sortOrder: position, isActive: tab.isActive }),
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(body?.error ?? 'Reorder failed.');
+        }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save the new order — try again.');
+    } finally {
+      await loadTabs();
     }
   }
 
@@ -390,8 +451,7 @@ export default function HomeCategoriesPage() {
       <div>
         <h1 className="page-title">Home Categories</h1>
         <p className="text-sm text-muted">
-          Home screen&apos;s own top tab row and each tab&apos;s tile grid — separate from the main Categories screen, editing here never
-          affects it.
+          Manage Home Quick categories, custom collections and the categories each card opens. Reuse catalogue sections below without duplicating products.
         </p>
       </div>
 
@@ -409,12 +469,18 @@ export default function HomeCategoriesPage() {
         {/* Left pane — the tab list itself */}
         <div className="flex flex-col gap-3 card p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Tabs</p>
-          <p className="-mt-2 text-[11px] text-muted">Top tab row — title only, like Blinkit/Instamart. Photos go on the tiles below.</p>
+          <p className="-mt-2 text-[11px] text-muted">Customer Home top row, in this order after All. Use the arrows to change the order; the picture is the card image set on each category.</p>
 
           <div className="flex flex-col gap-1.5">
             {loading && <p className="text-sm text-muted">Loading…</p>}
             {!loading && tabs.length === 0 && <p className="text-sm text-muted">No tabs yet — add one below.</p>}
-            {tabs.map((tab) => (
+            {!loading && (
+              <a href="/app-content" className="flex items-center gap-2.5 rounded-2xl border border-dashed border-border px-3 py-2.5 text-left hover:bg-accent/60">
+                <span className="h-8 w-8 shrink-0 rounded-lg border border-dashed border-border" aria-hidden="true" />
+                <span className="flex-1 text-sm font-medium text-ink">All <span className="text-[11px] font-normal text-muted">— always first. Picture: App content → home.categoryTabs.allImageUrl</span></span>
+              </a>
+            )}
+            {tabs.map((tab, index) => (
               <div
                 key={tab.id}
                 role="button"
@@ -480,6 +546,32 @@ export default function HomeCategoriesPage() {
                     <Pencil size={13} />
                   </button>
                 )}
+                <span className="flex flex-col">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleMoveTab(index, -1);
+                    }}
+                    className="text-muted hover:text-ink disabled:opacity-30"
+                    aria-label={`Move ${tab.name} up`}
+                  >
+                    <ChevronDown size={13} className="rotate-180" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === tabs.length - 1}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleMoveTab(index, 1);
+                    }}
+                    className="text-muted hover:text-ink disabled:opacity-30"
+                    aria-label={`Move ${tab.name} down`}
+                  >
+                    <ChevronDown size={13} />
+                  </button>
+                </span>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -505,7 +597,7 @@ export default function HomeCategoriesPage() {
                   handleAddTab();
                 }
               }}
-              placeholder="New tab (e.g. Pharmacy)"
+              placeholder="Custom Home category name"
               className="rounded-xl border border-border bg-card px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
             />
             <button
@@ -515,7 +607,7 @@ export default function HomeCategoriesPage() {
               className="flex items-center justify-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-40 hover:bg-brand-strong"
             >
               <Plus size={14} />
-              Add tab
+              Add Home category
             </button>
           </div>
         </div>
@@ -549,6 +641,31 @@ export default function HomeCategoriesPage() {
                     </button>
                   )}
                 </div>
+              </div>
+
+              <div className="mb-5 rounded-2xl border border-border bg-card p-4">
+                <p className="text-sm font-semibold text-ink">Sections and image ads</p>
+                <p className="mt-1 text-xs text-muted">Add sections, multiple ads, choose their order and control visibility for this category. Choose “Open this Home category” as the destination below, then publish in the editor when ready.</p>
+                <Link href={`/home-content?homeTab=${selectedTab.id}`} className="mt-3 inline-block rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white">Edit sections and ad placement</Link>
+              </div>
+              <QuickCategorySettings key={selectedTab.id} tab={selectedTab} categories={linkOptions.category} subcategories={linkOptions.subcategory}
+                onSaved={updated => setTabs(current => current.map(tab => tab.id === updated.id ? updated : tab))} />
+
+              <div className="mb-5 flex flex-col gap-1.5 rounded-2xl border border-border p-4">
+                <label htmlFor="tab-section" className="text-sm font-medium text-ink">Show categories from a section</label>
+                <select
+                  id="tab-section"
+                  value={selectedTab.sectionId ?? ''}
+                  onChange={(e) => handleTabSectionChange(selectedTab, e.target.value || null)}
+                  className="w-full max-w-sm rounded-xl border border-border bg-card px-3 py-2 text-sm text-ink"
+                >
+                  <option value="">None — only the tiles below</option>
+                  {sections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
+                </select>
+                <p className="text-xs text-muted">
+                  Every category in that section (Categories page) appears as a tile in this tab, after the tiles below, and
+                  opens its products. New categories added to the section show up automatically.
+                </p>
               </div>
 
               <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted">

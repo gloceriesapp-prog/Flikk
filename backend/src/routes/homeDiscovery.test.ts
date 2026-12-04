@@ -11,7 +11,7 @@ vi.mock('../customer-experience/browse.js', async (original) => ({ ...(await ori
 vi.mock('../db/supabase.js', () => ({ supabase: {
   rpc: mocks.rpc,
   from: (table: string) => {
-    const builder = { select: () => builder, eq: () => builder, in: () => builder, order: () => builder, limit: () => builder,
+    const builder = { select: () => builder, eq: () => builder, in: () => builder, order: () => builder, limit: () => builder, not: () => builder, or: () => builder, is: () => builder,
       then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: mocks.tables[table] ?? [], error: null }).then(resolve) };
     return builder;
   },
@@ -42,6 +42,19 @@ it('buy-it-again answers [] without a pin and scopes candidates to stores delive
   expect(mocks.rpc).toHaveBeenCalledWith('repeat_purchase_candidates', expect.objectContaining({ p_stores: ['s1'] }));
 });
 
+it('reorder-items lists live products from recent orders, newest first, pin-scoped', async () => {
+  mocks.deliveryStores.mockResolvedValueOnce([]);
+  expect((await get(ordersRouter, '/reorder-items')).json).toEqual([]);
+  mocks.deliveryStores.mockResolvedValueOnce(['s1']);
+  mocks.tables = {
+    orders: [{ order_items: [{ product_id: 'p2' }] }, { order_items: [{ product_id: 'p1' }, { product_id: 'p2' }] }],
+    products: [{ id: 'p1', price: 10 }, { id: 'p2', price: 20 }],
+  };
+  const { json, next } = await get(ordersRouter, '/reorder-items', { lat: '13.2', lng: '74.7' });
+  expect(next).not.toHaveBeenCalled();
+  expect(json.map((row: { id: string }) => row.id)).toEqual(['p2', 'p1']);
+});
+
 it('migration 097 keeps deactivated stores out of nearby discovery and exposes created_at', () => {
   const sql = readFileSync(new URL('../../migrations/097_discovery_integrity.sql', import.meta.url), 'utf8');
   const fn = sql.slice(sql.indexOf('FUNCTION public.nearby_customer_stores'), sql.indexOf('-- 2.'));
@@ -63,4 +76,23 @@ it('home tabs return real tile links; subcategory links resolve their parent cat
   const { json } = await get(homeTabsRouter, '/');
   expect(json[0].tiles.map((t: { link: unknown }) => t.link)).toEqual([
     { type: 'subcategory', id: 'sub1', category_id: 'cat1' }, { type: 'category', id: 'cat2', category_id: 'cat2' }, null]);
+});
+
+it('a home tab linked to a section shows its categories after its own tiles, without repeating a linked one', async () => {
+  mocks.tables = {
+    home_tabs: [{ id: 't1', name: 'Meat', image_url: null, section_id: 'sec-meat' }, { id: 't2', name: 'Bakery', image_url: null, section_id: null }],
+    home_tab_tiles: [{ id: 'a', home_tab_id: 't1', name: 'Chicken deals', image_url: 'x', link_type: 'category', link_id: 'chicken' }],
+    home_tab_banners: [],
+    categories: [
+      { id: 'chicken', name: 'Chicken', image_url: null, section_id: 'sec-meat' },
+      { id: 'mutton', name: 'Mutton', image_url: 'm.webp', section_id: 'sec-meat' },
+      { id: 'bread', name: 'Bread', image_url: null, section_id: 'sec-bakery' },
+    ],
+  };
+  const { json } = await get(homeTabsRouter, '/');
+  expect(json[0].tiles).toEqual([
+    { id: 'a', name: 'Chicken deals', image_url: 'x', link: { type: 'category', id: 'chicken', category_id: 'chicken' } },
+    { id: 'category:mutton', name: 'Mutton', image_url: 'm.webp', link: { type: 'category', id: 'mutton', category_id: 'mutton' } },
+  ]);
+  expect(json[1].tiles).toEqual([]);
 });

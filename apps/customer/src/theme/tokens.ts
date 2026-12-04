@@ -7,6 +7,7 @@ export const colors = {
   limeDeep: '#7CB518',
   limeSoft: '#EEF7DC',
   ink: '#101C10',
+  divider: '#E6E8EC',
   coral: '#FF6B4A',
   primary: '#155DFC',
   gold: '#FFD700',
@@ -16,6 +17,17 @@ export const colors = {
   whiteOG: '#f7f8f6',
   pink: '#FF69B4',
   blue: '#007BFF',
+} as const;
+
+// Add, quantity and pay buttons everywhere use the brand blue (one source,
+// so a colour change is one edit): fill for solid buttons and text, deep for
+// the stepper's pressed-edge shadow, soft surfaces for outlined steppers.
+export const actionColors = {
+  fill: '#155DFC',
+  deep: '#0F47C9',
+  soft: '#EAF1FF',
+  softPressed: '#D9E6FF',
+  border: '#C9DAFE',
 } as const;
 
 export const spacing = (multiplier: number) => multiplier * 4;

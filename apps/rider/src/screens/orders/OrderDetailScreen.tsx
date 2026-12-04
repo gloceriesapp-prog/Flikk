@@ -32,6 +32,7 @@ import { CancelOrderModal } from './components/CancelOrderModal';
 import { DeliveryFailureModal } from './components/DeliveryFailureModal';
 import { DeliveryMapView } from './components/DeliveryMapView';
 import { openNavigation } from '../../location/openNavigation';
+import { track } from '../../analytics/track';
 import type { AppStackParamList } from '../../navigation/types';
 import type { RiderOrder } from '../../data/mockOrders';
 import { usePackingLabel } from '../../hooks/usePackingLabel';
@@ -45,7 +46,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'OrderDetail'>;
 // no external dependency and nothing to re-download.
 
 const NEXT_ACTION_LABEL: Record<Exclude<RiderOrder['status'], 'delivered' | 'cancelled'>, string> = {
-  assigned: 'Slide to start delivery',
+  assigned: 'Slide when you arrive at the store',
   picked_up: "I've arrived at the customer",
   arrived_at_customer: 'Verify OTP',
 };
@@ -94,30 +95,21 @@ export function OrderDetailScreen({ route, navigation }: Props) {
   // one customer, one address, one arrival, regardless of how many stores
   // fed into this trip.
   const unpickedSiblings = siblingLegs.filter((leg) => leg.status === 'assigned');
-  // Once every leg has actually been collected, "arriving at the
-  // customer"/"confirm delivery" is one shared event for the whole trip,
-  // not N separate ones — advanceOrderStatus is called for this order AND
-  // every sibling leg together so they move through arrived_at_customer
-  // and delivered in lockstep.
-  const tripLegIds = [order.id, ...siblingLegs.map((leg) => leg.id)];
-
-  // advanceOrderStatus/cancelOrder now hit the real backend (assigned ->
-  // picked_up and arrived_at_customer -> delivered are real PATCH /orders/
-  // :id/status calls) — a network failure or an unexpected 403/409 needs
-  // to actually stop the rider from thinking the step went through, not
-  // just silently proceed to close the screen either way.
+  // Drop-off is one shared event for the entire trip.
   async function handlePrimaryAction() {
+    // Arriving at the store only opens the pickup checklist. The checklist is
+    // the one place that marks the order out for delivery, so the customer
+    // never sees "on the way" while the rider is still heading to the store.
+    if (order!.status === 'assigned') {
+      navigation.navigate('PickupVerification', { orderId: order!.id });
+      return;
+    }
     if (order!.status === 'arrived_at_customer') {
       setOtpVisible(true);
       return;
     }
     try {
-      // Reaching this branch (not the pickup slide-button below) only
-      // happens once every trip leg is already picked_up or beyond — see
-      // this screen's own allLegsPickedUp guard on the map branch — so
-      // advancing every leg together here is always the whole trip
-      // actually arriving, never a leg that's still mid-pickup elsewhere.
-      await Promise.all(tripLegIds.map((id) => advanceOrderStatus(id)));
+      await advanceOrderStatus(order!.id);
     } catch (err) {
       Alert.alert('Could not update this order', err instanceof Error ? err.message : 'Please try again.');
     }
@@ -197,6 +189,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
     return (
       <View className="flex-1 bg-white">
         <DeliveryMapView
+          orderId={order.id}
           destination={order.customerCoords}
           destinationKind="customer"
           fullScreen
@@ -291,7 +284,10 @@ export function OrderDetailScreen({ route, navigation }: Props) {
             {/* The server withholds the number once a delivery is finished. */}
             {order.customerPhone ? (
               <Pressable
-                onPress={() => void Linking.openURL(`tel:${order.customerPhone}`)}
+                onPress={() => {
+                  track('customer_called', { order_id: order.id });
+                  void Linking.openURL(`tel:${order.customerPhone}`);
+                }}
                 className="h-[56px] w-[56px] items-center justify-center rounded-2xl border border-gray-200"
               >
                 <AppIcon icon={Call02Icon} size={20} color={colors.ink} />
@@ -489,18 +485,18 @@ export function OrderDetailScreen({ route, navigation }: Props) {
               <Text className="text-center text-[13px] font-semibold text-ink/60">
                 {packingText}. Head to the store.
               </Text>
-              <SlideToConfirmButton label="Waiting for the store to pack" successLabel="Heading to customer" disabled onConfirm={handlePrimaryAction} />
+              <SlideToConfirmButton label="Waiting for the store to pack" successLabel="At the store" disabled onConfirm={handlePrimaryAction} />
             </View>
           ) : (
-            <SlideToConfirmButton label={NEXT_ACTION_LABEL.assigned} successLabel="Heading to customer" onConfirm={handlePrimaryAction} />
+            <SlideToConfirmButton label={NEXT_ACTION_LABEL.assigned} successLabel="At the store" onConfirm={handlePrimaryAction} />
           )
         ) : allLegsPickedUp ? (
           // Whole trip picked up — the real next step is the drop-leg map
           // (DeliveryNavigation). Primary (blue) CTA.
           <Pressable
             onPress={() => navigation.navigate('DeliveryNavigation', { orderId })}
-            className="h-14 items-center justify-center rounded-2xl"
-            style={({ pressed }) => ({ backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 })}
+            className="h-14 items-center justify-center rounded-2xl active:opacity-85"
+            style={{ backgroundColor: colors.primary }}
           >
             <Text className="text-[15px] font-bold text-white">Continue to customer</Text>
           </Pressable>

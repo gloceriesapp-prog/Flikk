@@ -20,7 +20,7 @@ import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { confirmCheckoutQuote } from '../lib/checkoutQuoteService.js';
-import { rejectUnsupportedTip } from '../lib/checkoutQuote.js';
+import { parseTip } from '../lib/checkoutQuote.js';
 import { checkoutTransactionError } from '../lib/checkoutItems.js';
 import type { CartItem } from '../lib/orderValidation.js';
 import { groupPricedCartByStore } from '../lib/trips.js';
@@ -47,6 +47,7 @@ interface CreateTripBody {
   // orders row (migrations/034_order_payment_method.sql's own
   // create_trip_orders update).
   payment_method?: 'cod' | 'online';
+  preorder?: unknown;
 }
 
 tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
@@ -57,16 +58,19 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
     }
 
     if (body.payment_method != null && !['cod', 'online'].includes(body.payment_method)) throw new AppError(400, 'INVALID_PAYMENT_METHOD', 'Choose a valid payment method.');
-    rejectUnsupportedTip(req.body);
+    const tip = parseTip(req.body);
     const identity = checkoutAttemptIdentity(req.body, 'trip');
     const previous = await findCheckoutAttempt(req.user!.id, identity.id, identity.fingerprint);
     if (previous) { res.status(200).json(previous.result); return; }
     // Admin checkout settings (migration 117) with the env as hard kill.
     await assertPaymentMethodAvailable(body.payment_method ?? 'cod');
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, undefined, body.address_id);
+    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, undefined, body.address_id, tip);
     const pricedItems = quote.items;
     const addressId = await resolveAddressId(req.user!.id, body);
     // Each store's commission: category rates (or its own rate), capped per order.
+    // checkoutItems.ts already refuses a pre-order cart spanning shops; a
+    // pre-order body here is a hand-crafted request.
+    if (body.preorder != null) throw new AppError(400, 'PREORDER_MULTI_STORE', 'Pre-order from one shop at a time.');
     const legs = groupPricedCartByStore(pricedItems, await getStoreCommissions(pricedItems));
     if (legs.length <= 1) {
       // Not an error a real customer can hit through the app (the cart
@@ -96,6 +100,7 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
       p_discount_amount: discountAmount,
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
+      p_tip_amount: quote.bill.tipAmount,
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);
     if (!attempt) throw new AppError(503, 'CHECKOUT_UNAVAILABLE', 'Please retry this checkout.');

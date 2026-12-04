@@ -23,27 +23,33 @@
 // Product but no longer renders anywhere in this sheet. The breadcrumb row
 // was removed per an earlier explicit ask.
 
-import { useState } from 'react';
-import { ChevronRightIcon, HeartIcon } from '@hugeicons/core-free-icons';
+import { ChevronRightIcon } from '@hugeicons/core-free-icons';
 import { Pressable, Text, View } from 'react-native';
-import { RupeePrice } from '../RupeePrice';
+import { stockLabel } from '../stockLabel';
+import { ProductPriceRow } from '../ProductPriceRow';
+import { GILROY } from '../../theme/fonts';
 import { AppImage as Image } from '../AppImage';
 import { AppIcon } from '../AppIcon';
 import { colors } from '../../theme/tokens';
 import { PLACEHOLDER_IMAGE_URI } from '../../theme/placeholderImage';
 import { ProductVariantOptions } from './ProductVariantOptions';
+import { ProductCutOptions } from './ProductCutOptions';
+import { ProductFlavourOptions } from './ProductFlavourOptions';
+import { flavourAvailableQuantity } from '../FlavourPicker/flavourStock';
+import { flavourPrice } from '../FlavourPicker/flavourPricing';
+import { flavourChoices } from './flavourSelection';
+import { ProductServingOptions } from './ProductServingOptions';
+import { ProductPreorderOptions } from './ProductPreorderOptions';
+import type { CartPreorder } from '../../store/preorder';
+import type { CutSize, Serving } from '../../store/cartIdentity';
 import { SellerDetailsCard } from './SellerDetailsCard';
 import { SimilarProductsRow } from './SimilarProductsRow';
+import { ProductServiceHighlights } from './ProductServiceHighlights';
 import type { Product } from '../../screens/home/products/types';
+import { useDeliveryEstimateMinutes } from '../../api/deliverySettings';
 
 interface Props {
   product: Product;
-  // ProductDetailSheet's own resolved list — product.relatedProducts when
-  // a mock product set one inline, otherwise whatever useSimilarProducts
-  // fetched for a real one. Falling back to product.relatedProducts here
-  // too so any other caller that renders this directly (none currently do)
-  // still works without passing the prop.
-  relatedProducts?: Product[];
   // Real variant selection, lifted to ProductDetailSheet.tsx's own Card so
   // ProductDetailFooter (a sibling, not a child of this component) can
   // read the same pick — see that file's own note. Both undefined when the
@@ -52,80 +58,101 @@ interface Props {
   // existed.
   selectedVariantId?: string;
   onSelectVariant?: (id: string) => void;
+  // Opens a tapped similar product (in the same detail page).
+  onSelectProduct?: (product: Product) => void;
+  // Opens the seller's store page from the store row.
+  onOpenStore?: () => void;
+  // Chicken cut size, lifted to the sheet like the variant (the footer adds it).
+  selectedCut?: CutSize;
+  onSelectCut?: (cut: CutSize) => void;
+  // Flavour, lifted to the sheet like the variant (the footer adds it).
+  selectedOptionId?: string;
+  onSelectOption?: (id: string) => void;
+  // Chilled / room temperature, lifted to the sheet (the footer adds it).
+  selectedServing?: Serving;
+  onSelectServing?: (serving: Serving) => void;
+  // Pre-order day + slot, lifted to the sheet (the footer adds it).
+  preorder?: CartPreorder;
+  onSelectPreorder?: (preorder: CartPreorder | undefined) => void;
 }
 
-export function ProductDetailInfo({ product, relatedProducts, selectedVariantId, onSelectVariant }: Props) {
-  const { name, localName, weight, price, originalPrice, storeName, variants, sellerDetails } = product;
-  const related = relatedProducts ?? product.relatedProducts;
+export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant, selectedCut, onSelectCut, selectedOptionId, onSelectOption, selectedServing, onSelectServing, preorder, onSelectPreorder, onSelectProduct, onOpenStore }: Props) {
+  const { name, localName, weight, storeName, sellerDetails } = product;
+  const estimatedMinutes = useDeliveryEstimateMinutes();
+  const option = product.options?.find(o => o.id === selectedOptionId);
+  const { price, originalPrice, unitPriceLabel } = flavourPrice(product, option);
+  const variants = product.variants?.map(v => ({ ...v, ...flavourPrice(product, option, v) }));
   const hasRealVariants = variants && variants.length > 1;
-  const selectedVariant = hasRealVariants ? variants!.find((v) => v.id === selectedVariantId) : undefined;
-  // Local-only wishlist toggle on the title row itself — separate from the
-  // header's own bookmark button (ProductDetailSheet.tsx), nothing persists
-  // either yet.
-  const [isLiked, setIsLiked] = useState(false);
-
+  const selectedVariant = hasRealVariants ? variants!.find((v) => v.id === selectedVariantId) ?? variants![0] : undefined;
+  const lowStock = stockLabel(flavourAvailableQuantity(product, option, selectedVariant), product.isAvailable !== false && option?.isAvailable !== false);
   const displayPrice = selectedVariant?.price ?? price;
-  const displayOriginalPrice = selectedVariant?.originalPrice ?? originalPrice;
+  const displayOriginalPrice = selectedVariant ? selectedVariant.originalPrice : originalPrice;
+
+  // With no option pickers between them, the size line hugs the title with
+  // the same 4px gap it has above the price (card gap-3 minus -mt-2).
+  const hasOptions = hasRealVariants || !!(product.cutOptions && selectedCut && onSelectCut)
+    || !!(product.options?.length && onSelectOption) || !!(product.preorder && onSelectPreorder)
+    || !!(product.servingOptions?.length && onSelectServing);
 
   return (
     <View className="gap-3 bg-[#f6f6f6] px-3 pb-4 pt-3">
       <View className="gap-3 rounded-2xl bg-[#FFFFFF] px-4 py-4">
         <View className="flex-row items-start justify-between gap-3">
-          <Text className="flex-1 text-xl font-semibold leading-7 text-ink">
+          <Text className="flex-1 text-[18px] leading-[24px] text-ink" style={{ fontFamily: GILROY.bold }}>
             {name}
             {localName ? ` (${localName})` : ''}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Toggle wishlist" onPress={() => setIsLiked((prev) => !prev)} hitSlop={8} className="pt-0">
-            <AppIcon
-              icon={HeartIcon}
-              size={22}
-              color={isLiked ? colors.danger : colors.ink}
-              fill={isLiked ? colors.danger : 'none'}
-            />
-          </Pressable>
         </View>
 
-        {/* Real per-size card grid when there's genuinely more than one
-            variant to choose between; a single-size product just shows its
-            one weight pill + price below, unchanged from before this
-            component existed ("if there is no options" case). */}
+        {/* The selected pack's live price sits directly below the title. */}
+        <View className="-mt-1 gap-1">
+          <ProductPriceRow price={displayPrice} originalPrice={displayOriginalPrice} size={18} showMrpLabel />
+          {(selectedVariant?.unitPriceLabel ?? unitPriceLabel) ? (
+            <Text className="text-[13px] text-ink/70">{selectedVariant?.unitPriceLabel ?? unitPriceLabel}</Text>
+          ) : null}
+        </View>
+
+        {/* Pack cards only when there is more than one size. */}
         {hasRealVariants ? (
           <ProductVariantOptions
             variants={variants!}
+            deliveryLabel={product.preorder ? 'Pre-order' : `${estimatedMinutes} mins`}
             selectedId={selectedVariantId ?? variants![0]!.id}
             onSelect={(id) => onSelectVariant?.(id)}
           />
-        ) : (
-          <View className="flex-row flex-wrap gap-1">
-            <View className="rounded-xl">
-              <Text className="text-[14px] font-bold text-ink">{weight}</Text>
-            </View>
-          </View>
-        )}
+        ) : null}
 
-        {/* Once a real variant selector is shown, its own cards already
-            carry each size's price/discount — repeating one summary price
-            below would just be the previous selection's price shown twice. */}
-        {!hasRealVariants && (
-          <View className="flex-row items-center gap-2">
-            <RupeePrice amount={displayPrice} size={20} />
-            {displayOriginalPrice && displayOriginalPrice > displayPrice && (
-              <>
-                <RupeePrice amount={displayOriginalPrice} size={14} strike color="#101C1066" />
-                <View className="rounded-full bg-lime-soft px-2 py-0.5">
-                  <Text className="text-xs font-semibold text-lime-deep">
-                    {Math.round((1 - displayPrice / displayOriginalPrice) * 100)}%
-                  </Text>
-                </View>
-              </>
-            )}
-          </View>
-        )}
+        {product.cutOptions && selectedCut && onSelectCut ? (
+          <ProductCutOptions selected={selectedCut} onSelect={onSelectCut} bulkMinKg={product.bulkMinKg} />
+        ) : null}
+
+        {product.options?.length && onSelectOption ? (
+          <ProductFlavourOptions options={flavourChoices(product)} availableQuantity={hasRealVariants ? selectedVariant?.availableQuantity : product.availableQuantity} selectedId={selectedOptionId} onSelect={onSelectOption} />
+        ) : null}
+
+        {product.preorder && onSelectPreorder ? (
+          <ProductPreorderOptions unitLabel={variants?.find(v => v.id === selectedVariantId)?.label ?? weight} minQty={product.preorder.minQty} leadDays={product.preorder.leadDays} value={preorder} onChange={onSelectPreorder} />
+        ) : null}
+
+        {product.servingOptions?.length && onSelectServing ? (
+          <ProductServingOptions options={product.servingOptions} selected={selectedServing} onSelect={onSelectServing} />
+        ) : null}
+
+        {!hasRealVariants && <View className={hasOptions ? '' : '-mt-2'}>
+          <Text className="text-[14px] font-bold text-ink">{weight}</Text>
+          {lowStock ? <Text className="mt-1 text-[11px] font-semibold leading-[16px] text-[#8A8F98]">{lowStock}</Text> : null}
+        </View>}
 
         {storeName && (
           <>
             <View className="h-px bg-mist" />
-            <Pressable className="flex-row items-center gap-3">
+            <Pressable
+              onPress={onOpenStore}
+              disabled={!onOpenStore}
+              accessibilityRole="button"
+              accessibilityLabel={`Explore all products from ${storeName}`}
+              className="flex-row items-center gap-3 active:opacity-70"
+            >
               <Image source={{ uri: product.storePhotoUrl || PLACEHOLDER_IMAGE_URI }} className="h-10 w-10 rounded-xl" resizeMode="cover" />
               <View className="flex-1">
                 <Text className="text-[15px] font-semibold text-ink">{storeName}</Text>
@@ -137,17 +164,17 @@ export function ProductDetailInfo({ product, relatedProducts, selectedVariantId,
         )}
       </View>
 
+      <ProductServiceHighlights />
+
       {sellerDetails && (
         <View className="overflow-hidden rounded-2xl bg-white">
           <SellerDetailsCard sellerDetails={sellerDetails} />
         </View>
       )}
 
-      {related && related.length > 0 && (
-        <View className="overflow-hidden rounded-2xl bg-white">
-          <SimilarProductsRow products={related} />
-        </View>
-      )}
+      <View className="-mx-3">
+        <SimilarProductsRow product={product} onSelect={onSelectProduct} />
+      </View>
     </View>
   );
 }

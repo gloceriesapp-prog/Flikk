@@ -17,6 +17,7 @@
 import { Plus, X } from '@/components/icons';
 import { GRAM_PRESETS, ML_PRESETS, UNIT_TYPE_OPTIONS, hasFixedPresets, presetsForUnit, type UnitType } from '@/lib/product-options';
 import { suggestedMrp } from '@/lib/pricing';
+import { customerUnitPrice, sellingPrice } from '@/lib/productValidation';
 import type { ProductVariant } from '@/lib/types';
 
 function emptyVariant(unitType: UnitType = 'g'): ProductVariant {
@@ -44,8 +45,12 @@ export function ProductVariantsEditor({
   // editable input afterward (see ProductVariantsEditor's own file note).
   function updatePrice(index: number, price: number) {
     const variant = variants[index]!;
-    const suggestion = variant.originalPrice == null ? (suggestedMrp(category, price) ?? undefined) : undefined;
-    updateVariant(index, { price, ...(suggestion !== undefined ? { originalPrice: suggestion } : {}) });
+    // The suggested MRP follows the price as it is typed (3 -> 30 -> 300)
+    // until the MRP is edited by hand; it used to stick at the first digit's
+    // suggestion, which then capped the customer price and our extra.
+    const untouched = variant.originalPrice == null || variant.originalPrice === suggestedMrp(category, variant.price);
+    const suggestion = untouched ? suggestedMrp(category, price) ?? undefined : variant.originalPrice;
+    updateVariant(index, { price, originalPrice: suggestion });
   }
 
   function changeUnitType(index: number, unitType: UnitType) {
@@ -67,6 +72,8 @@ export function ProductVariantsEditor({
 
   return (
     <div className="flex flex-col gap-3">
+      <datalist id="size-presets-g">{GRAM_PRESETS.map((n) => <option key={n} value={n} />)}</datalist>
+      <datalist id="size-presets-ml">{ML_PRESETS.map((n) => <option key={n} value={n} />)}</datalist>
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
         Sizes, pricing &amp; stock {variants.length > 1 && <span className="normal-case text-muted/70">— first size shown on the card</span>}
       </p>
@@ -86,35 +93,26 @@ export function ProductVariantsEditor({
             ))}
           </select>
 
-          {hasFixedPresets(variant.unitType) ? (
-            <select
-              value={variant.quantity}
-              onChange={(e) => updateVariant(index, { quantity: Number(e.target.value) })}
-              className="w-24 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-              aria-label={`Size ${index + 1} quantity`}
-            >
-              {(variant.unitType === 'g' ? GRAM_PRESETS : ML_PRESETS).map((preset) => (
-                <option key={preset} value={preset}>
-                  {preset} {variant.unitType}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type="number"
-              value={variant.quantity || ''}
-              onChange={(e) => updateVariant(index, { quantity: Number(e.target.value) })}
-              placeholder={variant.unitType === 'pc' ? 'Count' : 'Custom qty'}
-              className="w-24 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-              aria-label={`Size ${index + 1} quantity`}
-            />
-          )}
+          {/* Any quantity can be typed; g/ml offer the common pack sizes as suggestions. */}
+          <input
+            type="number"
+            min={0}
+            step="any"
+            list={hasFixedPresets(variant.unitType) ? `size-presets-${variant.unitType}` : undefined}
+            value={variant.quantity || ''}
+            onChange={(e) => updateVariant(index, { quantity: Number(e.target.value) })}
+            placeholder={variant.unitType === 'pc' ? 'Count' : `Qty (${variant.unitType})`}
+            className="w-24 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+            aria-label={`Size ${index + 1} quantity`}
+          />
 
           <input
             type="number"
             value={variant.price || ''}
             onChange={(e) => updatePrice(index, Number(e.target.value))}
-            placeholder="Price"
+            min={0}
+            step="0.01"
+            placeholder="Store price (or MRP)"
             className="w-24 flex-1 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
             aria-label={`Size ${index + 1} price`}
           />
@@ -123,9 +121,24 @@ export function ProductVariantsEditor({
             type="number"
             value={variant.originalPrice ?? ''}
             onChange={(e) => updateVariant(index, { originalPrice: e.target.value ? Number(e.target.value) : undefined })}
+            min={0}
+            step="0.01"
             placeholder="MRP"
             className="w-24 flex-1 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
             aria-label={`Size ${index + 1} MRP`}
+          />
+
+          {/* Gloceries' extra on top of the store price above. Only admin
+              sees it: the store is paid its own price, customers pay both. */}
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={variant.platformMarkup ?? ''}
+            onChange={(e) => updateVariant(index, { platformMarkup: e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)) })}
+            placeholder="Our extra ₹"
+            className="w-24 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
+            aria-label={`Size ${index + 1} our extra price`}
           />
 
           {/* Packs of this size on hand — saved per pack and summed into the
@@ -143,6 +156,20 @@ export function ProductVariantsEditor({
             className="w-20 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
             aria-label={`Size ${index + 1} packs in stock`}
           />
+
+          {(variant.platformMarkup ?? 0) > 0 && sellingPrice(variant.price, variant.originalPrice) > 0 && (
+            <CustomerPriceNote variant={variant} />
+          )}
+          {/* No store price: the pack sells at its MRP (productValidation sellingPrice). */}
+          {!(variant.price > 0) && (variant.originalPrice ?? 0) > 0 && (
+            <p className="w-full text-[11px] text-muted">Sells at MRP ₹{variant.originalPrice}, shown as one price (no strike-through).</p>
+          )}
+
+          {variant.price === 0 && (variant.originalPrice ?? 0) > 0 && (
+            <p className="w-full text-[11px] text-muted">
+              Store price left blank: sells at MRP ₹{sellingPrice(variant.price, variant.originalPrice)}.
+            </p>
+          )}
 
           <button
             type="button"
@@ -165,5 +192,20 @@ export function ProductVariantsEditor({
         Add another size
       </button>
     </div>
+  );
+}
+
+// What the customer will pay for this size, and a warning when MRP cuts our
+// extra short (selling above MRP is not allowed).
+function CustomerPriceNote({ variant }: { variant: ProductVariant }) {
+  const storePrice = sellingPrice(variant.price, variant.originalPrice);
+  const customer = customerUnitPrice(storePrice, variant.platformMarkup, variant.originalPrice);
+  const kept = Math.round((customer - storePrice) * 100) / 100;
+  const capped = kept < (variant.platformMarkup ?? 0);
+  return (
+    <p className={`w-full text-[11px] ${capped ? 'text-danger' : 'text-muted'}`}>
+      Store gets ₹{storePrice} · customer pays ₹{customer} · we keep ₹{kept}
+      {capped ? ' (capped at MRP)' : ''}
+    </p>
   );
 }

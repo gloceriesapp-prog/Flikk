@@ -1,3 +1,5 @@
+import { legRoute, type Leg } from '../tracking/legRoutes.js';
+import { destinationOf, isBeforePickup, pickupOf, readRider, riderLocationView } from '../tracking/riderLocation.js';
 import { validateRiderProfileChanges, isOwnedRiderDocument } from '../lib/riderProfileChanges.js';
 import { readPage, cursorFilter, sendPage } from '../lib/cursorPagination.js';
 // Source: specs/03-rider-app/api.md — assignments/earnings scoped to the caller only.
@@ -17,6 +19,8 @@ import { computeRiderStats } from '../lib/riderStats.js';
 import { DELIVERY_MONEY_COLUMNS, withDeliveryMoney, type DeliveryMoneyOrder } from '../lib/riderDeliveryMoney.js';
 import { readPrivateDocument } from '../media/privateDocuments.js';
 import { cashLimitError, exceedsCashLimit, riderCashLimit, unsettledCash } from '../lib/riderCashLimit.js';
+import { parseRiderEvents } from '../lib/riderEvents.js';
+import { TokenBudget } from '../security/admission.js';
 
 export const riderRouter = Router();
 
@@ -275,6 +279,47 @@ riderRouter.get('/route', (req, _res, next) => {
   }
 });
 
+// GET /rider/orders/:id/route — the same saved road route the customer's
+// track screen draws (tracking/legRoutes.ts), so both apps show one line:
+// rider -> store before pickup, rider -> customer after. ?leg=pickup|drop
+// asks for one leg explicitly (pickup map vs drop map); otherwise the
+// order's current leg. Each leg costs one Google call; reopening the map is
+// free, and a rider who leaves the road is re-routed on the server for both
+// apps (version goes up).
+riderRouter.get('/orders/:id/route', async (req: AuthedRequest, res, next) => {
+  try {
+    const id = String(req.params.id);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    const { data: order, error } = await supabase.from('orders')
+      .select('id,status,picked_up_at,delivery_address_at_order,addresses(latitude,longitude),stores(lat,lng)')
+      .eq('id', id).eq('rider_id', req.user!.id).maybeSingle();
+    if (error) throw error;
+    if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    const requested = req.query.leg === 'pickup' || req.query.leg === 'drop' ? req.query.leg as Leg : null;
+    const leg: Leg = requested ?? (isBeforePickup(order.status) ? 'pickup' : 'drop');
+    const none = { leg, version: null, polyline: [], durationMin: null, distanceKm: null };
+    res.set('Cache-Control', 'private, no-store');
+    if (!isBeforePickup(order.status) && order.status !== 'out_for_delivery') return res.json(none);
+    const store = pickupOf(order.stores as never);
+    const target = leg === 'pickup' ? store : destinationOf(order as never);
+    if (!target) return res.json(none);
+    const rider = riderLocationView(await readRider(req.user!.id), null);
+    const fresh = rider && !rider.stale ? rider : null;
+    const origin = fresh ?? (leg === 'drop' ? store : null);
+    const route = await legRoute(order.id, leg,
+      origin ? { latitude: origin.lat, longitude: origin.lng } : null,
+      { latitude: target.lat, longitude: target.lng },
+      fresh ? { point: { latitude: fresh.lat, longitude: fresh.lng }, at: fresh.updated_at } : null);
+    res.json({
+      leg, version: route?.version ?? null, polyline: route?.points ?? [],
+      durationMin: route?.durationS != null ? Math.max(1, Math.round(route.durationS / 60)) : null,
+      distanceKm: route?.distanceM != null ? Math.round(route.distanceM / 100) / 10 : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // The atomic "first accept wins" — accept_dispatch_offer (migration 107)
 // runs as one transaction under the trip's advisory lock: the order must be
 // accepted by the store (still packing) or packed, unassigned and actually
@@ -348,6 +393,25 @@ riderRouter.post('/orders/:id/accept', async (req: AuthedRequest, res, next) => 
   }
 });
 
+riderRouter.post('/orders/:id/arrival', async (req: AuthedRequest, res, next) => {
+  try {
+    const { data, error } = await supabase.rpc('mark_rider_arrived', {
+      p_order: req.params.id,
+      p_rider: req.user!.id,
+    });
+    if (error?.code === 'P0404' || error?.code === '22P02') {
+      throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found');
+    }
+    if (error?.code === 'P0409') {
+      throw new AppError(409, 'ARRIVAL_NOT_AVAILABLE', error.message);
+    }
+    if (error) throw error;
+    res.json({ arrivedAt: data });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Same join shape as partner.ts's own GET /orders (store's side of this
 // same order) — order_items -> products for real item names, users via the
 // customer_id FK (orders also has a rider_id FK to the same users table,
@@ -377,7 +441,7 @@ riderRouter.get('/assignments', async (req: AuthedRequest, res, next) => {
         // DELIVERY_MONEY_COLUMNS feed withDeliveryMoney below: the rider's
         // payout (the recorded earning once delivered, else the admin pay
         // rule) and, for cash on delivery, the amount to collect.
-        `id, status, preparation_deadline_at, placed_at, delivered_at, cancel_reason, trip_id, ${DELIVERY_MONEY_COLUMNS}, order_items(quantity, unit_at_order, products(name, unit)), stores(name, phone, lat, lng, manual_address, address_line, zones(name)), users!customer_id(name, phone), addresses(line1, landmark, latitude, longitude, delivery_instructions)`,
+        `id, order_number, status, rider_arrived_at, preparation_deadline_at, placed_at, delivered_at, cancel_reason, trip_id, ${DELIVERY_MONEY_COLUMNS}, order_items(quantity, unit_at_order, products(name, unit, image_url)), stores(name, phone, lat, lng, manual_address, address_line, zones(name)), users!customer_id(name, phone), addresses(line1, landmark, latitude, longitude, delivery_instructions)`,
       )
       .eq('rider_id', req.user!.id)
 ;
@@ -804,6 +868,31 @@ riderRouter.get('/stats', async (req: AuthedRequest, res, next) => {
     const ratings = (reviews ?? []).map((r) => Number(r.rating));
 
     res.json(computeRiderStats({ deliveredCount, failedCount, ratings }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Product analytics batches from apps/rider's src/analytics/track.ts (flushes
+// every 30s / on background). lib/riderEvents.ts allowlists and cleans every
+// event; 202 even when nothing survives so an older app never retries a
+// batch forever. Per-rider budget is in-process (no DB call per request) —
+// analytics loss under abuse is fine, unlike auth or payouts.
+// ponytail: per-replica budget, move to claim_auth_budget if it's ever abused across replicas.
+const eventBudget = new TokenBudget(10000, 6, 10);
+riderRouter.post('/events', async (req: AuthedRequest, res, next) => {
+  try {
+    const retry = eventBudget.claim(req.user!.id);
+    if (retry) {
+      res.set('Retry-After', String(retry));
+      throw new AppError(429, 'EVENTS_RATE_LIMITED', 'Too many analytics batches.');
+    }
+    const rows = parseRiderEvents(req.body, req.user!.id);
+    if (rows.length) {
+      const { error } = await supabase.from('rider_events').insert(rows);
+      if (error) throw error;
+    }
+    res.status(202).json({ accepted: rows.length });
   } catch (err) {
     next(err);
   }

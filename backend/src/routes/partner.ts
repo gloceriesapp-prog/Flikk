@@ -1,4 +1,6 @@
+import { attachPartnerOrderStream } from '../partner/orderStream.js';
 import { cataloguePage, readCatalogue } from '../partner/catalogReads.js';
+import { storeItemTotal, toStoreOrder, withoutMarkup } from '../lib/customerPrice.js';
 import { PARTNER_ORDER_SELECT, ACTIVE_PARTNER_FILTER, readPartnerQueueDigest, actionablePartnerOrders, partnerOrderError } from '../partner/orders.js';
 import { validateStoreFields } from '../stores/validation.js';
 import { requireStoreAccess } from '../stores/access.js';
@@ -469,19 +471,25 @@ partnerRouter.get('/stats/today', async (req: AuthedRequest, res, next) => {
 
     const { data: deliveredToday, error: deliveredErr } = await supabase
       .from('orders')
-      .select('item_total, commission_amount')
+      .select('item_total, store_item_total, commission_amount')
       .eq('store_id', storeId)
       .eq('status', 'delivered')
       .gte('delivered_at', start.toISOString())
       .lt('delivered_at', end.toISOString());
     if (deliveredErr) throw deliveredErr;
 
-    const earningToday = round2((deliveredToday ?? []).reduce((sum, o) => sum + (o.item_total - o.commission_amount), 0));
+    const earningToday = round2((deliveredToday ?? []).reduce((sum, o) => sum + (storeItemTotal(o) - o.commission_amount), 0));
 
     res.json({ ordersToday, pendingToday, earningToday });
   } catch (err) {
     next(err);
   }
+});
+
+// Auth and active-store middleware above run before opening any private stream.
+partnerRouter.get('/orders/events', async (req: AuthedRequest, res, next) => {
+  try { attachPartnerOrderStream(req, res, await ownStoreId(req.user!.id)); }
+  catch (error) { next(error); }
 });
 
 partnerRouter.get('/orders/updates', async (req: AuthedRequest, res, next) => {
@@ -506,7 +514,7 @@ partnerRouter.get('/orders/transitions', async (req: AuthedRequest, res, next) =
       .or(actionablePartnerOrders).eq('checkout_payment_rejected', false).limit(100);
     if (error) throw error;
     res.set('Cache-Control', 'private, no-store');
-    res.json(data ?? []);
+    res.json((data ?? []).map(toStoreOrder));
   } catch (error) { next(error); }
 });
 
@@ -521,7 +529,7 @@ partnerRouter.get('/orders', async (req: AuthedRequest, res, next) => {
     if (search.length > 80 || (req.query.search !== undefined && typeof req.query.search !== 'string')) throw new AppError(400, 'INVALID_SEARCH', 'Search must be at most 80 characters.');
     if (status && !['placed', 'packed', 'out_for_delivery', 'delivered', 'cancelled', 'failed'].includes(status)) throw new AppError(400, 'INVALID_STATUS', 'Invalid order status.');
     const page = readPage(req, `partner-orders:${storeId}:${req.query.view ?? "history"}:${search}:${status}`);
-    const historySelect = 'id,order_number,status,total,placed_at' as const;
+    const historySelect = 'id,order_number,status,total,store_item_total,placed_at' as const;
     const projection: typeof historySelect | typeof PARTNER_ORDER_SELECT = req.query.summary === '1' ? historySelect : PARTNER_ORDER_SELECT;
     let query = supabase.from('orders')
       .select(projection)
@@ -540,7 +548,7 @@ partnerRouter.get('/orders', async (req: AuthedRequest, res, next) => {
     const { data, error } = await query.order('placed_at', { ascending: false }).order('id', { ascending: false }).limit(page.limit + 1)
       .overrideTypes<Array<{ id: string; placed_at: string } & Record<string, unknown>>, { merge: false }>();
     if (error) throw error;
-    sendPage(res, data ?? [], page, 'placed_at');
+    sendPage(res, (data ?? []).map(toStoreOrder), page, 'placed_at');
   } catch (err) {
     next(err);
   }
@@ -555,7 +563,7 @@ partnerRouter.get('/orders/:id', async (req: AuthedRequest, res, next) => {
       .or(actionablePartnerOrders).eq('checkout_payment_rejected', false).maybeSingle();
     if (error) throw error;
     if (!data) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found for this store.');
-    res.json(data);
+    res.json(toStoreOrder(data));
   } catch (error) { next(error); }
 });
 
@@ -569,7 +577,7 @@ partnerRouter.post('/orders/:id/accept', async (req: AuthedRequest, res, next) =
     const { data, error: readError } = await supabase.from('orders').select(PARTNER_ORDER_SELECT)
       .eq('store_id', storeId).eq('id', req.params.id).single();
     if (readError) throw readError;
-    res.json(data);
+    res.json(toStoreOrder(data));
   } catch (error) { next(error); }
 });
 
@@ -680,14 +688,56 @@ partnerRouter.get('/products', async (req: AuthedRequest, res, next) => {
   }
 });
 
+partnerRouter.get('/catalogue/categories', async (_req, res, next) => {
+  try {
+    const { data, error } = await supabase.from('categories')
+      .select('id, name, sub_categories!inner(id, name)')
+      .eq('is_active', true)
+      .eq('sub_categories.is_active', true)
+      .order('sort_order').order('name')
+      .order('sort_order', { referencedTable: 'sub_categories' })
+      .order('name', { referencedTable: 'sub_categories' });
+    if (error) throw error;
+    res.json((data ?? []).map(({ id, name, sub_categories }) => ({ id, name, subCategories: sub_categories })));
+  } catch (err) { next(err); }
+});
+
+partnerRouter.get('/catalogue/suggestions', async (req, res, next) => {
+  try {
+    const query = typeof req.query.q === 'string' ? req.query.q.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+    if (query.length < 2) { res.json([]); return; }
+    const { data, error } = await supabase.from('catalogue_items')
+      .select('id, name, sub_category_id, sub_categories!inner(category_id, categories!inner(id))')
+      .eq('sub_categories.is_active', true)
+      .eq('sub_categories.categories.is_active', true)
+      .ilike('name', `%${query.replace(/[\\%_]/g, '\\$&')}%`)
+      .order('name').order('id').limit(8)
+      .overrideTypes<Array<{
+        id: string;
+        name: string;
+        sub_category_id: string;
+        sub_categories: { category_id: string };
+      }>, { merge: false }>();
+    if (error) throw error;
+    res.json((data ?? []).map((item) => ({
+      id: item.id, name: item.name, subCategoryId: item.sub_category_id,
+      categoryId: item.sub_categories.category_id,
+    })));
+  } catch (err) { next(err); }
+});
+
 partnerRouter.post('/products', async (req: AuthedRequest, res, next) => {
   try {
     const storeId = await ownStoreId(req.user!.id);
     // storeId always comes from the caller's own store, never req.body —
     // a store owner can only ever create a product for themselves, even if
     // the request body carries a different storeId.
-    const input: Partial<ProductInput> = { ...req.body, storeId };
-    validateProductInput(input);
+    const { photoAssetIds, categoryId, subCategoryId, catalogueItemId } = req.body;
+    const hasSubmission = photoAssetIds !== undefined || categoryId !== undefined || subCategoryId !== undefined || catalogueItemId !== undefined;
+    const input: Partial<ProductInput> = hasSubmission
+      ? { storeId, name: req.body.name ?? '', category: 'Catalogue', stockStatus: req.body.stockStatus, variants: req.body.variants }
+      : { ...req.body, storeId };
+    validateProductInput(input, { allowUnnamed: hasSubmission });
 
     // A store owner's own product never goes live on its own — see this
     // router's own note at the top and backend/src/routes/stores.ts's
@@ -695,12 +745,46 @@ partnerRouter.post('/products', async (req: AuthedRequest, res, next) => {
     // only. Admin's own POST /api/products (apps/admin) sets 'approved'
     // instead, since a founder adding a product for a store is already the
     // approval.
-    const productId = await saveCatalogueProduct({
-      productId: null,
-      storeScope: storeId,
-      fields: { ...toProductRow(input), approval_status: 'pending' },
-      variants: toVariantPayload(input.variants, input.stockQuantity),
-    });
+    const fields = { ...toProductRow(input), approval_status: 'pending' };
+    const variants = toVariantPayload(input.variants, input.stockQuantity);
+    let productId: string;
+    if (hasSubmission) {
+      const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+      const isUuid = (value: unknown): value is string => typeof value === 'string' && uuid.test(value);
+      if ((categoryId != null && !isUuid(categoryId)) || (subCategoryId != null && !isUuid(subCategoryId))
+        || (catalogueItemId != null && (!isUuid(catalogueItemId) || !subCategoryId))) {
+        throw new AppError(400, 'INVALID_CATEGORY', 'Select an available category or clear the selection.');
+      }
+      if (!Array.isArray(photoAssetIds) || photoAssetIds.length < 1 || photoAssetIds.length > 5 || !photoAssetIds.every(isUuid)) {
+        throw new AppError(400, 'INVALID_PHOTOS', 'Take between one and five product photos.');
+      }
+      if (input.name.trim().length > 200) {
+        throw new AppError(400, 'INVALID_PRODUCT', 'Use a name of 200 characters or less.');
+      }
+      for (const [index, variant] of input.variants.entries()) {
+        if (variant.originalPrice == null) continue;
+        if (variant.originalPrice < variant.price) {
+          throw new AppError(400, 'INVALID_PRODUCT', 'MRP must be at least the store price for each size.');
+        }
+        // Keep explicitly entered MRP even when it equals the price.
+        variants[index]!.original_price = variant.originalPrice;
+        if (index === 0) fields.original_price = variant.originalPrice;
+      }
+      const { data, error } = await supabase.rpc('save_partner_catalogue_submission', {
+        p_store: storeId,
+        p_fields: { ...fields, category_id: categoryId ?? null },
+        p_variants: variants,
+        p_sub_category: subCategoryId ?? null,
+        p_catalogue_item: catalogueItemId ?? null,
+        p_photos: photoAssetIds,
+      });
+      if (error?.code === 'P0400') throw new AppError(400, 'INVALID_PRODUCT', error.message);
+      if (error?.code === 'P0409') throw new AppError(409, 'DUPLICATE_PRODUCT', error.message);
+      if (error) throw error;
+      productId = data as string;
+    } else {
+      productId = await saveCatalogueProduct({ productId: null, storeScope: storeId, fields, variants });
+    }
     const { data, error: refetchError } = await supabase
       .from('products')
       .select('*, product_variants(*)')
@@ -708,7 +792,7 @@ partnerRouter.post('/products', async (req: AuthedRequest, res, next) => {
       .single();
     if (refetchError) throw refetchError;
 
-    res.status(201).json(data);
+    res.status(201).json(withoutMarkup(data));
   } catch (err) {
     next(asValidationError(err));
   }
@@ -755,7 +839,7 @@ partnerRouter.patch('/products/:id', async (req: AuthedRequest, res, next) => {
       .single();
     if (refetchError) throw refetchError;
 
-    res.json(data);
+    res.json(withoutMarkup(data));
   } catch (err) {
     next(asValidationError(err));
   }
@@ -858,7 +942,7 @@ partnerRouter.get('/payouts/:id/orders', async (req: AuthedRequest, res, next) =
     const page = readPage(req, `payout-orders:${storeId}:${payout.id}`);
     let query = supabase
       .from('orders')
-      .select('id, order_number, item_total, commission_amount, delivered_at')
+      .select('id, order_number, item_total, store_item_total, commission_amount, delivered_at')
       .eq('store_id', storeId)
       .eq('status', 'delivered')
       .gte('delivered_at', `${payout.week_start}T00:00:00+05:30`)
@@ -872,11 +956,11 @@ partnerRouter.get('/payouts/:id/orders', async (req: AuthedRequest, res, next) =
     if (countError) throw countError;
     sendPage(res, (orders ?? []).map(o => ({
       id: o.id, orderNumber: o.order_number, deliveredAt: o.delivered_at,
-      grossAmount: o.item_total, commissionAmount: o.commission_amount,
-      netAmount: o.item_total - o.commission_amount,
+      grossAmount: storeItemTotal(o), commissionAmount: o.commission_amount,
+      netAmount: storeItemTotal(o) - o.commission_amount,
       // The rate this order was actually charged at (rates can change, so
       // this comes from the order's own amounts, not today's rate).
-      commissionRate: Number(o.item_total) > 0 ? Math.round((Number(o.commission_amount) / Number(o.item_total)) * 10000) / 10000 : 0,
+      commissionRate: storeItemTotal(o) > 0 ? Math.round((Number(o.commission_amount) / storeItemTotal(o)) * 10000) / 10000 : 0,
     })), page, 'deliveredAt', { summary: { netTotal: Number(payout.net_payout), orderCount: Number(counts?.[0]?.order_count ?? 0) } });
 
   } catch (err) {

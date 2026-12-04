@@ -1,35 +1,18 @@
-// Home "All" tab body — now ADMIN-DRIVEN. The order, on/off, title/subtitle
-// override, and optional bg color of every section come from GET /home/sections
-// (useHomeSections -> home_sections table, edited in admin's "Home Sections"
-// screen). This file no longer hardcodes the layout; it maps the admin config
-// over a code-level SECTION_REGISTRY (key -> how to render that section).
-//
-// Fail-safe: if the config fetch fails or returns nothing, we fall back to
-// FALLBACK_ORDER (the previous hardcoded order) with everything enabled — so
-// the Home screen never goes blank because the config call hiccuped. A section
-// key in the config with no registry entry is skipped; a registry section with
-// no config row only appears via the fallback (add a seed row in
-// migration 058 when you add a new code section).
-//
-// Only rendered when "all" is selected — see HomeScreen.tsx.
-//
-// Store-scoping unchanged: useNearestStore resolves the one nearest store here
-// and the deals feeds (useDealsProducts) query that store's own catalog.
-// Festival content belongs to Navratri. In All, Quick categories continues
-// the header background; catalogue sections follow on their own surfaces.
+// Home All tab renders sections in the order configured in Admin.
 
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useMemo, type ReactElement } from 'react';
 import { View } from 'react-native';
 import { CategorySections } from '../../../components/CategorySections/CategorySections';
 import { BrandFooter } from '../../../components/BrandFooter';
 import { DealsSection } from '../deals/DealsSection';
 import { PriceDropsSection } from '../deals/PriceDropsSection';
 import { DealsForYouSection } from '../deals/DealsForYouSection';
-import { ESSENTIALS_GRID_LIMIT, EverydayEssentialsSection } from '../everyday-essentials/EverydayEssentialsSection';
+import { EverydayEssentialsSection } from '../everyday-essentials/EverydayEssentialsSection';
 import { useEverydayEssentials } from '../everyday-essentials/useEverydayEssentials';
 import { usePopularProducts } from '../trending/useTrendingThisWeek';
 import { useCopyText } from '../../../api/appConfig';
 import { assignHomeRows } from './distinctRows';
+import { resolveAllTabSections } from './allTabLayout';
 import { useHomePicks } from './useHomePicks';
 import { MostBoughtSection } from '../most-bought/MostBoughtSection';
 import { NearbyStoresSection } from '../nearby-stores/NearbyStoresSection';
@@ -47,15 +30,22 @@ import type { Product } from '../products/types';
 import { SectionSkeleton } from '../loading/SectionSkeleton';
 import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { SeasonalSection } from '../seasonal/SeasonalSection';
+import { HomeCategoryButton, HomeProductCollectionButton } from '../components/HomeSectionButton';
+import { HomeSectionBanner } from '../components/HomeSectionBanner';
+import { PreorderSection } from '../preorders/PreorderSection';
+import { BuyAgainSection } from '../buy-again/BuyAgainSection';
+import { NammaBrandsSection } from '../namma-brands/NammaBrandsSection';
+import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
-interface Props {
-  onSelectCategory: (id: string) => void;
+export interface HomeSectionItem {
+  key: string;
+  node: ReactElement;
 }
-
 
 // Everything a section renderer might need, resolved once per render.
 interface SectionCtx {
   rows: Record<ProductRowKey, Product[]>;
+  collections: Record<ProductRowKey, Product[]>;
   // Hand-picked products for founder-made sections (custom-xxxxxx keys).
   picks: Record<string, Product[]>;
   onSelectCategory: (id: string) => void;
@@ -68,92 +58,89 @@ interface SectionCtx {
 // that would only duplicate another is hidden — see distinctRows.ts.
 type ProductRowKey = 'price-drops' | 'todays-best-deals' | 'deals-for-you' | 'trending' | 'most-bought' | 'everyday-essentials';
 const ROW_PRIORITY: ProductRowKey[] = ['price-drops', 'todays-best-deals', 'deals-for-you', 'trending', 'most-bought', 'everyday-essentials'];
+const COLLECTION_LABELS: Partial<Record<string, string>> = {
+  'price-drops': 'See all price drops',
+  'todays-best-deals': 'See today’s best deals',
+  trending: 'See all popular products',
+  'most-bought': 'See all bestsellers',
+  'everyday-essentials': 'See all essentials',
+};
+
 
 // Section copy: Home Sections title/subtitle override (admin) wins, then the
 // app_content copy key home.<camelKey>.title|subtitle (registry default in
 // packages/home-content/copyKeys.js, editable on admin's App content page).
 interface SectionCopy { title: string; subtitle: string | null }
+type RenderSection = (ctx: SectionCtx, copy: SectionCopy, config: HomeSectionConfig) => React.ReactNode;
+
+function layoutFor(config: HomeSectionConfig): HomeProductLayout {
+  return homeProductLayout(config.key, config.displayLayout) ?? 'grid';
+}
 const copyPrefix = (key: string) => `home.${key.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())}`;
 
-// A founder-made section (admin Home Sections -> New section) is a plain
-// product grid of its hand-picked products, capped like the other rows.
-// One renderer per key, kept stable so HomeSection's memo can still bail out.
-const CUSTOM_SECTION_LIMIT = 12;
-const customRenderers = new Map<string, (ctx: SectionCtx, copy: SectionCopy) => React.ReactNode>();
-function renderCustomSection(key: string) {
-  let render = customRenderers.get(key);
-  if (!render) {
-    render = (ctx, c) => {
-      const products = (ctx.picks[key] ?? []).filter((p) => p.isAvailable !== false).slice(0, CUSTOM_SECTION_LIMIT);
-      return products.length > 0 ? <ProductSection title={c.title} products={products} /> : null;
-    };
-    customRenderers.set(key, render);
-  }
-  return render;
-}
+const renderPickedSection: RenderSection = (ctx, copy, config) => {
+  const products = (ctx.picks[config.key] ?? []).filter((product) => product.isAvailable !== false);
+  if (!products.length) return null;
+  const layout = config.key === 'price-drops' ? 'horizontal' : layoutFor(config);
+  const preview = products.slice(0, config.key === 'price-drops' ? 4 : homePreviewLimit(layout));
+  return (
+    <>
+      <ProductSection title={copy.title} subtitle={copy.subtitle} products={preview} layout={layout} />
+      {config.sourceCategoryId
+        ? <HomeCategoryButton title={copy.title} categoryId={config.sourceCategoryId} preview={preview} />
+        : <HomeProductCollectionButton label={`See all ${copy.title}`} title={copy.title} products={products} preview={preview} />}
+    </>
+  );
+};
 
 // key -> how to render that section. Returning null renders nothing.
-const SECTION_REGISTRY: Record<string, (ctx: SectionCtx, copy: SectionCopy) => React.ReactNode> = {
+const SECTION_REGISTRY: Record<string, RenderSection> = {
   'quick-categories': (ctx, c) => <QuickCategoriesSection onSelectCategory={ctx.onSelectCategory} title={c.title} showTitle={!ctx.quickCategoriesLeading} />,
-  'everyday-dairy': (_ctx, c) => <EverydayDairySection title={c.title} />,
+  'everyday-dairy': (ctx, c, cfg) => (
+    <EverydayDairySection title={c.title} subtitle={c.subtitle} products={ctx.picks[cfg.key] ?? EMPTY_PRODUCTS}
+      layout={layoutFor(cfg)} pinnedOnly={cfg.pinnedOnly === true} />
+  ),
   // Admin Festival Section / Seasonal Section; each renders nothing while
   // inactive or empty (FestivalPicksSection.tsx, SeasonalSection.tsx).
   'festival-picks': (_ctx, c) => <FestivalPicksSection title={c.title} />,
   'seasonal': (_ctx, c) => <SeasonalSection title={c.title} subtitle={c.subtitle} />,
   'nearby-stores': () => <NearbyStoresSection />,
-  'trending': (ctx, c) => <TrendingSection title={c.title} subtitle={c.subtitle} products={ctx.rows.trending} />,
-  'most-bought': (ctx, c) => <MostBoughtSection title={c.title} subtitle={c.subtitle} products={ctx.rows['most-bought']} />,
-  'category-sections': () => <CategorySections />,
-  'deals-for-you': (ctx, c) => <DealsForYouSection products={ctx.rows['deals-for-you']} title={c.title} subtitle={c.subtitle} />,
+  // Pre-order only products (admin "Pre-order only"); nowhere else on Home.
+  'preorders': (_ctx, c, cfg) => <PreorderSection title={c.title} bannerImageUrl={cfg.bannerImageUrl} />,
+  'trending': (ctx, c, cfg) => <TrendingSection title={c.title} subtitle={c.subtitle} products={ctx.rows.trending} layout={layoutFor(cfg)} />,
+  'most-bought': (ctx, c, cfg) => <MostBoughtSection title={c.title} subtitle={c.subtitle} products={ctx.rows['most-bought']} layout={layoutFor(cfg)} />,
+  'category-sections': () => <CategorySections homeOnly />,
+  'deals-for-you': (ctx, c, cfg) => (
+    <DealsForYouSection products={ctx.rows['deals-for-you']} collectionProducts={ctx.collections['deals-for-you']}
+      title={c.title} subtitle={c.subtitle} layout={layoutFor(cfg)} />
+  ),
   'top-rated-stores': (_ctx, c) => <TopRatedStoresSection title={c.title} subtitle={c.subtitle} />,
   'deals-section': () => <DealsSection />,
-  'todays-best-deals': (ctx, c) =>
-    ctx.rows['todays-best-deals'].length > 0 ? (
-      <ProductSection title={c.title} products={ctx.rows['todays-best-deals']} showDiscountBadge />
-    ) : null,
+  'todays-best-deals': (ctx, c, cfg) => (
+    <ProductSection title={c.title} subtitle={c.subtitle} products={ctx.rows['todays-best-deals']} layout={layoutFor(cfg)} showDiscountBadge />
+  ),
   'price-drops': (ctx, c) => <PriceDropsSection products={ctx.rows['price-drops']} title={c.title} subtitle={c.subtitle} />,
-  'everyday-essentials': (ctx, c) => <EverydayEssentialsSection title={c.title} subtitle={c.subtitle} products={ctx.rows['everyday-essentials']} />,
+  'everyday-essentials': (ctx, c, cfg) => <EverydayEssentialsSection title={c.title} subtitle={c.subtitle} products={ctx.rows['everyday-essentials']} layout={layoutFor(cfg)} />,
   'new-on-gloceries': (_ctx, c) => <NewOnGloceriesSection title={c.title} subtitle={c.subtitle} />,
   'brand-footer': () => <BrandFooter />,
 };
-
-// Previous hardcoded order — used verbatim when the admin config is
-// unavailable, so Home is never blank on a failed/empty fetch.
-const FALLBACK_ORDER = [
-  'quick-categories',
-  'everyday-dairy',
-  'festival-picks',
-  'nearby-stores',
-  'seasonal',
-  'trending',
-  'most-bought',
-  'category-sections',
-  'deals-for-you',
-  'top-rated-stores',
-  'deals-section',
-  'todays-best-deals',
-  'price-drops',
-  'everyday-essentials',
-  'new-on-gloceries',
-  'brand-footer',
-];
 
 // Stable empty feed so a still-loading query doesn't hand assignHomeRows a
 // fresh [] every render (keeps the memoized rows identity steady).
 const EMPTY_PRODUCTS: Product[] = [];
 const EMPTY_PICKS: Record<string, Product[]> = {};
 
-// Sections rendered eagerly on first paint; the rest mount one idle frame later
-// (see the deferral note in AllTabSections). 6 above-the-fold entries plus the
-// welcome banner reliably overflow a phone viewport, so the deferred tail is
-// always off-screen when it mounts — no layout jump, no blank flash.
-const ABOVE_FOLD_COUNT = 6;
+// Items rendered on first paint (HomeScreen's initialNumToRender): the welcome
+// banner plus 6 sections reliably overflow a phone viewport, so the rest mount
+// off-screen as the list fills in — no layout jump, no blank flash.
+export const ABOVE_FOLD_ITEM_COUNT = 8;
 
 // One section, memoized: React.memo skips the whole subtree (and never calls
 // its registry renderer) when its props are referentially equal, so a single
 // landing query no longer re-renders sections whose inputs didn't change.
 const HomeSection = memo(function HomeSection({
   renderSection,
+  config,
   ctx,
   copy,
   loading,
@@ -161,7 +148,8 @@ const HomeSection = memo(function HomeSection({
   isQuickLeading,
   shortcutsBackground,
 }: {
-  renderSection: (ctx: SectionCtx, copy: SectionCopy) => React.ReactNode;
+  renderSection: RenderSection;
+  config: HomeSectionConfig;
   ctx: SectionCtx;
   copy: SectionCopy;
   loading: boolean;
@@ -169,7 +157,9 @@ const HomeSection = memo(function HomeSection({
   isQuickLeading: boolean;
   shortcutsBackground: string;
 }) {
-  const node = renderSection(ctx, copy);
+  const sectionKey = config.key;
+  const node = renderSection(ctx, copy, config);
+  const collectionLabel = !config.sourceCategoryId && COLLECTION_LABELS[sectionKey];
   if (!node) {
     // Section rendered nothing. If its own feed is still loading, hold a
     // fixed-height skeleton so the layout doesn't jump when data lands; if it's
@@ -184,12 +174,24 @@ const HomeSection = memo(function HomeSection({
       overflow: 'hidden',
       paddingBottom: 24,
     } : bgColor ? { backgroundColor: bgColor } : undefined}>
+      {sectionKey !== 'preorders' && supportsHomeBanner(sectionKey) && (
+        <HomeSectionBanner imageUrl={config.bannerImageUrl} title={copy.title} />
+      )}
       {node}
+      {collectionLabel && (
+        <HomeProductCollectionButton
+          label={collectionLabel}
+          title={copy.title}
+          products={ctx.collections[sectionKey as ProductRowKey]}
+          preview={ctx.rows[sectionKey as ProductRowKey]}
+          showDiscountBadge
+        />
+      )}
     </View>
   );
 });
 
-export function AllTabSections({ onSelectCategory }: Props) {
+export function useAllTabSectionItems(onSelectCategory: (id: string) => void): HomeSectionItem[] {
   // Continue the exact final header colour rather than restarting its
   // gradient or maintaining a separate shortcut colour that can drift.
   const shortcutsBackground = useActiveHeaderGradient('all', false).bottomColor;
@@ -202,60 +204,46 @@ export function AllTabSections({ onSelectCategory }: Props) {
   const picks = picksQuery.data ?? EMPTY_PICKS;
   const t = useCopyText();
 
-  // Rows that show only their hand-picked products (admin "Only show these").
-  const pinnedOnly = useMemo(
-    () => new Set((sectionConfig ?? []).filter((s) => s.pinnedOnly).map((s) => s.key)),
-    [sectionConfig],
-  );
+  // The header's category row replaces the Quick categories grid on Home.
+  // Namma Brands always sits above the welcome card; its row only says on/off.
+  // The welcome banner shows unless its Home Sections row is switched off.
+  const welcomeOn = !sectionConfig?.some((section) => section.key === 'welcome-banner' && !section.enabled);
+  const nammaBrandsOn = !!sectionConfig?.some((section) => section.key === 'namma-brands' && section.enabled);
+  const sections = useMemo(() => resolveAllTabSections(sectionConfig).filter((section) => section.key !== 'quick-categories'), [sectionConfig]);
 
-  // Product rows, rebuilt only when a feed actually changes — not on every
-  // re-render — so ctx.rows keeps a stable identity between query resolutions.
-  // Hand-picked products take the first slots (distinctRows.ts).
-  const rows = useMemo(
-    () => assignHomeRows(ROW_PRIORITY, {
-      'price-drops': { feed: dealsQuery.data ?? EMPTY_PRODUCTS, cap: 4 },
-      'todays-best-deals': { feed: dealsQuery.data ?? EMPTY_PRODUCTS, cap: 6 },
-      'deals-for-you': { feed: dealsQuery.data ?? EMPTY_PRODUCTS, cap: 8 },
-      trending: { feed: trendingQuery.data ?? EMPTY_PRODUCTS, cap: 6 },
-      'most-bought': { feed: mostBoughtQuery.data ?? EMPTY_PRODUCTS, cap: 6 },
-      'everyday-essentials': { feed: essentialsQuery.data ?? EMPTY_PRODUCTS, cap: ESSENTIALS_GRID_LIMIT },
-    }, picks, pinnedOnly),
-    [dealsQuery.data, trendingQuery.data, mostBoughtQuery.data, essentialsQuery.data, picks, pinnedOnly],
-  );
-
-  // Admin config when present (enabled only, ordered by sortIndex); otherwise
-  // the fallback order, everything on, no overrides. Memoized so an unrelated
-  // query landing doesn't rebuild and re-sort the whole section list.
-  const sections = useMemo<HomeSectionConfig[]>(() => {
-    const configured: HomeSectionConfig[] =
-      sectionConfig && sectionConfig.length > 0
-        ? [...sectionConfig].filter((s) => s.enabled).sort((a, b) => a.sortIndex - b.sortIndex)
-        : FALLBACK_ORDER.map((key, i) => ({ key, title: null, subtitle: null, enabled: true, sortIndex: i, bgColor: null }));
-    // Quick categories and Everyday Dairy are ordinary admin rows (migration
-    // 116): their enabled flag and order come from Home Sections. Only a server
-    // that predates 116 (no row at all) gets them at their old default spots.
-    const list = configured.filter((section) => section.key !== 'festival-greeting');
-    if (sectionConfig && sectionConfig.length > 0) {
-      if (!sectionConfig.some((section) => section.key === 'everyday-dairy')) {
-        const shopsIndex = list.findIndex((section) => section.key === 'nearby-stores');
-        list.splice(Math.max(shopsIndex, 0), 0, {
-          key: 'everyday-dairy', title: null, subtitle: null, enabled: true, sortIndex: 0, bgColor: null,
-        });
-      }
-      if (!sectionConfig.some((section) => section.key === 'quick-categories')) {
-        list.unshift({ key: 'quick-categories', title: null, subtitle: null, enabled: true, sortIndex: 0, bgColor: null });
-      }
+  // Only visible sections can claim products from a shared feed.
+  const { rows, collections } = useMemo(() => {
+    const configured = new Map(sections.map((section) => [section.key, section]));
+    const priority = ROW_PRIORITY.filter((key) => configured.has(key) && !configured.get(key)?.sourceCategoryId);
+    const pinnedOnly = new Set(sections.filter((section) => section.pinnedOnly).map((section) => section.key));
+    const feeds: Record<ProductRowKey, Product[]> = {
+      'price-drops': dealsQuery.data ?? EMPTY_PRODUCTS,
+      'todays-best-deals': dealsQuery.data ?? EMPTY_PRODUCTS,
+      'deals-for-you': dealsQuery.data ?? EMPTY_PRODUCTS,
+      trending: trendingQuery.data ?? EMPTY_PRODUCTS,
+      'most-bought': mostBoughtQuery.data ?? EMPTY_PRODUCTS,
+      'everyday-essentials': essentialsQuery.data ?? EMPTY_PRODUCTS,
+    };
+    const inputs = {} as Record<ProductRowKey, { feed: Product[]; cap: number }>;
+    const collections = {} as Record<ProductRowKey, Product[]>;
+    for (const key of priority) {
+      const config = configured.get(key)!;
+      const cap = key === 'price-drops' ? 4 : homePreviewLimit(layoutFor(config));
+      const feed = feeds[key];
+      const availablePicks = (picks[key] ?? []).filter((product) => product.isAvailable !== false);
+      inputs[key] = { feed, cap };
+      collections[key] = pinnedOnly.has(key) ? availablePicks : [...availablePicks, ...feed];
     }
-    return list;
-  }, [sectionConfig]);
+    return { rows: assignHomeRows(priority, inputs, picks, pinnedOnly), collections };
+  }, [sections, dealsQuery.data, trendingQuery.data, mostBoughtQuery.data, essentialsQuery.data, picks]);
 
   const quickCategoriesLeading = sections[0]?.key === 'quick-categories';
 
   // Everything a section renderer needs, with a stable identity so React.memo
   // on HomeSection can bail out when a section's inputs are unchanged.
   const ctx = useMemo<SectionCtx>(
-    () => ({ rows, picks, onSelectCategory, quickCategoriesLeading }),
-    [rows, picks, onSelectCategory, quickCategoriesLeading],
+    () => ({ rows, collections, picks, onSelectCategory, quickCategoriesLeading }),
+    [rows, collections, picks, onSelectCategory, quickCategoriesLeading],
   );
 
   // Section copy, resolved once per section and memoized so copy strings keep a
@@ -286,45 +274,42 @@ export function AllTabSections({ onSelectCategory }: Props) {
   // One memoized node per section, kept in a stable array so a re-render that
   // doesn't change a given section's inputs reuses its element (React skips the
   // subtree and never re-runs that section's registry renderer).
-  const children = useMemo(
-    () => sections.map((cfg) => {
-      const render = cfg.custom ? renderCustomSection(cfg.key) : SECTION_REGISTRY[cfg.key];
-      if (!render) return null; // config key with no code section yet
-      return (
-        <HomeSection
-          key={cfg.key}
-          renderSection={render}
-          ctx={ctx}
-          copy={copyByKey[cfg.key]}
-          loading={cfg.custom ? picksQuery.isPending : !!loadingByKey[cfg.key]}
-          bgColor={cfg.bgColor}
-          isQuickLeading={cfg.key === 'quick-categories' && quickCategoriesLeading}
-          shortcutsBackground={shortcutsBackground}
-        />
-      );
-    }),
-    [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground],
-  );
-  // First paint mounts only the above-the-fold set; the rest (and their own
-  // queries) mount during an idle callback after first paint. The deferred
-  // tail sits below the fold at scroll 0, so this cuts first-paint fan-out
-  // with no layout jump, blank flash, or change to section order/data.
-  const [deferredMounted, setDeferredMounted] = useState(false);
-  useEffect(() => {
-    const handle = requestIdleCallback(() => setDeferredMounted(true), { timeout: 1000 });
-    return () => cancelIdleCallback(handle);
-  }, []);
-  const visibleChildren = deferredMounted ? children : children.slice(0, ABOVE_FOLD_COUNT);
-
-  return (
-    // pb-32 — floating-CartBar clearance, same as every tab body.
-    <View className="pb-32">
-      {/* marginBottom pulls the next section up to trim the empty space under
-          the welcome banner image (same bg, so it just tightens the gap). */}
-      <View style={{ backgroundColor: shortcutsBackground, marginBottom: -8 }}>
-        <HomeWelcomeBanner backgroundColor={shortcutsBackground} />
-      </View>
-      {visibleChildren}
-    </View>
-  );
+  return useMemo(() => {
+    const items: HomeSectionItem[] = [{ key: 'namma-brands', node: <NammaBrandsSection enabled={nammaBrandsOn} /> }];
+    if (welcomeOn) items.push({
+      key: 'welcome-banner',
+      node: (
+        // Inset to the content width under the header's white sheet.
+        <View className="bg-white pt-3">
+          <View className="px-4">
+            <View className="overflow-hidden rounded-[20px]">
+              <HomeWelcomeBanner />
+            </View>
+          </View>
+        </View>
+      ),
+    });
+    items.push({ key: 'buy-again', node: <BuyAgainSection /> });
+    for (const cfg of sections) {
+      const usesPicks = cfg.custom || !!cfg.sourceCategoryId;
+      const render = usesPicks ? renderPickedSection : SECTION_REGISTRY[cfg.key];
+      if (!render) continue; // config key with no code section yet
+      items.push({
+        key: cfg.key,
+        node: (
+          <HomeSection
+            renderSection={render}
+            config={cfg}
+            ctx={ctx}
+            copy={copyByKey[cfg.key]}
+            loading={usesPicks ? picksQuery.isPending : !!loadingByKey[cfg.key]}
+            bgColor={cfg.bgColor}
+            isQuickLeading={cfg.key === 'quick-categories' && quickCategoriesLeading}
+            shortcutsBackground={shortcutsBackground}
+          />
+        ),
+      });
+    }
+    return items;
+  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, nammaBrandsOn, welcomeOn]);
 }

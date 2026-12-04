@@ -1,15 +1,25 @@
 'use client';
 
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
-import { createItem, type HomeContentSection, type HomeContentItem } from '@/lib/homeContent';
+import { freshSectionPlacement, freshTabTitle, categoryCardStyle, createItem, type CategoryCardStyle, type HomeContentKey, type HomeContentSection, type HomeContentItem, type FreshTabs } from '@/lib/homeContent';
 import { Field, inputClass, Toggle } from './Fields';
+import { PopularBrandPicker } from './PopularBrandPicker';
 import { SelectionEditor } from './SelectionEditor';
+import { SECTION_KIND_LABELS } from './sectionInsertion';
 
 export function SectionEditor({
   value: section,
+  tabKey,
+  tabTitle,
+  sections,
+  freshTabs,
   onChange,
 }: {
   value: HomeContentSection;
+  tabKey: HomeContentKey;
+  tabTitle: string;
+  sections: HomeContentSection[];
+  freshTabs?: FreshTabs;
   onChange: (value: HomeContentSection) => void;
 }) {
   const update = (patch: Partial<HomeContentSection>) => onChange({ ...section, ...patch });
@@ -21,6 +31,8 @@ export function SectionEditor({
     update({ items });
   }
   const hasProducts = ['products', 'hero', 'stores', 'banner'].includes(section.kind);
+  const cardStyle = categoryCardStyle(section, tabKey);
+  const photoCards = section.kind === 'categories' && cardStyle === 'photo';
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -29,7 +41,7 @@ export function SectionEditor({
             {section.title || 'Untitled section'}
           </h2>
           <p className="mt-1 text-xs text-slate-400">
-            {section.kind} · {section.id}
+            {SECTION_KIND_LABELS[section.kind]} · {section.id}
           </p>
         </div>
         <Toggle
@@ -38,6 +50,22 @@ export function SectionEditor({
           onChange={(enabled) => update({ enabled })}
         />
       </div>
+      {tabKey === 'fresh' && section.kind !== 'footer' && (
+        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
+          <Field label="Show this section in" hint="Choose the destination, then edit its title and product selection below. Village origin must be verified by you.">
+            <select className={inputClass} value={freshSectionPlacement(section, sections)}
+              onChange={event => update({ freshPlacement: event.target.value as HomeContentSection['freshPlacement'] })}>
+              <option value="intro">Above the choices</option>
+              <option value="everyday">{freshTabTitle(freshTabs, 'everyday')}</option>
+              <option value="fruits">{freshTabTitle(freshTabs, 'fruits')}</option>
+              <option value="village">{freshTabTitle(freshTabs, 'village')}</option>
+              <option value="both">All three choices</option>
+            </select>
+          </Field>
+          {['products', 'hero'].includes(section.kind) && <button type="button" className="text-sm font-semibold text-blue-600"
+            onClick={() => update({ selection: { mode: 'manual', productIds: section.selection.productIds, categoryIds: [], storeIds: [], includeTerms: [], excludeTerms: [], discountedOnly: false } })}>Choose exact products for this section</button>}
+        </div>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={section.kind === 'footer' ? 'Brand name' : 'Title'}>
           <textarea
@@ -66,7 +94,7 @@ export function SectionEditor({
             className={inputClass}
           />
         </Field>
-        {section.kind !== 'footer' && section.kind !== 'festival' && (
+        {section.kind !== 'footer' && section.kind !== 'festival' && section.kind !== 'brands' && (
           <Field label="Visible items" hint="Maximum 24 products, shops or tiles per section.">
             <input
               type="number"
@@ -78,7 +106,16 @@ export function SectionEditor({
             />
           </Field>
         )}
-        {['products', 'hero', 'categories', 'brands'].includes(section.kind) && (
+        {section.kind === 'categories' && (
+          <Field label="Category card style">
+            <select value={cardStyle} className={inputClass}
+              onChange={(event) => update({ categoryCardStyle: event.target.value as CategoryCardStyle })}>
+              <option value="standard">Standard tiles</option>
+              <option value="photo">Photo cards · horizontal scroll</option>
+            </select>
+          </Field>
+        )}
+        {!photoCards && ['products', 'hero', 'categories'].includes(section.kind) && (
           <>
             <Field label="Layout">
               <select
@@ -127,6 +164,7 @@ export function SectionEditor({
       )}
       {['banner', 'hero', 'festival'].includes(section.kind) && (
         <div className="space-y-4 rounded-2xl bg-slate-50 p-4">
+          {section.kind === 'banner' ? <p className="text-sm leading-6 text-slate-600">This image appears at this section’s position in the tab. Add more image ads with Add content, and use Up / Down to choose where each appears. Visible in app controls this ad independently.</p> : null}
           <ProductImageUpload imageUrl={section.imageUrl} bucket="banners" onChange={(url) => update({ imageUrl: url })} />
           <Field
             label="Image URL"
@@ -139,7 +177,9 @@ export function SectionEditor({
               className={inputClass}
             />
           </Field>
-          <Field label="Image aspect ratio" hint="Width divided by height; 2 gives a 2:1 banner.">
+          <Field label="Image aspect ratio" hint={section.kind === 'hero'
+            ? 'Width divided by height. Use 1 for a square image.'
+            : 'Width divided by height; 2 gives a 2:1 banner.'}>
             <input
               type="number"
               min={0.3}
@@ -157,8 +197,15 @@ export function SectionEditor({
           />
         </div>
       )}
-      {section.kind !== 'footer' && (
+      {section.kind !== 'footer' && section.kind !== 'brands' && (
         <div className="flex flex-wrap gap-4">
+          {section.kind === 'hero' && (
+            <Toggle
+              label="Show product images"
+              checked={section.showProductImages !== false}
+              onChange={(showProductImages) => update({ showProductImages: showProductImages ? undefined : false })}
+            />
+          )}
           <Toggle
             label="Hide when there are no available items"
             checked={section.hideWhenEmpty}
@@ -171,7 +218,7 @@ export function SectionEditor({
           />
         </div>
       )}
-      {section.kind !== 'footer' && section.buttonEnabled && (
+      {section.kind !== 'footer' && section.kind !== 'brands' && section.buttonEnabled && (
         <Field label="Button text">
           <input
             value={section.buttonLabel}
@@ -184,14 +231,17 @@ export function SectionEditor({
       {hasProducts && (
         <SelectionEditor
           value={section.selection}
+          quickTab={section.kind === 'products' || section.kind === 'hero' ? tabKey : undefined}
+          quickTabTitle={tabTitle}
           onChange={(selection) => update({ selection })}
         />
       )}
-      {['categories', 'brands'].includes(section.kind) && (
+      {section.kind === 'brands' && <PopularBrandPicker key={section.id} items={section.items} onChange={items => update({ items })} />}
+      {section.kind === 'categories' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-slate-800">
-              {section.kind === 'brands' ? 'Brands' : 'Category tiles'} · {section.items.length}/40
+              Category tiles · {section.items.length}/40
             </h3>
             <button
               type="button"
@@ -199,24 +249,22 @@ export function SectionEditor({
               onClick={() => {
                 const item = createItem(
                   `item-${crypto.randomUUID()}`,
-                  section.kind === 'brands' ? 'New brand' : 'New category',
+                  'New category',
                 );
                 item.selection.mode = 'manual';
                 update({ items: [...section.items, item] });
               }}
               className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 disabled:opacity-30"
             >
-              + Add {section.kind === 'brands' ? 'brand' : 'category'}
+              + Add category
             </button>
           </div>
-          {section.kind === 'brands' && (
-            <p className="text-xs leading-5 text-slate-500">
-              Only add brands and origins you have verified. Choose their real catalogue products;
-              the app does not infer a producer’s origin from product names.
-            </p>
-          )}
           {section.items.map((item, index) => (
-            <details key={item.id} className="rounded-xl border border-slate-200 p-4">
+            <div key={item.id} className="rounded-xl border border-slate-200 p-4">
+              <div className="mb-3 flex justify-end">
+                <Toggle label="Visible tile" checked={item.enabled} onChange={enabled => updateItem(index, { enabled })} />
+              </div>
+              <details>
               <summary className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-slate-800">
                 {/* The picture the app shows on this card, so a tile with no
                     image stands out without opening it. */}
@@ -235,11 +283,6 @@ export function SectionEditor({
               </summary>
               <div className="mt-4 space-y-4">
                 <div className="flex items-center justify-between">
-                  <Toggle
-                    label="Visible tile"
-                    checked={item.enabled}
-                    onChange={(enabled) => updateItem(index, { enabled })}
-                  />
                   <div className="flex gap-3 text-xs">
                     <button
                       type="button"
@@ -268,8 +311,24 @@ export function SectionEditor({
                     </button>
                   </div>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Tile title">
+                {tabKey === 'fresh' && section.kind !== 'footer' && (
+        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
+          <Field label="Show this section in" hint="Choose the destination, then edit its title and product selection below. Village origin must be verified by you.">
+            <select className={inputClass} value={freshSectionPlacement(section, sections)}
+              onChange={event => update({ freshPlacement: event.target.value as HomeContentSection['freshPlacement'] })}>
+              <option value="intro">Above the choices</option>
+              <option value="everyday">{freshTabTitle(freshTabs, 'everyday')}</option>
+              <option value="fruits">{freshTabTitle(freshTabs, 'fruits')}</option>
+              <option value="village">{freshTabTitle(freshTabs, 'village')}</option>
+              <option value="both">All three choices</option>
+            </select>
+          </Field>
+          {['products', 'hero'].includes(section.kind) && <button type="button" className="text-sm font-semibold text-blue-600"
+            onClick={() => update({ selection: { mode: 'manual', productIds: section.selection.productIds, categoryIds: [], storeIds: [], includeTerms: [], excludeTerms: [], discountedOnly: false } })}>Choose exact products for this section</button>}
+        </div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Tile title" hint="Custom label, for example Rice & Atta. Choose its catalogue contents below.">
                     <input
                       value={item.title}
                       maxLength={120}
@@ -279,10 +338,10 @@ export function SectionEditor({
                   </Field>
                   <div className="space-y-1.5 sm:col-span-2">
                     <span className="text-xs font-semibold text-slate-600">
-                      {section.kind === 'brands' ? 'Brand logo or image' : 'Tile image'}
+                      Tile image
                     </span>
                     <div className="flex items-center gap-4">
-                      <ProductImageUpload imageUrl={item.imageUrl} bucket={section.kind === 'categories' ? 'categories' : 'appsui'} onChange={(url) => updateItem(index, { imageUrl: url })} />
+                      <ProductImageUpload imageUrl={item.imageUrl} bucket="categories" onChange={(url) => updateItem(index, { imageUrl: url })} />
                       <span className="text-xs leading-5 text-slate-500">
                         Click the box to upload a JPG, PNG or WebP (up to 5 MB). It appears on this card in the app after you publish.
                         {!item.imageUrl && ' Until then the app uses a product photo from this tile, or just the name.'}
@@ -307,16 +366,6 @@ export function SectionEditor({
                       className={inputClass}
                     />
                   </Field>
-                  {section.kind === 'brands' && (
-                    <Field label="Place of origin">
-                      <input
-                        value={item.origin}
-                        maxLength={120}
-                        onChange={(event) => updateItem(index, { origin: event.target.value })}
-                        className={inputClass}
-                      />
-                    </Field>
-                  )}
                   <Field label="Short description">
                     <input
                       value={item.description}
@@ -327,11 +376,15 @@ export function SectionEditor({
                   </Field>
                 </div>
                 <SelectionEditor
+                  categoryTile
+                  quickTab={tabKey}
+                  quickTabTitle={tabTitle}
                   value={item.selection}
                   onChange={(selection) => updateItem(index, { selection })}
                 />
               </div>
-            </details>
+              </details>
+            </div>
           ))}
         </div>
       )}

@@ -600,6 +600,258 @@
     {
       "file": "20261028090000_home_picks_dairy_newest.sql",
       "sha256": "1055d84143a7eea5490e149226b39d1689fd069fa3db6e30c375fc76ba43f390"
+    },
+    {
+      "file": "20261030100000_login_otps_shared.sql",
+      "sha256": "5475e9476b178ed0a703fbeae7e99b3646fdab64d9ad56dad625fe9810be21e6"
+    },
+    {
+      "file": "20261101120000_rider_events.sql",
+      "sha256": "b39bb0d0744b842194534cf75c7cc76235731d541251e8c91399622949245d70"
+    },
+    {
+      "file": "20261101160000_glo_order_numbers.sql",
+      "sha256": "1e6d417f239d895014895bb4081ba9fbc1542bd5a9a27a5877ec14afa73e6c87"
+    },
+    {
+      "file": "20261102120000_db_advisor_fixes.sql",
+      "sha256": "4c545d34e9426ac07fee313d4c0bed455d4ec7f45773d050555ceceefb8f1acd"
+    },
+    {
+      "file": "20261103120000_function_search_paths.sql",
+      "sha256": "88f7dd3feca544ac64234f0b8cb12f31a035a12fa17812e4586335c16f7e16c1"
+    },
+    {
+      "file": "20261104120000_product_extra_images.sql",
+      "sha256": "aac4bc17f6cadcb599f5e20b939688d131ebb75e1c006b8534386d9761bada02"
+    },
+    {
+      "file": "20261104130000_chicken_cut_sizes_bulk.sql",
+      "sha256": "c661ffbcee7029aca8bfddea98d32eea365cf86e9fdc773d77022b02fde51f71"
+    },
+    {
+      "file": "20261104140000_catalogue_tree.sql",
+      "sha256": "b96980acf8f168d300b90b23e72d298324e6d747fc5540c729d1aa7ca2600ce0"
+    },
+    {
+      "file": "20261104150000_product_unit_price.sql",
+      "sha256": "64f2a7889ad2c4015406a8de2e05ef2d94e137198a28d8ff175fcd8dcc5c2ec8"
+    },
+    {
+      "file": "20261104160000_platform_markup.sql",
+      "sha256": "836da186aaf00950b2159fb8b3b3552421f0f8fd25b4a1afe83d2f071ff98226"
+    },
+    {
+      "file": "20261105120000_product_flavours.sql",
+      "sha256": "5f7d8e477bd7e8f3d51a680205eedf04ca74415da091ad09f46a24e9be7408e0"
+    },
+    {
+      "file": "20261105150000_serving_temperature.sql",
+      "sha256": "b23bbb3ddd8d53079aadd9c43bc83176e9049de14d0c6e291a8f1ad66066a60f"
+    },
+    {
+      "file": "20261106090000_preorders.sql",
+      "sha256": "8adaa2855d06afe27af4699f34fabdb0066289dd4cf6ef064657251b81fd837a"
+    },
+    {
+      "file": "20261106120000_preorder_same_day.sql",
+      "sha256": "1d09d66bc106ebc0569b7c05cd16e44e6e9d3609c980fa1a931209a3f16eac88"
+    },
+    {
+      "file": "20261106130000_price_falls_back_to_mrp.sql",
+      "sha256": "41c9e9547cc5dc8974010cc65a979629ef3832056322cad28acb91bc2b7bdad8"
+    },
+    {
+      "file": "20261106140000_price_mrp_fallback_trigger.sql",
+      "sha256": "5da70792ba5c580ede8816105579daa48621646a33b92573053361e54dab9bb1"
+    },
+    {
+      "file": "20261108100000_brands.sql",
+      "sha256": "b29ba1735766b2e8c78f74ee8790c0331815348b4f8c98b2c5873cbf36db4969"
+    },
+    {
+      "file": "20261108120000_category_show_on_home.sql",
+      "sha256": "dfa3b0f9a91c6f5716bdb97034b3b595586ba30a8350b6fc81e8f4ec2c3c4d9c"
+    },
+    {
+      "file": "20261108140000_category_section_show_on_home.sql",
+      "sha256": "d70477277cd6118e222a63bbb71953a7f585bedf2b49970d42457b4a475dfdb3"
+    },
+    {
+      "file": "20261109100000_catalogue_items.sql",
+      "sha256": "78d7d26764312676e68e1cf459477cecd2e22e43e0b129b057e950497cc72d31"
+    },
+    {
+      "file": "20261109110000_partner_catalogue_submission.sql",
+      "sha256": "cc3b07932cb27aab8afebfb62302e8a2a5e2f10aad04f3024d19548aa994f5e5"
+    },
+    {
+      "file": "20261110120000_home_section_display_layout.sql",
+      "sha256": "968262897473baad6be405cdaa82522e1ce659d644a9f6a59a03ee5ab18afa8a"
+    },
+    {
+      "file": "20261110130000_preorder_home_banner.sql",
+      "sha256": "edc083aeaed850aad9b95ec7f10fb55cbe4f375cbdc5b51b610ba9c99927a477"
+    },
+    {
+      "file": "20261110140000_rider_arrival.sql",
+      "sha256": "f5f5c245530f2b5ada4ba260f2aeb31e862eb8ce96ff45243b780991b9263671"
+    },
+    {
+      "file": "20261111090000_popular_brands.sql",
+      "sha256": "8af38f00b350a4690aff8e2b3d7b26231985a22908e38c1f651fab9f736f5935"
+    },
+    {
+      "file": "20261111120000_home_product_banners.sql",
+      "sha256": "53efd36220b4ff9f210b6d00aff38d25d194f38f91a00627b45c3221b1602ef6"
+    },
+    {
+      "file": "20261111160000_flavour_extra_images.sql",
+      "sha256": "61c41df46566b57b15342e5c2a137b17606c3d104f2b502b25233c3df5d6cebd"
+    },
+    {
+      "file": "20261111230000_product_main_flavour.sql",
+      "sha256": "5c6a6efa42feba1a145617eed7d0f0f7188fa8d709620d518ce2d2a54f0fce71"
+    },
+    {
+      "file": "20261111233000_flavour_search.sql",
+      "sha256": "3e64cf8bc21b1fd855ba6c0552a72251c931e5df5ced71359096865a8b1415fe"
+    },
+    {
+      "file": "20261112120000_popular_brand_directory.sql",
+      "sha256": "b7c1c50cee3e14690d110619340a4aace2bebd25c48d0db6d2a3c238e174f537"
+    },
+    {
+      "file": "20261112150000_popular_brand_banner.sql",
+      "sha256": "75612c9dcc6cb0fcaf8b1cdac81286bc9ca01d8feedddd2f7e30d68eb55d9781"
+    },
+    {
+      "file": "20261112200000_store_catalogue_taxonomy.sql",
+      "sha256": "9ffc338ffafce2d683402e7b6bf5fb633d5627f48425f69847126a04ed19e110"
+    },
+    {
+      "file": "20261113010000_closed_store_catalogue.sql",
+      "sha256": "687decf02d3f1beedf5e7f424e77bb7923c7d36b4d9591f46c46259b9f690bd5"
+    },
+    {
+      "file": "20261113160000_home_quick_categories.sql",
+      "sha256": "ea553ec09bebe6abf2ba638644785b1fcf8e3e6b1761421f97fac9d1fb38fa55"
+    },
+    {
+      "file": "20261113210000_customer_refund_lifecycle.sql",
+      "sha256": "0d4ac7917dafe72a65192044de172235291bc1dab9123416dc083772de15e327"
+    },
+    {
+      "file": "20261114010000_custom_home_content.sql",
+      "sha256": "a7d8fb2656c50505a47ca657ef57d2820df93de602a891d6fd6594579a5ea200"
+    },
+    {
+      "file": "20261114020000_flavour_pack_prices.sql",
+      "sha256": "77abadb51a3e0d062f97c57f11c7d4e4416f56528c8bed3a43f111c9205dcc91"
+    },
+    {
+      "file": "20261114030000_flavour_stock_quantities.sql",
+      "sha256": "5d8c3d3f4f3227ef0f02c0b9782c928c39a4b61ab40f9288127ae3eeccdc587d"
+    },
+    {
+      "file": "20261114040000_foreign_key_indexes.sql",
+      "sha256": "80179f2e8a382882306c0950ad38faa6ea49fc7b26f8fc69d9f8074134e179f2"
+    },
+    {
+      "file": "20261114150000_home_section_products_realtime.sql",
+      "sha256": "2bca8607daa3c8519c2a6d35f772c8c83bedb45efe4cb0e28b840462faad611b"
+    },
+    {
+      "file": "20261114160000_home_section_category_source.sql",
+      "sha256": "2389dbc9b51a0935e10b906d0cc5ceb0c2d8417f42be06bfb8bf1fd2f73f6167"
+    },
+    {
+      "file": "20261115090000_rider_per_km_pay_and_tips.sql",
+      "sha256": "5d7c9a99aa0bbd56183b9b7de37178811a2ef57cdab9f35376077dd21e0c76c2"
+    },
+    {
+      "file": "20261116120000_optional_veg_marker.sql",
+      "sha256": "585def36af3aab210131f161118ce696fe3c65b3867a6fdf694582e0ae849125"
+    },
+    {
+      "file": "20261116180000_partner_product_drafts.sql",
+      "sha256": "14b434eac953822cc8578e49a1475842604fff4844851bf679025885909f312d"
+    },
+    {
+      "file": "20261117010000_quick_tab_products.sql",
+      "sha256": "37ab6df93563926ad532ab2f9dcd676cc62b995268491f1f630c8e6b478381e1"
+    },
+    {
+      "file": "20261120090000_product_requests.sql",
+      "sha256": "ef2774b4d9cde3c82aefd547408b97922d197444b3be82fa0e4e5c03ab8ef8ef"
+    },
+    {
+      "file": "20261121090000_product_image_jobs.sql",
+      "sha256": "b855da62482798613c28a1c4a5ec57f92d8b684b8d5be64344538e458dfda720"
+    },
+    {
+      "file": "20261121120000_product_image_jobs_extra_photos.sql",
+      "sha256": "e804a8982f1f559b11e35bfb85251242b0b0cad5477f089b1ccdfb17b93693dc"
+    },
+    {
+      "file": "20261121130000_fix_replace_product_extra_image.sql",
+      "sha256": "97af99676d4d2fdb60a7b172882eee8847367c8e4466d1291a4ad4f1f094f8f8"
+    },
+    {
+      "file": "20261121140000_product_image_cutout_url.sql",
+      "sha256": "d1ca5aac7da21a507e98ff319f362cd45f6f26831b8f3e422f57acb2c9d87475"
+    },
+    {
+      "file": "20261122090000_product_premium_images.sql",
+      "sha256": "6f75d69494fd46c4c82e35526b69b6691546ac28f64ce21e93c9933fcd74dc0f"
+    },
+    {
+      "file": "20261122100000_product_premium_text.sql",
+      "sha256": "11d97ef2c4ee7cacdcc0d8a04912031f4b012d6afe000b37685f7bc32e9f96cb"
+    },
+    {
+      "file": "20261123090000_premium_category_presets.sql",
+      "sha256": "8a0c72d1ca643cca3b3d310296aef2123db1391a18f4a051b9dab15d4385b31e"
+    },
+    {
+      "file": "20261123120000_checkout_fee_display.sql",
+      "sha256": "0bdf0b9fed0a040c2f40312d1935d41a1c78ba599915f28d6080e53c0c215702"
+    },
+    {
+      "file": "20261125090000_morning_slot.sql",
+      "sha256": "07288b523a05081e40ac7c84e5e77ed38abfbcc5a88310be46960170764843aa"
+    },
+    {
+      "file": "20261126090000_delivery_routes.sql",
+      "sha256": "38d7034d219183f51cdc575bf76477be3c6eeee99c85ea8fb9f435c56271bddb"
+    },
+    {
+      "file": "20261127090000_order_complaints.sql",
+      "sha256": "fd7471167089f18b7fec96caf481f3475d465778dad4f726d6de9eb9c7cc099e"
+    },
+    {
+      "file": "20261127100000_namma_brands.sql",
+      "sha256": "d7b2c6622b5cc099eb87968add9782ffb7d897968df3ec998abae9fe6ecf03e7"
+    },
+    {
+      "file": "20261127110000_namma_brands_sort.sql",
+      "sha256": "db9d654dd80a678ca35de640b70da9b70170bdfca50ae9785755ae326def0b76"
+    },
+    {
+      "file": "20261127120000_welcome_banner_toggle.sql",
+      "sha256": "b51583bccf1d278b338f9d81fc173227f1e4b72602d39c8ba8de8ea6ef343d05"
+    },
+    {
+      "file": "20261128130000_today_grid.sql",
+      "sha256": "1370de7351bb49d75ce7323aca4f966225ddc8c95ab2d3c472fb5feec2b68bf7"
+    },
+    {
+      "file": "20261128140000_product_original_images.sql",
+      "sha256": "637c4756672c827b1c223b44345040f86ac63acdc78002b20a7a4e64d1f404d0"
+    },
+    {
+      "file": "20261202090000_today_grid_live_updates.sql",
+      "sha256": "ab9f0234f2d7b277d7ee318bc85a609b118d0fe190da93bcf088e2f53b5154dd"
     }
   ]
 }

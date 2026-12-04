@@ -9,6 +9,12 @@ export interface OrderDetailItem {
   quantity: number;
   unitPrice: number;
   imageUrl: string | null;
+  // Chicken piece size the customer chose (order_items.cut_size).
+  cutSize: 'small' | 'medium' | 'large' | null;
+  // Flavour the customer chose (order_items.option_name_at_order).
+  flavour: string | null;
+  // Chilled / room temperature the customer chose (order_items.serving).
+  serving: 'chilled' | 'room_temperature' | null;
 }
 
 export interface OrderDetailLeg {
@@ -59,8 +65,17 @@ export interface OrderDetail {
   deliveryFee: number;
   handlingFee: number;
   discountAmount: number;
+  tipAmount: number;
   total: number;
   commissionAmount: number;
+  // Bulk chicken order: the store had the longer bulk response window.
+  isBulk: boolean;
+  // Customer complaint flag (orders.complaint_reported_at). available is
+  // false until migration 20261127090000 is applied.
+  complaint: { available: boolean; reportedAt: string | null };
+  // Pre-orders: the delivery slot the customer chose (null = instant).
+  deliverFrom: string | null;
+  deliverUntil: string | null;
   items: OrderDetailItem[];
   customer: { id: string; name: string | null; phone: string | null };
   address: { text: string; recipientName: string | null; recipientPhone: string | null; instructions: string | null } | null;

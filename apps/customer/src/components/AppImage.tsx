@@ -29,10 +29,20 @@
 import { Image as ExpoImage, type ImageProps as ExpoImageProps, type ImageContentFit } from 'expo-image';
 import { cssInterop } from 'nativewind';
 import { useState } from 'react';
+import { AppState } from 'react-native';
 import { API_BASE_URL } from '../api/baseUrl';
 import { publicImageFallback } from './media/publicImageFallback';
 
 cssInterop(ExpoImage, { className: 'style' });
+
+// Decoded photos (800x800 product WebP is ~2.6 MB each in RAM) pile up in
+// expo-image's memory cache across a long browse. When the OS warns that
+// memory is low, drop the decoded copies (they reload from disk instantly)
+// instead of letting iOS kill the app (Sentry CUSTOMER-APP-4/-5).
+AppState.addEventListener('memoryWarning', () => { void ExpoImage.clearMemoryCache(); });
+// iOS also ends apps that sit in the background with a large footprint (one
+// was ended at 1.3 GB). Going to the background drops the decoded copies too.
+AppState.addEventListener('change', (state) => { if (state === 'background') void ExpoImage.clearMemoryCache(); });
 
 const RESIZE_MODE_TO_CONTENT_FIT = {
   cover: 'cover',
@@ -49,7 +59,15 @@ interface Props extends Omit<ExpoImageProps, 'contentFit'> {
   contentFit?: ImageContentFit;
 }
 
-export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy = 'memory-disk', recyclingKey, onError, ...props }: Props) {
+// Every upload is one 800px WebP (backend utils/image.ts) — there is no
+// thumbnail variant or resize endpoint to request a smaller file from — so
+// the saving has to happen at decode. Android's Glide already decodes to the
+// view's size; iOS decodes the full 800x800 bitmap (~2.6 MB) and keeps that in
+// its memory cache unless enforceEarlyResizing asks SDWebImage for a
+// view-sized thumbnail (cached under its own size key). On by default because
+// nearly every image is a small tile; pass false for a view that animates its
+// size, where an early-resized bitmap would look soft once it grows.
+export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy = 'memory-disk', recyclingKey, enforceEarlyResizing = true, onError, ...props }: Props) {
   const source = props.source;
   const uri = typeof source === 'string' ? source : source && typeof source === 'object' && !Array.isArray(source) && 'uri' in source ? source.uri : undefined;
   const [failedUri, setFailedUri] = useState<string>();
@@ -57,12 +75,15 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
   const recovering = Boolean(uri && failedUri === uri && fallback);
   const displayedUri = recovering ? fallback : uri;
   return (
+    // No `key` here: remounting per URI would throw away the native view each
+    // time a FlashList cell is recycled. recyclingKey clears the old pixels
+    // instead, and the fallback swap is a plain source change.
     <ExpoImage
-      key={displayedUri}
       contentFit={contentFit ?? (resizeMode ? RESIZE_MODE_TO_CONTENT_FIT[resizeMode] : 'cover')}
       transition={transition}
       cachePolicy={cachePolicy}
       recyclingKey={recyclingKey ?? displayedUri}
+      enforceEarlyResizing={enforceEarlyResizing}
       {...props}
       source={recovering ? { uri: fallback } : source}
       // R2 uploads are WebP. Use expo-image's libwebp decoder consistently
@@ -80,13 +101,14 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
   );
 }
 
-// Warms expo-image's disk/memory cache for URLs the user hasn't tapped
+// Warms expo-image's disk cache for URLs the user hasn't tapped
 // into view yet — e.g. ProductCard.tsx calling this for a product's
 // "similar products" photos as soon as that query resolves, well before
 // the detail sheet (which is what actually renders them) ever mounts. A
 // no-op for anything already cached; fire-and-forget, no loading state to
-// track since nothing here is rendered directly.
+// track since nothing here is rendered directly. Disk only: warming the
+// memory cache would decode every photo into RAM before it is ever shown.
 export function prefetchImages(uris: (string | undefined)[]) {
   const real = uris.filter((uri): uri is string => Boolean(uri));
-  if (real.length > 0) void ExpoImage.prefetch([...new Set(real)], 'memory-disk').catch(() => { /* Prefetch is optional; rendering can retry normally. */ });
+  if (real.length > 0) void ExpoImage.prefetch([...new Set(real)], 'disk').catch(() => { /* Prefetch is optional; rendering can retry normally. */ });
 }

@@ -2,12 +2,29 @@
 // Deals, Everyday essentials, Coastal Kitchen picks all use this, not their
 // own copy. See ProductCard.tsx.
 
+import type { Serving } from '../../../store/cartIdentity';
+
+export interface ProductOption {
+  availableQuantity?: number;
+  prices?: Record<string, { price: number; originalPrice?: number; unitPriceLabel?: string }>;
+  imageUrls?: string[];
+  id: string;
+  name: string;
+  imageUrl?: string;
+  isAvailable: boolean;
+}
+
 export interface Product {
+  /** Keep detail recommendations inside a store-specific browsing session. */
+  browseStoreId?: string;
+  /** Search match only: opens this real flavour while preserving the main product. */
+  initialOptionId?: string;
   id: string;
   isAvailable?: boolean;
   unavailableReason?: 'out_of_stock' | 'stock_unconfirmed' | 'product_unavailable';
   storeOpening?: import('../../../utils/storeOpening').StoreOpening;
   availableQuantity?: number;
+  totalAvailableQuantity?: number;
   defaultVariantId?: string;
   name: string;
   localName: string;
@@ -21,6 +38,10 @@ export interface Product {
   // see apps/admin/src/lib/supabase/products.ts) — falls back to the
   // shared placeholder image (imageSeed) when a product has none yet.
   imageUrl?: string;
+  // Every real photo in display order, cover (imageUrl) first, then
+  // products.extra_image_urls set in admin. ProductImageGallery swipes
+  // through these when there is more than one.
+  imageUrls?: string[];
   // Pastel color extracted from imageUrl at upload time (admin's
   // lib/bgColor.ts, products.bg_color) — the card's own image tile
   // background, so a no-background product photo sits on a color pulled
@@ -28,9 +49,25 @@ export interface Product {
   // --mist token when unset (mock products, or real ones from before this
   // column existed).
   bgColor?: string;
-  // Optional, defaults to true in ProductCard — most of a kirana grocery
-  // catalog is veg by default, only fish/meat entries need to set this
-  // explicitly false, rather than touching every other data.ts file.
+  // Chicken products (products.cut_options_enabled, admin toggle): the
+  // customer picks a cut size, and bulkMinKg (if set) is the cart weight of
+  // this product from which the order becomes a bulk order.
+  cutOptions?: boolean;
+  // Flavours (product_options), sorted; empty/undefined = none. A product
+  // can also be purchased as the original item, without an added option.
+  options?: ProductOption[];
+  // Drinks: chilled / room temperature offered (products.serving_options).
+  // Two = the customer picks one on the detail view; one = served that way.
+  servingOptions?: Serving[];
+  // Pre-order only: ordered in bulk (at least minQty) for a day at least
+  // leadDays ahead and a delivery slot, from the Home Pre-orders section.
+  preorder?: { minQty: number; leadDays: number };
+  // "₹63.6/kg" for the default size, set only when the admin turned it on
+  // for this product (products.show_unit_price; api/products.ts).
+  unitPriceLabel?: string;
+  bulkMinKg?: number;
+  // Veg (true) / non-veg (false) as set in Admin. Absent when not set: the
+  // cards then show no veg/non-veg mark at all.
   isVeg?: boolean;
   // Only set on same-day-only perishables (dairy, etc.) — a ribbon badge,
   // not present on shelf-stable goods where it'd be meaningless.
@@ -82,7 +119,7 @@ export interface Product {
   // specific size as its own cart line (so "250 g" and "1 kg" of the same
   // product can both sit in the cart at their own real prices instead of
   // colliding under one product id).
-  variants?: { id: string; isAvailable?: boolean; unavailableReason?: Product['unavailableReason']; label: string; price: number; originalPrice?: number }[];
+  variants?: { availableQuantity?: number; id: string; isAvailable?: boolean; unavailableReason?: Product['unavailableReason']; label: string; price: number; originalPrice?: number; unitPriceLabel?: string }[];
   // Regulatory/seller info block on ProductDetailSheet (SellerDetailsCard) —
   // FSSAI license display is a real requirement for Indian grocery/food
   // listings, not decorative. Optional since most placeholder data doesn't

@@ -1,3 +1,5 @@
+import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
+import { locationFromAddress } from '../../features/delivery-address/mapAddress';
 import { useDeliveryEstimateMinutes } from '../../api/deliverySettings';
 import { useCopy } from '../../api/appConfig';
 // Reached from CartBar's "View cart" tap (see components/CartBar/CartBar.tsx)
@@ -16,18 +18,16 @@ import { useCopy } from '../../api/appConfig';
 //
 // Rider tips stay hidden until collection and payout are supported.
 
-import { useMemo, useState } from 'react';
-import { useIsFocused } from '@react-navigation/native';
-import { ArrowLeft01Icon, Delete02Icon, MoreVerticalIcon, ShoppingBasket03Icon } from '@hugeicons/core-free-icons';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Delete02Icon, MoreVerticalIcon, ShoppingBasket03Icon } from '@hugeicons/core-free-icons';
+import { Alert, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { RupeePrice } from '../../components/RupeePrice';
-import { StatusBar } from 'expo-status-bar';
+import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';
 import { colors } from '../../theme/tokens';
-import { deleteAddress, fetchAddresses, setDefaultAddress } from '../../api/addresses';
-import type { ApiAddress } from '../../api/addresses';
+import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
 import { ApiError } from '../../api/client';
 import { groupCartItemsByStore, selectCartTotalPrice, selectCartTotalQuantity, useCartStore } from '../../store/useCartStore';
 import { useLocationStore } from '../../store/useLocationStore';
@@ -38,18 +38,24 @@ import { CartItemRow } from './components/CartItemRow';
 import { StoreClosedNotice } from './components/StoreClosedNotice';
 import { CartPaymentBar } from './components/CartPaymentBar';
 import { useCartPayment } from './payment/useCartPayment';
-import { usePaymentSelectionStart } from './payment/usePaymentSelectionStart';
 import { CartCheckoutFooter } from './components/CartCheckoutFooter';
+import { CartDeliveryAddressCard } from './components/CartDeliveryAddressCard';
 import { useCartAvailability } from './quote/useCartAvailability';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
-import { quotedCartItems, quoteHasPriceChanges } from './quote/quoteItems';
+import { useGuestEstimate } from './quote/useGuestEstimate';
+import { GuestCheckoutBar } from './components/GuestCheckoutBar';
+import { quotedCartItems, quoteHasPriceChanges, quoteMatchesCart } from './quote/quoteItems';
 import { cartIdentity } from '../../store/cartIdentity';
 import { FreeDeliveryProgressCard } from './components/FreeDeliveryProgressCard';
 import { ForgotToAddSection } from './components/ForgotToAddSection';
 import { PromoCodeCard } from './components/PromoCodeCard';
+import { RiderTipCard } from './components/RiderTipCard';
 import { BillDetailsCard } from './components/BillDetailsCard';
 import { CancellationNoteCard } from './components/CancellationNoteCard';
+import { BillSkeleton, CheckoutSkeleton } from './components/CheckoutSkeleton';
+import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
 import type { AppStackParamList } from '../../navigation/types';
+import { IconlyArrowLeft } from '../../components/icons/iconly';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Cart'>;
 
@@ -63,6 +69,8 @@ export function CartScreen({ navigation, route }: Props) {
   const items = useCartStore((state) => state.items);
   const totalQuantity = useCartStore(selectCartTotalQuantity);
   const itemTotal = useCartStore(selectCartTotalPrice);
+  // Pre-order cart: its delivery day + slot replaces the minutes estimate.
+  const preorder = useCartStore((s) => s.preorder);
   // One group per store — the cart no longer forces every item into one
   // store (useCartStore's own header note); a cart spanning more than one
   // store renders as multiple "From {store}" mini-sections below instead
@@ -91,7 +99,6 @@ export function CartScreen({ navigation, route }: Props) {
 
   const [addressSheetVisible, setAddressSheetVisible] = useState(false);
   const [selectingAddressId, setSelectingAddressId] = useState<string | null>(null);
-  const [deletingAddressId, setDeletingAddressId] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   // Real address-book check (api/addresses.ts) — not a guess: whether the
@@ -119,36 +126,72 @@ export function CartScreen({ navigation, route }: Props) {
   // its own saved receiver/building details instead of using the old default.
   const selectedAddress = locationHydrated ? cartAddressForLocation(addresses ?? [], location) : null;
 
-  const availabilityQuery = useCartAvailability(selectedAddress?.id);
+  const addressSettled = locationHydrated && !addressesLoading;
+  const availabilityQuery = useCartAvailability(selectedAddress?.id, addressSettled);
+  const orderingClosedIssue = availabilityQuery.data?.issues.find(issue => issue.code === 'PLATFORM_CLOSED');
   const storeClosed = availabilityQuery.data?.lines.some(line => line.status === 'STORE_CLOSED') ?? false;
   const quoteQuery = useCheckoutQuote(selectedAddress?.id);
-  const quote = quoteQuery.data;
+  // A guest sees the same server-priced bill for the browsing pin (no
+  // promo, tip or address); signing in replaces it with the real quote.
+  const isGuest = !accessToken;
+  const guestEstimate = useGuestEstimate();
+  const shownQuote = isGuest ? guestEstimate.data : quoteQuery.data;
+  const quote = shownQuote && quoteMatchesCart(items, shownQuote) ? shownQuote : undefined;
+  const isPreorderCart = items.some((item) => item.preorderMinQty != null);
+  const morning = !isPreorderCart && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
+  const setMorningSlot = useCartStore((s) => s.setMorningSlot);
+  // Drop a morning booking the cart no longer qualifies for (another item
+  // added, or the slot closed).
+  useEffect(() => {
+    if (quote && !isPreorderCart && preorder && (morning?.slotId !== preorder.slotId || morning.date !== preorder.date)) setMorningSlot(null);
+  }, [quote, isPreorderCart, preorder, morning?.slotId, morning?.date, setMorningSlot]);
   const minimumShortfall = quote?.minimumOrder?.shortfall ?? 0;
   const storeGroups = useMemo(() => {
     const pricedItems = quote ? quotedCartItems(items, quote) : [];
     return groupCartItemsByStore(items.map((item) => {
       const identity = cartIdentity(item);
       const priced = pricedItems.find((entry) => entry.productId === identity.productId
-        && (!identity.variantId || entry.variantId === identity.variantId));
+        && (!identity.variantId || entry.variantId === identity.variantId)
+        && entry.optionId === identity.optionId && entry.cutSize === identity.cutSize && entry.serving === identity.serving);
       // Keep persisted line IDs so existing quantity controls also work for
       // legacy carts that resolve to a default variant on the server.
       return priced ? { ...item, price: priced.price, originalPrice: priced.originalPrice, weight: priced.weight } : item;
     }));
   }, [items, quote]);
+  // First open: one skeleton until the address, availability and bill are
+  // all in, so the page appears whole rather than top first, bill later.
+  // Later re-checks (quantity change, refresh) keep the page and only hold
+  // the bill's place.
+  const firstLoad = isGuest ? !quote && guestEstimate.isLoading : !quote && !quoteQuery.isError && !availabilityQuery.isError
+    && (!addressSettled || quoteQuery.isLoading || availabilityQuery.isLoading);
+  const repricing = !quote && (isGuest ? guestEstimate.isFetching : quoteQuery.isFetching);
   const payment = useCartPayment({ navigation, selectedAddress, selectedPaymentMethod: route.params?.selectedPaymentMethod, selectedWallet: route.params?.selectedWallet, selectedNetbankingBank: route.params?.selectedNetbankingBank,
-    quote, onQuoteChanged: () => { void quoteQuery.refetch(); void availabilityQuery.refetch(); } });
-  const focused = useIsFocused();
-  usePaymentSelectionStart({ requested: route.params?.startSelectedPayment === true, active: focused,
-    ready: payment.methodsReady && !addressesLoading && !quoteQuery.isFetching && !availabilityQuery.isFetching
-      && payment.paymentMethod === route.params?.selectedPaymentMethod,
-    eligible: !!selectedAddress && !!quote && !quoteQuery.isError && availabilityQuery.data?.eligible === true && minimumShortfall <= 0,
-    consume: () => navigation.setParams({ startSelectedPayment: false }), start: payment.placeOrder,
-    invalid: () => Alert.alert('Review your cart', 'Check your address, available items and final bill before paying.'),
-  });
+    quote: isGuest ? undefined : quote, onQuoteChanged: () => { void quoteQuery.refetch(); void availabilityQuery.refetch(); } });
   function choosePayment() {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     payment.choosePayment();
   }
+  const checkoutDisabled = !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching
+    || quoteQuery.isError || availabilityQuery.isPlaceholderData || !availabilityQuery.data?.eligible || availabilityQuery.isError;
+
+  // Choose how to pay sends the method and a one-shot request while it stays
+  // on screen: place the order through the same guarded flow (single-tap
+  // lock, fresh quote, hours, address), which opens the payment over it. It
+  // waits while the quote or methods load; when the cart can't be ordered
+  // (closed, below minimum, unavailable), it comes back here to show why. A
+  // request older than a minute is dropped rather than ordering later.
+  const placeOrderRequest = route.params?.placeOrderRequest;
+  const handledPlaceRequest = useRef<number | undefined>(undefined);
+  const checkoutLoading = addressesLoading || !payment.methodsReady || quoteQuery.isFetching || availabilityQuery.isPlaceholderData;
+  useEffect(() => {
+    if (!placeOrderRequest || handledPlaceRequest.current === placeOrderRequest) return;
+    if (Date.now() - placeOrderRequest > 60_000) { handledPlaceRequest.current = placeOrderRequest; return; }
+    if (checkoutLoading) return;
+    handledPlaceRequest.current = placeOrderRequest;
+    navigation.setParams({ placeOrderRequest: undefined });
+    if (payment.paymentMethod !== route.params?.selectedPaymentMethod || checkoutDisabled || storeClosed) { navigation.popTo('Cart'); return; }
+    void payment.placeOrder();
+  });
 
   function addAddressAtLocation() {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
@@ -160,9 +203,9 @@ export function CartScreen({ navigation, route }: Props) {
     try {
       await setDefaultAddress(id);
       const chosen = addresses?.find(address => address.id === id);
-      if (chosen?.latitude != null && chosen.longitude != null) {
-        await useLocationStore.getState().setLocation({ latitude: chosen.latitude, longitude: chosen.longitude,
-          addressLabel: chosen.map_address || chosen.line1, city: '' }).catch(() => {
+      const selectedPin = chosen ? await locationFromAddress(chosen) : null;
+      if (selectedPin) {
+        await useLocationStore.getState().setLocation(selectedPin).catch(() => {
             console.warn('[CartScreen] Could not persist the selected delivery pin.');
           });
       }
@@ -170,36 +213,14 @@ export function CartScreen({ navigation, route }: Props) {
       setAddressSheetVisible(false);
 
     } catch (err) {
-      console.error('[CartScreen] failed to set default address', id, err);
+      // Dev-only and id-free: release device logs must not carry address ids.
+      if (__DEV__) console.error('[CartScreen] failed to set default address', err);
       Alert.alert('Could not select this address', err instanceof ApiError ? err.message : 'Please try again.');
     } finally {
       setSelectingAddressId(null);
     }
   }
 
-  async function handleDeleteAddress(id: string) {
-    setDeletingAddressId(id);
-    // Optimistic removal — the row disappears the instant you tap, not
-    // after a round trip + refetch. Snapshot the prior list so a failed
-    // delete can roll back to it instead of leaving the UI wrong.
-    const previous = queryClient.getQueryData<ApiAddress[]>(['addresses', customerId]);
-    queryClient.setQueryData<ApiAddress[]>(['addresses', customerId], (current) => (current ?? []).filter((a) => a.id !== id));
-    try {
-      await deleteAddress(id);
-      await queryClient.invalidateQueries({ queryKey: ['addresses', customerId] });
-    } catch (err) {
-      queryClient.setQueryData(['addresses', customerId], previous);
-      // Surfaced, not swallowed — a silent catch here looks identical to
-      // "the tap did nothing" from the outside, which is exactly the bug
-      // report this was written in response to. Logged too, since
-      // ApiError.message alone (e.g. a generic 500) isn't always enough
-      // to tell what actually failed server-side.
-      console.error('[CartScreen] failed to delete address', id, err);
-      Alert.alert('Could not remove this address', err instanceof ApiError ? err.message : 'Please try again.');
-    } finally {
-      setDeletingAddressId(null);
-    }
-  }
 
   return (
     <View className="flex-1 bg-[#F2F2F7]">
@@ -214,9 +235,9 @@ export function CartScreen({ navigation, route }: Props) {
       <View className="bg-[#F2F2F7] pt-safe">
         <View className="flex-row items-center px-4 pb-2 pt-2">
           <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
-            <AppIcon icon={ArrowLeft01Icon} size={22} color={colors.ink} />
+            <IconlyArrowLeft size={22} color={colors.ink} />
           </Pressable>
-          <Text className="flex-1 text-center text-[18px] font-bold text-ink">Checkout</Text>
+          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>Checkout</Text>
           {items.length > 0 ? (
             <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setIsMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
               <AppIcon icon={MoreVerticalIcon} size={22} color={colors.ink} />
@@ -267,19 +288,23 @@ export function CartScreen({ navigation, route }: Props) {
       ) : (
         <>
           <ScrollView className="flex-1" contentContainerClassName="gap-3 px-4 pb-4 pt-4">
-            {storeClosed && <StoreClosedNotice />}
+            {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
+            <CartDeliveryAddressCard loading={addressesLoading || !locationHydrated} address={selectedAddress} location={location}
+              onAdd={addAddressAtLocation} onChange={() => setAddressSheetVisible(true)} />
+            {(storeClosed || orderingClosedIssue) && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
             <View className="rounded-2xl bg-white px-4 py-4">
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2.5">
                   <View>
-                    <Text className="text-[17px] font-semibold text-ink">{storeClosed ? 'Your cart' : `Delivery in ${estimatedMinutes} minutes`}</Text>
-                    <Text className="text-[12.5px] text-ink/45 font-medium mt-1">
+                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? `${isPreorderCart ? 'Pre-order' : 'Morning delivery'} · ${preorder.label}` : storeClosed ? 'Your cart' : `Delivery in ${estimatedMinutes} minutes`}</Text>
+                    <Text className="mt-1.5 text-[14px] font-medium text-ink/55">
                       {totalQuantity} {totalQuantity === 1 ? 'item' : 'items'}
                       {storeGroups.length > 1 ? ` from ${storeGroups.length} stores` : ' in this order'}
                     </Text>
                   </View>
                 </View>
               </View>
+              {morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
               <View className="my-3 h-px border-t border-dashed border-gray-200" />
 
               {storeGroups.map((group, groupIndex) => (
@@ -302,7 +327,9 @@ export function CartScreen({ navigation, route }: Props) {
                     <View key={item.id}>
                       <CartItemRow item={item} availability={availabilityQuery.data?.lines.find((line) => {
                         const identity = cartIdentity(item);
-                        return line.product_id === identity.productId && line.variant_id === (identity.variantId ?? null);
+                        return line.product_id === identity.productId && line.variant_id === (identity.variantId ?? null)
+                          && (line.option_id ?? null) === (identity.optionId ?? null) && (line.cut_size ?? null) === (identity.cutSize ?? null)
+                          && (!identity.serving || line.serving === identity.serving);
                       })} />
                       {index < group.items.length - 1 && <View className="h-px bg-white" />}
                     </View>
@@ -315,49 +342,57 @@ export function CartScreen({ navigation, route }: Props) {
 
             <FreeDeliveryProgressCard itemTotal={quote?.bill.itemTotal ?? itemTotal} />
             <ForgotToAddSection cartItemIds={cartItemIds} />
-            <PromoCodeCard itemTotal={quote?.bill.itemTotal ?? itemTotal} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} />
-            {quote && !quoteQuery.isError && availabilityQuery.data?.eligible && <BillDetailsCard quote={quote} itemCount={totalQuantity} />}
+            <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} />
+            <RiderTipCard />
+            {/* The last bill stays on screen (faded) while a changed cart is
+                re-priced; Place order is disabled until the fresh quote lands. */}
+            {quote && (isGuest || (!quoteQuery.isError && availabilityQuery.data?.eligible)) && (
+              <View style={{ opacity: (isGuest ? guestEstimate.isPlaceholderData : quoteQuery.isPlaceholderData) ? 0.55 : 1 }}>
+                <BillDetailsCard quote={quote} itemCount={totalQuantity} />
+              </View>
+            )}
             {quote && !quoteQuery.isError && minimumShortfall > 0 && (
               <Text className="px-2 text-[13px] font-semibold text-[#B42318]">
                 {`Minimum order is ₹${quote.minimumOrder!.value}. Add items worth ₹${minimumShortfall} more to place your order.`}
               </Text>
             )}
-            {availabilityQuery.data?.issues.map((issue) => <Text key={issue.code} className="px-2 text-[13px] font-semibold text-[#B42318]">{issue.message}</Text>)}
+            {quote && !quoteQuery.isError && quote.items.some((line) => line.bulk) && (
+              <Text className="px-2 text-[13px] font-semibold text-[#155dfc]">
+                This is a bulk order. The shop confirms it before preparing; if it can’t supply that much, the order is cancelled and any payment refunded.
+              </Text>
+            )}
+            {availabilityQuery.data?.issues.filter(issue => issue.code !== 'PLATFORM_CLOSED').map((issue) => <Text key={issue.code} className="px-2 text-[13px] font-semibold text-[#B42318]">{issue.message}</Text>)}
             {availabilityQuery.isError && <Text className="px-2 text-[13px] text-[#B42318]">Could not check item availability. <Text onPress={() => { void availabilityQuery.refetch(); }} className="font-semibold">Retry</Text></Text>}
             {quote && quoteHasPriceChanges(items, quote) && (
               <Text className="px-2 text-[13px] text-[#996A16]">Some pack prices or sizes have changed. You’ll be asked to confirm before ordering.</Text>
             )}
-            {!storeClosed && (quoteQuery.isFetching || quoteQuery.isError || !quote) && (
+            {!storeClosed && repricing && <BillSkeleton />}
+            {!storeClosed && !repricing && (isGuest ? !quote : quoteQuery.isError || !quote) && (
               <View className="gap-2 rounded-2xl bg-white p-4">
-                <Text className="text-[13px] text-ink/65">{!accessToken ? 'Sign in to get your final bill.'
+                <Text className="text-[13px] text-ink/65">{isGuest ? (guestEstimate.isError ? 'Couldn’t load your bill right now.' : 'Choose your delivery location to see your bill.')
                   : !selectedAddress ? 'Choose a delivery address to get your final bill.'
                   : quoteQuery.isError ? quoteQuery.error.message : 'Checking current prices and fees…'}</Text>
-                {quoteQuery.isError && <Pressable onPress={() => { void quoteQuery.refetch(); }}><Text className="font-semibold text-[#155DFC]">Check again</Text></Pressable>}
+                {(isGuest ? guestEstimate.isError : quoteQuery.isError) && <Pressable onPress={() => { void (isGuest ? guestEstimate : quoteQuery).refetch(); }}><Text className="font-semibold text-[#155DFC]">Check again</Text></Pressable>}
               </View>
             )}
             <CancellationNoteCard />
+            </>}
           </ScrollView>
 
           <CartCheckoutFooter
-            addressesLoading={addressesLoading || !locationHydrated}
-            selectedAddress={selectedAddress}
-            onAddAddress={addAddressAtLocation}
-            onChangeAddress={() => setAddressSheetVisible(true)}
-            paymentBar={<CartPaymentBar method={payment.paymentMethod} apps={payment.upiApps} total={payment.grandTotal}
-              bankName={payment.paymentMethod === 'netbanking' ? route.params?.selectedNetbankingBank?.name : undefined}
-              busy={payment.isPlacingOrder} storeClosed={storeClosed} disabled={addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching || quoteQuery.isError || !availabilityQuery.data?.eligible || availabilityQuery.isError}
-              onChoose={choosePayment} onPlaceOrder={payment.placeOrder} />}
+            paymentBar={isGuest ? <GuestCheckoutBar onProceed={() => useAuthStore.getState().exitGuestMode()} /> : (
+              <CartPaymentBar total={payment.grandTotal} busy={payment.isPlacingOrder} loading={firstLoad || repricing}
+                storeClosed={storeClosed} disabled={checkoutDisabled} onProceed={choosePayment} />)}
           />
 
+          {payment.receiptEmailForm}
           <AddressSelectSheet
             visible={addressSheetVisible}
             addresses={addresses ?? []}
             selectedId={selectedAddress?.id ?? null}
             selectingId={selectingAddressId}
-            deletingId={deletingAddressId}
             onClose={() => setAddressSheetVisible(false)}
             onSelect={handleSelectAddress}
-            onDelete={handleDeleteAddress}
             onAddNew={() => {
               setAddressSheetVisible(false);
               addAddressAtLocation();

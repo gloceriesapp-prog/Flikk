@@ -3,7 +3,7 @@ import { resolveStoreAccess } from '../stores/access.js';
 import { logger } from '../lib/logger.js';
 import { deliveryStores } from '../customer-experience/browse.js';
 import { receiptItems, withReceiptAddress } from '../customer-experience/receipt.js';
-import { HISTORY_SELECT } from '../history/customerHistory.js';
+import { HISTORY_SELECT, PLACED_ORDER_FILTER } from '../history/customerHistory.js';
 import { checkoutAttemptIdentity, findCheckoutAttempt, commitCheckoutAttempt } from '../lib/checkoutAttempts.js';
 // The highest-risk endpoints in the backend. Source: specs/00-foundation/api-conventions.md
 import { Router } from 'express';
@@ -12,7 +12,7 @@ import { AppError } from '../lib/errors.js';
 import { requireActivePartner, requireApproved, requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { getStoreCommissions } from '../lib/commission.js';
 import { confirmCheckoutQuote } from '../lib/checkoutQuoteService.js';
-import { rejectUnsupportedTip } from '../lib/checkoutQuote.js';
+import { parseTip } from '../lib/checkoutQuote.js';
 import { checkoutTransactionError } from '../lib/checkoutItems.js';
 import type { CartItem } from '../lib/orderValidation.js';
 import { resolveAddressId } from '../lib/resolveAddress.js';
@@ -28,9 +28,11 @@ import { notifyStoresOfDelivery } from '../orders/deliveredPush.js';
 import { isRiderCancelReasonCode } from '../lib/cancelReasons.js';
 import { isRiderDeliveryFailureReasonCode } from '../lib/deliveryFailureReasons.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from './stores.js';
-import { reorderByRank } from '../lib/buyItAgain.js';
+import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib/buyItAgain.js';
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
 import { assertPaymentMethodAvailable } from '../payments/availability.js';
+import { applyCustomerPrices } from '../lib/customerPrice.js';
+import { resolvePreorder } from '../lib/preorders.js';
 
 export const ordersRouter = Router();
 // Free-text cancel reasons (customer/partner) are shown to other parties.
@@ -55,6 +57,8 @@ interface CreateOrderBody {
   // alone: null either way). Defaults to 'cod' server-side (migration
   // 034's own default) if the client ever omits it.
   payment_method?: 'cod' | 'online';
+  // Pre-order carts only: delivery day + slot (lib/preorders.ts).
+  preorder?: unknown;
 }
 
 // POST /orders — all-or-nothing: validate stock, lock prices, single-store only,
@@ -68,19 +72,32 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
     }
 
     if (body.payment_method != null && !['cod', 'online'].includes(body.payment_method)) throw new AppError(400, 'INVALID_PAYMENT_METHOD', 'Choose a valid payment method.');
-    rejectUnsupportedTip(req.body);
+    const tip = parseTip(req.body);
     const identity = checkoutAttemptIdentity(req.body, 'order');
+    // Independent reads run together; each step only waits on what it needs.
+    // Admin checkout settings (migration 117) with the env as hard kill. A
+    // replayed attempt is answered even if the method has since been closed.
+    const methodOpen = Promise.resolve(assertPaymentMethodAvailable(body.payment_method ?? 'cod'));
+    methodOpen.catch(() => {}); // rethrown below unless this is a replay
     const previous = await findCheckoutAttempt(req.user!.id, identity.id, identity.fingerprint);
     if (previous) { res.status(200).json(previous.result); return; }
-    // Admin checkout settings (migration 117) with the env as hard kill.
-    await assertPaymentMethodAvailable(body.payment_method ?? 'cod');
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id);
+    await methodOpen;
+    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip);
     const pricedItems = quote.items;
     const { itemTotal, deliveryFee, discountAmount, handlingFee, total } = quote.bill;
     const promoCodeId = quote.promoCodeId;
+    // Pre-order slot before the address too, so a refused slot writes nothing.
+    const preorder = await resolvePreorder(body.preorder, pricedItems);
+    // Address after the quote: its legacy inline path writes a new row, and a
+    // stale quote must leave nothing behind. Commission is read alongside.
+    const [commissions, addressId] = await Promise.all([getStoreCommissions(pricedItems), resolveAddressId(req.user!.id, body)]);
     // Category rates (or the store's own rate), capped per order.
-    const commissionAmount = (await getStoreCommissions(pricedItems)).get(body.store_id) ?? 0;
-    const addressId = await resolveAddressId(req.user!.id, body);
+    const commissionAmount = commissions.get(body.store_id) ?? 0;
+    // Keep preparation metadata for existing API consumers. Delivery ETA
+    // comes from the immutable estimate attached by migration 061, not
+    // preparation time. Best-effort, so it overlaps the commit below.
+    const storeLookup = Promise.resolve(supabase.from('stores').select('avg_prep_minutes').eq('id', body.store_id).single())
+      .then(({ data }) => data, () => null);
 
     // Supabase JS has no multi-statement transaction API; this is executed as a
     // Postgres function (create_order) to keep order + order_items atomic.
@@ -97,20 +114,15 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
       p_discount_amount: discountAmount,
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
+      p_tip_amount: quote.bill.tipAmount,
+      ...(preorder ? { p_deliver_from: preorder.deliver_from, p_deliver_until: preorder.deliver_until } : {}),
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);
     if (!attempt) throw new AppError(503, 'CHECKOUT_UNAVAILABLE', 'Please retry this checkout.');
     const created = attempt.result;
     if (attempt.replayed) { res.status(200).json(created); return; }
 
-    // Keep preparation metadata for existing API consumers. Delivery ETA
-    // comes from the immutable estimate attached by migration 061, not
-    // preparation time. This lookup remains best-effort.
-    const { data: store } = await supabase
-      .from('stores')
-      .select('avg_prep_minutes')
-      .eq('id', body.store_id)
-      .single();
+    const store = await storeLookup;
 
     // COD is a real order from this moment, so the store hears now. An online
     // order is announced only once paid (settleCheckoutPayment) — never twice,
@@ -143,7 +155,7 @@ ordersRouter.get('/', requireAuth, requireRole('customer'), async (req: AuthedRe
       // migrations/015_create_trip_orders_fn.sql's own note — the real
       // combined charge lives only on trips.total).
       .select(HISTORY_SELECT)
-      .eq('customer_id', req.user!.id)
+      .eq('customer_id', req.user!.id).or(PLACED_ORDER_FILTER)
       .order('placed_at', { ascending: false }).order('id', { ascending: false }).limit(20);
     if (error) throw error;
     res.json(data);
@@ -186,14 +198,49 @@ ordersRouter.get('/buy-it-again', requireAuth, requireRole('customer'), async (r
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
       .in('id', rankedProductIds)
+      .is('quick_tab_key', null)
       .in('store_id', storeIds)
       .eq('is_in_stock', true)
-      .eq('approval_status', 'approved')
+      .eq('approval_status', 'approved').eq('preorder_enabled', false)
       .eq('stores.is_active', true)
       .neq('stock_status', 'out_of_stock');
     if (productsErr) throw productsErr;
 
-    res.json(reorderByRank(rankedProductIds, products ?? []));
+    res.json(applyCustomerPrices(reorderByRank(rankedProductIds, products ?? [])));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /orders/reorder-items — the Re-order tab (apps/customer's
+// screens/reorder/): live products from this customer's most recent placed
+// orders (delivered, on the way and scheduled; not cancelled or failed),
+// newest first, from shops that deliver to the pin. Pre-order products stay
+// in (the app books their slot as usual). Out-of-stock products stay too, so
+// the customer sees why they can't re-order. ?days=N keeps only orders placed
+// in the last N days (Buy again tab: 2). Before GET /:id, same reason as
+// buy-it-again.
+const REORDER_ORDER_LIMIT = 40;
+const REORDER_ITEM_LIMIT = 40;
+
+ordersRouter.get('/reorder-items', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try {
+    res.set('Cache-Control', 'private, no-store');
+    const storeIds = await deliveryStores(req.query);
+    if (!storeIds.length) return res.json([]);
+    const since = reorderWindowStart(req.query.days);
+    let ordersQuery = supabase.from('orders').select('placed_at, order_items(product_id)')
+      .eq('customer_id', req.user!.id).not('status', 'in', '(cancelled,failed)').or(PLACED_ORDER_FILTER);
+    if (since) ordersQuery = ordersQuery.gte('placed_at', since);
+    const { data: orders, error: ordersError } = await ordersQuery.order('placed_at', { ascending: false }).limit(REORDER_ORDER_LIMIT);
+    if (ordersError) throw ordersError;
+    const productIds = recentOrderProductIds(orders ?? [], REORDER_ITEM_LIMIT);
+    if (productIds.length === 0) return res.json([]);
+    const { data: products, error: productsError } = await supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
+      .in('id', productIds).in('store_id', storeIds).is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('stores.is_active', true);
+    if (productsError) throw productsError;
+    res.json(applyCustomerPrices(reorderByRank(productIds, products ?? [])));
   } catch (err) {
     next(err);
   }

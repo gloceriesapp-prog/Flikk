@@ -1,57 +1,60 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { ArrowUp, ArrowDown } from '@/components/icons';
 import {
-  createSection,
   addMissingFestivalSections,
   createFestivalSections,
-  SECTION_KINDS,
   TAB_KEYS,
+  DEFAULT_FRESH_TABS,
+  FRESH_CHOICES,
   validateContent,
   type HomeContentDocument,
   type HomeContentKey,
   type HomeContentRecord,
-  type SectionKind,
 } from '@/lib/homeContent';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
 import { Field, inputClass, Toggle } from './Fields';
 import { SectionEditor } from './SectionEditor';
+import { missingReferenceSummary, parseMissingReferences, removeMissingReferences, type MissingReferences } from './missingReferences';
+import { SectionComposer } from './SectionComposer';
+import { insertContentSection, SECTION_KIND_LABELS } from './sectionInsertion';
 
-const LABELS = { grocery: 'Grocery', fresh: 'Fruit & Veg', regional: 'Regional', festivals: 'Festivals', meat: 'Meat' };
-// Human labels for the section-kind picker + the section list. Unlisted kinds
-// fall back to the raw key, so this never has to stay exhaustive.
-const KIND_LABELS: Record<string, string> = {
-  products: 'Products',
-  categories: 'Category tiles',
-  brands: 'Brands',
-  stores: 'Shops',
-  banner: 'Image banner',
-  hero: 'Hero',
-  festival: 'Festival shelf',
-  footer: 'Footer',
-};
-const kindLabel = (kind: string) => KIND_LABELS[kind] ?? kind;
+const LABELS = { grocery: 'Grocery', fresh: 'Fruit & Veg', regional: 'Udupi / Regional', festivals: 'Festivals', meat: 'Meat' };
+const kindLabel = (kind: keyof typeof SECTION_KIND_LABELS) => SECTION_KIND_LABELS[kind];
 type HistoryEntry = { revision: number; changed_at: string; content: HomeContentDocument };
 export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: HomeContentKey }) {
   const [tab, setTab] = useState<HomeContentKey>(initialTab);
+  const [customTabs, setCustomTabs] = useState<{ key: HomeContentKey; title: string }[]>([]);
+  const [tabListError, setTabListError] = useState('');
+  useEffect(() => {
+    let active = true;
+    fetch('/api/home-content', { cache: 'no-store' }).then(async response => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      if (active) setCustomTabs(data.filter((item: { key: string }) => item.key.startsWith('custom-')));
+    }).catch(() => { if (active) setTabListError('Could not load newly added categories. Refresh to try again.'); });
+    return () => { active = false; };
+  }, []);
+  const tabOptions = [...TAB_KEYS.map(key => ({ key, title: LABELS[key] })), ...customTabs];
   const [record, setRecord] = useState<HomeContentRecord | null>(null);
   const [draft, setDraft] = useState<HomeContentDocument | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [missingReferences, setMissingReferences] = useState<MissingReferences | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [liveRevision, setLiveRevision] = useState(0);
-  const [addKind, setAddKind] = useState<SectionKind>('products');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const dirty = Boolean(
     draft && record && JSON.stringify(draft) !== JSON.stringify(record.content),
   );
-  const state = useRef({ dirty, record, tab });
+  const state = useRef({ dirty, record, tab, repairNeeded: false });
   useEffect(() => {
-    state.current = { dirty, record, tab };
-  }, [dirty, record, tab]);
+    state.current = { dirty, record, tab, repairNeeded: missingReferences !== null };
+  }, [dirty, record, tab, missingReferences]);
   const mounted = useRef(true);
   const requestId = useRef(0);
   const load = useCallback(
@@ -66,7 +69,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
         if (state.current.record?.tabKey === tab && data.revision < state.current.record.revision)
           return;
         setLiveRevision(data.revision);
-        if (replace || !state.current.dirty) {
+        if (replace || (!state.current.dirty && !state.current.repairNeeded)) {
           setRecord(data);
           setDraft(data.content);
           setSelectedId((old) =>
@@ -75,6 +78,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
               : (data.content.sections[0]?.id ?? ''),
           );
           setError('');
+          setMissingReferences(null);
         }
       } catch (err) {
         if (mounted.current && id === requestId.current)
@@ -113,6 +117,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
     if (!record || !draft) return;
     setError('');
     setMessage('');
+    setMissingReferences(null);
     let content: HomeContentDocument;
     try {
       content = validateContent(draft);
@@ -130,6 +135,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
       const data = await response.json();
       if (!response.ok) {
         if (response.status === 409) setLiveRevision(record.revision + 1);
+        if (data.code === 'CATALOGUE_REFERENCES_MISSING') setMissingReferences(parseMissingReferences(data.missingReferences));
         throw new Error(data.error);
       }
       ++requestId.current;
@@ -138,7 +144,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
       setLiveRevision(data.revision);
       setHistory([]);
       setMessage(
-        `Published version ${data.revision}. Customer devices receive the update automatically.`,
+        `Published version ${data.revision}. ${data.repairedReferences ? 'Removed unavailable selections from the previous saved version; valid products were preserved. ' : ''}Customer devices receive the update automatically.`,
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not publish.');
@@ -166,6 +172,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
   }
   const selected = draft?.sections.find((section) => section.id === selectedId);
   const conflict = Boolean(record && liveRevision > record.revision);
+  const missingSummary = draft && missingReferences ? missingReferenceSummary(draft, missingReferences) : [];
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -173,7 +180,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
           <h1 className="page-title">Home tab content</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
             Manage the customer app’s Grocery, Fruit & Veg, Regional, Festivals and Meat tabs. Arrange sections,
-            choose real catalogue products, and edit the text and images customers see.
+            choose real catalogue products, and edit the text and images customers see. Newly added Quick categories appear here too.
           </p>
         </div>
         <span
@@ -183,7 +190,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        {TAB_KEYS.map((key) => (
+        {tabOptions.map(({ key, title }) => (
           <button
             type="button"
             key={key}
@@ -191,7 +198,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
             onClick={() => {
               if (key === tab) return;
               ++requestId.current;
-              state.current = { dirty: false, record: null, tab: key };
+              state.current = { dirty: false, record: null, tab: key, repairNeeded: false };
               setRecord(null);
               setDraft(null);
               setLoading(true);
@@ -201,16 +208,32 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
             }}
             className={`rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-40 ${tab === key ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600'}`}
           >
-            {LABELS[key]}
+            {title}
           </button>
         ))}
       </div>
+      {tabListError && <p role="alert" className="text-sm text-red-700">{tabListError}</p>}
       {error && (
         <div
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          {error}
+          <p>{error}</p>
+          {missingReferences && missingSummary.length > 0 && <>
+            <ul className="my-3 max-h-56 space-y-1 overflow-auto">
+              {missingSummary.map((entry, index) => <li key={`${entry.sectionId}:${index}`}>
+                <button type="button" className="text-left underline" onClick={() => setSelectedId(entry.sectionId)}>
+                  {entry.label}{entry.hidden ? ' (hidden section)' : ''} · {entry.count} unavailable selection{entry.count === 1 ? '' : 's'}
+                </button>
+              </li>)}
+            </ul>
+            <button type="button" disabled={saving} className="min-h-11 rounded-xl bg-white px-4 py-2 font-semibold disabled:opacity-50"
+              onClick={() => {
+                setDraft(current => current ? removeMissingReferences(current, missingReferences) : current);
+                setMissingReferences(null); setError('');
+                setMessage('Unavailable selections removed from the draft. Valid selections are preserved. Review and publish to save.');
+              }}>Remove unavailable selections from draft</button>
+          </>}
         </div>
       )}
       {message && (
@@ -232,7 +255,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
       )}
       {loading && !draft && (
         <p role="status" className="py-12 text-center text-sm text-slate-500">
-          Loading {LABELS[tab]} content…
+          Loading {tabOptions.find(option => option.key === tab)?.title ?? 'category'} content…
         </p>
       )}
       {!draft && !loading && (
@@ -268,11 +291,38 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
               />
             </div>
             <div className="text-xs leading-5 text-slate-400">
-              Version {record.revision}
-              <br />
-              Published {new Date(record.updatedAt).toLocaleString()}
+              {record.revision === 0 ? 'Not published yet' : <>
+                Version {record.revision}<br />
+                Published {new Date(record.updatedAt).toLocaleString()}
+              </>}
             </div>
           </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-base font-semibold text-slate-900">Quick-category page header image</h2>
+            <p className="mt-1 text-sm text-slate-600">The full-width image at the top after opening this quick category. This is separate from its small Home card image. Publish to apply; leave blank to keep the default.</p>
+            <div className="mt-4 max-w-xl space-y-3">
+              <ProductImageUpload imageUrl={draft.headerImageUrl || undefined} bucket="banners"
+                onChange={(headerImageUrl) => setDraft({ ...draft, headerImageUrl })} />
+              <Field label="Header image URL">
+                <input type="url" value={draft.headerImageUrl ?? ''} maxLength={2048} placeholder="https://images.gloceries.com/…"
+                  onChange={(event) => setDraft({ ...draft, headerImageUrl: event.target.value })} className={inputClass} />
+              </Field>
+              {draft.headerImageUrl && <button type="button" className="text-sm font-medium text-blue-600"
+                onClick={() => setDraft({ ...draft, headerImageUrl: '' })}>Use default header image</button>}
+            </div>
+          </div>
+          {tab === 'fresh' && (
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
+              <h2 className="text-base font-semibold text-slate-900">Fresh choices</h2>
+              <p className="text-sm text-slate-600">Name the three choices shown under Everyday Fresh. Then, for each section below, choose where it shows (above the choices, one choice, or all three), its heading and its products. Fruit favourites starts under Fruits and Your Neighbourhood Harvest under Village Fresh until you change them. Publish to update the app.</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {FRESH_CHOICES.map(mode => <Field key={mode} label={`${mode === 'everyday' ? 'Vegetables' : mode === 'fruits' ? 'Fruits' : 'Village'} choice title`}>
+                  <input className={inputClass} maxLength={24} value={(draft.freshTabs ?? DEFAULT_FRESH_TABS)[mode] ?? DEFAULT_FRESH_TABS[mode]}
+                    onChange={event => setDraft({ ...draft, freshTabs: { ...DEFAULT_FRESH_TABS, ...draft.freshTabs, [mode]: event.target.value } })} />
+                </Field>)}
+              </div>
+            </div>
+          )}
           {tab === 'festivals' && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
               <div className="max-w-2xl text-sm text-slate-600">
@@ -303,6 +353,11 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                   {draft.sections.filter((s) => s.enabled).length} visible
                 </span>
               </div>
+              <SectionComposer sections={draft.sections} selectedId={selectedId} onAdd={(section, placement) => {
+                setDraft({ ...draft, sections: insertContentSection(draft.sections, section, selectedId, placement) });
+                setSelectedId(section.id);
+                setMessage(section.kind === 'banner' ? 'Image ad added to draft. Upload its image, check visibility and publish when ready.' : 'Section added to draft. Choose its content and publish when ready.');
+              }} />
               <div className="space-y-2">
                 {draft.sections.map((section, index) => (
                   <div
@@ -342,19 +397,9 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                       >
                         <ArrowDown size={14} className="inline-block" /> Down
                       </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            sections: draft.sections.map((s) =>
-                              s.id === section.id ? { ...s, enabled: !s.enabled } : s,
-                            ),
-                          })
-                        }
-                      >
-                        {section.enabled ? 'Hide' : 'Show'}
-                      </button>
+                      <Toggle label="Visible" checked={section.enabled} onChange={enabled => setDraft({
+                        ...draft, sections: draft.sections.map(item => item.id === section.id ? { ...item, enabled } : item),
+                      })} />
                       <button
                         type="button"
                         onClick={() =>
@@ -371,47 +416,19 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                   </div>
                 ))}
               </div>
-              <div className="flex gap-2 border-t border-slate-100 pt-3">
-                <select
-                  aria-label="New section type"
-                  value={addKind}
-                  onChange={(event) => setAddKind(event.target.value as SectionKind)}
-                  className={`${inputClass} min-w-0 flex-1`}
-                >
-                  {SECTION_KINDS.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {kindLabel(kind)}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={draft.sections.length >= 40}
-                  onClick={() => {
-                    const section = createSection(
-                      addKind,
-                      `section-${crypto.randomUUID()}`,
-                      'New section',
-                    );
-                    setDraft({ ...draft, sections: [...draft.sections, section] });
-                    setSelectedId(section.id);
-                  }}
-                  className="rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-30"
-                >
-                  Add
-                </button>
-              </div>
             </aside>
             <main className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               {selected ? (
-                <SectionEditor
+                <SectionEditor sections={draft.sections} freshTabs={draft.freshTabs}
                   key={`${tab}-${selected.id}-${record.revision}`}
                   value={selected}
+                  tabKey={tab}
+                  tabTitle={draft.tabTitle.trim() || tab}
                   onChange={(value) =>
-                    setDraft({
-                      ...draft,
-                      sections: draft.sections.map((s) => (s.id === value.id ? value : s)),
-                    })
+                    setDraft((current) => current && ({
+                      ...current,
+                      sections: current.sections.map((s) => (s.id === value.id ? value : s)),
+                    }))
                   }
                 />
               ) : (
@@ -426,7 +443,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
               <p className="text-sm text-slate-500">
                 {dirty
                   ? 'Unpublished changes. Publish or discard before changing tabs.'
-                  : 'All changes are published.'}
+                  : record.revision === 0 ? 'Add your sections and publish when ready.' : 'All changes are published.'}
               </p>
               <div className="flex flex-wrap gap-3">
                 <button

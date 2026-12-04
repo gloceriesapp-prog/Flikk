@@ -106,6 +106,11 @@ export interface PartnerOrderItem {
   quantity: number;
   unit_price_at_order: number;
   unit_at_order?: string | null;
+  cut_size?: 'small' | 'medium' | 'large' | null;
+  // Flavour the customer picked (product_options), kept on the line.
+  option_name_at_order?: string | null;
+  // Chilled / room temperature the customer chose.
+  serving?: 'chilled' | 'room_temperature' | null;
   product_name_at_order?: string | null;
   product_image_at_order?: string | null;
   products: { name: string; unit: string; image_url: string | null } | null;
@@ -113,7 +118,7 @@ export interface PartnerOrderItem {
 
 export interface PartnerOrder {
   id: string;
-  // Human-readable order id ("FLK-1042") — real column, backend/migrations
+  // Human-readable order id ("GLO-0000-1042") — real column, backend/migrations
   // stamps it via a sequence (order_number_seq) at insert time. Use this
   // for anything customer/store-owner-facing; `id` (uuid) is only for
   // API calls/URLs.
@@ -133,6 +138,9 @@ export interface PartnerOrder {
   // provider_payment_id. Optional: older backends don't send it.
   payment_method?: 'cod' | 'online' | null;
   placed_at: string;
+  // Pre-order: deliver in this window (null = quick delivery).
+  deliver_from?: string | null;
+  deliver_until?: string | null;
   store_visible_at?: string | null;
   acceptance_deadline_at?: string | null;
   accepted_at?: string | null;
@@ -257,7 +265,7 @@ export interface PartnerProduct {
   // (migration 115). Customers keep seeing the approved values above until
   // admin approves. Null when nothing is queued; absent on older backends.
   pending_changes?: PendingProductChanges | null;
-  is_veg: boolean;
+  is_veg: boolean | null;
   freshness_tag: string | null;
   // Kept in sync with stock_status by a DB trigger (backend/src/lib/
   // products.ts's own note) — never write this directly, write
@@ -327,7 +335,7 @@ export interface ProductInput {
   stockQuantity?: number;
   imageUrl?: string | null;
   localName?: string | null;
-  isVeg?: boolean;
+  isVeg?: boolean | null;
   freshnessTag?: string | null;
   description?: string | null;
   variants: VariantInput[];

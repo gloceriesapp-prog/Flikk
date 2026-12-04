@@ -1,33 +1,37 @@
-// Searches Purchase History by item or store name. Rolling hints decorate
+// Searches Purchase History by item or store name. A stable hint decorates
 // the empty input; the Filter action opens the order status/time sheet.
 
 import { FilterIcon, Search01Icon } from '@hugeicons/core-free-icons';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 import { PurchaseSearchHint } from './PurchaseSearchHint';
 
 interface Props {
+  inputRef?: Ref<TextInput>;
   value: string;
   onChangeText: (text: string) => void;
   onOpenFilter: () => void;
   isFilterActive: boolean;
 }
 
-export function PurchaseSearchBar({ value, onChangeText, onOpenFilter, isFilterActive }: Props) {
+export function PurchaseSearchBar({ value, onChangeText, onOpenFilter, isFilterActive, inputRef }: Props) {
   const [isInputFocused, setIsInputFocused] = useState(false);
 
   return (
-    <View className="h-[52px] flex-row items-center rounded-full bg-white border border-gray-100 px-4">
+    <View className="h-[52px] flex-row items-center rounded-2xl bg-[#EEF0F4] px-3.5">
       <AppIcon icon={Search01Icon} size={18} color={colors.ink} />
       <View className="ml-2.5 h-full flex-1" style={{ minWidth: 0, overflow: 'hidden' }}>
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           onFocus={() => setIsInputFocused(true)}
           onBlur={() => setIsInputFocused(false)}
           accessibilityLabel="Search your grocery orders"
+          returnKeyType="search"
+          maxLength={100}
           className="h-full w-full text-[15px] text-ink"
           style={{ paddingVertical: 0 }}
         />
@@ -38,12 +42,14 @@ export function PurchaseSearchBar({ value, onChangeText, onOpenFilter, isFilterA
           obvious from a bare funnel glyph. */}
       <Pressable
         onPress={onOpenFilter}
+        accessibilityRole="button"
+        accessibilityLabel="Filter orders"
+        accessibilityState={{ selected: isFilterActive }}
         hitSlop={8}
-        className="-mr-1.5 h-9 flex-row items-center gap-1.5 rounded-full px-3"
-        style={{ flexShrink: 0, backgroundColor: isFilterActive ? colors.ink : 'transparent' }}
+        className={`-mr-1.5 h-9 shrink-0 flex-row items-center gap-1.5 rounded-full border bg-white px-3 ${isFilterActive ? 'border-ink/25' : 'border-transparent'}`}
       >
-        <AppIcon icon={FilterIcon} size={17} color={isFilterActive ? '#FFFFFF' : colors.ink} strokeWidth={1.8} />
-        <Text className="text-[13.5px] font-semibold" style={{ color: isFilterActive ? '#FFFFFF' : colors.ink }}>
+        <AppIcon icon={FilterIcon} size={17} color={colors.ink} strokeWidth={1.8} />
+        <Text className="text-[13.5px] font-semibold text-ink">
           Filter
         </Text>
       </Pressable>

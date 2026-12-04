@@ -7,16 +7,25 @@
 // see that route's own note) and refetches the live list; this modal just
 // shows a submitting state and surfaces whatever error comes back.
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { X } from '@/components/icons';
 import type { Product, StockStatus } from '@/lib/types';
 import { FRESHNESS_TAG_PRESETS } from '@/lib/mock-data';
 import type { StoreOption } from '@/lib/supabase/products';
-import { categoryHasVegToggle, PRODUCT_CATEGORIES } from '@/lib/product-options';
-import { formatVariantUnit } from '@/lib/productValidation';
-import { ProductImageUpload } from './ProductImageUpload';
+import { VegChoice } from './VegChoice';
+import { BrandPicker } from './BrandPicker';
+import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
+import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
+import { ProductGalleryEditor } from './ProductGalleryEditor';
+import { PhotoStatusBadge, usePhotoStatus } from './usePhotoStatus';
+import { PremiumImagePanel } from './PremiumImagePanel';
+import type { PresetId } from '@/lib/photoroomPresets';
+import { appendProductPhotos, swapFirstGalleryPhoto } from '@/lib/productPhotoUpload';
+import { ChickenOptionsEditor } from './ChickenOptionsEditor';
 import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
-import { SubCategoryPicker } from './SubCategoryPicker';
+import { ProductFlavoursEditor } from './ProductFlavoursEditor';
+import { ServingOptionsEditor } from './ServingOptionsEditor';
+import { PreorderEditor } from './PreorderEditor';
 import { HomeSectionChecklist, useHomeSectionChoice } from '@/components/home/HomeSectionChecklist';
 import { createPortal } from 'react-dom';
 
@@ -34,8 +43,11 @@ export function EditProductModal({
   stores,
   onClose,
   onSave,
+  premiumStart,
 }: {
   product: Product;
+  // From Add product with Premium picked: open the Premium step on that background.
+  premiumStart?: { preset: PresetId; color: string | null };
   stores: StoreOption[];
   onClose: () => void;
   // homeKeys: the Home sections to pick it in, or null when unchanged.
@@ -45,16 +57,40 @@ export function EditProductModal({
     ...product,
     variants: product.variants.length > 0 ? product.variants : [emptyVariant()],
   });
+  const setPlacement = useCallback((placement: CataloguePlacement) => setDraft((d) => ({ ...d, ...placement })), []);
   const [error, setError] = useState<string | null>(null);
+  // Cut-out status of the saved photos; a cleaned version replaces the old
+  // photo in the form as soon as it is ready.
+  const photoStates = usePhotoStatus(product.id, [draft.imageUrl, ...(draft.extraImageUrls ?? [])].filter((u): u is string => !!u),
+    (from, to) => setDraft((current) => ({
+      ...current,
+      imageUrl: current.imageUrl === from ? to : current.imageUrl,
+      extraImageUrls: (current.extraImageUrls ?? []).map((url) => (url === from ? to : url)),
+    })));
   const [submitting, setSubmitting] = useState(false);
-  const homeChoice = useHomeSectionChoice(product.id);
+  const [flavourUploading, setFlavourUploading] = useState(false);
+  const [galleryUploading, setGalleryUploading] = useState(false);
+  const photosUploading = flavourUploading || galleryUploading;
+  const homeChoice = useHomeSectionChoice(product.id, !product.quickTabKey);
 
   async function handleSave() {
+    if (photosUploading || submitting) return;
     const defaultVariant = draft.variants[0];
     if (!defaultVariant) return;
     // Same rule as Add: every size needs a counted stock to be orderable.
+    if (!product.quickTabKey && !draft.subCategoryId) {
+      setError('Pick where this product is listed (Category › Sub-category).');
+      return;
+    }
     if (draft.variants.some((v) => v.stockQuantity == null)) {
       setError('Enter packs in stock for every size (0 if none).');
+      return;
+    }
+
+    try {
+      validateProductInput(draft);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Check the product details.');
       return;
     }
 
@@ -65,9 +101,11 @@ export function EditProductModal({
         ...draft,
         // Kept in sync with variants[0] — see lib/productValidation.ts
         // toProductRow, which the API route recomputes server-side anyway.
-        price: defaultVariant.price,
+        price: sellingPrice(defaultVariant.price, defaultVariant.originalPrice),
         originalPrice: defaultVariant.originalPrice,
         unit: formatVariantUnit(defaultVariant),
+        // Sent as null when cleared, so the API removes the brand.
+        brandId: draft.brandId ?? null,
       }, homeChoice.changedKeys);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save changes — try again.');
@@ -91,19 +129,35 @@ export function EditProductModal({
         </div>
 
         <div className="flex flex-col gap-4 overflow-y-auto px-6 py-5">
-          <div className="flex items-center gap-3">
-            <ProductImageUpload
-              imageUrl={draft.imageUrl}
-              onChange={(imageUrl, bgColor) => setDraft({ ...draft, imageUrl, bgColor: bgColor ?? draft.bgColor })}
-            />
-            <input
-              value={draft.name}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              className={FIELD_CLASS}
-              placeholder="Product name"
-              aria-label="Product name"
-            />
-          </div>
+          <PremiumImagePanel
+            productId={product.id}
+            imageUrl={draft.imageUrl}
+            start={premiumStart}
+            onApplied={({ imageUrl, extraImageUrls }) => setDraft((current) => ({ ...current, imageUrl: imageUrl ?? undefined, extraImageUrls }))}
+          />
+
+          <ProductGalleryEditor
+            coverUrl={draft.imageUrl}
+            coverFields={
+              <input
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                className={FIELD_CLASS}
+                placeholder="Product name"
+                aria-label="Product name"
+              />
+            }
+            urls={draft.extraImageUrls ?? []}
+            hasCover={Boolean(draft.imageUrl)}
+            onChange={(extraImageUrls) => setDraft((current) => ({ ...current, extraImageUrls }))}
+            onSwapCover={() => setDraft((current) => {
+              const photos = swapFirstGalleryPhoto(current);
+              return photos ? { ...current, ...photos, bgColor: undefined } : current;
+            })}
+            onUpload={(photos, replaceCover) => setDraft((current) => ({ ...current, ...appendProductPhotos(current, photos, replaceCover) }))}
+            onUploadingChange={setGalleryUploading}
+            statusBadge={(url) => <PhotoStatusBadge state={photoStates.get(url)} />}
+          />
 
           <input
             value={draft.localName ?? ''}
@@ -113,21 +167,21 @@ export function EditProductModal({
             aria-label="Local name"
           />
 
-          <select
-            value={draft.category}
-            onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-            className={FIELD_CLASS}
-            aria-label="Category"
-          >
-            {!PRODUCT_CATEGORIES.includes(draft.category as (typeof PRODUCT_CATEGORIES)[number]) && (
-              <option value={draft.category}>{draft.category}</option>
-            )}
-            {PRODUCT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
+          {product.quickTabKey ? (
+            <label className="grid gap-1 text-sm font-medium">
+              Quick category
+              <input className={FIELD_CLASS} value={draft.category} readOnly />
+            </label>
+          ) : <CataloguePicker subCategoryId={draft.subCategoryId} legacyCategory={draft.subCategoryId ? undefined : draft.category} onChange={setPlacement} />}
+
+          <BrandPicker brandId={draft.brandId} onChange={(brandId) => setDraft((d) => ({ ...d, brandId }))} />
+
+          <ChickenOptionsEditor
+            category={draft.category}
+            enabled={draft.cutOptionsEnabled ?? false}
+            bulkMinKg={draft.bulkMinKg ?? null}
+            onChange={(next) => setDraft({ ...draft, ...next })}
+          />
 
           <textarea
             value={draft.description ?? ''}
@@ -156,30 +210,46 @@ export function EditProductModal({
 
           <ProductVariantsEditor category={draft.category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
 
-          <SubCategoryPicker value={draft.subCategoryId} onChange={(subCategoryId) => setDraft({ ...draft, subCategoryId })} />
+          <ProductFlavoursEditor variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
 
-          {/* Same field the customer app's ProductCard reads — see
-              Product's own note in lib/types.ts. Only shown for
-              categories where veg/non-veg is a real distinction (meat/
-              fish, dairy/eggs) — per an explicit ask. */}
-          {categoryHasVegToggle(draft.category) && (
-            <div className="flex items-center gap-2 rounded-xl border border-border p-1">
-              <button
-                type="button"
-                onClick={() => setDraft({ ...draft, isVeg: true })}
-                className={`flex-1 rounded-lg py-1.5 text-sm font-medium ${draft.isVeg !== false ? 'bg-success/10 text-success' : 'text-muted'}`}
-              >
-                Veg
-              </button>
-              <button
-                type="button"
-                onClick={() => setDraft({ ...draft, isVeg: false })}
-                className={`flex-1 rounded-lg py-1.5 text-sm font-medium ${draft.isVeg === false ? 'bg-danger/10 text-danger' : 'text-muted'}`}
-              >
-                Non-veg
-              </button>
-            </div>
+          <ServingOptionsEditor value={draft.servingOptions ?? []} onChange={(servingOptions) => setDraft({ ...draft, servingOptions })} />
+          {!product.quickTabKey && <PreorderEditor value={draft} onChange={(preorder) => setDraft({ ...draft, ...preorder })} variants={draft.variants} onVariantsChange={(variants) => setDraft({ ...draft, variants })} />}
+
+          {(draft.variants.some((v) => (v.platformMarkup ?? 0) > 0) || draft.waiveCommission) && (
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={draft.waiveCommission ?? false}
+                onChange={(e) => setDraft({ ...draft, waiveCommission: e.target.checked })}
+              />
+              No commission from the store on this product (we earn only our extra)
+            </label>
           )}
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={draft.showUnitPrice ?? false}
+              onChange={(e) => setDraft({ ...draft, showUnitPrice: e.target.checked })}
+            />
+            Show price per kg / L / piece on the card (e.g. ₹63.6/kg)
+          </label>
+          {!draft.preorderEnabled && <label className="flex items-start gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={draft.morningSlot ?? false}
+              onChange={(e) => setDraft({ ...draft, morningSlot: e.target.checked })}
+            />
+            <span>
+              Morning delivery slot (milk, bread, fish)
+              <span className="block text-xs text-muted">A cart of only these items from one shop can be booked for the early morning slot instead of quick delivery.</span>
+            </span>
+          </label>}
+
+          {/* Same field the customer app's ProductCard reads. Optional for
+              every category: left as "Not set", the product shows no
+              veg/non-veg mark. */}
+          <VegChoice value={draft.isVeg} onChange={(isVeg) => setDraft({ ...draft, isVeg })} />
 
           <select
             value={draft.freshnessTag ?? ''}
@@ -208,13 +278,13 @@ export function EditProductModal({
             ))}
           </select>
 
-          <div className="flex flex-col gap-2 border-t border-border pt-4">
+          {!product.quickTabKey && <div className="flex flex-col gap-2 border-t border-border pt-4">
             <div>
               <p className="text-sm font-medium text-ink">Show on Home</p>
               <p className="text-xs text-muted">Pick the Home sections this product should appear in. Reorder them on the &ldquo;All&rdquo; tab layout page.</p>
             </div>
             <HomeSectionChecklist choice={homeChoice} compact />
-          </div>
+          </div>}
           {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
         </div>
 
@@ -229,10 +299,10 @@ export function EditProductModal({
           <button
             type="button"
             onClick={handleSave}
-            disabled={submitting}
+            disabled={submitting || photosUploading}
             className="rounded-[10px] bg-brand px-5 py-2 text-sm font-medium text-white disabled:opacity-40 hover:bg-brand-strong"
           >
-            {submitting ? 'Saving…' : 'Save'}
+            {photosUploading ? 'Uploading photos…' : submitting ? 'Saving…' : 'Save'}
           </button>
         </div>
       </div>

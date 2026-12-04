@@ -74,7 +74,8 @@ export interface ProductInput {
   stockQuantity?: number;
   imageUrl?: string | null;
   localName?: string | null;
-  isVeg?: boolean;
+  // null = not set: the apps show no veg/non-veg mark.
+  isVeg?: boolean | null;
   freshnessTag?: string | null;
   description?: string | null;
   variants: VariantInput[];
@@ -102,7 +103,7 @@ export interface ProductRow {
   // consent". Absent on create (a pending product's image goes live directly).
   pending_image_url?: string | null;
   local_name: string | null;
-  is_veg: boolean;
+  is_veg: boolean | null;
   freshness_tag: string | null;
   description: string | null;
 }
@@ -128,6 +129,9 @@ function validateVariant(variant: Partial<VariantInput>, index: number): asserts
   ) {
     throw new Error(`${label}.originalPrice must be a non-negative number when set.`);
   }
+  if (!(sellingPrice(variant.price, variant.originalPrice) > 0)) {
+    throw new Error(`${label}: enter a store price or an MRP.`);
+  }
   if (variant.stockQuantity != null && (!Number.isSafeInteger(variant.stockQuantity) || variant.stockQuantity < 0)) {
     throw new Error(`${label}.stockQuantity must be a non-negative whole number when set.`);
   }
@@ -148,9 +152,9 @@ function validateVariants(variants: unknown): asserts variants is VariantInput[]
 // message always names the actual field and constraint that failed, since
 // that's the difference between a founder/store-owner fixing their input
 // in one try versus guessing.
-export function validateProductInput(input: Partial<ProductInput>): asserts input is ProductInput {
+export function validateProductInput(input: Partial<ProductInput>, { allowUnnamed = false } = {}): asserts input is ProductInput {
   if (!input.storeId) throw new Error('storeId is required.');
-  if (!input.name || !input.name.trim()) throw new Error('name is required.');
+  if (typeof input.name !== 'string' || (!allowUnnamed && !input.name.trim())) throw new Error('name is required.');
   if (!input.category || !input.category.trim()) throw new Error('category is required.');
   if (!input.stockStatus || !STOCK_STATUSES.includes(input.stockStatus)) {
     throw new Error(`stockStatus must be one of: ${STOCK_STATUSES.join(', ')}.`);
@@ -180,7 +184,7 @@ export function validateProductPatch(input: unknown): asserts input is ProductPa
   if (patch.stockQuantity != null && (!Number.isSafeInteger(patch.stockQuantity) || (patch.stockQuantity as number) < 0)) {
     throw new Error('stockQuantity must be a non-negative whole number when set.');
   }
-  if ('isVeg' in patch && typeof patch.isVeg !== 'boolean') throw new Error('isVeg must be true or false.');
+  if ('isVeg' in patch && patch.isVeg !== null && typeof patch.isVeg !== 'boolean') throw new Error('isVeg must be true, false or null.');
   for (const field of OPTIONAL_TEXT_FIELDS) {
     if (patch[field] != null && typeof patch[field] !== 'string') throw new Error(`${field} must be text when set.`);
   }
@@ -202,8 +206,16 @@ export function formatVariantUnit(variant: VariantInput): string {
 // silently drop it rather than storing a "discount" that's actually a
 // markup or a no-op, the same guard every UI that reads this field already
 // applies on the way out.
+//
+// No store price (0/blank) means the pack sells at its MRP: one price, no
+// strike-through. Same rule as admin's productValidation.ts.
+export function sellingPrice(price: number, originalPrice: number | null | undefined): number {
+  return price > 0 ? price : Math.max(Number(originalPrice ?? 0), 0);
+}
+
 function resolveOriginalPrice(price: number, originalPrice: number | null | undefined): number | null {
-  return originalPrice != null && originalPrice > price ? originalPrice : null;
+  const selling = sellingPrice(price, originalPrice);
+  return originalPrice != null && originalPrice > selling ? originalPrice : null;
 }
 
 export function toProductRow(input: ProductInput): ProductRow {
@@ -219,13 +231,13 @@ export function toProductRow(input: ProductInput): ProductRow {
     store_id: input.storeId,
     name: input.name.trim(),
     unit: formatVariantUnit(defaultVariant),
-    price: defaultVariant.price,
+    price: sellingPrice(defaultVariant.price, defaultVariant.originalPrice),
     original_price: resolveOriginalPrice(defaultVariant.price, defaultVariant.originalPrice),
     category: input.category.trim(),
     stock_status: input.stockStatus,
     image_url: input.imageUrl?.trim() || null,
     local_name: input.localName?.trim() || null,
-    is_veg: input.isVeg ?? true,
+    is_veg: input.isVeg ?? null,
     freshness_tag: input.freshnessTag?.trim() || null,
     description: input.description?.trim() || null,
   };
@@ -257,7 +269,7 @@ export function toProductPatchRow(input: ProductPatchInput): Partial<ProductRow>
   const defaultVariant = input.variants?.[0];
   if (defaultVariant) {
     row.unit = formatVariantUnit(defaultVariant);
-    row.price = defaultVariant.price;
+    row.price = sellingPrice(defaultVariant.price, defaultVariant.originalPrice);
     row.original_price = resolveOriginalPrice(defaultVariant.price, defaultVariant.originalPrice);
   }
   if (input.stockQuantity != null && !(input.variants?.length === 1)) {
@@ -288,7 +300,7 @@ export function toVariantPayload(variants: VariantInput[], productStockQuantity?
     const payload: VariantPayload = {
       unit_type: variant.unitType,
       quantity: variant.quantity,
-      price: variant.price,
+      price: sellingPrice(variant.price, variant.originalPrice),
       original_price: resolveOriginalPrice(variant.price, variant.originalPrice),
     };
     if (variant.id) payload.id = variant.id;

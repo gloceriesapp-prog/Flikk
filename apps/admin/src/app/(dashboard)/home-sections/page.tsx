@@ -13,9 +13,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from '@/components/icons';
 import { ProductPinPicker } from '@/components/home/ProductPinPicker';
+import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { confirmAction, toast } from '@/components/ui/Toast';
 import { acceptsPins, isoToScheduleInput, pinCapacity } from '@/lib/homeSectionPins';
-import type { Product } from '@/lib/types';
+import { fetchCategories } from '@/lib/supabase/categories';
+import type { Category, Product } from '@/lib/types';
+import { defaultHomeBanner, supportsHomeBanner, homeProductLayout, isHomeProductLayout, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
 interface HomeSection {
   key: string;
@@ -24,22 +27,29 @@ interface HomeSection {
   enabled: boolean;
   sort_index: number;
   bg_color: string | null;
+  banner_image_url?: string | null;
+  display_layout: HomeProductLayout | null;
   is_custom: boolean;
   pinned_only: boolean;
+  use_premium_images: boolean;
   starts_at: string | null;
   ends_at: string | null;
   product_ids: string[];
+  source_category_id?: string | null;
 }
 
 // Friendly names + the component's own default heading (shown as the input
 // placeholder so the founder sees what "leave blank" falls back to).
 const SECTION_META: Record<string, { label: string; defaultTitle: string }> = {
   'quick-categories': { label: 'Quick categories', defaultTitle: 'Quick categories (heading hidden when first)' },
-  'everyday-dairy': { label: 'Everyday Dairy', defaultTitle: 'Everyday Dairy' },
+  'everyday-dairy': { label: 'Our Local Favourites', defaultTitle: 'Our Local Favourites' },
   'festival-greeting': { label: 'Festival Greeting', defaultTitle: '(managed in Festival Greeting)' },
   'festival-picks': { label: 'Festival Section products', defaultTitle: '(the Festival Section title)' },
   seasonal: { label: 'Seasonal Section', defaultTitle: '(no heading)' },
   'nearby-stores': { label: 'Nearby Stores', defaultTitle: 'Nearby Stores' },
+  'welcome-banner': { label: 'Welcome banner (always below Namma Brands; image in App content)', defaultTitle: '(the welcome image)' },
+  'namma-brands': { label: 'Namma Brands (always above the welcome card; cards in Namma Brands)', defaultTitle: '(header image)' },
+  preorders: { label: 'Pre-orders (products marked Pre-order only)', defaultTitle: 'Pre-order now' },
   trending: { label: 'Trending', defaultTitle: 'Popular This Week' },
   'most-bought': { label: 'Most Bought', defaultTitle: 'Most Bought Near You' },
   'category-sections': { label: 'Category Sections', defaultTitle: '(per-category titles)' },
@@ -48,7 +58,7 @@ const SECTION_META: Record<string, { label: string; defaultTitle: string }> = {
   'deals-section': { label: 'Deals Section', defaultTitle: '(own layout)' },
   'todays-best-deals': { label: "Today's Best Deals", defaultTitle: 'Today’s Best Deals' },
   'price-drops': { label: 'Price Drops', defaultTitle: 'Biggest Price Drops' },
-  'everyday-essentials': { label: 'Everyday Essentials', defaultTitle: 'Everyday Essentials' },
+  'everyday-essentials': { label: 'Daily Essentials', defaultTitle: 'Daily Essentials' },
   'new-on-gloceries': { label: 'New on Gloceries', defaultTitle: 'New on Gloceries' },
   'brand-footer': { label: 'Brand Footer', defaultTitle: '(no heading)' },
 };
@@ -62,6 +72,11 @@ const fromServer = (rows: HomeSection[]) => rows.map((row) => ({
   ...row, starts_at: isoToScheduleInput(row.starts_at), ends_at: isoToScheduleInput(row.ends_at),
 }));
 
+const LAYOUT_OPTIONS = [
+  { value: 'horizontal', label: 'Horizontal scroll · 7 cards' },
+  { value: 'grid', label: '3 per row · 6 cards' },
+] as const;
+
 const inputClass = 'w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-ink';
 
 export default function HomeSectionsPage() {
@@ -70,9 +85,12 @@ export default function HomeSectionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [sections, setSections] = useState<HomeSection[]>([]);
   const [savedPins, setSavedPins] = useState<Record<string, string[]>>({});
+  const [categories, setCategories] = useState<Category[] | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [openPicker, setOpenPicker] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
+  const [newLayout, setNewLayout] = useState<HomeProductLayout>('grid');
+  const [creating, setCreating] = useState(false);
 
   const applyServer = useCallback((rows: HomeSection[]) => {
     setSections(fromServer(rows));
@@ -85,7 +103,7 @@ export default function HomeSectionsPage() {
       const [sectionsRes, productsRes] = await Promise.all([fetch('/api/home-sections'), fetch('/api/products')]);
       if (!sectionsRes.ok) throw new Error((await sectionsRes.json()).error ?? 'Could not load the home sections.');
       applyServer(await sectionsRes.json());
-      if (productsRes.ok) setProducts(await productsRes.json());
+      if (productsRes.ok) setProducts((await productsRes.json() as Product[]).filter(product => !product.quickTabKey));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the home sections.');
     } finally {
@@ -95,6 +113,7 @@ export default function HomeSectionsPage() {
 
   useEffect(() => {
     Promise.resolve().then(load);
+    void fetchCategories().then(setCategories, () => setCategories(null));
   }, [load]);
 
   const dirtyPins = useMemo(
@@ -125,7 +144,9 @@ export default function HomeSectionsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sections }),
       });
-      if (!res.ok) throw new Error((await res.json()).error ?? 'Save failed.');
+      if (!res.ok) throw new Error(res.status === 401
+        ? 'Your admin session expired. Sign in again in another tab, then retry Save. Your edits are still here.'
+        : (await res.json()).error ?? 'Save failed.');
       for (const section of dirtyPins) {
         const pinRes = await fetch('/api/home-sections/products', {
           method: 'PUT',
@@ -135,7 +156,7 @@ export default function HomeSectionsPage() {
         if (!pinRes.ok) throw new Error(`${labelFor(section)}: ${(await pinRes.json()).error ?? 'could not save the products.'}`);
       }
       await load();
-      toast.success('Home sections saved', 'Customers see the change within a minute.');
+      toast.success('Home sections saved');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed.');
     } finally {
@@ -145,21 +166,29 @@ export default function HomeSectionsPage() {
 
   async function handleCreate() {
     const title = newTitle.trim();
-    if (!title) return;
-    const res = await fetch('/api/home-sections', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title }),
-    });
-    const body = await res.json();
-    if (!res.ok) { toast.error('Could not add the section', body.error); return; }
-    // Keep unsaved edits; just append the new row the server made.
-    const created = (body as HomeSection[]).find((row) => !sections.some((s) => s.key === row.key));
-    if (created) {
-      setSections((prev) => [...prev, ...fromServer([created])]);
-      setSavedPins((prev) => ({ ...prev, [created.key]: [] }));
-      setOpenPicker(created.key);
+    if (!title || creating || saving) return;
+    setCreating(true);
+    try {
+      const res = await fetch('/api/home-sections', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, display_layout: newLayout }),
+      });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? 'Could not add the section.');
+      // Keep unsaved edits while appending the new section.
+      const created = (body as HomeSection[]).find((row) => row.is_custom && row.title === title && !sections.some((s) => s.key === row.key));
+      if (created) {
+        setSections((prev) => [...prev, ...fromServer([created])]);
+        setSavedPins((prev) => ({ ...prev, [created.key]: [] }));
+        setOpenPicker(created.key);
+      }
+      setNewTitle('');
+      toast.success('Section added', 'Pick products or a category, then save to show it on Home.');
+    } catch (err) {
+      toast.error('Could not add the section', err instanceof Error ? err.message : undefined);
+    } finally {
+      setCreating(false);
     }
-    setNewTitle('');
-    toast.success('Section added', 'Pick its products, switch it on, then save.');
   }
 
   async function handleDelete(section: HomeSection) {
@@ -183,22 +212,29 @@ export default function HomeSectionsPage() {
         <div>
           <h1 className="page-title">Home Sections</h1>
           <p className="page-subtitle">
-            Order, rename, schedule or hide the sections on the customer Home screen, and pick the products that matter most.
+            Set the order and layout of sections on the Customer Home All tab, and choose which products to feature.
           </p>
         </div>
-        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void handleCreate(); }}>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void handleCreate(); }}>
           <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={60}
-            placeholder="New section title, e.g. Monsoon must-haves" className={clsx(inputClass, 'w-72')} />
-          <button type="submit" className="btn btn-secondary" disabled={!newTitle.trim()}><Plus size={14} /> New section</button>
+            aria-label="New section title" placeholder="New section title" className={clsx(inputClass, 'sm:w-52')} />
+          <select aria-label="New section layout" value={newLayout} className={clsx(inputClass, 'sm:w-auto')}
+            onChange={(e) => { if (isHomeProductLayout(e.target.value)) setNewLayout(e.target.value); }}>
+            {LAYOUT_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <button type="submit" className="btn btn-secondary" disabled={!newTitle.trim() || creating || saving}>
+            <Plus size={14} /> {creating ? 'Adding…' : 'Add section'}
+          </button>
         </form>
       </div>
 
-      {error && <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
       <div className="flex flex-col gap-3">
         {sections.map((s, i) => {
           const pinnable = acceptsPins(s.key);
-          const capacity = pinCapacity(s.key);
+          const layout = homeProductLayout(s.key, s.display_layout);
+          const capacity = pinCapacity(s.key, layout);
           return (
             <div key={s.key} className={clsx('card p-5', !s.enabled && 'opacity-70')}>
               <div className="flex items-start justify-between gap-3">
@@ -211,11 +247,12 @@ export default function HomeSectionsPage() {
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-ink">{labelFor(s)}</p>
                       {s.is_custom && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-ink-soft">Your section</span>}
-                      {pinnable && s.product_ids.length > 0 && (
+                      {pinnable && !s.source_category_id && s.product_ids.length > 0 && (
                         <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">{s.product_ids.length} picked</span>
                       )}
                     </div>
                     <p className="text-xs text-muted">{s.key}</p>
+                    {s.is_custom && !s.enabled && <p className="mt-1 text-xs text-muted">Hidden from customers. Check Shown and save to publish.</p>}
                   </div>
                 </div>
 
@@ -260,36 +297,113 @@ export default function HomeSectionsPage() {
                 </div>
               </div>
 
-              {pinnable && (
+              {supportsHomeBanner(s.key) && (
                 <div className="mt-4 border-t border-border pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-medium text-ink">Picked products</p>
-                      <p className="text-xs text-muted">
-                        {s.is_custom
-                          ? `Shows your first ${capacity} in-stock picks, in this order.`
-                          : s.pinned_only
-                            ? `Shows only your picks — the first ${capacity} in stock, in this order.`
-                            : `Your picks fill the first of ${capacity} cards; the rest stay automatic.`}
+                  <label htmlFor={`banner-${s.key}`} className="mb-1.5 block text-xs font-medium text-muted">
+                    {s.key === 'namma-brands' ? 'Header image' : 'Section banner image'}
+                  </label>
+                  <div className="flex flex-wrap items-start gap-3">
+                    <ProductImageUpload
+                      key={s.banner_image_url || defaultHomeBanner(s.key)}
+                      imageUrl={s.banner_image_url || defaultHomeBanner(s.key)}
+                      onChange={(url) => patch(s.key, { banner_image_url: url })}
+                      bucket="appsui"
+                      small
+                    />
+                    <div className="min-w-56 flex-1">
+                      <input id={`banner-${s.key}`} value={s.banner_image_url ?? ''} maxLength={2048}
+                        onChange={(e) => patch(s.key, { banner_image_url: e.target.value || null })}
+                        placeholder={defaultHomeBanner(s.key) || 'https://images.gloceries.com/…'} className={inputClass} />
+                      <p className="mt-1 text-xs text-muted">
+                        {s.key === 'namma-brands'
+                          ? 'Upload or paste an HTTPS URL. Shown full width at its own shape (the default is 3:1). Cards: Home → Namma Brands.'
+                          : 'Upload a wide image or paste an HTTPS URL. A 4:1 image fits the banner.'}
                       </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      {!s.is_custom && (
-                        <label className="flex items-center gap-2 text-sm text-ink">
-                          <input type="checkbox" checked={s.pinned_only} onChange={(e) => patch(s.key, { pinned_only: e.target.checked })} className="h-4 w-4 rounded border-border" />
-                          Only show my picks
-                        </label>
+                      {s.banner_image_url && (
+                        <button type="button" className="btn btn-ghost mt-2"
+                          onClick={() => patch(s.key, { banner_image_url: null })}>{defaultHomeBanner(s.key) ? 'Use default image' : 'Remove banner'}</button>
                       )}
-                      <button type="button" className="btn btn-secondary" onClick={() => setOpenPicker(openPicker === s.key ? null : s.key)}>
-                        {openPicker === s.key ? 'Done' : s.product_ids.length ? 'Edit products' : 'Pick products'}
-                      </button>
                     </div>
                   </div>
-                  {openPicker === s.key && (
-                    <div className="mt-3">
-                      <ProductPinPicker productIds={s.product_ids} products={products} capacity={capacity}
-                        onChange={(ids) => patch(s.key, { product_ids: ids })} />
-                    </div>
+                </div>
+              )}
+
+              {layout && (
+                <label className="mt-4 block max-w-xs text-xs font-medium text-muted">
+                  Card layout
+                  <select className={clsx(inputClass, 'mt-1.5')} value={layout}
+                    onChange={(e) => { if (isHomeProductLayout(e.target.value)) patch(s.key, { display_layout: e.target.value }); }}>
+                    {LAYOUT_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              )}
+
+              {(pinnable || s.key === 'festival-picks') && (
+                <label className="mt-3 flex items-center gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={Boolean(s.use_premium_images)} onChange={(e) => patch(s.key, { use_premium_images: e.target.checked })} className="h-4 w-4 rounded border-border" />
+                  Use premium photos on cards
+                  <span className="text-xs text-muted">(products with a Photoroom background; others keep the standard photo)</span>
+                </label>
+              )}
+
+              {pinnable && (
+                <div className="mt-4 border-t border-border pt-4">
+                  <label className="block max-w-sm text-xs font-medium text-muted">
+                    Product source
+                    <select className={clsx(inputClass, 'mt-1.5')} value={s.source_category_id ?? ''}
+                      onChange={(e) => patch(s.key, { source_category_id: e.target.value || null })}>
+                      <option value="">Manual product selection</option>
+                      {s.source_category_id && !categories?.some((category) => category.isActive && category.id === s.source_category_id) && (
+                        <option value={s.source_category_id}>{categories?.find((category) => category.id === s.source_category_id)?.name ?? 'Current category'} (unavailable)</option>
+                      )}
+                      <optgroup label="Catalogue categories">
+                        {categories?.filter((category) => category.isActive).map((category) => (
+                          <option key={category.id} value={category.id}>{category.name}</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </label>
+                  {categories === null && (
+                    <button type="button" className="mt-2 text-xs text-brand" onClick={() => void fetchCategories().then(setCategories, () => toast.error('Could not load categories'))}>
+                      Load catalogue categories
+                    </button>
+                  )}
+                  {s.source_category_id ? (
+                    <p className="mt-3 text-xs text-muted">
+                      Shows up to {capacity} in-stock products from this category. See all opens the full category.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-medium text-ink">Picked products</p>
+                          <p className="text-xs text-muted">
+                            {s.is_custom
+                              ? `Shows up to ${capacity} in-stock picks here. See all opens the full collection.`
+                              : s.pinned_only
+                                ? `Shows only your picks — the first ${capacity} in stock, in this order.`
+                                : `Your picks fill the first of ${capacity} cards; the rest stay automatic.`}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {!s.is_custom && (
+                            <label className="flex items-center gap-2 text-sm text-ink">
+                              <input type="checkbox" checked={s.pinned_only} onChange={(e) => patch(s.key, { pinned_only: e.target.checked })} className="h-4 w-4 rounded border-border" />
+                              Only show my picks
+                            </label>
+                          )}
+                          <button type="button" className="btn btn-secondary" onClick={() => setOpenPicker(openPicker === s.key ? null : s.key)}>
+                            {openPicker === s.key ? 'Done' : s.product_ids.length ? 'Edit products' : 'Pick products'}
+                          </button>
+                        </div>
+                      </div>
+                      {openPicker === s.key && (
+                        <div className="mt-3">
+                          <ProductPinPicker productIds={s.product_ids} products={products} capacity={capacity}
+                            onChange={(ids) => patch(s.key, { product_ids: ids })} />
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
               )}
@@ -300,7 +414,7 @@ export default function HomeSectionsPage() {
       </div>
 
       <div className="sticky bottom-4 flex items-center gap-3">
-        <button type="button" onClick={handleSave} disabled={saving} className="btn btn-primary">
+        <button type="button" onClick={handleSave} disabled={saving || creating} className="btn btn-primary">
           {saving ? 'Saving…' : 'Save'}
         </button>
         {dirtyPins.length > 0 && <p className="text-xs text-muted">Unsaved product picks in {dirtyPins.map(labelFor).join(', ')}.</p>}

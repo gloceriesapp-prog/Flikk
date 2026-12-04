@@ -6,8 +6,10 @@
 // section registry: a row's config tweaks a section that already exists in
 // code; a section with no row falls back to code defaults. So the layout never
 // breaks if the fetch fails or a new code section has no row yet.
+import type { HomeProductLayout } from '../../../../../packages/home-content/sectionLayout.js';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../api/client';
+import { parseHomeSections } from './content/sectionConfig';
 
 export interface HomeSectionConfig {
   key: string;
@@ -16,6 +18,9 @@ export interface HomeSectionConfig {
   enabled: boolean;
   sortIndex: number;
   bgColor: string | null;
+  bannerImageUrl?: string | null;
+  displayLayout?: HomeProductLayout | null;
+  sourceCategoryId?: string;
   // Founder-made product section (key custom-xxxxxx) and rails that show only
   // their hand-picked products — see sections/useHomePicks.ts.
   custom?: boolean;
@@ -27,6 +32,8 @@ export function useHomeSections() {
     staleTime: 300_000,
     gcTime: 30 * 60_000,
     queryKey: ['home', 'sections'],
-    queryFn: () => apiRequest<HomeSectionConfig[]>('/home/sections', { auth: false }),
+    queryFn: async () => parseHomeSections(await apiRequest<unknown>('/home/sections', { auth: false })),
+    select: parseHomeSections, // Validate restored snapshots as well as network responses.
+    refetchOnReconnect: 'always',
   });
 }

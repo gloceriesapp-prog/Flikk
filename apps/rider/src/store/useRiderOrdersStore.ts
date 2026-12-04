@@ -5,12 +5,9 @@
 // this one array by filtering on deliveredAt, rather than keeping
 // separate "today" vs "history" state to drift out of sync).
 //
-// Backed by real data now: api/orders.ts's fetchAssignments polls
+// Backed by real data: api/orders.ts's fetchAssignments polls
 // backend/src/routes/rider.ts's GET /assignments (real orders, real RLS,
-// real rider_id = this account), not data/mockOrders.ts's fake generator.
-// That file still exists and is still used, but only by loadSampleData —
-// an explicitly dev-only preview seeder now (gated behind __DEV__ in
-// HomeScreen.tsx), never this store's real order source.
+// real rider_id = this account). There is no on-device sample data.
 //
 // Real backend limitation this still works around rather than pretends
 // doesn't exist:
@@ -40,8 +37,8 @@
 // stages (placed -> packed -> out_for_delivery -> delivered) but split
 // finer for what a rider specifically does: 'assigned' (backend's
 // 'packed') -> 'picked_up' (backend's 'out_for_delivery'; the real PATCH
-// fires on this transition) -> 'arrived_at_customer' (local-only — no
-// backend column for this sub-stage) -> 'delivered' (another real PATCH,
+// fires on this transition) -> 'arrived_at_customer' (confirmed by the rider
+// and stored for the customer) -> 'delivered' (another real PATCH,
 // which is also what makes backend/src/routes/orders.ts write the real
 // rider_earnings row).
 
@@ -50,10 +47,10 @@ import * as Haptics from 'expo-haptics';
 import { AppState, Vibration } from 'react-native';
 import { create } from 'zustand';
 import { acceptDispatchOffer, fetchDispatchOffers, updateRiderStatus, type AcceptDispatchOfferResult, type DispatchOffer } from '../api/dispatch';
-import { fetchAssignmentHistory, fetchAssignments, toRiderOrder, updateOrderStatus } from '../api/orders';
+import { fetchAssignmentHistory, fetchAssignments, markOrderArrived, toRiderOrder, updateOrderStatus } from '../api/orders';
 import { mergeHistory } from './orderHistory';
 import type { RiderOrder } from '../data/mockOrders';
-import { getCurrentCoordinates, requestLocationPermission } from '../location/riderLocation';
+import { getCurrentCoordinates, hasLocationPermission, requestLocationPermission } from '../location/riderLocation';
 import { startBackgroundLocation, stopBackgroundLocation } from '../location/backgroundLocation';
 import { ApiError } from '../api/client';
 import { useAuthStore } from './useAuthStore';
@@ -61,15 +58,13 @@ import { todayKey } from '../utils/date';
 import { carryOverActiveMs } from '../utils/activeTime';
 import { loopPlan, normalizeAppState } from './presenceLoops';
 import { newOfferIds } from '../features/push-notifications/offerPush';
+import { track } from '../analytics/track';
 
 export const STATUS_STEPS: RiderOrder['status'][] = ['assigned', 'picked_up', 'arrived_at_customer', 'delivered'];
 
-// Sample/preview orders live only on-device (mockOrders' generateMockOrder →
-// 'mock-…', the __DEV__ Test button → 'demo-…'). They have no backend row, so
-// any real PATCH /orders/:id/status 404s ("order not found"). advanceOrderStatus/
-// cancelOrder skip the network write for these and just move local state — the
-// whole sample flow (pickup → arrive → deliver) works without a backend.
-// ponytail: drop this once every order in the app is a real assignment.
+// Ids of the on-device sample/demo orders older dev builds could seed
+// ('mock-…', 'demo-…'). Those seeders are gone; hydrate drops any such
+// rows still saved on a phone so they never show in history or totals.
 const isLocalOrder = (id: string) => /^(mock|demo|sample)[-]/.test(id);
 
 // Render invariant: any RiderOrder array put into state must be unique by id
@@ -83,7 +78,7 @@ const isLocalOrder = (id: string) => /^(mock|demo|sample)[-]/.test(id);
 const dedupById = (orders: RiderOrder[]): RiderOrder[] => {
   const seen = new Set<string>();
   return orders.filter((o) => {
-    if (seen.has(o.id)) return false;
+    if (seen.has(o.id) || isLocalOrder(o.id)) return false;
     seen.add(o.id);
     return true;
   });
@@ -144,8 +139,9 @@ const ACTIVE_MS_KEY = 'gloceries_rider_active_ms_today';
 // first-come, so a rider who only hears about one 45s late usually loses it;
 // pushes trigger an immediate refresh on top of this (refreshOffers).
 const LOCATION_PING_INTERVAL_MS = 20_000;
-const DELIVERY_PING_INTERVAL_MS = 10_000;
-// Timers drift; without slack a 20s cadence on a 10s tick slips to 30s.
+const DELIVERY_PING_INTERVAL_MS = 5_000;
+const DELIVERY_OFFERS_INTERVAL_MS = 10_000;
+// Allow for timer drift when checking whether a ping is due.
 const PING_TICK_SLACK_MS = 1_000;
 
 // Played in-app when an offer the rider hasn't seen appears while the app is
@@ -196,6 +192,10 @@ interface RiderOrdersState {
   // goOnline's own location loop last reported — see this file's own
   // header note. Cleared the moment the rider goes offline.
   nearbyOffers: DispatchOffer[];
+  // The offer shown full screen (OfferPopup) — the newest one that arrived
+  // while the app was open. null when none or the rider closed it.
+  popupOfferId: string | null;
+  closeOfferPopup: () => void;
   acceptOffer: (orderId: string) => Promise<AcceptDispatchOfferResult>;
   // In-memory only, on purpose (this file's own header note #2) — an
   // order dismissed this session shouldn't keep re-interrupting, but a
@@ -230,7 +230,6 @@ interface RiderOrdersState {
   // without waiting on a real assignment. Not a real data source; gated
   // behind __DEV__ at the call site (HomeScreen.tsx), never shown to a
   // real rider in a production build.
-  loadSampleData: () => void;
 }
 
 // True (and flips useAuthStore to the suspended state) when the backend
@@ -268,7 +267,23 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   // position (what nearby_online_riders reads) and pull a fresh nearbyOffers
   // list from it (what nearby_dispatch_offers reads) — no reason to sample GPS
   // twice for two purposes that both need the exact same fix.
-  async function pingAndRefresh() {
+  // Single flight keeps slow GPS or network calls from overlapping.
+  let pingInFlight: Promise<void> | null = null;
+  let offersRequested = false;
+  let lastOffersAt = 0;
+  const isOnDelivery = () => get().activeOrders.some(order =>
+    order.status === 'picked_up' || order.status === 'arrived_at_customer',
+  );
+
+  function pingAndRefresh(forceOffers = true): Promise<void> {
+    offersRequested ||= forceOffers;
+    pingInFlight ??= runPing().finally(() => {
+      pingInFlight = null;
+    });
+    return pingInFlight;
+  }
+
+  async function runPing() {
     lastPingAt = Date.now();
     const coords = await getCurrentCoordinates().catch(() => null);
     if (!coords) return; // permission denied / no fix yet — try again next tick
@@ -280,13 +295,23 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       get().goOffline();
       return;
     }
+    const offersInterval = isOnDelivery() ? DELIVERY_OFFERS_INTERVAL_MS : LOCATION_PING_INTERVAL_MS;
+    if (!offersRequested && Date.now() - lastOffersAt < offersInterval - PING_TICK_SLACK_MS) return;
+    offersRequested = false;
+    lastOffersAt = Date.now();
     const offers = await fetchDispatchOffers(coords.latitude, coords.longitude).catch(() => null);
     // #22: keep the previous nearbyOffers ref when the refreshed list is
     // identical, so Home's "Pickups near you" subscribers don't re-render on a
     // 20s tick that changed nothing.
     if (!offers) return;
     const fresh = newOfferIds(get().nearbyOffers, offers);
-    set((s) => ({ nearbyOffers: sameList(s.nearbyOffers, offers) ? s.nearbyOffers : offers }));
+    set((s) => ({
+      nearbyOffers: sameList(s.nearbyOffers, offers) ? s.nearbyOffers : offers,
+      // Pop the newest arrival full screen; drop a popup whose offer is gone
+      // (taken by another rider or expired).
+      popupOfferId: fresh.length && AppState.currentState === 'active' ? fresh[fresh.length - 1]!
+        : s.popupOfferId && offers.some((o) => o.orderId === s.popupOfferId) ? s.popupOfferId : null,
+    }));
     if (fresh.length && AppState.currentState === 'active') {
       Vibration.vibrate(NEW_OFFER_VIBRATION);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -295,7 +320,10 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
 
   // One assignments refresh (GET /rider/assignments → active / incoming /
   // history). Run by the 12s poll and on demand when a push lands (syncNow).
+  let arrivalVersion = 0;
+
   async function syncAssignments() {
+    const versionAtStart = arrivalVersion;
     let rows;
     try {
       rows = await fetchAssignments();
@@ -306,6 +334,8 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       return;
     }
 
+    // Ignore a response that began before the arrival write completed.
+    if (versionAtStart !== arrivalVersion) return;
     const state = get();
     const mapped = rows.map(toRiderOrder).filter((o): o is RiderOrder => o !== null);
 
@@ -349,22 +379,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
         continue;
       }
 
-      // Preserve the local-only 'arrived_at_customer' sub-stage — the
-      // server only ever reports 'picked_up' for this order (mapped
-      // from out_for_delivery) until the real 'delivered' PATCH fires.
-      const existing = state.activeOrders.find((o) => o.id === order.id);
-      const effectiveStatus = existing?.status === 'arrived_at_customer' && order.status === 'picked_up' ? 'arrived_at_customer' : order.status;
-      nextActive.push({ ...order, status: effectiveStatus });
-    }
-
-    // ponytail: __DEV__ demo orders (id 'demo-…', from the Test button's
-    // acceptDemoOffer) have no server row, so this poll would drop them on
-    // the next cycle. Pin them so the accept→active preview survives. Real
-    // assignments never use this prefix. Delete with the Test button.
-    if (__DEV__) {
-      for (const o of state.activeOrders) {
-        if (o.id.startsWith('demo-') && !nextActive.some((n) => n.id === o.id)) nextActive.push(o);
-      }
+      nextActive.push(order);
     }
 
     set({
@@ -408,16 +423,14 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     void persistHistory(merged);
   }
 
-  // With an order in hand the customer is watching the rider on a live map
-  // (backend tracking/riderLocation.ts), so report every 10s instead of 20s.
-  // One 10s tick drives both cadences; an idle rider still pings every 20s.
+  // Share a fix every five seconds on active deliveries. Idle riders keep
+  // the lower-frequency presence ping used for dispatch.
   function startForegroundPing() {
     stopLocationPing();
     void pingAndRefresh();
     locationPingTimer = setInterval(() => {
-      const onDelivery = get().activeOrders.some((o) => o.status === 'picked_up' || o.status === 'arrived_at_customer');
-      const due = onDelivery ? DELIVERY_PING_INTERVAL_MS : LOCATION_PING_INTERVAL_MS;
-      if (Date.now() - lastPingAt >= due - PING_TICK_SLACK_MS) void pingAndRefresh();
+      const due = isOnDelivery() ? DELIVERY_PING_INTERVAL_MS : LOCATION_PING_INTERVAL_MS;
+      if (Date.now() - lastPingAt >= due - PING_TICK_SLACK_MS) void pingAndRefresh(false);
     }, DELIVERY_PING_INTERVAL_MS);
   }
 
@@ -435,6 +448,8 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   resumeOnline: false,
   dismissedIds: new Set(),
   nearbyOffers: [],
+  popupOfferId: null,
+  closeOfferPopup: () => set({ popupOfferId: null }),
 
   hydrateHistory: async () => {
     const [rawHistory, rawActive, rawCancelled, rawActiveOrders, rawOnline] = await Promise.all([
@@ -495,7 +510,10 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     // state, no offers, no signal why. Gate the whole thing on the foreground
     // grant here (the one place every caller routes through) and return
     // whether we actually went online, so a tap can surface the denial.
-    const granted = await requestLocationPermission();
+    // Silent check first: goOnline also runs automatically (boot resume,
+    // auto-online), and a needless request flashes the system permission
+    // screen on Android (see riderLocation.ts hasLocationPermission).
+    const granted = (await hasLocationPermission()) || (await requestLocationPermission());
     if (!granted) return false;
 
     // An admin-suspended rider (riders.is_active=false) is refused by PATCH
@@ -535,6 +553,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     // ping. goOnline only ever runs foregrounded (a tap, or the boot resume),
     // so this is always the foreground case.
     startForegroundPing();
+    track('went_online');
     return true;
   },
 
@@ -554,6 +573,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   },
 
   goOffline: () => {
+    if (get().isOnline) track('went_offline');
     set((state) => {
       // Bank this session's elapsed time into today's total, then freeze
       // (onlineSince cleared → useActiveMsToday adds nothing live). Persist
@@ -565,7 +585,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       const activeMsToday = carryOverActiveMs(state.activeMsToday, state.activeMsDate, today) + sessionMs;
       void SecureStore.setItemAsync(ACTIVE_MS_KEY, JSON.stringify({ ms: activeMsToday, date: today }));
       void SecureStore.setItemAsync(ONLINE_KEY, 'false');
-      return { isOnline: false, onlineSince: null, resumeOnline: false, nearbyOffers: [], activeMsToday, activeMsDate: today };
+      return { isOnline: false, onlineSince: null, resumeOnline: false, nearbyOffers: [], popupOfferId: null, activeMsToday, activeMsDate: today };
     });
     stopLocationPing();
     void stopBackgroundLocation();
@@ -583,7 +603,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     stopLocationPing();
     historyPulled = false;
     set({
-      isOnline: false, onlineSince: null, resumeOnline: false, nearbyOffers: [],
+      isOnline: false, onlineSince: null, resumeOnline: false, nearbyOffers: [], popupOfferId: null,
       incomingOrder: null, incomingOrderExpiresAt: null,
       activeOrders: [], completedOrders: [], cancelledOrders: [], dismissedIds: new Set(),
       activeMsToday: 0, activeMsDate: todayKey(),
@@ -598,12 +618,13 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   acceptOffer: async (orderId) => {
     const result = await acceptDispatchOffer(orderId);
     if (result.ok) {
-      // Optimistic removal — the next GET /assignments poll (already
-      // running via startSync) picks this up into activeOrders on its own
-      // within POLL_INTERVAL_MS; no need to duplicate that fetch here.
-      set((state) => ({ nearbyOffers: state.nearbyOffers.filter((o) => o.orderId !== orderId) }));
+      // Optimistic removal, then pull the won order into activeOrders now
+      // instead of waiting up to POLL_INTERVAL_MS for the next poll.
+      set((state) => ({ nearbyOffers: state.nearbyOffers.filter((o) => o.orderId !== orderId), popupOfferId: state.popupOfferId === orderId ? null : state.popupOfferId }));
+      get().syncNow();
     } else if (result.alreadyTaken) {
-      // Lost the race — this offer is gone regardless of who got it.
+      // Lost the race — this offer is gone regardless of who got it. The popup
+      // stays open on its own copy to say so until the rider closes it.
       set((state) => ({ nearbyOffers: state.nearbyOffers.filter((o) => o.orderId !== orderId) }));
     }
     return result;
@@ -645,18 +666,23 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       // Real transition: packed -> out_for_delivery. Backend also stamps
       // picked_up_at here (orderStateMachine.ts's timestampColumnFor).
       // Sample orders have no backend row — skip the PATCH, move local only.
-      if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'out_for_delivery');
+      await updateOrderStatus(orderId, 'out_for_delivery');
       set((state) => ({
         activeOrders: state.activeOrders.map((o) => (o.id === orderId ? { ...o, status: 'picked_up' } : o)),
       }));
+      if (get().isOnline && AppState.currentState === 'active') void pingAndRefresh(false);
       return;
     }
 
     if (order.status === 'picked_up') {
-      // Local-only sub-stage — no backend call (this file's own header
-      // note on why).
+      await markOrderArrived(orderId);
+      arrivalVersion += 1;
       set((state) => ({
-        activeOrders: state.activeOrders.map((o) => (o.id === orderId ? { ...o, status: 'arrived_at_customer' } : o)),
+        activeOrders: state.activeOrders.map((o) =>
+          o.status === 'picked_up' && (o.id === orderId || (order.tripId && o.tripId === order.tripId))
+            ? { ...o, status: 'arrived_at_customer' }
+            : o
+        ),
       }));
       return;
     }
@@ -667,7 +693,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       // from the backend (routes/orders.ts) — it throws here so the caller
       // can keep the OTP modal open, and no local state moves to delivered.
       // Sample orders have no backend row / real OTP — skip the PATCH.
-      if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'delivered', undefined, otp);
+      await updateOrderStatus(orderId, 'delivered', undefined, otp);
       // The server verifies one shared proof and commits every active trip leg.
       const completedIds = new Set(get().activeOrders.filter(o =>
         o.id === orderId || (!!order.tripId && o.tripId === order.tripId)
@@ -694,7 +720,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     // from the backend — thrown straight through, not swallowed, so the
     // screen that called this can Alert the real reason instead of
     // silently pretending it worked.
-    if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'cancelled', reason);
+    await updateOrderStatus(orderId, 'cancelled', reason);
 
     set((state) => {
       const order = state.activeOrders.find((o) => o.id === orderId);
@@ -714,7 +740,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     // from the backend, thrown straight through so the caller can Alert it
     // rather than silently pretend the drop was closed out. reason is a code
     // from RIDER_DELIVERY_FAILURE_REASONS (@gloceries/shared), validated server-side.
-    if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'failed', reason);
+    await updateOrderStatus(orderId, 'failed', reason);
 
     // Terminal + paid server-side — just leave the active list. No local
     // failed/cancelled bucket to add it to (mirrors how the assignments poll
@@ -722,41 +748,6 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     set((state) => ({ activeOrders: state.activeOrders.filter((o) => o.id !== orderId) }));
   },
 
-  loadSampleData: () => {
-    // Required here, not imported at the top, so release builds (where
-    // __DEV__ is false) drop the mock generator from the bundle entirely.
-    if (__DEV__) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { generateMockOrder, generateMockRating, generateMockTip } = require('../data/mockOrders') as typeof import('../data/mockOrders');
-      const active: RiderOrder = { ...generateMockOrder(), status: 'picked_up' };
-
-      const completedOne: RiderOrder = {
-        ...generateMockOrder(),
-        status: 'delivered',
-        deliveredAt: new Date().toISOString(),
-        customerRating: generateMockRating(),
-        tip: generateMockTip(),
-      };
-      const completedTwo: RiderOrder = {
-        ...generateMockOrder(),
-        status: 'delivered',
-        deliveredAt: new Date().toISOString(),
-        customerRating: generateMockRating(),
-        tip: generateMockTip(),
-      };
-
-      const cancelledBase = generateMockOrder();
-      const cancelled: RiderOrder = { ...cancelledBase, status: 'cancelled', cancelReason: 'Store is closed' };
-
-      set((state) => ({
-        activeOrders: [active, ...state.activeOrders],
-        completedOrders: [completedOne, completedTwo, ...state.completedOrders],
-        cancelledOrders: [cancelled, ...state.cancelledOrders],
-      }));
-
-      void persistHistory(get().completedOrders);
-    }
-  },
   };
 });
 

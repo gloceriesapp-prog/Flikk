@@ -28,12 +28,16 @@ const NOTIFICATION_PREFS = [
   { key: 'payoutReady', label: 'Weekly payout ready', description: 'Alert when a new settlement cycle is ready to review.' },
 ] as const;
 
-function ToggleSwitch({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+function ToggleSwitch({ checked, onChange, disabled = false, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label?: string }) {
   return (
     <button
       type="button"
       onClick={onChange}
-      className={clsx('relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand' : 'bg-border-strong')}
+      disabled={disabled}
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={clsx('relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50', checked ? 'bg-brand' : 'bg-border-strong')}
     >
       <span
         className={clsx(
@@ -61,14 +65,20 @@ export default function SettingsPage() {
     freeDeliveryEnabled: boolean;
     freeDeliveryThreshold: string;
     handlingFee: string;
+    originalDeliveryFee: string;
+    originalHandlingFee: string;
+    deliveryFeeShowFree: boolean;
+    handlingFeeShowFree: boolean;
     estimatedDeliveryMinutes: string;
     riderBasePayout: string;
     riderExtraStopPayout: string;
+    riderPerKmPayout: string;
     extraStopFee: string;
     defaultDeliveryRadiusKm: string;
     roadDistanceFactor: string;
     maxStoreSpreadKm: string;
     storeResponseTimeoutMinutes: string;
+    bulkResponseTimeoutMinutes: string;
     checkoutHoldMinutes: string;
     checkoutReconciliationGraceMinutes: string;
     deliveryFeeTiers: TierDraft[];
@@ -86,9 +96,14 @@ export default function SettingsPage() {
         freeDeliveryEnabled: settings.freeDeliveryEnabled,
         freeDeliveryThreshold: String(settings.freeDeliveryThreshold),
         handlingFee: String(settings.handlingFee),
+        originalDeliveryFee: settings.originalDeliveryFee == null ? '' : String(settings.originalDeliveryFee),
+        originalHandlingFee: settings.originalHandlingFee == null ? '' : String(settings.originalHandlingFee),
+        deliveryFeeShowFree: settings.deliveryFeeShowFree ?? true,
+        handlingFeeShowFree: settings.handlingFeeShowFree ?? true,
         estimatedDeliveryMinutes: String(settings.estimatedDeliveryMinutes),
         riderBasePayout: String(settings.riderBasePayout),
         riderExtraStopPayout: String(settings.riderExtraStopPayout),
+        riderPerKmPayout: String(settings.riderPerKmPayout),
         extraStopFee: String(settings.extraStopFee),
         defaultDeliveryRadiusKm: String(settings.defaultDeliveryRadiusKm),
         roadDistanceFactor: String(settings.roadDistanceFactor),
@@ -96,6 +111,7 @@ export default function SettingsPage() {
         checkoutHoldMinutes: String(settings.checkoutHoldMinutes),
         checkoutReconciliationGraceMinutes: String(settings.checkoutReconciliationGraceMinutes),
         storeResponseTimeoutMinutes: String(settings.storeResponseTimeoutMinutes),
+        bulkResponseTimeoutMinutes: String(settings.bulkResponseTimeoutMinutes),
         deliveryFeeTiers: settings.deliveryFeeTiers.map((tier) => ({ upToKm: String(tier.upToKm), fee: String(tier.fee) })),
         orderingOpens: minuteToTimeInput(settings.orderingOpensMinute),
         orderingCloses: minuteToTimeInput(settings.orderingClosesMinute),
@@ -111,9 +127,14 @@ export default function SettingsPage() {
       draft.freeDeliveryEnabled !== saved.freeDeliveryEnabled ||
       Number(draft.freeDeliveryThreshold) !== saved.freeDeliveryThreshold ||
       Number(draft.handlingFee) !== saved.handlingFee ||
+      (draft.originalDeliveryFee === '' ? null : Number(draft.originalDeliveryFee)) !== (saved.originalDeliveryFee ?? null) ||
+      (draft.originalHandlingFee === '' ? null : Number(draft.originalHandlingFee)) !== (saved.originalHandlingFee ?? null) ||
+      draft.deliveryFeeShowFree !== (saved.deliveryFeeShowFree ?? true) ||
+      draft.handlingFeeShowFree !== (saved.handlingFeeShowFree ?? true) ||
       Number(draft.estimatedDeliveryMinutes) !== saved.estimatedDeliveryMinutes ||
       Number(draft.riderBasePayout) !== saved.riderBasePayout ||
       Number(draft.riderExtraStopPayout) !== saved.riderExtraStopPayout ||
+      Number(draft.riderPerKmPayout) !== saved.riderPerKmPayout ||
       Number(draft.extraStopFee) !== saved.extraStopFee ||
       Number(draft.defaultDeliveryRadiusKm) !== saved.defaultDeliveryRadiusKm ||
       Number(draft.roadDistanceFactor) !== saved.roadDistanceFactor ||
@@ -121,12 +142,17 @@ export default function SettingsPage() {
       Number(draft.checkoutHoldMinutes) !== saved.checkoutHoldMinutes ||
       Number(draft.checkoutReconciliationGraceMinutes) !== saved.checkoutReconciliationGraceMinutes ||
       Number(draft.storeResponseTimeoutMinutes) !== saved.storeResponseTimeoutMinutes ||
+      Number(draft.bulkResponseTimeoutMinutes) !== saved.bulkResponseTimeoutMinutes ||
       !tiersEqual(draft.deliveryFeeTiers, saved.deliveryFeeTiers) ||
       timeInputToMinute(draft.orderingOpens) !== saved.orderingOpensMinute ||
       timeInputToMinute(draft.orderingCloses, true) !== saved.orderingClosesMinute);
 
   async function handleSaveDelivery() {
     if (!draft || isSaving) return;
+    if ([draft.flatDeliveryFee, draft.handlingFee].some((fee) => fee.trim() === '' || !Number.isFinite(Number(fee)) || Number(fee) < 0)) {
+      setSaveError('Enter an actual delivery and handling price. Use 0 for a free fee.');
+      return;
+    }
     const minutes = Number(draft.estimatedDeliveryMinutes);
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 240) {
       setSaveError('Enter a delivery estimate between 1 and 240 whole minutes.');
@@ -147,6 +173,11 @@ export default function SettingsPage() {
       setSaveError('Enter a store response time between 3 and 120 whole minutes.');
       return;
     }
+    const bulkMinutes = Number(draft.bulkResponseTimeoutMinutes);
+    if (!Number.isInteger(bulkMinutes) || bulkMinutes < 5 || bulkMinutes > 240) {
+      setSaveError('Enter a bulk order response time between 5 and 240 whole minutes.');
+      return;
+    }
     setIsSaving(true);
     setSaveError(null);
     try {
@@ -158,9 +189,16 @@ export default function SettingsPage() {
           freeDeliveryEnabled: draft.freeDeliveryEnabled,
           freeDeliveryThreshold: Number(draft.freeDeliveryThreshold),
           handlingFee: Number(draft.handlingFee),
+          ...(saved?.feeDisplayAvailable ? {
+            originalDeliveryFee: draft.originalDeliveryFee === '' ? null : Number(draft.originalDeliveryFee),
+            originalHandlingFee: draft.originalHandlingFee === '' ? null : Number(draft.originalHandlingFee),
+            deliveryFeeShowFree: draft.deliveryFeeShowFree,
+            handlingFeeShowFree: draft.handlingFeeShowFree,
+          } : {}),
           estimatedDeliveryMinutes: Number(draft.estimatedDeliveryMinutes),
           riderBasePayout: Number(draft.riderBasePayout),
           riderExtraStopPayout: Number(draft.riderExtraStopPayout),
+          riderPerKmPayout: Number(draft.riderPerKmPayout),
           extraStopFee: Number(draft.extraStopFee),
           defaultDeliveryRadiusKm: Number(draft.defaultDeliveryRadiusKm),
           roadDistanceFactor: Number(draft.roadDistanceFactor),
@@ -168,6 +206,7 @@ export default function SettingsPage() {
           checkoutHoldMinutes: Number(draft.checkoutHoldMinutes),
           checkoutReconciliationGraceMinutes: Number(draft.checkoutReconciliationGraceMinutes),
           storeResponseTimeoutMinutes: Number(draft.storeResponseTimeoutMinutes),
+          bulkResponseTimeoutMinutes: bulkMinutes,
           deliveryFeeTiers: draft.deliveryFeeTiers.map((tier) => ({ upToKm: Number(tier.upToKm), fee: Number(tier.fee) })),
           orderingOpensMinute,
           orderingClosesMinute,
@@ -274,6 +313,22 @@ export default function SettingsPage() {
                 <span className="text-sm text-muted">min</span>
               </div>
             </div>
+            <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
+              <div>
+                <label htmlFor="bulk-response" className="text-sm font-medium text-ink">Bulk order response time</label>
+                <p className="text-xs text-muted">
+                  Same rule for bulk chicken orders (products with cut sizes, over their bulk kg): the shop gets this long
+                  to check it can supply the order and accept it, before it is cancelled automatically.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-border px-3 py-2">
+                <input id="bulk-response" type="number" min={5} max={240} step={1}
+                  value={draft.bulkResponseTimeoutMinutes}
+                  onChange={(event) => setDraft({ ...draft, bulkResponseTimeoutMinutes: event.target.value })}
+                  className="w-16 bg-transparent text-sm font-semibold text-ink outline-none" />
+                <span className="text-sm text-muted">min</span>
+              </div>
+            </div>
             <div className="flex flex-col gap-3 border-b border-border pb-4">
               <div>
                 <p className="text-sm font-medium text-ink">Ordering hours (IST)</p>
@@ -364,23 +419,6 @@ export default function SettingsPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-ink">Fallback delivery fee</p>
-                <p className="text-xs text-muted">Used only when no distance tiers are set above.</p>
-              </div>
-              <div className="flex items-center gap-1 rounded-xl border border-border px-3 py-2">
-                <span className="text-sm text-muted">₹</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.flatDeliveryFee}
-                  onChange={(e) => setDraft({ ...draft, flatDeliveryFee: e.target.value })}
-                  className="w-16 bg-transparent text-sm font-semibold text-ink outline-none"
-                />
-              </div>
-            </div>
-
             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
               <div>
                 <label htmlFor="extraStopFee" className="text-sm font-medium text-ink">Extra store fee</label>
@@ -402,21 +440,58 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+            <div className="space-y-4 border-t border-border pt-4">
               <div>
-                <p className="text-sm font-medium text-ink">Handling fee</p>
-                <p className="text-xs text-muted">Charged on every order, regardless of free delivery.</p>
+                <p className="text-sm font-medium text-ink">Checkout fees</p>
+                <p className="text-xs text-muted">Enter an actual price for each fee. Add a higher original price only when you want it crossed out in the customer bill.</p>
               </div>
-              <div className="flex items-center gap-1 rounded-xl border border-border px-3 py-2">
-                <span className="text-sm text-muted">₹</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.handlingFee}
-                  onChange={(e) => setDraft({ ...draft, handlingFee: e.target.value })}
-                  className="w-16 bg-transparent text-sm font-semibold text-ink outline-none"
-                />
-              </div>
+              {!saved?.feeDisplayAvailable && <p className="text-sm text-muted">Original prices require the fee-display database update. Actual prices can still be saved.</p>}
+              {(['delivery', 'handling'] as const).map((fee) => {
+                const originalKey = fee === 'delivery' ? 'originalDeliveryFee' : 'originalHandlingFee';
+                const actualKey = fee === 'delivery' ? 'flatDeliveryFee' : 'handlingFee';
+                const freeKey = fee === 'delivery' ? 'deliveryFeeShowFree' : 'handlingFeeShowFree';
+                const label = fee === 'delivery' ? 'Delivery' : 'Handling';
+                const actual = Number(draft[actualKey]);
+                const original = Number(draft[originalKey]);
+                const distancePricing = fee === 'delivery' && draft.deliveryFeeTiers.length > 0;
+                return <div key={fee} className="space-y-4 rounded-xl bg-gray-50 p-4">
+                  <p className="text-sm font-semibold text-ink">{label} fee</p>
+                  {fee === 'delivery' && <label className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink">
+                    Delivery pricing
+                    <select aria-label="Delivery pricing" value={distancePricing ? 'distance' : 'fixed'}
+                      onChange={(event) => setDraft({ ...draft, deliveryFeeTiers: event.target.value === 'fixed' ? [] : [{ upToKm: '1', fee: draft.flatDeliveryFee }] })}
+                      className="rounded-lg border border-border bg-white px-3 py-2 text-sm">
+                      <option value="fixed">Fixed price</option>
+                      <option value="distance">By distance</option>
+                    </select>
+                  </label>}
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
+                      <span className="block">Original price (₹) · optional</span>
+                      <input aria-label={`${label} original fee`} type="number" min={0} max={99999999.99} step="0.01" placeholder="Not set"
+                        disabled={!saved?.feeDisplayAvailable} value={draft[originalKey]}
+                        onChange={(event) => setDraft({ ...draft, [originalKey]: event.target.value })}
+                        className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink disabled:opacity-50" />
+                    </label>
+                    <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
+                      <span className="block">{distancePricing ? 'Fallback actual price (₹)' : 'Actual price (₹)'}</span>
+                      <input aria-label={`${label} actual fee`} type="number" required min={0} max={99999999.99} step="0.01" placeholder="0.00"
+                        value={draft[actualKey]} onChange={(event) => setDraft({ ...draft, [actualKey]: event.target.value })}
+                        className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink" />
+                    </label>
+                  </div>
+                  {distancePricing ? <p className="text-xs text-muted">Distance pricing is active: the tier prices above are the actual charges. Choose Fixed price to charge the actual price entered here instead. Free-delivery rules still apply.</p> :
+                    <p className="text-sm text-ink" aria-label={`${label} bill preview`}>
+                      Preview: {draft[originalKey] !== '' && original > actual && <del className="mr-2 text-muted">₹{original.toFixed(2)}</del>}
+                      <span className="font-semibold">{draft[actualKey] === '' ? 'Enter actual price' : actual === 0 && draft[freeKey] ? 'FREE' : `₹${actual.toFixed(2)}`}</span>
+                    </p>}
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm text-ink">Show FREE when {fee} fee is ₹0</span>
+                    <ToggleSwitch label={`Show FREE for ${fee} fee`} checked={draft[freeKey]} disabled={!saved?.feeDisplayAvailable} onChange={() => setDraft({ ...draft, [freeKey]: !draft[freeKey] })} />
+                  </div>
+                  <p className="text-xs text-muted">Leave original price blank to show only the actual price. Set actual price to 0 to waive this fee.</p>
+                </div>;
+              })}
             </div>
 
             <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
@@ -476,7 +551,7 @@ export default function SettingsPage() {
                 <label htmlFor="riderExtraStopPayout" className="text-sm font-medium text-ink">Rider payout per extra store</label>
                 <p className="text-xs text-muted">
                   Added on top of the rider pay for each store after the first on a multi-store trip. Leave at 0 to pass the
-                  customer&apos;s extra-store fee to the rider instead. Applies only when rider pay per delivery is above 0.
+                  customer&apos;s extra-store fee to the rider instead. Applies only when rider pay per delivery or per km is above 0.
                 </p>
               </div>
               <div className="flex items-center gap-1 rounded-xl border border-border px-3 py-2">
@@ -490,6 +565,34 @@ export default function SettingsPage() {
                   onChange={(e) => setDraft({ ...draft, riderExtraStopPayout: e.target.value })}
                   className="w-16 bg-transparent text-sm font-semibold text-ink outline-none"
                 />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+              <div>
+                <label htmlFor="riderPerKmPayout" className="text-sm font-medium text-ink">Rider pay per km</label>
+                <p className="text-xs text-muted">
+                  When above 0 the rider earns rider pay per delivery plus this much for each road km from the farthest shop to the
+                  customer, whatever delivery fee the customer paid (free delivery included). Tips always go to the rider in full on
+                  top. Set to 0 to use only the rules above.
+                  {Number(draft.riderPerKmPayout) > 0 && (
+                    <> A 3 km delivery pays ₹{Math.round((Number(draft.riderBasePayout) + Number(draft.riderPerKmPayout) * 3) * 100) / 100}.</>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-1 rounded-xl border border-border px-3 py-2">
+                <span className="text-sm text-muted">₹</span>
+                <input
+                  id="riderPerKmPayout"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.5"
+                  value={draft.riderPerKmPayout}
+                  onChange={(e) => setDraft({ ...draft, riderPerKmPayout: e.target.value })}
+                  className="w-16 bg-transparent text-sm font-semibold text-ink outline-none"
+                />
+                <span className="text-sm text-muted">/km</span>
               </div>
             </div>
 

@@ -10,11 +10,13 @@
 // read-only, same public/cached convention as /home-tabs.
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
+import { applyCustomerPrices } from '../lib/customerPrice.js';
+import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
 
 export const homeFestivalSectionRouter = Router();
 
 const PRODUCT_WITH_VARIANTS_SELECT =
-  '*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*)';
+  '*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), product_options(stock_quantity, id, name, image_url, extra_image_urls, sort_order, is_available, price_overrides)';
 
 homeFestivalSectionRouter.get('/', async (_req, res, next) => {
   try {
@@ -35,12 +37,15 @@ homeFestivalSectionRouter.get('/', async (_req, res, next) => {
       .select(`sort_order, products!inner(${PRODUCT_WITH_VARIANTS_SELECT})`)
       .eq('festival_section_id', section.id)
       .eq('products.approval_status', 'approved')
+      .is('products.quick_tab_key', null)
       .order('sort_order');
     if (linksError) throw linksError;
 
+    const products = (links ?? []).map((link) => link.products);
+    const premium = (await premiumSectionKeys()).has('festival-picks');
     res.json({
       title: section.title,
-      products: (links ?? []).map((link) => link.products),
+      products: applyCustomerPrices(premium ? products.map(withPremiumCard) : products),
     });
   } catch (err) {
     next(err);

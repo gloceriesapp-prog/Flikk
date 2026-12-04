@@ -1,5 +1,6 @@
+import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 import { BrowseLoadingText, BROWSE_LOADING_COPY } from '../../loading/BrowseLoadingText';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View , useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../../navigation/types';
@@ -8,68 +9,88 @@ import { SectionTitle } from '../../components/SectionTitle';
 import { useNearbyGroceryInventory } from '../useNearbyGroceryInventory';
 import { selectBalancedProducts } from '../selectBalancedProducts';
 import type { Product } from '../../products/types';
+import type { HomeProductLayout } from '../../../../../../../packages/home-content/sectionLayout.js';
 import { GroceryProductTile } from './GroceryProductTile';
+import { HomeProductCollectionButton } from '../../components/HomeSectionButton';
 import { SeeAllProductsButton } from './SeeAllProductsButton';
 
 interface Props {
   title: string;
+  subtitle?: string | null;
   groups: RegExp[];
   maxProducts?: number;
   previewCount?: number;
   onViewMore?: () => void;
+  collectionLabel?: string;
   previewProducts?: Product[];
   // Founder's hand-picked products (admin Home Sections), shown first.
   pinnedProducts?: Product[];
+  homeLayout?: HomeProductLayout;
+  pinnedOnly?: boolean;
 }
 
-export function GroceryCollectionSection({ title, groups, maxProducts = 8, previewCount, onViewMore, previewProducts = [], pinnedProducts = [] }: Props) {
+export function GroceryCollectionSection({ title, subtitle, groups, maxProducts = 8, previewCount, onViewMore, collectionLabel, previewProducts = [], pinnedProducts = [], homeLayout, pinnedOnly = false }: Props) {
+  const { width: viewportWidth } = useWindowDimensions();
+  const cardWidth = horizontalProductCardWidth(viewportWidth);
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { visibleProducts, hasLocation, isLoading, isError, retry } = useNearbyGroceryInventory();
   const limit = previewCount ?? maxProducts;
-  const pinned = pinnedProducts.filter((p) => p.isAvailable !== false).slice(0, limit);
-  const pinnedIds = new Set(pinned.map((p) => p.id));
-  const matched = selectBalancedProducts(visibleProducts, groups, limit).map(mapApiProduct).filter((p) => !pinnedIds.has(p.id));
-  const realProducts = [...pinned, ...matched].slice(0, limit);
+  const availablePicks = pinnedProducts.filter((p) => p.isAvailable !== false);
+  const pinnedIds = new Set(availablePicks.map((p) => p.id));
+  const matched = pinnedOnly ? [] : selectBalancedProducts(visibleProducts, groups, visibleProducts.length)
+    .filter((product) => !pinnedIds.has(product.id));
+  const realProducts = [...availablePicks, ...matched.slice(0, limit).map(mapApiProduct)].slice(0, limit);
+  const grid = homeLayout === 'grid' || (!homeLayout && !!previewCount);
   const previewOnly = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_DESIGN_PREVIEWS === 'true' && realProducts.length === 0 && previewProducts.length > 0;
   const products = previewOnly ? previewProducts.slice(0, previewCount ?? maxProducts) : realProducts;
 
   return (
     <View className="pt-8">
-      <SectionTitle>{title}</SectionTitle>
+      <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       {products.length > 0 ? (
-        previewCount ? (
-          <View className="px-5">
-            {previewOnly && <Text className="mb-3 text-[11px] text-ink/50">Design preview · Sample products and prices</Text>}
-            <View className="-mx-1 flex-row flex-wrap items-start gap-y-5">
-              {products.map((product) => (
-                <View key={product.id} className="px-1" style={{ width: '33.333333%' }}>
-                  <GroceryProductTile product={product} previewOnly={previewOnly} />
-                </View>
-              ))}
+        <>
+          {grid ? (
+            <View className="px-4">
+              {previewOnly && <Text className="mb-3 text-[11px] text-ink/50">Design preview · Sample products and prices</Text>}
+              <View className="-mx-1 flex-row flex-wrap items-start gap-y-5">
+                {products.map((product) => (
+                  <View key={product.id} className="px-1" style={{ width: '33.333333%' }}>
+                    <GroceryProductTile product={product} previewOnly={previewOnly} />
+                  </View>
+                ))}
+              </View>
+              {onViewMore && (
+                <SeeAllProductsButton products={products} sectionTitle={title} onPress={onViewMore} />
+              )}
             </View>
-            {onViewMore && (
-              <SeeAllProductsButton products={products} sectionTitle={title} onPress={onViewMore} />
-            )}
-          </View>
-        ) : (
-          <View>
-            {previewOnly && <Text className="mb-3 px-5 text-[11px] text-ink/50">Design preview · Sample products and prices</Text>}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-start gap-3 px-5" snapToInterval={140} snapToAlignment="start" decelerationRate="fast">
-              {products.map((product) => (
-                <View key={product.id} className="w-32">
-                  <GroceryProductTile product={product} previewOnly={previewOnly} />
-                </View>
-              ))}
-            </ScrollView>
-          </View>
-        )
+          ) : (
+            <View>
+              {previewOnly && <Text className="mb-3 px-4 text-[11px] text-ink/50">Design preview · Sample products and prices</Text>}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-start px-4" contentContainerStyle={{ gap: HORIZONTAL_PRODUCT_CARD_GAP }} snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP} snapToAlignment="start" decelerationRate="fast">
+                {products.map((product) => (
+                  <View key={product.id} style={{ width: cardWidth }}>
+                    <GroceryProductTile product={product} previewOnly={previewOnly} />
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+          {collectionLabel && !previewOnly && (
+            <HomeProductCollectionButton
+              label={collectionLabel}
+              title={title}
+              preview={products}
+              products={[...availablePicks, ...matched.map(mapApiProduct)]}
+            />
+          )}
+        </>
       ) : (
-        <View className="mx-5 items-center gap-3 rounded-2xl bg-mist/50 px-5 py-6">
+        <View className="mx-4 items-center gap-3 rounded-2xl bg-mist/50 px-4 py-6">
           {!hasLocation ? (
             <>
               <Text className="text-center text-sm text-ink/60">Choose your delivery address to see available products.</Text>
-              <Pressable accessibilityRole="button" onPress={() => navigation.navigate('SelectLocation')} className="min-h-11 justify-center rounded-full bg-primary px-5">
+              <Pressable accessibilityRole="button" onPress={() => navigation.navigate('SelectLocation')} className="min-h-11 justify-center rounded-full bg-primary px-4">
                 <Text className="text-sm font-semibold text-white">Choose location</Text>
               </Pressable>
             </>
@@ -80,7 +101,7 @@ export function GroceryCollectionSection({ title, groups, maxProducts = 8, previ
           ) : isError ? (
             <>
               <Text className="text-center text-sm text-ink/60">We couldn’t load these products. Please try again.</Text>
-              <Pressable accessibilityRole="button" onPress={retry} className="min-h-11 justify-center rounded-full bg-primary px-5">
+              <Pressable accessibilityRole="button" onPress={retry} className="min-h-11 justify-center rounded-full bg-primary px-4">
                 <Text className="text-sm font-semibold text-white">Try again</Text>
               </Pressable>
             </>

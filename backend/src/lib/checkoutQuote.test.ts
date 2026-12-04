@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateCheckoutBill, issueQuote, requireConfirmedQuote, rejectUnsupportedTip } from './checkoutQuote.js';
+import { calculateCheckoutBill, issueQuote, requireConfirmedQuote, parseTip } from './checkoutQuote.js';
 import type { PricedCheckoutItem } from './checkoutItems.js';
 import { quotedCartItems, quoteHasPriceChanges } from '../../../apps/customer/src/screens/cart/quote/quoteItems';
 import type { CheckoutQuote } from '../../../apps/customer/src/api/checkout';
@@ -60,12 +60,21 @@ describe('quote confirmation boundary', () => {
     for (const version of changed) expect(() => requireConfirmedQuote(quote.token, version, 'customer-a', secret, 2000))
       .toThrow('Your bill has changed or expired');
   });
-  it('rejects unsupported tip amounts rather than silently discarding them', () => {
-    expect(() => rejectUnsupportedTip({})).not.toThrow();
-    expect(() => rejectUnsupportedTip({ tip_amount: 0 })).not.toThrow();
-    for (const field of ['tip', 'tip_amount', 'rider_tip']) expect(() => rejectUnsupportedTip({ [field]: 20 })).toThrow();
+  it('accepts whole-rupee tips from 0 to 500 and refuses anything else', () => {
+    expect(parseTip({})).toBe(0);
+    expect(parseTip({ tip_amount: 0 })).toBe(0);
+    expect(parseTip({ tip_amount: 20 })).toBe(20);
+    expect(parseTip({ tip_amount: 500 })).toBe(500);
+    for (const bad of [-1, 501, 10.5, '20', Number.NaN]) expect(() => parseTip({ tip_amount: bad })).toThrow();
+  });
+  it('adds the tip after the discount, so a coupon never eats into it', () => {
+    const plain = calculateCheckoutBill(items, settings, 1000);
+    expect(plain.total).toBe(0);
+    expect(calculateCheckoutBill(items, settings, 1000, null, 30)).toMatchObject({ tipAmount: 30, total: 30 });
+    expect(calculateCheckoutBill(items, settings, 10, null, 20).total).toBe(round(calculateCheckoutBill(items, settings, 10).total + 20));
   });
 });
+const round = (n: number) => Math.round(n * 100) / 100;
 describe('customer quote presentation', () => {
   const cart = [{ id: 'product-a', storeId: 'a', quantity: 1, name: 'Rice', price: 35, weight: '1 kg' }];
   const quote = issueQuote({ items: [line('a')], bill: calculateCheckoutBill([line('a')], settings, 0), promoCodeId: null }, 'a', secret) as CheckoutQuote;
@@ -77,5 +86,30 @@ describe('customer quote presentation', () => {
   });
   it('never substitutes another pack from the same product', () => {
     expect(() => quotedCartItems([{ ...cart[0]!, variantId: 'different-pack' }], quote)).toThrow();
+  });
+});
+
+describe('checkout fee comparison display', () => {
+  it('quotes original fees without charging or discounting them', () => {
+    const bill = calculateCheckoutBill([line('a')], { ...settings, handlingFee: 10.01, originalHandlingFee: 12.55, originalDeliveryFee: 30 }, 0);
+    expect(bill).toMatchObject({ originalBaseDeliveryFee: 30, baseDeliveryFee: 20, originalHandlingFee: 12.55, handlingFee: 10.01, total: 70.01 });
+  });
+  it('uses the configured original when delivery is waived', () => {
+    const bill = calculateCheckoutBill(items, { ...settings, freeDeliveryEnabled: true, originalDeliveryFee: 35, deliveryFeeTiers: [{ upToKm: 5, fee: 35 }] }, 0, 4);
+    expect(bill).toMatchObject({ originalBaseDeliveryFee: 35, baseDeliveryFee: 0, additionalShopFee: 0, total: 125 });
+  });
+  it('shows only the actual price when originals are blank, including free delivery', () => {
+    const bill = calculateCheckoutBill(items, { ...settings, freeDeliveryEnabled: true }, 0);
+    expect(bill.originalBaseDeliveryFee).toBeUndefined();
+    expect(bill.originalHandlingFee).toBeUndefined();
+  });
+  it('hides equal, smaller and invalid original amounts', () => {
+    for (const original of [0, 4, 5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(calculateCheckoutBill(items, { ...settings, originalHandlingFee: original }, 0).originalHandlingFee).toBeUndefined();
+    }
+  });
+  it('keeps FREE display preferences separate from actual charges', () => {
+    const bill = calculateCheckoutBill(items, { ...settings, handlingFee: 0, originalHandlingFee: 12.55, deliveryFeeShowFree: false, handlingFeeShowFree: true }, 0);
+    expect(bill).toMatchObject({ handlingFee: 0, originalHandlingFee: 12.55, deliveryFeeShowFree: false, handlingFeeShowFree: true, total: 170 });
   });
 });

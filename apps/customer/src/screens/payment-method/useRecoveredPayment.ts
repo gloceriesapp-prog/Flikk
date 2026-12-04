@@ -1,3 +1,4 @@
+import { usesIosUpiCheckout } from '../../payments/iosUpiCheckout';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
@@ -5,13 +6,16 @@ import { useQuery } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { fetchAvailableWallets, fetchNetbankingBanks, type NetbankingBank, abandonCheckout, createPaymentOrder, recoverPayment, verifyPayment, type PaymentTarget } from '../../api/payments';
 import { useAuthStore } from '../../store/useAuthStore';
+import { usePaymentReceiptEmail } from '../../payments/usePaymentReceiptEmail';
 import { openRazorpayCheckout } from '../../payments/openRazorpayCheckout';
 import { prepareUpiIntent, usesDirectUpiIntent } from '../../payments/upiIntent';
 import type { PaymentMethod } from '../../payments/paymentMethod';
+import { requiresUpiReceiptEmail } from '../../payments/upiReceiptRequirement';
 import { beginCheckoutFlow } from '../../features/checkout-recovery/checkoutActivity';
 import type { AppStackParamList } from '../../navigation/types';
 
 export function useRecoveredPayment(target: PaymentTarget, navigation: NativeStackNavigationProp<AppStackParamList, 'PaymentMethod'>) {
+  const receiptEmail = usePaymentReceiptEmail();
   const customerId = useAuthStore(state => state.customerId);
   const [epoch] = useState(() => useAuthStore.getState().sessionEpoch);
   const lock = useRef(false);
@@ -65,6 +69,14 @@ export function useRecoveredPayment(target: PaymentTarget, navigation: NativeSta
       }
       const resumingExistingUpi = usesDirectUpiIntent(action) && latest.state === 'pending' && latest.canResumeUpiIntent === true;
       if (latest.state !== 'unpaid' && !resumingExistingUpi) throw new Error('Your last payment is still being checked. Wait for its result before paying again.');
+      if (action.startsWith('upi_app:')) {
+        const requiresEmail = await requiresUpiReceiptEmail(action);
+        if (!stillOwner()) return;
+        if (requiresEmail) {
+          const email = await receiptEmail.requestEmail();
+          if (!stillOwner() || !email) return;
+        }
+      }
       if (usesDirectUpiIntent(action)) {
         const session = await prepareUpiIntent(target, action);
         if (session.amountPaise !== Math.round(Number(latest.record.total) * 100)) {
@@ -89,6 +101,11 @@ export function useRecoveredPayment(target: PaymentTarget, navigation: NativeSta
       }
       const order = await createPaymentOrder(target);
       if (!stillOwner()) return;
+      if (usesIosUpiCheckout(action)) {
+        navigation.replace('PaymentProcessing', { target, appName: 'your UPI app', paymentMethod: action,
+          amount: Number(latest.record.total), expiresAt: order.expiresAt, iosUpiOrder: order, recovered: true });
+        return;
+      }
       const result = await openRazorpayCheckout(order, action, bank, contact);
       if (!stillOwner()) return;
       await verifyPayment(target, result).catch(() => ({ ok: false }));
@@ -103,5 +120,5 @@ export function useRecoveredPayment(target: PaymentTarget, navigation: NativeSta
       if (stillOwner()) setBusy(false);
     }
   }
-  return { query, busy, error, canPay, canResumeUpi, select: (method: PaymentMethod, bank?: NetbankingBank, contact?: string) => act(method, bank, contact), cancel: () => act('cancel') };
+  return { receiptEmailForm: receiptEmail.emailForm, query, busy, error, canPay, canResumeUpi, select: (method: PaymentMethod, bank?: NetbankingBank, contact?: string) => act(method, bank, contact), cancel: () => act('cancel') };
 }

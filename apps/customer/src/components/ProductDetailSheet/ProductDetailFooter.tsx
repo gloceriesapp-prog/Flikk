@@ -7,17 +7,24 @@ import {
 
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import { Pressable, Text, View } from 'react-native';
+import { useState } from 'react';
+import { PreorderQuantitySelector } from './PreorderQuantitySelector';
 
-import { RupeePrice } from '../RupeePrice';
+import { canAddFlavourPack } from '../FlavourPicker/flavourStock';
+import { flavourPrice } from '../FlavourPicker/flavourPricing';
+import { ProductPriceRow } from '../ProductPriceRow';
 import { AppIcon } from '../AppIcon';
 
 import { useCartStore } from '../../store/useCartStore';
 import { addToCart } from '../../store/addToCart';
-import { cartLineId } from '../../store/cartIdentity';
+import { CUT_SIZE_LABEL, SERVING_LABEL, cartLineId, type CutSize, type Serving } from '../../store/cartIdentity';
+import type { CartPreorder } from '../../store/preorder';
+import { preorderMinimumLabel } from '../../store/preorderQuantity';
 
-import type { Product } from '../../screens/home/products/types';
+import type { Product, ProductOption } from '../../screens/home/products/types';
+import { actionColors } from '../../theme/tokens';
 
-const BAR_BLUE = '#1447e6';
+const BAR_BLUE = actionColors.fill;
 
 interface Props {
   product: Product;
@@ -29,12 +36,26 @@ interface Props {
     label: string;
     price: number;
     originalPrice?: number;
+    availableQuantity?: number;
   };
+  // Chosen chicken cut (ProductCutOptions); a separate cart line per cut.
+  cutSize?: CutSize;
+  // Chosen flavour (ProductFlavourOptions); a separate cart line per flavour.
+  option?: ProductOption;
+  // Chilled / room temperature (ProductServingOptions); set only when the
+  // product offers both, a separate cart line each.
+  serving?: Serving;
+  // Pre-order products: the chosen day + slot; none picked = can't add yet.
+  preorder?: CartPreorder;
 }
 
 export function ProductDetailFooter({
   product,
   selectedVariant,
+  cutSize,
+  option,
+  serving,
+  preorder,
 }: Props) {
   const availability = useProductAvailability(product);
 
@@ -48,21 +69,33 @@ export function ProductDetailFooter({
   const variantId =
     selectedVariant?.id ?? product.defaultVariantId;
 
-  const id = cartLineId(product.id, variantId);
+  const id = cartLineId(product.id, variantId, cutSize, option?.id, serving);
+  // No added option means the original product. Real flavours must be in stock.
+  const needsFlavour = option?.isAvailable === false;
 
   const weight =
     selectedVariant?.label ?? product.weight;
 
-  const price =
-    selectedVariant?.price ?? product.price;
-
-  const originalPrice =
-    selectedVariant?.originalPrice ?? product.originalPrice;
+  const { price, originalPrice } = flavourPrice(product, option, selectedVariant);
+  const selectionLabel = [weight, cutSize ? CUT_SIZE_LABEL[cutSize] : null, option?.name,
+    serving ? SERVING_LABEL[serving] : null, product.preorder ? preorderMinimumLabel(product.preorder.minQty, weight) : null]
+    .filter(Boolean).join(' · ');
 
   const quantity = useCartStore(
     (state) =>
       state.items.find((item) => item.id === id)?.quantity ?? 0
   );
+
+  const minimum = product.preorder?.minQty ?? 1;
+  const [selection, setSelection] = useState({ id, count: minimum });
+  const count = selection.id === id ? Math.max(minimum, selection.count) : minimum;
+  const stockPack = { id: variantId, availableQuantity: selectedVariant?.availableQuantity ?? product.availableQuantity };
+  const needed = quantity === 0 && product.preorder ? count : 1;
+  const canAdd = useCartStore(state => quantity + needed <= 999 && canAddFlavourPack(product, option, stockPack, state.items, needed));
+  const canIncrease = useCartStore(state => count < 999 && canAddFlavourPack(product, option, stockPack, state.items, count + 1));
+  const multiplier = product.preorder ? (quantity || count) : 1;
+  const totalPrice = Math.round(price * multiplier * 100) / 100;
+  const totalOriginalPrice = originalPrice == null ? undefined : Math.round(originalPrice * multiplier * 100) / 100;
 
   const incrementItem = useCartStore(
     (state) => state.incrementItem
@@ -72,71 +105,55 @@ export function ProductDetailFooter({
     (state) => state.decrementItem
   );
 
-  // OUT OF STOCK / UNAVAILABLE
-  if (
-    !availability.isAvailable ||
-    selectedVariant?.isAvailable === false
-  ) {
-    return (
-      <View className="mx-5 my-4 rounded-2xl bg-[#FFF0EE] px-5 py-4">
-        <Text className="text-center font-bold text-[#B42318]">
-          {selectedVariant?.isAvailable === false
-            ? selectedVariant.unavailableReason === 'stock_unconfirmed'
-              ? 'Stock updating'
-              : 'Out of stock'
-            : availability.label}
-        </Text>
-      </View>
-    );
-  }
+  const unavailableLabel = selectedVariant?.isAvailable === false
+    ? (selectedVariant.unavailableReason === 'stock_unconfirmed' ? 'Stock updating' : 'Out of stock')
+    : availability.label ?? (needsFlavour ? 'Out of stock' : undefined);
 
   return (
-    <View className="flex-row items-center justify-between px-5 py-4">
+    <View>
+      {!unavailableLabel && product.preorder && quantity === 0 ? <PreorderQuantitySelector count={count} minimum={minimum} unit={weight}
+        canIncrease={canIncrease} onChange={(next) => setSelection({ id, count: next })} /> : null}
+    <View className="flex-row items-center justify-between px-5 pb-1 pt-3">
       {/* LEFT — PRICE */}
-      <View className="flex-shrink">
-        <View className="flex-row items-end gap-2">
-          <RupeePrice
-            amount={price}
-            size={22}
-          />
-
-          {originalPrice != null &&
-            originalPrice > price && (
-              <RupeePrice
-                amount={originalPrice}
-                size={14}
-                strike
-                color="#101C1066"
-                style={{
-                  paddingBottom: 2,
-                }}
-              />
-            )}
-        </View>
+      <View className="flex-shrink" style={{ flex: 1, paddingRight: 12 }}>
+        <Text numberOfLines={2} className="mb-1 text-[12px] font-medium text-ink/60">{selectionLabel}</Text>
+        <ProductPriceRow price={totalPrice} originalPrice={totalOriginalPrice} size={18} />
 
         <Text className="mt-0.5 text-[11px] font-medium text-ink/50">
-          {weight}
+          {product.preorder ? `Total for ${quantity || count} × ${weight} · incl. taxes` : 'Inclusive of all taxes'}
         </Text>
       </View>
 
       {/* RIGHT */}
-      {quantity === 0 ? (
+      {unavailableLabel ? (
+        <Text className="text-right text-[14px] font-semibold text-[#B42318]">{unavailableLabel}</Text>
+      ) : quantity === 0 && product.preorder && !preorder ? (
+        /* PRE-ORDER: day + slot first */
+        <View className="h-[42px] min-w-[128px] items-center justify-center rounded-xl bg-[#E5E7EB] px-5">
+          <Text className="text-[13px] font-semibold text-ink/50">Pick day & slot</Text>
+        </View>
+      ) : quantity === 0 ? (
         /* ADD TO CART */
-        <Pressable
+        <Pressable disabled={!canAdd}
           onPress={() =>
             addToCart({
               isAvailable: availability.isAvailable,
               id,
               productId: product.id,
               variantId,
+              cutSize,
+              optionId: option?.id,
+              optionName: option?.name,
+              serving,
               name,
               weight,
               price,
               originalPrice,
               storeId: storeId ?? '',
               storeName,
-              imageUrl,
-            })
+              imageUrl: option?.imageUrl ?? imageUrl,
+              preorderMinQty: product.preorder?.minQty,
+            }, product.preorder ? preorder : undefined, product.preorder ? count : undefined)
           }
           className="
             h-[42px]
@@ -148,10 +165,11 @@ export function ProductDetailFooter({
           "
           style={{
             backgroundColor: BAR_BLUE,
+            opacity: canAdd ? 1 : 0.45,
           }}
         >
           <Text className="text-[14px] font-semibold text-white">
-            Add to Cart
+            {product.preorder ? 'Add pre-order' : 'Add to Cart'}
           </Text>
         </Pressable>
       ) : (
@@ -212,7 +230,7 @@ export function ProductDetailFooter({
 
           {/* PLUS */}
           <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${name}`}
-            onPress={() => incrementItem(id)}
+            disabled={!canAdd} onPress={() => incrementItem(id)}
             hitSlop={12}
             className="h-8 w-8 items-center justify-center"
           >
@@ -225,6 +243,7 @@ export function ProductDetailFooter({
           </Pressable>
         </View>
       )}
+    </View>
     </View>
   );
 }

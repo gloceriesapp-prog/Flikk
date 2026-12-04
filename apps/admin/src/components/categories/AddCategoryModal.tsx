@@ -10,6 +10,7 @@
 // get a separate bucket) — no bg_color extraction runs for it, that logic
 // is product-photo specific.
 
+import { createPortal } from 'react-dom';
 import { useState } from 'react';
 import { X } from '@/components/icons';
 import type { CategorySection, NewCategoryInput } from '@/lib/types';
@@ -32,6 +33,7 @@ export function AddCategoryModal({
   const [name, setName] = useState('');
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [imageUrl, setImageUrl] = useState<string | undefined>(undefined);
+  const [showOnHome, setShowOnHome] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -42,17 +44,19 @@ export function AddCategoryModal({
     setSubmitting(true);
     setError(null);
     try {
-      await onAdd({ name: trimmed, imageUrl, sortOrder: nextSortOrder, isActive: true, sectionId });
+      await onAdd({ name: trimmed, imageUrl, sortOrder: nextSortOrder, isActive: true, showOnHome, sectionId });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add category — try again.');
       setSubmitting(false);
     }
   }
 
-  return (
+  // Portalled to <body> so the overlay covers the whole screen, not just the
+  // transformed page area (same as AddProductModal).
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className="flex w-full max-w-sm flex-col overflow-hidden card"
+        className="flex max-h-[90vh] w-full max-w-sm flex-col overflow-y-auto card"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-border px-6 py-5">
@@ -93,6 +97,12 @@ export function AddCategoryModal({
             />
           </div>
 
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" checked={showOnHome} onChange={(e) => setShowOnHome(e.target.checked)} />
+            Show on Home
+            <span className="text-xs text-muted">(always listed in Categories)</span>
+          </label>
+
           {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
         </div>
 
@@ -114,6 +124,7 @@ export function AddCategoryModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

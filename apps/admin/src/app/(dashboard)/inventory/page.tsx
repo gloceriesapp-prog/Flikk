@@ -22,6 +22,8 @@ import { formatNumber } from '@/lib/format';
 import type { NewProductInput, Product, StockStatus } from '@/lib/types';
 import { fetchProducts, fetchStoreOptions, type StoreOption } from '@/lib/supabase/products';
 import { EditProductModal } from '@/components/inventory/EditProductModal';
+import type { ImageStyleChoice } from '@/components/inventory/PremiumImagePanel';
+import type { PresetId } from '@/lib/photoroomPresets';
 import { ShowOnHomeModal } from '@/components/home/ShowOnHomeModal';
 import { saveProductHomeSections } from '@/components/home/HomeSectionChecklist';
 import { toast } from '@/components/ui/Toast';
@@ -48,13 +50,22 @@ export default function InventoryPage() {
   const [category, setCategory] = useState('All');
   const [storeId, setStoreId] = useState('all');
   const [editing, setEditing] = useState<Product | null>(null);
+  // Set when a product was just added with Premium picked (EditProductModal premiumStart).
+  const [premiumStart, setPremiumStart] = useState<{ preset: PresetId; color: string | null } | undefined>();
   const [showingOnHome, setShowingOnHome] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
+  const [fixingPhotos, setFixingPhotos] = useState(false);
   // Two-step inline delete: first click arms, second click (while armed)
   // commits — no window.confirm. deleteError surfaces the 409 per row.
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
+
+  // Products whose new photo is being cleaned by the cut-out worker
+  // (workers/image-cutout): productId -> when we started waiting.
+  const [cleaning, setCleaning] = useState<Map<string, number>>(new Map());
+  // How the clean-up ended, kept on the card after "Cleaning photo…" goes.
+  const [cleaned, setCleaned] = useState<Map<string, 'done' | 'review'>>(new Map());
 
   const loadData = useCallback(async () => {
     setLoadError(null);
@@ -80,6 +91,47 @@ export default function InventoryPage() {
     Promise.resolve().then(loadData);
   }, [loadData]);
 
+  // While photos are being cleaned, check every 4s; swap in the cleaned photo
+  // as soon as its job finishes. Give up quietly after 2 minutes (worker off).
+  useEffect(() => {
+    if (cleaning.size === 0) return;
+    const timer = setInterval(async () => {
+      const waiting = cleaning;
+      const res = await fetch(`/api/product-images/status?ids=${[...waiting.keys()].join(',')}`).catch(() => null);
+      const jobs = res?.ok ? ((await res.json()) as { productId: string; status: string; reason: string | null }[]) : [];
+      const byId = new Map(jobs.map((job) => [job.productId, job]));
+      const finished: string[] = [];
+      const outcomes: [string, 'done' | 'review'][] = [];
+      for (const [id, since] of waiting) {
+        const job = byId.get(id);
+        const open = !job || job.status === 'queued' || job.status === 'processing';
+        if (!open) {
+          finished.push(id);
+          if (job?.status === 'done') outcomes.push([id, 'done']);
+          if (job?.status === 'needs_review') outcomes.push([id, 'review']);
+          if (job?.status === 'needs_review') toast.error('Photo needs a look', `${job.reason ?? 'Check it'} — see Photos to review.`);
+        } else if (Date.now() - since > 120_000) {
+          finished.push(id);
+          toast.error('Photo still waiting', 'The photo clean-up worker is not running. It will be cleaned when it starts.');
+        }
+      }
+      if (finished.length === 0) return;
+      if (outcomes.length) setCleaned((current) => new Map([...current, ...outcomes]));
+      setCleaning((current) => {
+        const next = new Map(current);
+        finished.forEach((id) => next.delete(id));
+        return next;
+      });
+      await loadData();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [cleaning, loadData]);
+
+  function watchPhoto(productId: string) {
+    setCleaned((current) => { const next = new Map(current); next.delete(productId); return next; });
+    setCleaning((current) => new Map(current).set(productId, Date.now()));
+  }
+
   const categories = useMemo(() => ['All', ...Array.from(new Set(products.map((p) => p.category)))], [products]);
 
   // Store options carry district alongside name — a founder picking a store
@@ -103,6 +155,7 @@ export default function InventoryPage() {
   const storeCountByName = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of products) {
+      if (p.quickTabKey) continue;
       const key = p.name.toLowerCase();
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
@@ -112,7 +165,7 @@ export default function InventoryPage() {
   function dedupeCheapest(list: Product[]): Product[] {
     const cheapestByName = new Map<string, Product>();
     for (const p of list) {
-      const key = p.name.toLowerCase();
+      const key = p.quickTabKey ? p.id : p.name.toLowerCase();
       const current = cheapestByName.get(key);
       if (!current || p.price < current.price) cheapestByName.set(key, p);
     }
@@ -133,6 +186,10 @@ export default function InventoryPage() {
   })();
 
   async function handleSave(updated: Product, homeKeys: string[] | null) {
+    // A new main or extra photo is queued for cut-out; watch the card for it.
+    const before = products.find((p) => p.id === updated.id);
+    const photoChanged = (!!updated.imageUrl && before?.imageUrl !== updated.imageUrl)
+      || (updated.extraImageUrls ?? []).some((url) => !(before?.extraImageUrls ?? []).includes(url));
     const res = await fetch(`/api/products/${updated.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -145,6 +202,8 @@ export default function InventoryPage() {
     if (homeKeys) await saveProductHomeSections(updated.id, homeKeys);
     await loadData();
     setEditing(null);
+    setPremiumStart(undefined);
+    if (photoChanged) watchPhoto(updated.id);
   }
 
   async function handleApproval(id: string, approve: boolean) {
@@ -155,8 +214,11 @@ export default function InventoryPage() {
     });
     if (!res.ok) {
       const body = await res.json().catch(() => null);
-      throw new Error(body?.error ?? 'Could not update approval status.');
+      // Shown under the product (e.g. "pick its Category › Sub-category first").
+      setDeleteError({ id, message: body?.error ?? 'Could not update approval status.' });
+      return;
     }
+    setDeleteError(null);
     await loadData();
   }
 
@@ -185,7 +247,7 @@ export default function InventoryPage() {
     }
   }
 
-  async function handleAdd(newProduct: NewProductInput, homeKeys: string[]) {
+  async function handleAdd(newProduct: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice) {
     const res = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -198,6 +260,11 @@ export default function InventoryPage() {
     const created = (await res.json()) as Product;
     await loadData();
     setAdding(false);
+    if (created.imageUrl || (created.extraImageUrls ?? []).length > 0) watchPhoto(created.id);
+    if (imageStyle.style === 'premium' && created.imageUrl) {
+      setPremiumStart({ preset: imageStyle.preset, color: imageStyle.color });
+      setEditing(created);
+    }
     // The product exists now; a failed pick must not look like a failed add.
     if (homeKeys.length > 0) {
       try {
@@ -209,6 +276,27 @@ export default function InventoryPage() {
     }
   }
 
+
+  // Re-saves product photos that have a solid colour band baked in, so they
+  // fill the card. Only photos the clean-up actually improves are replaced.
+  async function fixPhotoBorders() {
+    if (!window.confirm('Remove the solid colour borders from older product photos so they fill the card? Only photos that have a border are changed.')) return;
+    setFixingPhotos(true);
+    try {
+      const res = await fetch('/api/products/fix-photo-borders', { method: 'POST' });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(body?.error ?? 'Could not fix photos.');
+      const { checked, fixed, failed } = body as { checked: number; fixed: string[]; failed: string[] };
+      if (fixed.length) toast.success(`Fixed photos on ${fixed.length} product${fixed.length === 1 ? '' : 's'}`, fixed.join(', '));
+      else toast.info('Nothing to fix', `Checked ${checked} photos.`);
+      if (failed.length) toast.error('Some photos could not be fixed', failed.join(', '));
+      if (fixed.length) await loadData();
+    } catch (err) {
+      toast.error('Could not fix photos', err instanceof Error ? err.message : undefined);
+    } finally {
+      setFixingPhotos(false);
+    }
+  }
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-start justify-between gap-4">
@@ -218,7 +306,18 @@ export default function InventoryPage() {
             {loading ? 'Loading…' : `${products.length} products listed across every store in the zone.`}
           </p>
         </div>
-        <Link href="/inventory-pack-stock" className="ml-auto rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold text-ink">Set available packs</Link>
+        <button
+          type="button"
+          onClick={() => void fixPhotoBorders()}
+          disabled={loading || fixingPhotos}
+          title="Remove solid colour bands from older product photos so they fill the card"
+          className="ml-auto flex shrink-0 items-center gap-1.5 rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold text-ink disabled:opacity-40"
+        >
+          <ImageIcon size={15} />
+          {fixingPhotos ? 'Fixing photos…' : 'Fix photo borders'}
+        </button>
+        <Link href="/catalogue-items" className="rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold text-ink">Pending items</Link>
+        <Link href="/inventory-pack-stock" className=" rounded-full border border-gray-200 px-4 py-2.5 text-sm font-semibold text-ink">Set available packs</Link>
         <button
           type="button"
           onClick={() => setAdding(true)}
@@ -291,29 +390,27 @@ export default function InventoryPage() {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {filtered.map((product) => (
           <div key={product.id} className="flex items-center gap-4 card p-3 pr-4">
-            {/* Real photo (product.imageUrl, set via Add/EditProductModal's
-                ProductImageUpload -> Supabase Storage) when one's been
-                uploaded — no random stock-photo fallback; a product with no
-                photo shows an icon placeholder, same convention as Stores'
-                own list, rather than a picsum image that isn't the actual
-                product. bgColor (lib/bgColor.ts) is a pastel tint extracted
-                from the photo itself, so a no-background product shot sits
-                on a color pulled from its own image instead of a flat
-                white or mismatched tile — object-contain, not cover, so a
-                transparent-bg photo isn't cropped to fill the square. */}
-            {product.imageUrl ? (
-              <div
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl"
-                style={{ backgroundColor: product.bgColor ?? '#F6FAF0' }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={product.imageUrl} alt={product.name} className="h-full w-full rounded-2xl object-contain p-1.5" />
-              </div>
-            ) : (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-accent">
-                <ImageIcon size={22} className="text-muted" />
-              </div>
-            )}
+            {/* The photo exactly as the customer app's product card shows it:
+                same 4:4.5 frame, #F9FAFB background, thin border and rounded
+                corners, photo filling the frame (the app's 'cover'), so what
+                you see here is what shoppers see. No photo: icon placeholder. */}
+            <div className="relative aspect-[4/4.5] w-[76px] shrink-0 overflow-hidden rounded-xl border border-[#E5E7EB] bg-[#F9FAFB]">
+              {cleaning.has(product.id) ? (
+                <span className="absolute inset-x-0 bottom-0 z-10 bg-ink/75 py-0.5 text-center text-[9px] font-semibold text-white">Cleaning photo…</span>
+              ) : cleaned.get(product.id) === 'done' ? (
+                <span className="absolute inset-x-0 bottom-0 z-10 bg-[#16A34A]/90 py-0.5 text-center text-[9px] font-semibold text-white">✓ Cleaned</span>
+              ) : cleaned.get(product.id) === 'review' ? (
+                <span className="absolute inset-x-0 bottom-0 z-10 bg-amber-500/90 py-0.5 text-center text-[9px] font-semibold text-white">Needs review</span>
+              ) : null}
+              {product.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={product.imageUrl} alt={product.name} className="h-full w-full object-contain" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center">
+                  <ImageIcon size={22} className="text-muted" />
+                </div>
+              )}
+            </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
@@ -336,6 +433,11 @@ export default function InventoryPage() {
                   )}
                   {product.approvalStatus === 'rejected' && (
                     <span className="rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-danger">Rejected</span>
+                  )}
+                  {/* Not filed under a sub-category: customers can only find it
+                      by search. Edit → Category › Sub-category fixes it. */}
+                  {!product.subCategoryId && (
+                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">No category</span>
                   )}
                   {/* Partner name/price edit to this live product, awaiting
                       review on Approvals → Products (migration 115). */}
@@ -380,7 +482,8 @@ export default function InventoryPage() {
                   {product.originalPrice && product.originalPrice > product.price && (
                     <span className="text-xs text-muted line-through tabular-nums">{formatNumber(product.originalPrice)}</span>
                   )}
-                  {storeId === 'all' && (storeCountByName.get(product.name.toLowerCase()) ?? 1) > 1 && (
+                  {product.quickTabKey && <span className="text-[11px] font-medium text-muted">Quick category product</span>}
+                  {!product.quickTabKey && storeId === 'all' && (storeCountByName.get(product.name.toLowerCase()) ?? 1) > 1 && (
                     <span className="text-[11px] font-medium text-muted">
                       cheapest of {storeCountByName.get(product.name.toLowerCase())} stores
                     </span>
@@ -395,7 +498,7 @@ export default function InventoryPage() {
                       {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
                     </span>
                   )}
-                  <button
+                  {!product.quickTabKey && <button
                     type="button"
                     onClick={() => setShowingOnHome(product)}
                     className="flex h-[30px] w-[30px] items-center justify-center rounded-[10px] border border-border text-ink-soft hover:bg-accent hover:text-ink"
@@ -403,7 +506,7 @@ export default function InventoryPage() {
                     title="Show on home"
                   >
                     <Home size={13} />
-                  </button>
+                  </button>}
                   <button
                     type="button"
                     onClick={() => setEditing(product)}
@@ -444,7 +547,7 @@ export default function InventoryPage() {
       </div>
 
       {showingOnHome && <ShowOnHomeModal product={showingOnHome} onClose={() => setShowingOnHome(null)} />}
-      {editing && <EditProductModal product={editing} stores={stores} onClose={() => setEditing(null)} onSave={handleSave} />}
+      {editing && <EditProductModal product={editing} stores={stores} onClose={() => { setEditing(null); setPremiumStart(undefined); }} onSave={handleSave} premiumStart={premiumStart} />}
       {adding && (
         <AddProductModal stores={stores} existingProducts={products} onClose={() => setAdding(false)} onAdd={handleAdd} />
       )}

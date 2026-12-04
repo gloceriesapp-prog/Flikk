@@ -1,8 +1,13 @@
 import { AppState, NativeModules, Platform } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
+import { openIosUpiCheckout } from '../src/payments/iosUpiCheckout';
 import RazorpayCheckout from 'react-native-razorpay';
 import { useRecoveredPayment } from '../src/screens/payment-method/useRecoveredPayment';
 import { createPaymentOrder, createUpiIntentSession, fetchPaymentAvailability, recoverPayment, verifyPayment } from '../src/api/payments';
+
+jest.mock('../src/payments/usePaymentReceiptEmail', () => ({ usePaymentReceiptEmail: () => ({ requestEmail: async () => 'test@example.com', emailForm: null }) }));
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+jest.mock('../src/payments/iosUpiCheckout', () => ({ usesIosUpiCheckout: (method: string) => require('react-native').Platform.OS === 'ios' && method.startsWith('upi_app:'), openIosUpiCheckout: jest.fn(), assertIosUpiConfigured: jest.fn(async () => ({ sdkId: 'google_pay', emailOptional: false })) }));
 
 const mockRefetch = jest.fn();
 let mockRecovery: Record<string, unknown>;
@@ -30,6 +35,7 @@ beforeEach(() => {
   jest.mocked(recoverPayment).mockImplementation(async () => mockRecovery as never);
   jest.mocked(createPaymentOrder).mockResolvedValue(providerOrder());
   jest.mocked(RazorpayCheckout.open).mockResolvedValue(evidence);
+  jest.mocked(openIosUpiCheckout).mockResolvedValue(evidence);
   jest.mocked(verifyPayment).mockResolvedValue({ ok: true });
 });
 afterEach(() => {
@@ -42,16 +48,15 @@ async function setup() {
   const hook = await renderHook(() => useRecoveredPayment(target, navigation as never));
   return { ...hook, navigation };
 }
-it('pays an existing iOS order through native UPI checkout and verifies the same order', async () => {
+it('hands the existing iOS order to merchant processing before launching native UPI', async () => {
   const { result, navigation } = await setup();
   await act(async () => result.current.select('upi_app:gpay'));
   expect(createPaymentOrder).toHaveBeenCalledWith(target);
   expect(createUpiIntentSession).not.toHaveBeenCalled();
-  expect(RazorpayCheckout.open).toHaveBeenCalledWith(expect.objectContaining({ order_id: 'order_abc', amount: 6300,
-    config: { display: { blocks: { upi_only: { name: 'Pay with UPI', instruments: [{ method: 'upi' }] } }, sequence: ['block.upi_only'], preferences: { show_default_blocks: false } } },
-  }));
-  expect(verifyPayment).toHaveBeenCalledWith(target, evidence);
-  expect(navigation.replace).toHaveBeenCalledWith('PaymentRecovery', { target });
+  expect(openIosUpiCheckout).not.toHaveBeenCalled();
+  expect(RazorpayCheckout.open).not.toHaveBeenCalled();
+  expect(verifyPayment).not.toHaveBeenCalled();
+  expect(navigation.replace).toHaveBeenCalledWith('PaymentProcessing', expect.objectContaining({ target, recovered: true, paymentMethod: 'upi_app:gpay', iosUpiOrder: expect.objectContaining({ providerOrderId: 'order_abc', amountPaise: 6300 }) }));
 });
 it('does not start another iOS payment while an Android intent remains pending', async () => {
   mockRecovery = { state: 'pending', canResumeUpiIntent: true, record: { total: 63 } };
@@ -63,13 +68,13 @@ it('does not start another iOS payment while an Android intent remains pending',
   expect(RazorpayCheckout.open).not.toHaveBeenCalled();
   expect(result.current.error).toContain('still being checked');
 });
-it('retains recovery and never claims success when iOS native checkout is cancelled', async () => {
-  jest.mocked(RazorpayCheckout.open).mockRejectedValue({ reason: 'payment_cancelled' });
-  const { result } = await setup();
+it('leaves native cancellation reconciliation to merchant processing without claiming success in the chooser', async () => {
+  jest.mocked(openIosUpiCheckout).mockRejectedValue(new Error('Payment cancelled. Check your saved order.'));
+  const { result, navigation } = await setup();
   await act(async () => result.current.select('upi_app:phonepe'));
+  expect(openIosUpiCheckout).not.toHaveBeenCalled();
   expect(verifyPayment).not.toHaveBeenCalled();
-  expect(result.current.error).toContain('cancelled');
-  expect(mockRefetch).toHaveBeenCalled();
+  expect(navigation.replace).toHaveBeenCalledWith('PaymentProcessing', expect.objectContaining({ target, recovered: true, paymentMethod: 'upi_app:phonepe' }));
 });
 it('preserves Android provider-created intent flow', async () => {
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });

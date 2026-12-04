@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
+import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useCollectionBottomPadding } from '../../navigation/home/useCollectionBottomPadding';
 import { CategoryDetailHeader } from './components/CategoryDetailHeader';
 import { SubCategorySidebar } from './components/SubCategorySidebar';
 import { CategoryProductPane } from './components/CategoryProductPane';
@@ -15,11 +16,14 @@ const ALL_TAB: DetailSubCategory = { id: 'all', label: 'All' };
 type Props = NativeStackScreenProps<AppStackParamList, 'CategoryDetail'>;
 
 export function CategoryDetailScreen({ navigation, route }: Props) {
+  const productBottomPadding = useCollectionBottomPadding(64);
   return (
     <CategoryDetailContent
-      key={route.params.categoryId}
+      key={`${route.params.categoryId}:${route.params.subcategoryId ?? 'all'}`}
       categoryId={route.params.categoryId}
       label={route.params.label}
+      initialSubcategoryId={route.params.subcategoryId}
+      productBottomPadding={productBottomPadding}
       onBack={() => navigation.goBack()}
       onSearch={() => navigation.navigate('Search')}
     />
@@ -27,14 +31,20 @@ export function CategoryDetailScreen({ navigation, route }: Props) {
 }
 
 interface ContentProps {
+  initialSubcategoryId?: string;
+  showFilters?: boolean;
+  productColumns?: number;
+  productBottomPadding?: number;
   categoryId: string;
   label: string;
   onBack: () => void;
   onSearch: () => void;
 }
 
-function CategoryDetailContent({ categoryId, label, onBack, onSearch }: ContentProps) {
-  const [selectedSubId, setSelectedSubId] = useState('all');
+export function CategoryDetailContent({
+  categoryId, label, initialSubcategoryId, onBack, onSearch, showFilters = true, productColumns, productBottomPadding,
+}: ContentProps) {
+  const [selectedSubId, setSelectedSubId] = useState(initialSubcategoryId ?? 'all');
   const isReal = isRealCategoryId(categoryId);
   const [filters, setFilters] = useState<ProductFilters>({ ...DEFAULT_FILTERS });
   const subCategories = useRealSubCategories(categoryId);
@@ -42,7 +52,7 @@ function CategoryDetailContent({ categoryId, label, onBack, onSearch }: ContentP
 
   const sidebarItems = [ALL_TAB, ...realSubCategories];
   // If an admin removes a selected subcategory, fall back to All immediately.
-  const activeSubId = sidebarItems.some((item) => item.id === selectedSubId)
+  const activeSubId = (subCategories.isPending && selectedSubId !== 'all') || sidebarItems.some((item) => item.id === selectedSubId)
     ? selectedSubId
     : sidebarItems[0]?.id ?? 'all';
   const categoryProducts = useCategoryProducts(isReal && activeSubId === 'all' ? categoryId : '', filters);
@@ -70,6 +80,9 @@ function CategoryDetailContent({ categoryId, label, onBack, onSearch }: ContentP
           onRetry={retry}
           previewOnly={false}
           filters={filters}
+          showFilters={showFilters}
+          columns={productColumns}
+          bottomPadding={productBottomPadding}
           onFiltersChange={setFilters}
           serverTypes={facets?.types}
           serverBrands={facets?.brands}

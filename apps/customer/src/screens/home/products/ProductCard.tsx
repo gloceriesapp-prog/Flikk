@@ -5,8 +5,8 @@
 // rendering ProductCard gets the detail view for free, no per-screen wiring
 // needed.
 //
-// Tapping the card (anywhere outside the bookmark/ADD buttons, which are
-// their own nested Pressables and absorb the touch first) opens
+// Tapping the card (anywhere outside the ADD button, which is
+// its own nested Pressable and absorb the touch first) opens
 // ProductDetailSheet.
 //
 // Also warms the detail sheet's "similar products" data/images — but ONLY
@@ -22,15 +22,18 @@ import { memo, useCallback, useEffect, useState } from 'react';
 import { prefetchImages } from '../../../components/AppImage';
 import { ProductDetailSheet } from '../../../components/ProductDetailSheet/ProductDetailSheet';
 import { useSimilarProducts } from '../../../components/ProductDetailSheet/useSimilarProducts';
+import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
 import { ProductCardView } from './ProductCardView';
 import { useProductAvailability } from './useProductAvailability';
 import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
 import type { Product } from './types';
+import { searchProductDisplay } from '../../../components/ProductDetailSheet/flavourSelection';
 
 interface Props {
   product: Product;
   widthClassName?: string;
   showDiscountBadge?: boolean;
+  showImage?: boolean;
   compact?: boolean;
   onDark?: boolean;
   // Perf (issue #22): a parent section can compute the shared delivery
@@ -52,6 +55,7 @@ const ProductCardShell = memo(function ProductCardShell({
   product,
   widthClassName,
   showDiscountBadge,
+  showImage,
   compact,
   onDark,
   estimatedMinutes,
@@ -61,13 +65,16 @@ const ProductCardShell = memo(function ProductCardShell({
   product: Product;
   widthClassName?: string;
   showDiscountBadge?: boolean;
+  showImage?: boolean;
   compact?: boolean;
   onDark?: boolean;
-  estimatedMinutes: number;
+  estimatedMinutes?: number;
   isAvailable: boolean;
   availabilityLabel?: string;
 }) {
+  const matchedOption = product.options?.find((option) => option.id === product.initialOptionId);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isFlavourOpen, setIsFlavourOpen] = useState(false);
 
   // Gated on isDetailOpen: this fires ONLY once the card is tapped open, not on
   // mount — a whole Home grid of cards used to each fire this on mount (~36
@@ -75,28 +82,32 @@ const ProductCardShell = memo(function ProductCardShell({
   // shares this exact query key, so the two dedupe into one request and the
   // similar list still populates. prefetchImages then warms the sibling photos.
   const needsSimilar = !product.relatedProducts;
-  const similar = useSimilarProducts(needsSimilar ? product.categoryLabel : undefined, product.id, product.storeId, isDetailOpen);
+  const similar = useSimilarProducts(product.categoryLabel, product.id, product.storeId, isDetailOpen && needsSimilar, product.browseStoreId);
   useEffect(() => {
-    if (similar.data) prefetchImages(similar.data.map((p) => p.imageUrl));
+    if (similar.data) prefetchImages(similar.data.pages[0]?.products.slice(0, 6).map((p) => p.imageUrl) ?? []);
   }, [similar.data]);
 
   // Stable so the memoized ProductCardView doesn't re-render just because the
   // shell did.
   const onPress = useCallback(() => setIsDetailOpen(true), []);
+  const onAdd = useCallback(() => setIsFlavourOpen(true), []);
 
   return (
     <>
       <ProductCardView
-        product={product}
+        product={searchProductDisplay(product)}
         widthClassName={widthClassName}
         showDiscountBadge={showDiscountBadge}
+        showImage={showImage}
         compact={compact}
         onDark={onDark}
         onPress={onPress}
+        onAdd={onAdd}
         estimatedMinutes={estimatedMinutes}
-        isAvailable={isAvailable}
-        availabilityLabel={availabilityLabel}
+        isAvailable={isAvailable && matchedOption?.isAvailable !== false}
+        availabilityLabel={matchedOption?.isAvailable === false ? 'Out of stock' : availabilityLabel}
       />
+      <FlavourPickerSheet product={product} visible={isFlavourOpen} onClose={() => setIsFlavourOpen(false)} isAvailable={isAvailable} availabilityLabel={availabilityLabel} />
       <ProductDetailSheet product={product} visible={isDetailOpen} onClose={() => setIsDetailOpen(false)} />
     </>
   );
@@ -105,14 +116,15 @@ const ProductCardShell = memo(function ProductCardShell({
 // Self-subscribing variant: one clock + delivery-settings subscription PER
 // card. Used wherever a section didn't lift them (hook rules forbid calling
 // these conditionally inside ProductCard, hence the separate component).
-function SelfSubscribedProductCard({ product, widthClassName, showDiscountBadge, compact, onDark }: Props) {
-  const estimatedMinutes = useDeliveryEstimateMinutes();
+function SelfSubscribedProductCard({ product, widthClassName, showDiscountBadge, showImage, compact, onDark }: Props) {
   const availability = useProductAvailability(product);
+  const estimatedMinutes = useDeliveryEstimateMinutes();
   return (
     <ProductCardShell
       product={product}
       widthClassName={widthClassName}
       showDiscountBadge={showDiscountBadge}
+      showImage={showImage}
       compact={compact}
       onDark={onDark}
       estimatedMinutes={estimatedMinutes}
@@ -126,12 +138,13 @@ export function ProductCard(props: Props) {
   // Lifted by a parent section → render the shell directly with no per-card
   // subscription. Otherwise self-subscribe. The branch is stable per call site
   // (a section always lifts; a one-off never does), so card state persists.
-  if (props.estimatedMinutes !== undefined && props.isAvailable !== undefined) {
+  if (props.isAvailable !== undefined) {
     return (
       <ProductCardShell
         product={props.product}
         widthClassName={props.widthClassName}
         showDiscountBadge={props.showDiscountBadge}
+        showImage={props.showImage}
         compact={props.compact}
         onDark={props.onDark}
         estimatedMinutes={props.estimatedMinutes}

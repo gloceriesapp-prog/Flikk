@@ -1,6 +1,8 @@
 import type { ApiAddress } from '../api/addresses';
 // Central param-list definitions — one place to see every screen and what it needs.
 
+import type { Product } from '../screens/home/products/types';
+import type { StoreTile } from '../screens/home/components/StoreTileCard';
 import type { CartItem } from '../store/useCartStore';
 import type { PaymentMethod } from '../payments/paymentMethod';
 import type { FestivalCollectionKey } from '../screens/home/festival/collections/useFestivalCollection';
@@ -13,6 +15,8 @@ export type AuthStackParamList = {
 export type AppStackParamList = {
   // Explicit local design route: structured rider/item feedback has no API yet.
   OrderRating: { previewOnly: true };
+  PaymentProcessingPreview: undefined;
+  TrackOrderPreview: undefined;
   // One-time (per session, until a saved location exists) flow between login
   // and Home — see src/screens/location/README.md for the full sequence.
   LocationPermission: undefined;
@@ -50,13 +54,20 @@ export type AppStackParamList = {
   AddressList: undefined;
   Home: undefined;
   HomeCategory: { tabId: string };
-  HomeContentCollection: { tabKey: 'grocery' | 'fresh' | 'regional' | 'festivals' | 'meat'; sectionId: string; itemId?: string };
+  HomeContentCollection: { tabKey: import('../screens/home/content/contracts').HomeContentKey; sectionId: string; itemId?: string };
+  HomeSectionCollection: { title: string } & (
+    | { products: Product[]; showDiscountBadge?: boolean }
+    | { stores: StoreTile[] }
+  );
   Categories: undefined;
-  Search: undefined;
+  Search: { storeId: string; storeName?: string } | undefined;
   Store: undefined;
   Purchase: undefined;
+  Reorder: undefined;
   Profile: undefined;
-  CategoryDetail: { categoryId: string; label: string };
+  AllBrands: undefined;
+  BrandProducts: { brand: import('../api/brands').PopularBrand };
+  CategoryDetail: { categoryId: string; label: string; subcategoryId?: string };
   BreakfastEssentials: undefined;
   KitchenEssentials: undefined;
   FestivalCollection: { collection: FestivalCollectionKey };
@@ -69,8 +80,13 @@ export type AppStackParamList = {
   RegionalCategory: { categoryId: string };
   CoconutOilCollection: undefined;
   StoreDetail: { storeId: string; storeName: string };
-  Cart: { selectedWallet?: import('../payments/paymentMethod').WalletSelection; selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedPaymentMethod?: PaymentMethod; startSelectedPayment?: boolean } | undefined;
-  PaymentMethod: { selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedMethod: PaymentMethod | null; selectedAddressId?: string; source?: 'profile'; recoveryTarget?: import('../api/payments').PaymentTarget };
+  Cart: { selectedWallet?: import('../payments/paymentMethod').WalletSelection; selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedPaymentMethod?: PaymentMethod;
+    // Set by Choose how to pay (Date.now()): place the order with the chosen method.
+    placeOrderRequest?: number } | undefined;
+  ApplyCoupon: { itemTotal: number };
+  PaymentMethod: { selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedMethod: PaymentMethod | null; selectedAddressId?: string;
+    // Cart total, for the "Pay ₹…" button (checkout only).
+    amount?: number; source?: 'profile'; recoveryTarget?: import('../api/payments').PaymentTarget };
   CheckoutAttemptRecovery: undefined;
   PaymentRecovery: { target: import('../api/payments').PaymentTarget };
   PaymentStatus: { amount: number };
@@ -94,43 +110,24 @@ export type AppStackParamList = {
     isTrip?: boolean;
     expiresAt?: string;
     upiIntent?: import('../api/payments').RazorpayUpiIntent;
+    iosUpiOrder?: import('../api/payments').RazorpayOrder;
     recovered?: boolean;
   };
-  // orderId is the real backend orders.id (UUID, from POST /orders) —
-  // used only for navigation (TrackOrder's own real lookup), never shown.
-  // orderNumber is the real, human-facing orders.order_number ("FLK-100042",
-  // backend/src/routes/orders.ts's own note on why this exists) — what
-  // ReceiptScreen actually displays, so it matches exactly what the
-  // partner app and TrackOrderScreen show for the same order instead of a
-  // locally-sliced fragment of the UUID that looked similar but wasn't the
-  // same identifier at all.
-  // Receipts use the delivery snapshot returned at placement, shared
-  // with tracking. avgPrepMinutes remains legacy metadata only.
-  Receipt: {
+  // Shown once checkout succeeds (OrderPlacedScreen), then replaced by
+  // TrackOrder. orderId is the real orders.id, or trips.id when isTrip;
+  // orderNumber is the human-facing "GLO-…" the partner app shows too.
+  // paid: an online payment is confirmed (cash on delivery is false).
+  // preorderLabel: the booked day and slot for a pre-order.
+  OrderPlaced: {
     orderId: string;
     orderNumber: string;
     amount: number;
-    items: CartItem[];
     paymentMethodLabel: string;
-    placedAt: string;
-    avgPrepMinutes: number | null;
+    paid: boolean;
+    isTrip?: boolean;
     estimatedDeliveryMinutes?: number | null;
     estimatedDeliveryAt?: string | null;
-    // Set when orderId is actually a real trips.id (a multi-store
-    // checkout, CheckoutScreen's own isMultiStore branch) rather than a
-    // real orders.id — TrackOrderScreen reads this to know whether to
-    // call api/trips.ts's fetchTrip or api/orders.ts's fetchOrder.
-    // Undefined (not false) for every single-store order, same as before
-    // this field existed.
-    isTrip?: boolean;
-    // The real addresses row this order was actually placed against
-    // (CheckoutScreen's own selectedAddress at the moment Pay was tapped)
-    // — not the ambient useLocationStore label ReceiptScreen used to fall
-    // back to, which could disagree with the order's real address if the
-    // customer changed their default address after paying but before this
-    // screen rendered, or simply never matched a multi-address account's
-    // current GPS-derived location at all.
-    deliveryAddress: string;
+    preorderLabel?: string | null;
   };
   TrackOrder: { orderId: string; paymentMethodLabel: string; isTrip?: boolean };
   OrderSummary: { orderId: string; isTrip?: boolean };

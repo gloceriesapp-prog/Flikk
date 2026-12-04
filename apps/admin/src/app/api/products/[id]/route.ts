@@ -8,9 +8,10 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { catalogueErrorStatus, saveCatalogueProduct } from '@/lib/catalogueSave';
-import { PRODUCT_SELECT, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
-import { toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
+import { catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { productColumns, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
+import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
+import { toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
 
 export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[id]'>) {
   const { denied } = await requireAdmin();
@@ -20,14 +21,26 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[
 
   try {
     const input: Partial<ProductWriteInput> = body ?? {};
+    // Filed products take their category from the sub-category. A save that
+    // sends none (e.g. Approvals' photo Replace on an older, unfiled product)
+    // keeps its label; the edit form and approval still require filing it.
+    if (input.subCategoryId) input.category = await resolveCatalogueCategory(input.subCategoryId);
     validateProductInput(input);
 
     // toProductRow always writes image_url, so the admin's chosen image
     // supersedes any partner-submitted pending photo — clear it in the same
     // save (see app/api/products/[id]/image-review for the review path).
+    const extraImageUrls = toExtraImageUrls(input);
+    // Validated before anything is written.
+    const options = toProductOptions(input);
+    const extras = { ...(extraImageUrls ? { extra_image_urls: extraImageUrls } : {}), ...toCutOptions(input), ...toCommissionWaiver(input), ...toUnitPriceFlag(input), ...toMorningSlot(input), ...toServingOptions(input), ...toPreorder(input), ...toBrand(input), ...toCatalogueItemLink(input) };
     await saveCatalogueProduct(id, { ...toProductRow(input), pending_image_url: null }, toVariantPayload(input.variants));
+    await saveProductExtras(id, extras);
+    await saveVariantMarkups(id, toVariantMarkups(input.variants));
+    if (options) await saveProductOptions(id, options);
 
-    const { data, error: refetchError } = await supabaseAdmin.from('products').select(PRODUCT_SELECT).eq('id', id).single();
+    const { data, error: refetchError } = await withQuickTabScope(scoped =>
+      supabaseAdmin.from('products').select(productColumns(scoped)).eq('id', id).single());
     if (refetchError) throw refetchError;
 
     return NextResponse.json(mapRowToProduct(data as unknown as ProductRow));

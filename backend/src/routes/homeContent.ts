@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import { publicHomeContent } from '../lib/publicHomeContent.js';
 import { supabase } from '../db/supabase.js';
 import { logger } from '../lib/logger.js';
 import { invalidateInventoryCache, invalidateShortCache } from '../middleware/shortCache.js';
@@ -31,14 +32,14 @@ function broadcast(event: HomeEvent) {
   for (const res of broker.recipients(event)) send(res, event);
 }
 function contentChanged(type: 'content' | 'settings' | 'config') {
-  if (type === 'content') { invalidateShortCache('/stores'); invalidateShortCache('/categories'); invalidateShortCache('/category-sections'); }
+  if (type === 'content') { invalidateShortCache('/stores'); invalidateShortCache('/categories'); invalidateShortCache('/category-sections'); invalidateShortCache('/home/content'); invalidateShortCache('/browse/search'); }
   if (type === 'config') invalidateShortCache('/app-config');
   invalidateShortCache(type === 'content' ? '/home-tabs' : '/delivery-settings');
   broadcast({ type });
 }
 export const HOME_SECTION_TABLES = ['festival_greeting', 'festival_sections', 'festival_section_products',
-  'seasonal_banner', 'seasonal_tiles', 'home_sections', 'home_tab_banners', 'home_tab_tiles', 'categories', 'category_sections', 'sub_categories'] as const;
-export const HOME_SECTION_CACHE_PATHS = ['/home/festival-greeting', '/home/festival-section', '/home/seasonal-section', '/home/sections'] as const;
+  'seasonal_banner', 'seasonal_tiles', 'home_sections', 'home_section_products', 'home_tab_banners', 'home_tab_tiles', 'categories', 'category_sections', 'sub_categories', 'today_grid_state'] as const;
+export const HOME_SECTION_CACHE_PATHS = ['/home/festival-greeting', '/home/festival-section', '/home/seasonal-section', '/home/sections', '/browse/home-picks'] as const;
 export function homeSectionsChanged() {
   for (const path of HOME_SECTION_CACHE_PATHS) invalidateShortCache(path);
   contentChanged('content');
@@ -89,7 +90,7 @@ export function startHomeContentSync() {
       const id = (payload.new as { id?: string }).id ?? (payload.old as { id?: string }).id;
       if (id) invalidateAuthUser(id);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'zones' }, () => { invalidateShortCache('/stores'); contentChanged('content'); })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'zones' }, () => { invalidateShortCache('/stores'); invalidateShortCache('/zones'); contentChanged('content'); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inventory_signals' }, payload => inventoryChanged(payload.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'inventory_signals' }, payload => inventoryChanged(payload.new))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_settings' }, () => contentChanged('settings'));
@@ -117,6 +118,9 @@ export function startHomeContentSync() {
           invalidateShortCache('/app-config');
           invalidateShortCache('/delivery-settings');
           invalidateShortCache('/home-tabs');
+          invalidateShortCache('/home/content');
+          invalidateShortCache('/browse/search');
+          invalidateShortCache('/zones');
           for (const path of HOME_SECTION_CACHE_PATHS) invalidateShortCache(path);
           broadcast({ type: 'health', healthy, recovery: healthy });
           if (error) logger.warn({ code: error.code }, 'Inventory sync unavailable; apply migration 068. Customers use fallback refresh.');
@@ -177,7 +181,7 @@ homeContentRouter.get('/', async (_req, res, next) => {
         homeTabId: row.home_tab_id,
         revision: row.revision,
         updatedAt: row.updated_at,
-        content: row.content,
+        ...publicHomeContent(row.content),
       })),
     );
   } catch (err) {

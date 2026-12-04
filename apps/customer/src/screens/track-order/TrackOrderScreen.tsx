@@ -1,9 +1,10 @@
+import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { useAuthStore } from '../../store/useAuthStore';
-import { useState } from 'react';
-import { ArrowLeft01Icon, Cancel01Icon, CustomerService01Icon, EllipsisVerticalIcon } from '@hugeicons/core-free-icons';
+import { useEffect, useState } from 'react';
+import { Cancel01Icon, CustomerService01Icon, EllipsisVerticalIcon } from '@hugeicons/core-free-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -16,14 +17,20 @@ import { TrackingFeedback } from './components/TrackingFeedback';
 import { TripCancellationResult } from './components/TripCancellationResult';
 import { representativeLeg } from '../../utils/tripLegs';
 import { CancelOrderModal } from './components/CancelOrderModal';
+import { DeliveredCard } from './components/DeliveredCard';
+import { DeliveredFooter, ThanksNote } from './components/DeliveredFooter';
 import { DeliveryRiderCard } from './components/DeliveryRiderCard';
+import { OnTheWayCard } from './components/OnTheWayCard';
 import { RiderLiveMap } from './components/RiderLiveMap';
 import { useRiderLocation } from './state/useRiderLocation';
 import { OrderInfoCard } from './components/OrderInfoCard';
 import { DeliveryDetailsSection } from './sections/delivery-details/DeliveryDetailsSection';
 import { OrderSummarySection } from './sections/order-summary/OrderSummarySection';
-import { TrackingTimeline } from './components/TrackingTimeline';
 import type { AppStackParamList } from '../../navigation/types';
+import { IconlyArrowLeft } from '../../components/icons/iconly';
+import { registerNotifications } from '../../features/notifications/native';
+import { useStoreReviewPrompt } from '../../features/store-review/useStoreReviewPrompt';
+import { useTrackingPreview } from './state/trackingPreview';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'TrackOrder'>;
 
@@ -40,11 +47,23 @@ function TrackingDetails({ navigation, route }: Props) {
   const tracking = useTracking(orderId, !!isTrip);
   const { order, trip } = tracking;
   const legs = trip?.orders ?? [];
-  // Any leg out for delivery means a rider is carrying something to this
-  // customer; the endpoint itself re-checks status and ownership.
-  const outForDelivery = isTrip ? legs.some(l => l.status === 'out_for_delivery') : order?.status === 'out_for_delivery';
-  const riderLocation = useRiderLocation(orderId, !!isTrip, outForDelivery);
-  const liveMap = outForDelivery ? <RiderLiveMap response={riderLocation.data} fetchedAt={riderLocation.fetchedAt} /> : null;
+  const beforePickup = isTrip ? legs.some(l => isCancellable(l.status)) : !!order && isCancellable(order.status);
+  const outForDelivery = isTrip
+    ? !beforePickup && legs.some(l => l.status === 'out_for_delivery')
+    : order?.status === 'out_for_delivery';
+  const showMap = beforePickup || outForDelivery;
+  const riderLocation = useRiderLocation(orderId, !!isTrip, showMap, outForDelivery);
+  // After a good delivery, maybe the OS store-review popup (features/store-review).
+  useStoreReviewPrompt(isTrip ? trip?.orders : order ? [order] : undefined, !useTrackingPreview());
+  const liveMap = showMap ? (
+    <RiderLiveMap
+      outForDelivery={outForDelivery}
+      response={riderLocation.data}
+      route={riderLocation.route}
+      onOffRoute={riderLocation.reroute}
+      fetchedAt={riderLocation.fetchedAt}
+    />
+  ) : null;
   const [cancellationResult, setCancellationResult] = useState<TripCancellation>();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -98,9 +117,9 @@ function TrackingDetails({ navigation, route }: Props) {
       {isFocused && <StatusBar style="dark" />}
       <View className="flex-row items-center bg-[#F1F2F4] px-4 pb-2 pt-safe-offset-2">
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
-          <AppIcon icon={ArrowLeft01Icon} size={22} color={colors.ink} />
+          <IconlyArrowLeft size={22} color={colors.ink} />
         </Pressable>
-        <Text className="flex-1 text-center text-[17px] font-semibold text-ink">Track Order</Text>
+        <Text className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>Track Order</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Order options" onPress={() => setMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
           <AppIcon icon={EllipsisVerticalIcon} size={22} color={colors.ink} />
         </Pressable>
@@ -124,45 +143,45 @@ function TrackingDetails({ navigation, route }: Props) {
               {liveMap}
               <DeliveryRiderCard order={leg} />
               <DeliveryDetailsSection address={trip!.addresses} />
-              <OrderSummarySection key={trip!.id} items={combinedOrder.order_items} onViewSummary={() => navigation.navigate('OrderSummary', { orderId, isTrip: true })} />
+              <OrderSummarySection key={trip!.id} items={combinedOrder.order_items} orderNumbers={legs.map((l) => l.order_number)} placedAt={leg.placed_at} onViewSummary={() => navigation.navigate('OrderSummary', { orderId, isTrip: true })} />
 
-              <View className="w-full rounded-3xl bg-white p-5">
-                <TrackingTimeline order={leg} />
-              </View>
-
-              <Text className="mt-4 text-center text-sm font-medium text-gray-500">
-                {legs.every((l) => l.status === 'delivered')
-                  ? "Thanks for shopping, we'll be here when you need us again."
-                  : legs.some((l) => l.status === 'failed')
+              {legs.every((l) => l.status === 'delivered') ? <ThanksNote /> : <Text className="mt-4 text-center text-sm font-medium text-gray-500">
+                {legs.some((l) => l.status === 'failed')
                     ? "Part of this trip couldn't be delivered — see the details above."
                     : "We'll keep this updated as your trip moves along."}
-              </Text>
+              </Text>}
             </ScrollView>
           );
         })()
       ) : (
         <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
-          <OrderInfoCard order={order!} />
-
-          {liveMap}
-          <DeliveryRiderCard order={order!} />
+          {/* On the way with a rider: the map, then the rider card (minutes,
+              call, delivery code), which replaces the status card. Delivered
+              by a rider: the delivered card (time taken, rating, call). Every other
+              state keeps the status card above the map and the plain rider card. */}
+          {order!.status === 'out_for_delivery' && order!.riders ? <>
+            {liveMap}
+            <OnTheWayCard order={order!} />
+          </> : order!.status === 'delivered' && order!.riders ? (
+            <DeliveredCard order={order!} />
+          ) : <>
+            <OrderInfoCard order={order!} />
+            {liveMap}
+            <DeliveryRiderCard order={order!} />
+          </>}
 
           <DeliveryDetailsSection address={order!.addresses} />
-          <OrderSummarySection key={order!.id} items={order!.order_items} onViewSummary={() => navigation.navigate('OrderSummary', { orderId })} />
+          <OrderSummarySection key={order!.id} items={order!.order_items} orderNumbers={[order!.order_number]} placedAt={order!.placed_at} onViewSummary={() => navigation.navigate('OrderSummary', { orderId })} />
 
-          <View className="w-full rounded-3xl bg-white p-5">
-            <TrackingTimeline order={order!} />
-          </View>
-
-          <Text className="mt-4 text-center text-[13.5px] font-medium text-gray-500">
-            {order!.status === 'delivered'
-              ? "Thanks for shopping, we'll be here when you need us again."
-              : order!.status === 'failed'
+          {order!.status === 'delivered' ? <ThanksNote /> : <Text className="mt-4 text-center text-[13.5px] font-medium text-gray-500">
+            {order!.status === 'failed'
                 ? "This order couldn't be delivered — see the details above."
                 : "We'll keep this updated as your order moves along."}
-          </Text>
+          </Text>}
         </ScrollView>
       )}
+      {(isTrip ? legs.length > 0 && legs.every((l) => l.status === 'delivered') : order?.status === 'delivered')
+        ? <DeliveredFooter items={isTrip ? legs.flatMap((l) => l.order_items) : order!.order_items} onDone={() => navigation.navigate('Cart', {})} /> : null}
 
       {/* Anchored dropdown off the header 3-dot: Cancel (only while the
           order/trip is still cancellable) + Support. Overlay tap dismisses;
@@ -197,5 +216,8 @@ function TrackingDetails({ navigation, route }: Props) {
 }
 
 export function TrackOrderScreen(props: Props) {
+  // The first order is when status alerts start to matter, so ask for push
+  // permission here. iOS only shows its prompt once; later visits are no-ops.
+  useEffect(() => { void registerNotifications(true).catch(() => { }); }, []);
  return <TrackingDetails key={`${props.route.params.isTrip ? 'trip' : 'order'}:${props.route.params.orderId}`} {...props} />;
 }

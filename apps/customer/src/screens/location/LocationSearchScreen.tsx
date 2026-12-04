@@ -14,17 +14,16 @@
 // of SDK 52+, this screen requires a development build (`npx expo run:ios` /
 // EAS dev client) to actually render. See src/screens/location/README.md.
 
-import { ArrowLeft01Icon, GpsSignal01Icon, Search01Icon } from '@hugeicons/core-free-icons';
+import { GpsSignal01Icon } from '@hugeicons/core-free-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
 import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { BlurView } from 'expo-blur';
-import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StatusBar } from 'expo-status-bar';
-import MapView, { Marker, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
+import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -41,10 +40,11 @@ import {
 } from '../../location/geocoding';
 import { distanceMeters } from '../../location/locationFilter';
 import { GRAYSCALE_MAP_STYLE } from '../../location/mapStyle';
+import { usesGoogleMaps } from '../../location/mapProvider';
 import { LocationRequestGate } from '../../location/requestGate';
 import { useLiveLocation } from '../../location/useLiveLocation';
-import { getDeviceLocationFix, getRecentDeviceFix } from '../../location/deviceLocation';
-import { DeliveryPinArtwork, DELIVERY_PIN_SIZE, DELIVERY_PIN_TIP, LiveLocationPin } from './components/LiveLocationPin';
+import { getDeviceLocationFix } from '../../location/deviceLocation';
+import { DeliveryPinArtwork, DELIVERY_PIN_SIZE, DELIVERY_PIN_TIP, LiveLocationPin, LiveLocationHalo } from './components/LiveLocationPin';
 import { withDeadline } from '../../utils/deadline';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useLocationStore } from '../../store/useLocationStore';
@@ -53,6 +53,8 @@ import { colors } from '../../theme/tokens';
 import type { AppStackParamList } from '../../navigation/types';
 import { MapLoadingState } from './components/MapLoadingState';
 import { LocationCardIcon } from './components/LocationCardIcon';
+import { LocationSearchField } from './components/LocationSearchField';
+import { IconlyArrowLeft, IconlySearch } from '../../components/icons/iconly';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'LocationSearch'>;
 
@@ -116,8 +118,7 @@ const VAGUE_ACCURACY_M = 25;
 const PIN_SIZE = DELIVERY_PIN_SIZE;
 const PIN_TIP_RATIO = DELIVERY_PIN_TIP;
 
-const HAS_IOS_GOOGLE_MAPS = Constants.expoConfig?.extra?.hasIosGoogleMaps === true;
-const USES_GOOGLE_MAPS = Platform.OS === 'android' || HAS_IOS_GOOGLE_MAPS;
+const USES_GOOGLE_MAPS = usesGoogleMaps();
 
 export function LocationSearchScreen({ navigation, route }: Props) {
   const { intent, ...startingPoint } = route.params ?? {};
@@ -435,7 +436,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       const granted = hasLocationPermission || (await requestLocationPermission());
       if (!granted) throw new Error('Location permission denied');
       setHasLocationPermission(true);
-      const deviceFix = getRecentDeviceFix() ?? await getDeviceLocationFix();
+      const deviceFix = await getDeviceLocationFix({ fresh: true });
       if (!focused.current || !navigationRequests.current.current(ticket)) return;
       const coords = adoptDeviceFix(deviceFix);
       followDot.current = true;
@@ -466,7 +467,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         if (existing) {
           await setDefaultAddress(existing.id);
           if (!currentConfirmation()) return;
-          await setLocation({ ...center, addressLabel, city });
+          await setLocation({ ...center, addressLabel, city, source: 'manual' });
           await queryClient.invalidateQueries({ queryKey: ['addresses', useAuthStore.getState().customerId] });
           navigation.goBack();
           return;
@@ -479,7 +480,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         navigation.navigate('AddressForm', { ...center, addressLabel, city });
         return;
       }
-      await setLocation({ ...center, addressLabel, city });
+      await setLocation({ ...center, addressLabel, city, source: followingDevice ? 'device' : 'manual' });
       navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
     } catch {
       if (!currentConfirmation()) return;
@@ -619,13 +620,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         >
           {followingDevice && dotCoordinate && <LiveLocationPin coordinate={dotCoordinate} />}
           {liveFix && dotCoordinate ? (
-            <>
-              <Marker testID="device-location-marker" coordinate={dotCoordinate} anchor={{ x: 0.5, y: 0.5 }} flat zIndex={1}>
-                {/* One decorative halo; GPS accuracy remains in the location
-                    data rather than adding another overlapping circle. */}
-                <View testID="device-location-halo" style={styles.userLocationHalo} />
-              </Marker>
-            </>
+            <LiveLocationHalo coordinate={dotCoordinate} />
           ) : null}
         </MapView>}
         {!mapLoaded && <MapLoadingState key={`loading-${mapAttempt}`} onRetry={retryMap} />}
@@ -689,30 +684,20 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             absolutely-positioned Views each guessing the same top offset) —
             that's what guarantees they sit on the exact same line instead
             of relying on two separate `top` values happening to match. */}
-        <View style={{ top: insets.top + 12 }} className="absolute left-4 right-4 h-11 flex-row items-center gap-2.5">
+        <View style={{ top: insets.top + 12 }} className="absolute left-4 right-4 flex-row items-center gap-2.5">
           <Pressable accessibilityRole="button" accessibilityLabel="Go back"
             onPress={() => navigation.canGoBack()
               ? navigation.goBack()
               : navigation.replace('LocationPermission')}
             hitSlop={12}
-            className="h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-white"
+            style={{ width: 48, height: 48, flexShrink: 0 }}
+            className="items-center justify-center rounded-2xl border border-[#DDE1E6] bg-white"
           >
-            <AppIcon icon={ArrowLeft01Icon} size={20} color={colors.ink} />
+            <IconlyArrowLeft size={24} color={colors.ink} />
           </Pressable>
 
-          <View className="h-11 flex-1 flex-row items-center rounded-full border border-gray-300 bg-white px-4">
-            <TextInput
-              ref={searchInputRef}
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={handleSearch}
-              returnKeyType="search"
-              placeholder="Search an area or address"
-              placeholderTextColor="#9AA5A3"
-              textAlignVertical="center"
-              className="h-full flex-1 py-0 text-base leading-tight text-ink"
-            />
-            <AppIcon icon={Search01Icon} size={18} color={colors.ink} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <LocationSearchField inputRef={searchInputRef} value={query} onChangeText={setQuery} onSubmit={handleSearch} />
           </View>
         </View>
 
@@ -725,7 +710,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             on-device geocodeAddress every other search does. */}
         {suggestions.length > 0 ? (
           <View
-            style={{ top: insets.top + 64 }}
+            style={{ top: insets.top + 68 }}
             className="absolute left-4 right-4 overflow-hidden rounded-2xl bg-white shadow-sm shadow-black/10"
           >
             {suggestions.map((label, i) => (
@@ -734,7 +719,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
                 onPress={() => handleSelectSuggestion(label)}
                 className={`flex-row items-center gap-3 px-4 py-3 ${i > 0 ? 'border-t border-mist' : ''}`}
               >
-                <AppIcon icon={Search01Icon} size={15} color={`${colors.ink}80`} />
+                <IconlySearch size={18} color="#6B7280" />
                 <Text className="flex-1 text-[14px] text-ink" numberOfLines={1}>
                   {label}
                 </Text>
@@ -744,7 +729,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         ) : null}
 
         {error ? (
-          <View style={{ top: insets.top + 64 }} className="absolute left-4 right-4 rounded-xl bg-danger/10 px-4 py-2">
+          <View style={{ top: insets.top + 68 }} className="absolute left-4 right-4 rounded-xl bg-danger/10 px-4 py-2">
             <Text className="text-[13px] text-danger">{error}</Text>
           </View>
         ) : null}
@@ -816,10 +801,10 @@ export function LocationSearchScreen({ navigation, route }: Props) {
                 are one visual unit, not two unrelated pieces of info. */}
             <View className="rounded-2xl bg-white p-3">
               <View className="flex-row items-center gap-3">
-                <View className="h-11 w-11 items-center justify-center rounded-full">
-                  <LocationCardIcon />
+                <View className="h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3F4F6]">
+                  <LocationCardIcon size={28} />
                 </View>
-                <View className="flex-1">
+                <View className="min-w-0 flex-1">
                   {/* Text stays mounted through a resolve — previously this
                       swapped the whole block out for a plain "Locating…"
                       Text while resolving was true, which fired on every
@@ -829,7 +814,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
                       un-swapped while the next one resolves; the small
                       spinner below is the only thing that comes and goes. */}
                   <View className="flex-row items-center gap-1.5">
-                    <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>
+                    <Text className="flex-1 text-[16px] font-bold text-ink" numberOfLines={1}>
                       {shortName || 'Move the pin to your location'}
                     </Text>
                     {resolving ? <ActivityIndicator size="small" color={colors.ink} /> : null}
@@ -852,12 +837,12 @@ export function LocationSearchScreen({ navigation, route }: Props) {
                     {resolving ? 'Finding the address for this pin…' : addressLabel || 'Choose your current location or search an address.'}
                   </Text>
                 </View>
-                <Pressable
+                <Pressable accessibilityRole="button" accessibilityLabel="Change delivery location"
                   onPress={() => searchInputRef.current?.focus()}
-                  hitSlop={8}
-                  className="rounded-full border border-mist bg-white/70 px-3 py-1.5"
+                  hitSlop={6}
+                  className="h-11 min-w-[80px] shrink-0 items-center justify-center rounded-xl border border-[#D9E4FF] bg-[#EEF3FF] px-3"
                 >
-                  <Text className="text-[12.5px] font-bold" style={{ color: BUTTON_ACCENT }}>
+                  <Text className="text-[14px] font-semibold" style={{ color: BUTTON_ACCENT }}>
                     Change
                   </Text>
                 </Pressable>
@@ -895,12 +880,3 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     </DismissKeyboardView>
   );
 }
-
-const styles = StyleSheet.create({
-  userLocationHalo: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(20,71,230,0.14)',
-  },
-});

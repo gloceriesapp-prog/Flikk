@@ -1,3 +1,4 @@
+import { canShowShoppingCart } from '../../navigation/home/cartBarVisibility';
 // Two genuinely different containers by platform now, per an explicit
 // ask — iOS: a floating rounded pill with insets on both sides, real iOS
 // 26 Liquid Glass (GlassView, expo-glass-effect) when
@@ -44,6 +45,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CartBar } from '../CartBar/CartBar';
+import { BOTTOM_NAV_HORIZONTAL_INSET } from './layout';
 import { BottomNavBarItem } from './BottomNavBarItem';
 import { BOTTOM_NAV_TABS } from './data';
 import type { AppStackParamList } from '../../navigation/types';
@@ -54,7 +56,7 @@ import type { AppStackParamList } from '../../navigation/types';
 // same total evenly across both sides keeps the pill exactly as wide as it
 // already was, just centered on screen instead of shifted left to leave
 // room for the removed side circle button.
-const PILL_INSET = 32;
+const PILL_INSET = BOTTOM_NAV_HORIZONTAL_INSET;
 // The pill's own real height (icon + label + vertical padding) — used to
 // vertically CENTER the circle button against it, not bottom-align the
 // two (see that Pressable's own comment). Same 73 the CartBar row's own
@@ -97,7 +99,7 @@ const NAV_BOTTOM_OFFSET = IS_ANDROID ? 0 : PILL_BOTTOM_OFFSET;
 // link, anything.
 const ROUTE_TO_TAB_ID: Record<string, string> = {
   Home: 'home',
-  Purchase: 'order-again',
+  Reorder: 'order-again',
   Categories: 'categories',
   Store: 'store',
 };
@@ -137,7 +139,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
     if (tabId === 'categories') navigation.navigate('Categories');
     if (tabId === 'home') navigation.navigate('Home');
     if (tabId === 'store') navigation.navigate('Store');
-    if (tabId === 'order-again') navigation.navigate('Purchase');
+    if (tabId === 'order-again') navigation.navigate('Reorder');
   }
 
   return (
@@ -285,13 +287,13 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
           explicit ask — just CartBar now, always centered, no locked/
           unlocked/celebrating state to branch on. CartBar itself
           self-nulls when the cart's empty. */}
-      <Animated.View
+      {canShowShoppingCart(route.name) && <Animated.View
         pointerEvents="box-none"
-        style={[{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + NAV_BOTTOM_OFFSET + PILL_HEIGHT + 4 + cartBottomOffset }, cartBarAnimatedStyle]}
+        style={[{ position: 'absolute', left: BOTTOM_NAV_HORIZONTAL_INSET, right: BOTTOM_NAV_HORIZONTAL_INSET, bottom: insets.bottom + NAV_BOTTOM_OFFSET + PILL_HEIGHT + 4 + cartBottomOffset }, cartBarAnimatedStyle]}
         className="flex-row items-center justify-center"
       >
         <CartBar />
-      </Animated.View>
+      </Animated.View>}
     </>
   );
 }

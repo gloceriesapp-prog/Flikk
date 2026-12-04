@@ -4,8 +4,73 @@ import { deliveryStores } from '../customer-experience/browse.js';
 // not the static CATEGORY_SECTIONS mock apps/customer used to render.
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
+import { applyCustomerPrices } from '../lib/customerPrice.js';
+import { AppError } from '../lib/errors.js';
 
 export const categoriesRouter = Router();
+
+// Fetch one extra tile to determine whether the ten-brand preview needs See all.
+categoriesRouter.get('/popular-brands', async (_req, res, next) => {
+  try {
+    const { data, error } = await supabase.from('brands')
+      .select('id, name, logo_url, popular_image_url')
+      .eq('is_active', true)
+      .not('popular_position', 'is', null)
+      .order('popular_position')
+      .limit(11);
+    if (error) throw error;
+    res.json((data ?? []).map(row => ({
+      id: row.id,
+      name: row.name,
+      imageUrl: row.popular_image_url ?? row.logo_url,
+    })));
+  } catch (error) { next(error); }
+});
+
+// Resolve the saved category-page selection from the current Popular Brands directory.
+categoriesRouter.get('/popular-brands/selection', async (req, res, next) => {
+  try {
+    const raw = req.query.ids;
+    const ids = typeof raw === 'string' && raw.length <= 1480 ? raw.split(',') : [];
+    if (!ids.length || ids.length > 40 || ids.some(id => !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(id))) {
+      throw new AppError(400, 'INVALID_BRANDS', 'Choose up to 40 valid brand IDs.');
+    }
+    const { data, error } = await supabase.from('brands')
+      .select('id, name, logo_url, popular_image_url')
+      .in('id', ids).eq('is_active', true).not('popular_position', 'is', null);
+    if (error) throw error;
+    const byId = new Map((data ?? []).map(brand => [brand.id, brand]));
+    res.json([...new Set(ids)].flatMap(id => {
+      const brand = byId.get(id);
+      const imageUrl = brand?.popular_image_url || brand?.logo_url;
+      return brand && imageUrl ? [{ id, name: brand.name, imageUrl }] : [];
+    }));
+  } catch (error) { next(error); }
+});
+
+// Keyset pagination keeps the directory bounded and preserves administrator order.
+categoriesRouter.get('/popular-brands/all', async (req, res, next) => {
+  try {
+    const rawAfter = req.query.after;
+    if (rawAfter !== undefined && (typeof rawAfter !== 'string' || !/^[1-9]\d{0,3}$/.test(rawAfter) || Number(rawAfter) > 1000)) {
+      throw new AppError(400, 'INVALID_CURSOR', 'Invalid brand position.');
+    }
+    let query = supabase.from('brands')
+      .select('id, name, logo_url, popular_image_url, popular_position')
+      .eq('is_active', true).not('popular_position', 'is', null)
+      .order('popular_position').limit(51);
+    if (rawAfter !== undefined) query = query.gt('popular_position', Number(rawAfter));
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows = data ?? [];
+    const selected = rows.slice(0, 50);
+    const last = selected.at(-1);
+    res.json({
+      brands: selected.map(row => ({ id: row.id, name: row.name, imageUrl: row.popular_image_url ?? row.logo_url })),
+      nextCursor: rows.length > 50 && last ? String(last.popular_position) : null,
+    });
+  } catch (error) { next(error); }
+});
 
 categoriesRouter.get('/', async (req, res, next) => {
   try {
@@ -28,17 +93,25 @@ categoriesRouter.get('/', async (req, res, next) => {
 // edit-category modal, not a separate page). image_url is optional — a
 // sub-category with none falls back to the shared placeholder image on the
 // client, same convention as every other optional photo in this app.
+// Only sub-categories with at least one live product (approved, with a
+// photo) are listed, so the catalogue's full sub-category list never shows
+// empty sidebar entries. products!inner + a one-row limit on the join keeps
+// it a single query that returns no product rows.
 categoriesRouter.get('/:id/subcategories', async (req, res, next) => {
   try {
     const { data, error } = await supabase
       .from('sub_categories')
-      .select('id, name, image_url, sort_order')
+      .select('id, name, image_url, sort_order, products!inner(id)')
       .eq('category_id', req.params.id)
       .eq('is_active', true)
+      .eq('products.approval_status', 'approved')
+      .is('products.quick_tab_key', null)
+      .not('products.image_url', 'is', null)
+      .limit(1, { referencedTable: 'products' })
       .order('sort_order')
       .order('name').limit(60);
     if (error) throw error;
-    res.json(data);
+    res.json((data ?? []).map(({ products: _products, ...sub }) => sub));
   } catch (err) {
     next(err);
   }
@@ -54,14 +127,15 @@ categoriesRouter.get('/:id/products', async (req, res, next) => {
     const { data, error } = await supabase
       .from('products')
       .select(
-        '*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), sub_categories!inner(category_id)',
+        '*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), product_options(stock_quantity, id, name, image_url, extra_image_urls, sort_order, is_available, price_overrides), sub_categories!inner(category_id)',
       )
       .eq('sub_categories.category_id', req.params.id)
-      .eq('approval_status', 'approved')
+      .is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('preorder_enabled', false)
       .in('store_id', await deliveryStores(req.query))
       .order('name').limit(60);
     if (error) throw error;
-    res.json(data);
+    res.json(applyCustomerPrices(data));
   } catch (err) {
     next(err);
   }
@@ -80,13 +154,14 @@ categoriesRouter.get('/subcategories/:id/products', async (req, res, next) => {
   try {
     const { data, error } = await supabase
       .from('products')
-      .select('*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*)')
+      .select('*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), product_options(stock_quantity, id, name, image_url, extra_image_urls, sort_order, is_available, price_overrides)')
       .eq('sub_category_id', req.params.id)
-      .eq('approval_status', 'approved')
+      .is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('preorder_enabled', false)
       .in('store_id', await deliveryStores(req.query))
       .order('name').limit(60);
     if (error) throw error;
-    res.json(data);
+    res.json(applyCustomerPrices(data));
   } catch (err) {
     next(err);
   }

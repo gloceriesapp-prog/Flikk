@@ -8,7 +8,8 @@ const db = vi.hoisted(() => ({
   upserted: null as unknown,
   inserted: null as unknown,
   deleted: null as unknown,
-  sections: [{ key: 'trending', title: null, enabled: true, sort_index: 0, is_custom: false }] as Record<string, unknown>[],
+  sections: [{ key: 'trending', title: null, enabled: true, sort_index: 0, is_custom: false, display_layout: 'horizontal' }] as Record<string, unknown>[],
+  categories: [] as { id: string }[],
   pins: [{ section_key: 'trending', product_id: 'b0000000-0000-4000-8000-000000000002', position: 0 }] as Record<string, unknown>[],
 }));
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
@@ -18,9 +19,9 @@ vi.mock('@/lib/auth/requireAdmin', () => ({ requireAdmin: async () => db.authori
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: {
   rpc: async (name: string, args: unknown) => { db.rpc = { name, args }; return db.rpcResult; },
   from: (table: string) => {
-    const rows = table === 'home_sections' ? db.sections : db.pins;
+    const rows = table === 'home_sections' ? db.sections : table === 'categories' ? db.categories : db.pins;
     const chain: Record<string, unknown> = {
-      select: () => chain, order: () => chain, limit: () => chain, eq: () => chain,
+      select: () => chain, order: () => chain, limit: () => chain, eq: () => chain, in: () => chain,
       maybeSingle: async () => ({ data: { sort_index: 120 }, error: null }),
       upsert: async (value: unknown) => { db.upserted = value; return { error: null }; },
       insert: async (value: unknown) => { db.inserted = value; return { error: null }; },
@@ -33,7 +34,7 @@ vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: {
 import * as sections from '../../../apps/admin/src/app/api/home-sections/route';
 import * as picks from '../../../apps/admin/src/app/api/home-sections/products/route';
 import * as byProduct from '../../../apps/admin/src/app/api/home-sections/by-product/route';
-import { acceptsPins, isoToScheduleInput, newCustomSectionKey, parseProductIds, scheduleToIso } from '../../../apps/admin/src/lib/homeSectionPins';
+import { acceptsPins, isoToScheduleInput, newCustomSectionKey, parseProductIds, pinCapacity, scheduleToIso } from '../../../apps/admin/src/lib/homeSectionPins';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
@@ -56,7 +57,7 @@ it('helpers: only product rails and custom sections take picks; ids and schedule
 
 it('GET lists sections with their picked product ids in order', async () => {
   const body = await (await sections.GET()).json();
-  expect(body[0]).toMatchObject({ key: 'trending', product_ids: [B] });
+  expect(body[0]).toMatchObject({ key: 'trending', display_layout: 'horizontal', product_ids: [B] });
 });
 
 it('PUT saves layout, schedule and the custom flag; a custom section needs a title', async () => {
@@ -75,14 +76,37 @@ it('PUT saves layout, schedule and the custom flag; a custom section needs a tit
   expect(backwards.status).toBe(400);
 });
 
-it('POST adds a hidden custom section at the end; DELETE only removes custom ones', async () => {
+it('POST enables a new custom section at the end; DELETE only removes custom ones', async () => {
   expect((await sections.POST(json({ title: 'Monsoon must-haves' }, 'POST'))).status).toBe(201);
-  expect(db.inserted).toMatchObject({ title: 'Monsoon must-haves', enabled: false, is_custom: true, sort_index: 130 });
+  expect(db.inserted).toMatchObject({ title: 'Monsoon must-haves', enabled: true, is_custom: true, sort_index: 130 });
   expect((db.inserted as { key: string }).key).toMatch(/^custom-[a-z0-9]{8}$/);
   expect((await sections.POST(json({ title: '' }, 'POST'))).status).toBe(400);
   expect((await sections.DELETE(new Request('http://admin/api?key=trending', { method: 'DELETE' }))).status).toBe(400);
   expect(db.deleted).toBeNull();
   expect((await sections.DELETE(new Request('http://admin/api?key=custom-abc12345', { method: 'DELETE' }))).status).toBe(200);
+});
+
+it('keeps layout limits aligned with Home, and preserves omitted layouts during edits', async () => {
+  const saved = await sections.PUT(json({ sections: [
+    { key: 'trending', enabled: true },
+    { key: 'deals-for-you', enabled: true, display_layout: 'grid' },
+  ] }));
+  expect(saved.status).toBe(200);
+  expect(db.upserted).toEqual([
+    expect.objectContaining({ key: 'trending', display_layout: 'horizontal' }),
+    expect.objectContaining({ key: 'deals-for-you', display_layout: 'grid' }),
+  ]);
+  expect(pinCapacity('everyday-dairy')).toBe(7);
+  expect(pinCapacity('deals-for-you')).toBe(6);
+  expect(pinCapacity('custom-tasteofudupi', 'grid')).toBe(6);
+
+  db.upserted = null;
+  for (const [key, display_layout] of [['preorders', 'grid'], ['deals-for-you', 'carousel']]) {
+    expect((await sections.PUT(json({ sections: [{ key, display_layout }] }))).status).toBe(400);
+  }
+  expect(db.upserted).toBeNull();
+  expect((await sections.POST(json({ title: 'New local picks', display_layout: 'horizontal' }, 'POST'))).status).toBe(201);
+  expect(db.inserted).toMatchObject({ display_layout: 'horizontal' });
 });
 
 it('section picks save through one RPC in the given order', async () => {
@@ -106,4 +130,61 @@ it('Inventory "Show on home" ticks sections for one product', async () => {
   expect((await byProduct.GET(new Request('http://admin/api?productId=bad'))).status).toBe(400);
   db.authorized = false;
   expect((await byProduct.GET(new Request(`http://admin/api?productId=${A}`))).status).toBe(401);
+});
+
+it('saves a valid pre-order banner URL and rejects unsafe URLs', async () => {
+  const banner = 'https://images.gloceries.com/appsui/pre-ordr-now.png';
+  const save = (banner_image_url: string | null) => sections.PUT(json({ sections: [
+    { key: 'preorders', enabled: true, banner_image_url },
+    { key: 'trending', enabled: true },
+  ] }));
+  expect((await save(banner)).status).toBe(200);
+  expect(db.upserted).toEqual([
+    expect.objectContaining({ key: 'preorders', banner_image_url: banner }),
+    expect.objectContaining({ key: 'trending', banner_image_url: null }),
+  ]);
+  expect((await save(null)).status).toBe(200);
+  db.upserted = null;
+  expect((await save('http://example.com/banner.png')).status).toBe(400);
+  expect(db.upserted).toBeNull();
+});
+
+
+it('saves HTTPS product-shelf banners and preserves artwork omitted by older editors', async () => {
+  db.sections = [{ key: 'trending', banner_image_url: 'https://images.gloceries.com/old.png' }];
+  const result = await sections.PUT(json({ sections: [
+    { key: 'deals-for-you', enabled: true, banner_image_url: 'https://images.gloceries.com/new.png' },
+    { key: 'trending', enabled: true },
+  ] }));
+  expect(result.status).toBe(200);
+  expect(db.upserted).toEqual([
+    expect.objectContaining({ key: 'deals-for-you', banner_image_url: 'https://images.gloceries.com/new.png' }),
+    expect.objectContaining({ key: 'trending', banner_image_url: 'https://images.gloceries.com/old.png' }),
+  ]);
+  for (const banner_image_url of ['http://unsafe.test/image.png', 'https://user:password@example.com/img', 42]) {
+    expect((await sections.PUT(json({ sections: [{ key: 'trending', banner_image_url }] }))).status).toBe(400);
+  }
+});
+
+it('saves an existing category as a product source, preserves omitted sources and supports switching back', async () => {
+  db.categories = [{ id: A }];
+  db.sections = [{ key: 'custom-abc12345', source_category_id: A }];
+  const saved = await sections.PUT(json({ sections: [
+    { key: 'trending', source_category_id: A },
+    { key: 'custom-abc12345', title: 'Example' },
+  ] }));
+  expect(saved.status).toBe(200);
+  expect(db.upserted).toEqual([
+    expect.objectContaining({ key: 'trending', source_category_id: A }),
+    expect.objectContaining({ key: 'custom-abc12345', source_category_id: A }),
+  ]);
+  expect((await sections.PUT(json({ sections: [{ key: 'trending', source_category_id: null }] }))).status).toBe(200);
+  expect(db.upserted).toEqual([expect.objectContaining({ source_category_id: null })]);
+
+  db.upserted = null;
+  expect((await sections.PUT(json({ sections: [{ key: 'nearby-stores', source_category_id: A }] }))).status).toBe(400);
+  expect((await sections.PUT(json({ sections: [{ key: 'trending', source_category_id: 'invalid' }] }))).status).toBe(400);
+  db.categories = [];
+  expect((await sections.PUT(json({ sections: [{ key: 'trending', source_category_id: B }] }))).status).toBe(400);
+  expect(db.upserted).toBeNull();
 });

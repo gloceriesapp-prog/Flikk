@@ -24,7 +24,7 @@
       "env": {
         "APP_ENV": "production",
         "SENTRY_ORG": "gloceries",
-        "SENTRY_PROJECT": "react-native"
+        "SENTRY_PROJECT": "customer-app"
       }
     },
     "production": {
@@ -34,11 +34,16 @@
       "env": {
         "APP_ENV": "production",
         "SENTRY_ORG": "gloceries",
-        "SENTRY_PROJECT": "react-native"
+        "SENTRY_PROJECT": "customer-app"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6826692403",
+        "appleTeamId": "5KC543T8P5"
+      }
+    }
   }
 }

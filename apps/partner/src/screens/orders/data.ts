@@ -6,6 +6,9 @@
 
 import type { ApiOrder } from '../../api/orders';
 
+// Chilled / room temperature the customer chose (order_items.serving).
+const SERVING_LABEL = { chilled: 'Chilled', room_temperature: 'Room temperature' } as const;
+
 export type PartnerOrderStatus = 'placed' | 'packed' | 'out_for_delivery' | 'delivered' | 'failed' | 'cancelled';
 
 export interface OrderLineItem {
@@ -22,11 +25,15 @@ export interface OrderLineItem {
 }
 
 export interface PartnerOrder {
+  // Bulk chicken order (orders.is_bulk) — badge on the card and detail.
+  isBulk?: boolean;
+  // Pre-order delivery window, e.g. "Sat 7 Nov, 7:00 – 9:00 AM".
+  preorderWindow?: string;
   // Real orders.id (UUID) — what PATCH /orders/:id/status and every
   // action callback (markPacked, rejectOrder, acknowledgeOrder) actually
   // use. Never rendered as text — orderNumber is what's shown.
   id: string;
-  // Real orders.order_number ("FLK-100042") — what OrderCard/
+  // Real orders.order_number ("GLO-6691-1885") — what OrderCard/
   // OrderDetailScreen display instead of the raw UUID above.
   orderNumber: string;
   customerName: string;
@@ -83,10 +90,7 @@ export interface PartnerOrder {
   // the backend's store_no_response job. Undefined for sample rows / older
   // backends, which fall back to placedAtTimestamp.
   acceptWindowStartTimestamp?: number;
-  // Only ever true for buildSampleOrders()'s own rows — never set on a
-  // mapApiOrder() result. Lets OrdersScreen show a plain banner instead of
-  // silently mixing fake orders into what looks like a real queue.
-  isSample?: boolean;
+
 }
 
 // StoreProfile's canonical shape/data now lives in
@@ -99,146 +103,6 @@ export interface PartnerOrder {
 // through ../../store/useStoreProfileStore.ts, not this constant directly.
 export type { StoreProfile } from '../store-settings/data';
 
-// Dev/preview-only queue — four orders covering the states OrderCard
-// actually renders differently (placed/packed/out_for_delivery/delivered,
-// cod/prepaid, single-item/multi-item, with/without a product photo) so the UI
-// can be checked without a real store's order history. Same "isSample:
-// true, shown only when the real fetch is empty" gate as payouts' own
-// buildSamplePayouts (screens/payouts/data.ts) — never mixed with real
-// rows, never persisted anywhere. useOrdersStore.loadOrders() only calls
-// this once (keeps the same placedAtTimestamp across every later poll) —
-// see that file's own note on why regenerating it every poll broke the
-// countdown.
-export function buildSampleOrders(now: number = Date.now()): PartnerOrder[] {
-  return [
-    {
-      id: 'sample-order-1',
-      orderNumber: 'FLK-100042',
-      customerName: 'Ramesh Shetty',
-      items: [
-        { name: 'Toor Dal', quantity: 1, unit: '1 kg', price: 145, imageUrl: null },
-        { name: 'Sunflower Oil', quantity: 2, unit: '1 L', price: 320, imageUrl: null },
-        { name: 'Amul Milk', quantity: 4, unit: '500 ml', price: 112, imageUrl: null },
-      ],
-      total: 607,
-      itemTotal: 577,
-      commissionAmount: 34.62,
-      netPayout: 542.38,
-      status: 'placed',
-      placedAtLabel: 'Just now',
-      placedAtTime: new Date(now).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }),
-      orderCount: 7,
-      paymentMode: 'cod',
-      deliveryAddress: ['12, Bunts Hostel Road', 'Near Kapu Junction'],
-      customerPhone: '+919900011122',
-      placedAtTimestamp: now, // 0 mins elapsed (Just now)
-      isSample: true,
-    },
-    {
-      id: 'sample-order-2',
-      orderNumber: 'FLK-100041',
-      customerName: 'Anitha Poojary',
-      items: [{ name: 'Basmati Rice', quantity: 1, unit: '5 kg', price: 460, imageUrl: null }],
-      total: 490,
-      itemTotal: 460,
-      commissionAmount: 27.6,
-      netPayout: 432.4,
-      status: 'packed',
-      placedAtLabel: '4 min ago',
-      placedAtTime: new Date(now - 4 * 60_000).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }),
-      orderCount: 2,
-      paymentMode: 'paid_online',
-      deliveryAddress: ['4th Cross, Malpe Road', ''],
-      customerPhone: '+919900022233',
-      placedAtTimestamp: now - 4 * 60_000, // 4 mins elapsed
-      isSample: true,
-    },
-    {
-      id: 'sample-order-3',
-      orderNumber: 'FLK-100039',
-      customerName: 'Prakash Kamath',
-      items: [
-        { name: 'Colgate Toothpaste', quantity: 1, unit: '150 g', price: 89, imageUrl: null },
-        { name: 'Lifebuoy Soap', quantity: 3, unit: '125 g', price: 105, imageUrl: null },
-      ],
-      total: 224,
-      itemTotal: 194,
-      commissionAmount: 11.64,
-      netPayout: 182.36,
-      status: 'out_for_delivery',
-      placedAtLabel: '8 min ago',
-      placedAtTime: new Date(now - 8 * 60_000).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }),
-      orderCount: 1,
-      paymentMode: 'cod',
-      deliveryAddress: ['Shanthi Nagar, 2nd Main', 'Opposite water tank'],
-      customerPhone: '+919900033344',
-      placedAtTimestamp: now - 8 * 60_000, // 8 mins elapsed
-      isSample: true,
-    },
-    {
-      id: 'sample-order-4',
-      orderNumber: 'FLK-100037',
-      customerName: 'Divya Rao',
-      items: [{ name: 'Aashirvaad Atta', quantity: 1, unit: '5 kg', price: 285, imageUrl: null }],
-      total: 315,
-      itemTotal: 285,
-      commissionAmount: 17.1,
-      netPayout: 267.9,
-      status: 'delivered',
-      placedAtLabel: '55 min ago',
-      placedAtTime: new Date(now - 55 * 60_000).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }),
-      orderCount: 4,
-      paymentMode: 'paid_online',
-      deliveryAddress: ['Hotel Sea Rock Road', 'Near Kaup Beach'],
-      customerPhone: '+919900044455',
-      placedAtTimestamp: now - 55 * 60_000,
-      isSample: true,
-    },
-  ];
-}
-
-// Dev-only — fires the exact real "new order" path (useOrdersStore's own
-// simulateIncomingOrder injects this into `orders` AND newlyArrivedOrderIds
-// together, which is the one condition useIncomingOrderAlert.ts's effect
-// actually watches for) so previewing the full-screen alert + its sound
-// means testing the real production trigger, not a separate mock screen
-// that could quietly drift from what a genuine incoming order does.
-// 'sample-' id prefix reuses the same short-circuit markPacked/rejectOrder
-// already have for sample data — tapping Accept/Reject on this never hits
-// the real backend with a fake id.
-let simulatedOrderCounter = 0;
-
-export function buildSimulatedIncomingOrder(now: number = Date.now()): PartnerOrder {
-  simulatedOrderCounter += 1;
-  const orderNumber = `FLK-${100050 + simulatedOrderCounter}`;
-  return {
-    id: `sample-sim-${now}-${simulatedOrderCounter}`,
-    orderNumber,
-    customerName: 'Test Customer',
-    items: [
-      { name: 'Toor Dal', quantity: 1, unit: '1 kg', price: 145, imageUrl: null },
-      { name: 'Amul Milk', quantity: 2, unit: '500 ml', price: 56, imageUrl: null },
-    ],
-    total: 231,
-    itemTotal: 201,
-    commissionAmount: 12.06,
-    netPayout: 188.94,
-    status: 'placed',
-    placedAtLabel: 'Just now',
-    placedAtTime: new Date(now).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }),
-    orderCount: 1,
-    paymentMode: 'cod',
-    deliveryAddress: ['12, Bunts Hostel Road', 'Near Kapu Junction'],
-    customerPhone: '+919900099999',
-    placedAtTimestamp: now,
-    isSample: true,
-  };
-}
-
-// Same rounding backend/src/lib/pricing.ts's own round2 does — item_total
-// and commission_amount are each already 2dp from the server, but a plain
-// JS subtraction of two such values can still land on something like
-// 123.99999999999997 depending on the exact inputs.
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
@@ -266,11 +130,17 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
   return {
     id: order.id,
     orderNumber: order.order_number,
+    isBulk: order.is_bulk === true,
+    preorderWindow: order.deliver_from && order.deliver_until ? formatDeliveryWindow(order.deliver_from, order.deliver_until) : undefined,
     customerName: order.users?.name?.trim() || order.users?.phone || 'Customer',
     items: order.order_items.map((item) => ({
       name: item.product_name_at_order ?? item.products?.name ?? 'Item',
       quantity: item.quantity,
-      unit: item.unit_at_order ?? item.products?.unit ?? '',
+      // The cut and the flavour are part of what to prepare, so they ride on
+      // the pack label every item row already shows ("1 kg · Medium pieces",
+      // "72 g · Achaari Masti").
+      unit: [item.unit_at_order ?? item.products?.unit ?? '', item.cut_size ? `${item.cut_size[0]!.toUpperCase()}${item.cut_size.slice(1)} pieces` : '', item.option_name_at_order ?? '', item.serving ? SERVING_LABEL[item.serving] : '']
+        .filter(Boolean).join(' · '),
       price: item.unit_price_at_order * item.quantity,
       // A captured null image means the purchased item had no photo. Only
       // legacy rows without a name snapshot may fall back to today's image.
@@ -310,4 +180,13 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
     preparationDeadlineTimestamp: order.preparation_deadline_at ? Date.parse(order.preparation_deadline_at) : undefined,
     acceptWindowStartTimestamp: order.store_visible_at ? new Date(order.store_visible_at).getTime() : undefined,
   };
+}
+
+// India time, whatever the phone's zone: "Sat 7 Nov, 7:00 – 9:00 AM".
+export function formatDeliveryWindow(from: string, until: string): string {
+  const ist = (iso: string) => new Date(Date.parse(iso) + 330 * 60_000);
+  const time = (d: Date) => `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  const start = ist(from); const end = ist(until);
+  const day = `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][start.getUTCDay()]} ${start.getUTCDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][start.getUTCMonth()]}`;
+  return `${day}, ${time(start)} – ${time(end)} ${end.getUTCHours() < 12 ? 'AM' : 'PM'}`;
 }

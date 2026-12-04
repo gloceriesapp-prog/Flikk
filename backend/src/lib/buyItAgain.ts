@@ -45,3 +45,27 @@ export function reorderByRank<T extends { id: string }>(rankedIds: string[], row
   const rowById = new Map(rows.map((row) => [row.id, row]));
   return rankedIds.map((id) => rowById.get(id)).filter((row): row is T => row != null);
 }
+
+// Re-order tab (GET /orders/reorder-items): every product from this
+// customer's recent orders, newest order first, each product once. Unlike
+// Buy It Again it keeps orders still on the way and scheduled pre-orders.
+export function recentOrderProductIds(orders: { order_items?: { product_id: string | null }[] | null }[], limit: number): string[] {
+  const ids = new Set<string>();
+  for (const order of orders) {
+    for (const item of order.order_items ?? []) {
+      if (item.product_id) ids.add(item.product_id);
+      if (ids.size >= limit) return [...ids];
+    }
+  }
+  return [...ids];
+}
+
+// Optional ?days= on GET /orders/reorder-items: only orders placed in the
+// last N days (the Buy again tab sends 2, so items drop off on their own).
+// Missing or invalid means no time limit, which older app versions rely on.
+export const MAX_REORDER_DAYS = 90;
+export function reorderWindowStart(days: unknown, now = Date.now()): string | null {
+  const value = typeof days === 'string' && /^\d{1,2}$/.test(days) ? Number(days) : NaN;
+  if (!Number.isInteger(value) || value < 1 || value > MAX_REORDER_DAYS) return null;
+  return new Date(now - value * 24 * 60 * 60 * 1000).toISOString();
+}

@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
-import { checkoutReceipt, refundRequestKey, toPaise, verifyCheckoutSignature, verifyWebhookSignature, createProviderOrder, createProviderRefund, getPaymentRefunds, findProviderOrder, createProviderUpiIntent } from './razorpayClient.js';
-afterEach(() => { vi.unstubAllGlobals(); env.razorpayEnv = 'test'; });
+import { providerDiagnosticToken, checkoutReceipt, refundRequestKey, toPaise, verifyCheckoutSignature, verifyWebhookSignature, createProviderOrder, createProviderRefund, getPaymentRefunds, findProviderOrder, createProviderUpiIntent } from './razorpayClient.js';
+afterEach(() => { vi.unstubAllGlobals(); env.razorpayEnv = 'test'; env.razorpayUpiEmailOptional = false; });
 it('uses paise, rejects unsafe amounts and derives stable bounded identifiers', () => {
   expect(toPaise('12.34')).toBe(1234); expect(() => toPaise(-1)).toThrow(); expect(() => toPaise(Infinity)).toThrow();
   expect(checkoutReceipt('00000000-0000-4000-8000-000000000001')).toBe('gl_00000000000040008000000000000001');
@@ -58,4 +58,36 @@ it('fails closed on multiple receipt matches or network uncertainty', async () =
   await expect(findProviderOrder('same')).rejects.toMatchObject({code:'PAYMENT_REVIEW_REQUIRED'});
   vi.stubGlobal('fetch',vi.fn().mockRejectedValue(new Error('timeout')));
   await expect(findProviderOrder('same')).rejects.toMatchObject({providerStatus:0});
+});
+
+it('sends no email field for an explicitly enabled optional-email merchant', async () => {
+  env.razorpayEnv = 'live'; env.razorpayUpiEmailOptional = true;
+  const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ razorpay_payment_id: 'pay_one', link: 'upi://pay' }) });
+  vi.stubGlobal('fetch', fetch);
+  await createProviderUpiIntent({ providerOrderId: 'order_one', amountPaise: 100, contact: '919999999999', notes: {} });
+  const body = JSON.parse(fetch.mock.calls[0][1].body);
+  expect(body).not.toHaveProperty('email');
+  expect(body).toMatchObject({ amount: 100, order_id: 'order_one', contact: '919999999999', upi: { flow: 'intent' } });
+});
+it('blocks email omission before a provider POST unless optional mode was enabled', () => {
+  env.razorpayEnv = 'live'; env.razorpayUpiEmailOptional = false;
+  const fetch = vi.fn(); vi.stubGlobal('fetch', fetch);
+  expect(() => createProviderUpiIntent({ providerOrderId: 'order_one', amountPaise: 100, contact: '919999999999', notes: {} }))
+    .toThrow('Add your email address');
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('retains bounded provider diagnostic codes but rejects private/free-form values', () => {
+  expect(providerDiagnosticToken('insufficient_balance')).toBe('insufficient_balance');
+  expect(providerDiagnosticToken('BAD_REQUEST_ERROR')).toBe('BAD_REQUEST_ERROR');
+  for (const value of [null, {}, 'contact@example.com', 'payment details here', 'x'.repeat(81)]) expect(providerDiagnosticToken(value)).toBeUndefined();
+});
+
+it('classifies the documented low-balance refund response without retaining free-form data',async()=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:400,json:async()=>({error:{code:'BAD_REQUEST_ERROR',reason:'NA',description:'Your account does not have enough balance to carry out the refund operation. You can add funds to your account from your Razorpay dashboard or capture new payments.'}})}));
+ await expect(createProviderRefund('pay_one',{requestKey:refundRequestKey('test-job'),amountPaise:100,note:'Cancelled'})).rejects.toMatchObject({providerStatus:400,providerReason:'insufficient_balance'});
+});
+it('does not classify arbitrary or private refund messages as low balance',async()=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:false,status:400,json:async()=>({error:{code:'BAD_REQUEST_ERROR',description:'Unable to refund customer@example.com: insufficient balance'}})}));
+ await expect(createProviderRefund('pay_one',{requestKey:refundRequestKey('test-job'),amountPaise:100,note:'Cancelled'})).rejects.toMatchObject({providerStatus:400,providerReason:undefined});
 });

@@ -26,6 +26,7 @@ import { SlideToConfirmButton } from '../../components/SlideToConfirmButton';
 import { colors, shadow } from '../../theme/tokens';
 import { DeliveryMapView } from './components/DeliveryMapView';
 import { openNavigation } from '../../location/openNavigation';
+import { track } from '../../analytics/track';
 import { useRiderOrdersStore } from '../../store/useRiderOrdersStore';
 import type { Coordinates } from '../../location/riderLocation';
 import type { AppStackParamList } from '../../navigation/types';
@@ -135,18 +136,6 @@ export function DeliveryNavigationScreen({
 
   /*
    * ---------------------------------------------------------
-   * TRIP LEGS
-   * ---------------------------------------------------------
-   */
-
-  const tripLegs = order.tripId
-    ? activeOrders.filter(
-        (item) => item.tripId === order.tripId
-      )
-    : [order];
-
-  /*
-   * ---------------------------------------------------------
    * CALL CUSTOMER
    * ---------------------------------------------------------
    */
@@ -160,6 +149,7 @@ export function DeliveryNavigationScreen({
       return;
     }
 
+    track('customer_called', { order_id: order.id });
     void Linking.openURL(
       `tel:${order.customerPhone}`
     );
@@ -177,11 +167,7 @@ export function DeliveryNavigationScreen({
     setArriving(true);
 
     try {
-      await Promise.all(
-        tripLegs.map((leg) =>
-          advanceOrderStatus(leg.id)
-        )
-      );
+      await advanceOrderStatus(orderId);
 
       navigation.replace(
         'DeliveryProof',
@@ -215,6 +201,7 @@ export function DeliveryNavigationScreen({
       ====================================================== */}
 
       <DeliveryMapView
+        orderId={order.id}
         destination={order.customerCoords}
         destinationKind="customer"
         fullScreen

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Clock, History, X } from 'lucide-react';
 import { orderItemSettlement } from '@/lib/orderRevenue';
 import type { PartnerOrder } from '@/lib/partnerApi';
-import { customerName, orderWhen, trapTab, waitInfo } from './orderMeta';
+import { customerName, deliveryWindow, orderWhen, trapTab, waitInfo } from './orderMeta';
 import { ItemThumb, OrderActions, PaymentBadge, StatusPill } from './OrderBits';
 import { OrderBagIcon, ReceiptBillIcon } from './OrderDetailIcons';
 import { OrderTimeline } from './OrderTimeline';
@@ -69,7 +69,7 @@ export function OrderDetailsPanel({
             <p className="text-xs font-medium text-slate-500">Order details</p>
             <div className="mt-0.5 flex flex-wrap items-center gap-2">
               <h2 id="order-panel-title" className="tnum text-xl font-semibold text-ink">
-                {order ? `#${order.order_number}` : 'Order not found'}
+                {order ? order.order_number : 'Order not found'}
               </h2>
               {order && <StatusPill status={order.status} />}
             </div>
@@ -132,7 +132,9 @@ function PanelBody({ order, now, accepted }: { order: PartnerOrder; now: number;
         <ul className="divide-y divide-slate-200/70">
           {order.order_items.map((item, index) => {
             const name = item.product_name_at_order ?? item.products?.name ?? 'Item';
-            const pack = item.unit_at_order ?? item.products?.unit;
+            // Cut and flavour are part of what to pack.
+            const pack = [item.unit_at_order ?? item.products?.unit, item.cut_size ? `${item.cut_size} pieces` : null, item.option_name_at_order, item.serving === 'chilled' ? 'Chilled' : item.serving === 'room_temperature' ? 'Room temperature' : null]
+              .filter(Boolean).join(' · ') || undefined;
             return <li key={item.id ?? index} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <ItemThumb name={name} imageUrl={item.product_image_at_order ?? item.products?.image_url} index={index} neutral className="h-12 w-12 text-sm" />
               <div className="min-w-0 flex-1">
@@ -148,6 +150,7 @@ function PanelBody({ order, now, accepted }: { order: PartnerOrder; now: number;
       <Section icon={<ReceiptBillIcon className="h-5 w-5" />} title="Order info">
         <dl className="space-y-3 text-[14px]">
           <Row label="Placed"><span className="tnum">{orderWhen(order.placed_at, now)}</span></Row>
+          {deliveryWindow(order) && <Row label="Pre-order"><span className="font-semibold text-blue-700">Deliver {deliveryWindow(order)}</span></Row>}
           <Row label="Waiting">{wait ? <span className="tnum inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-medium text-black"><Clock size={12} aria-hidden />{wait.label.replace('Waiting ', '')}</span> : '—'}</Row>
           <Row label="Customer">{customerName(order)}</Row>
           <Row label="Payment"><PaymentBadge order={order} /></Row>

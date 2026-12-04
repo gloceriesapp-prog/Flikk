@@ -3,6 +3,11 @@ const { validateApiUrl } = require('../../packages/shared/config/api-url.cjs');
 const { googleServicesFile: resolveGoogleServicesFile } = require('../../packages/shared/config/google-services.cjs');
 const { resolveNativeMapKeys } = require('../../packages/shared/config/google-maps.cjs');
 const buildProfile = process.env.EAS_BUILD_PROFILE;
+const nativeRuntime = require('./native-runtime.json');
+const updateChannel = process.env.CUSTOMER_UPDATE_CHANNEL || 'production';
+if (!['preview', 'production'].includes(updateChannel)) throw new Error('Unsupported customer update channel.');
+const releaseBuild = process.env.CUSTOMER_DIRECT_ANDROID_RELEASE === 'true' || process.env.CUSTOMER_DIRECT_IOS_RELEASE === 'true'
+  || ['preview', 'production'].includes(buildProfile);
 const developmentApi = buildProfile ? buildProfile.startsWith('development') : process.env.NODE_ENV !== 'production' && process.env.APP_ENV !== 'production';
 // eas-cli evaluates this file on the developer's machine *before* it pulls the
 // EAS environment variables (it needs extra.eas.projectId first), so a release
@@ -34,21 +39,24 @@ module.exports = {
     // renaming it would detach the EAS project (builds/updates/credentials).
     slug: 'customer',
     scheme: 'gloceries',
-    version: '1.0.4',
-    // OTA updates only reach builds with the same runtime version, so a JS
-    // update can never land on a binary missing the native code it needs.
-    // Bump `version` whenever native modules change (mirrors apps/partner).
-    runtimeVersion: { policy: 'appVersion' },
+    version: '1.0.5',
+    // Native changes require a new runtime ID and a store build. The release
+    // and OTA guards compare native inputs against the installed build commit.
+    runtimeVersion: nativeRuntime.android,
     updates: {
       url: `https://u.expo.dev/${easProjectId}`, fallbackToCacheTimeout: 0,
+      // JS downloads while idle; native applies cached updates only on a new launch.
+      checkAutomatically: 'ON_ERROR_RECOVERY',
       ...(process.env.CUSTOMER_DIRECT_ANDROID_RELEASE === 'true' || process.env.CUSTOMER_DIRECT_IOS_RELEASE === 'true'
-        ? { requestHeaders: { 'expo-channel-name': 'production' } } : {}),
+        ? { requestHeaders: { 'expo-channel-name': updateChannel } } : {}),
     },
     orientation: 'portrait',
     // Brand placeholders (lime + Gilroy "g", generated) — replace with designer assets before store listing.
     icon: './assets/icon.png',
     userInterfaceStyle: 'light',
     ios: {
+      // iOS has a separate native runtime, including its Custom UPI module.
+      runtimeVersion: nativeRuntime.ios,
       // Initial App Store launch is iPhone-only. Enable iPad after tablet QA.
       supportsTablet: false,
       bundleIdentifier: 'com.gloceries.customer',
@@ -78,12 +86,20 @@ module.exports = {
         ? require('./scripts/release-config.cjs').productionVersionCode(process.env)
         : 11,
       googleServicesFile,
+      // Adaptive icon layers: launchers crop/mask the 108dp canvas differently,
+      // so the logo (transparent foreground) stays inside the 66dp safe circle
+      // (same size and placement as the Play Store icon, shrunk to the 72dp
+      // visible area) and the blue lives in its own layer. Monochrome = same logo
+      // shape for Android 13+ themed icons.
       adaptiveIcon: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: '#0A47F5',
+        backgroundImage: './assets/android-icon-background.png',
         foregroundImage: './assets/android-icon-foreground.png',
         monochromeImage: './assets/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
+      // Sign-in tokens live in the Keystore and must not reach cloud/adb backups.
+      allowBackup: false,
       // 'pan' — Android's default ('resize') shrinks the whole window when
       // the keyboard opens, which squished/cropped the hero background
       // image (LoginScreen.tsx). 'pan' leaves the window (and the image)
@@ -118,8 +134,10 @@ module.exports = {
         ...(androidGoogleMapsApiKey ? { androidGoogleMapsApiKey } : {}),
         ...(iosGoogleMapsApiKey ? { iosGoogleMapsApiKey } : {}),
       }],
-      './plugins/withAndroidReleaseQuality.cjs',
+      ['./plugins/withAndroidReleaseQuality.cjs', { releaseBuild }],
       './plugins/withIosReleaseQuality.cjs',
+      './plugins/withIosRazorpayUpi.cjs',
+      './plugins/iosUpiMerchantUi.cjs',
       ['@sentry/react-native/expo', {
         ...(process.env.SENTRY_ORG ? { organization: process.env.SENTRY_ORG } : {}),
         ...(process.env.SENTRY_PROJECT ? { project: process.env.SENTRY_PROJECT } : {}),
@@ -140,18 +158,29 @@ module.exports = {
         },
       ],
       'expo-font',
-      ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, resizeMode: 'contain', backgroundColor: '#FFFFFF' }],
+      ['expo-splash-screen', {
+        backgroundColor: '#0055FF',
+        image: './assets/customer-welcome-launch.png',
+        resizeMode: 'cover',
+        ios: { enableFullScreenImage_legacy: true },
+        // Android 12+ masks native splash art into an icon. Omit that icon
+        // and show the same full-screen bundled artwork during hydration.
+        android: { drawable: { icon: './assets/splash-empty.xml' } },
+      }],
       'expo-image',
       'expo-notifications',
       './plugins/withUpiAppQueries',
       './plugins/withUpiAppsModule',
     ],
     extra: {
+      release: { sourceCommit: process.env.EXPO_PUBLIC_SOURCE_COMMIT || process.env.GITHUB_SHA || process.env.EAS_BUILD_GIT_COMMIT_HASH || null },
       eas: {
         projectId: easProjectId,
       },
       // Native Google SDK availability, never the key itself.
-      hasIosGoogleMaps: Boolean(iosGoogleMapsApiKey),
+      // OTA may not read native SDK keys. New iOS baselines require Google Maps
+      // in verifyIosRelease; the platform-scoped export preserves that capability.
+      hasIosGoogleMaps: Boolean(iosGoogleMapsApiKey) || process.env.CUSTOMER_OTA_PLATFORM === 'ios',
     },
     owner: 'nishal777',
   },

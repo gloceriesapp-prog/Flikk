@@ -76,7 +76,7 @@ module.exports = {
         ITSAppUsesNonExemptEncryption: false,
         NSLocationWhenInUseUsageDescription: "Gloceries uses your location to fill in your store's city automatically.",
         NSPhotoLibraryUsageDescription: 'Gloceries needs access to your photos to set your storefront picture.',
-        NSCameraUsageDescription: 'Gloceries needs camera access to take a photo of your storefront.',
+        NSCameraUsageDescription: 'Gloceries needs camera access to take photos of your storefront and products.',
       },
     },
     android: {
@@ -84,7 +84,7 @@ module.exports = {
       ...(directAndroidRelease ? { versionCode: directVersionCode } : {}),
       googleServicesFile,
       adaptiveIcon: {
-        backgroundColor: '#E6F4FE',
+        backgroundColor: '#1447E6',
         foregroundImage: './assets/android-icon-foreground.png',
         backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',
@@ -106,6 +106,8 @@ module.exports = {
       favicon: './assets/favicon.png',
     },
     plugins: [
+      // iOS 27 refuses to launch an app without the scene life cycle.
+      './plugins/withSceneLifecycle',
       './plugins/withAndroidReleaseQuality.cjs',
       ...sentryPlugin,
       'expo-asset',
@@ -123,7 +125,7 @@ module.exports = {
         'expo-image-picker',
         {
           photosPermission: 'Gloceries needs access to your photos to set your storefront picture.',
-          cameraPermission: 'Gloceries needs camera access to take a photo of your storefront.',
+          cameraPermission: 'Gloceries needs camera access to take photos of your storefront and products.',
         },
       ],
     ],

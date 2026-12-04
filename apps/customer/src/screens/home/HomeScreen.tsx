@@ -1,32 +1,96 @@
 // PRD screen C3 (Home). The header (ETA, location, search) is real UI. The
 // body is the 'all' discovery view: nearby stores + essentials + deals promo
 // + coastal picks + Today's Steal Deals + quick categories (sections/). The
-// in-header category tab strip was removed per an explicit ask — category
-// browse now happens through the quick-categories grid below the header
-// (QuickCategoriesSection → openCategory → HomeCategory page). Full
-// discovery/browse (store lists, C4/C5) is separate work.
+// header's category row (HomeCategoryTabs) swaps the body to that category
+// in place; the quick-categories grid still opens the HomeCategory page.
 
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import Animated from 'react-native-reanimated';
+import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
+import Animated, { FadeIn, type ScrollHandlerProcessed } from 'react-native-reanimated';
+import { HomeLoader } from './loading/HomeLoader';
+import { useHomeReady } from './loading/useHomeReady';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { HomeHeader } from './components/HomeHeader';
+import { HomeCategoryTabs } from './components/HomeCategoryTabs';
+import { HomeCategoryContent } from './category-page/HomeCategoryContent';
+import { ALL_TAB } from './data/categoryTabs';
+import type { RemoteHomeTab } from './data/useHomeTabs';
+import { usePublishHeaderScroll } from './top-header/topHeaderScroll';
 import { UnavailableZoneScreen } from './unavailable-zone/UnavailableZoneScreen';
 import { useHomeBrowseScroll } from './category-page/useHomeBrowseScroll';
-import { AllTabSections } from './sections/AllTabSections';
+import { ABOVE_FOLD_ITEM_COUNT, useAllTabSectionItems, type HomeSectionItem } from './sections/AllTabSections';
 import { useHomeTabs } from './data/useHomeTabs';
-import { useIsOutsideOperatingHours } from '../../utils/useOperatingHours';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
 
+const sectionKey = (item: HomeSectionItem) => item.key;
+const renderSection = ({ item }: { item: HomeSectionItem }) => item.node;
+
+// Its own component so the section feeds only subscribe once Home is actually
+// serviceable (HomeScreen returns early before this otherwise), as before.
+function HomeSectionList({ header, onSelectCategory, onScroll, activeTab }: {
+  header: ReactElement;
+  onSelectCategory: (id: string) => void;
+  onScroll: ScrollHandlerProcessed;
+  // A header category tab shows that category's content in place of All.
+  activeTab?: RemoteHomeTab;
+}) {
+  const allItems = useAllTabSectionItems(onSelectCategory);
+  const sectionItems = activeTab
+    ? [{ key: activeTab.id, node: <HomeCategoryContent key={activeTab.id} tab={activeTab} /> }]
+    : allItems;
+  const listRef = useRef<Animated.FlatList<HomeSectionItem>>(null);
+  // A new tab starts from its top, under the expanded header.
+  useEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [activeTab?.id]);
+  return (
+    // Virtualized: each Home section is one list item, so only those near the
+    // viewport stay mounted (windowSize 5 = two screens either side) instead
+    // of every section and image at once. The header is the sticky list
+    // header, exactly as it was the ScrollView's index-0 child.
+    <Animated.FlatList
+      ref={listRef}
+      style={{ flex: 1 }}
+      data={sectionItems}
+      keyExtractor={sectionKey}
+      renderItem={renderSection}
+      initialNumToRender={ABOVE_FOLD_ITEM_COUNT}
+      windowSize={5}
+      // Each item is a whole Home section; mounting the default 10 at once
+      // stalls Android's UI thread mid-scroll. Two per batch keeps it smooth.
+      maxToRenderPerBatch={2}
+      // Android defaults this on for FlatList; it can blank sticky headers.
+      removeClippedSubviews={false}
+      // The old content padding (pb-28) plus the sections' own pb-32
+      // floating-CartBar clearance, as one footer: 28 + 32 = h-60.
+      ListFooterComponent={<View className="h-60" />}
+      ListHeaderComponent={header}
+      stickyHeaderIndices={[0]}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      // stickyHeaderIndices keeps the header pinned during a normal
+      // scroll, but iOS's default elastic overscroll bounce still lets a
+      // pull-down-past-the-top gesture visually drag/stretch the sticky
+      // header down before it snaps back — bounces={false} removes that
+      // rubber-banding entirely so the header reads as genuinely fixed.
+      // overScrollMode="never" is the Android equivalent (its default
+      // over-scroll is a glow effect, not a drag, but this keeps both
+      // platforms behaving identically here).
+      bounces={false}
+      overScrollMode="never"
+    />
+  );
+}
+
 export function HomeScreen({ navigation }: Props) {
   const isFocused = useIsFocused();
   const { data: realTabs = [] } = useHomeTabs();
+  const [activeTabId, setActiveTabId] = useState(ALL_TAB.id);
+  // A tab admin removes falls back to All.
+  const activeTab = realTabs.find((tab) => tab.id === activeTabId);
   const openingCategory = useRef(false);
   useFocusEffect(useCallback(() => { openingCategory.current = false; }, []));
   const openCategory = useCallback((tabId: string) => {
@@ -36,9 +100,6 @@ export function HomeScreen({ navigation }: Props) {
     openingCategory.current = true;
     navigation.push('HomeCategory', { tabId });
   }, [navigation, realTabs]);
-  // Drives CollapsibleHeaderTop's LocationSelector text ("Closed for now"/
-  // "Opens 6:00 AM tomorrow", 10:30 PM–6:00 AM IST, utils/operatingHours.ts).
-  const isClosed = useIsOutsideOperatingHours();
   // Same check AllTabSections.tsx uses to swap in UnavailableZoneSection —
   // read again here (same React Query cache key, so this is a cache hit,
   // not a second network request) rather than lifted/prop-drilled, since
@@ -46,61 +107,46 @@ export function HomeScreen({ navigation }: Props) {
   const { isServiceable, serviceability, storeId, refetch: retryCoverage } = useNearestStore();
 
   useWarmHomeBrowse(isServiceable);
+  const homeReady = useHomeReady(isServiceable && !!storeId);
 
   const { scrollY, scrollHandler } = useHomeBrowseScroll();
+  // The shared top header (HomeNavigationShell) folds with this scroll.
+  usePublishHeaderScroll(scrollY);
 
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a
   // section-level swap (see UnavailableZoneScreen.tsx's own note).
-  if ((serviceability === 'checking' || serviceability === 'error') && !storeId) {
+  if (serviceability === 'error' && !storeId) {
     return <View className="flex-1 items-center justify-center gap-4 bg-white px-6">
-      <Text className="text-center text-lg font-bold text-ink">{serviceability === 'error' ? 'Couldn’t check nearby shops' : 'Finding shops for your address…'}</Text>
-      {serviceability === 'error' && <Pressable accessibilityRole="button" onPress={() => void retryCoverage()} className="rounded-xl bg-primary px-6 py-3"><Text className="font-bold text-white">Retry</Text></Pressable>}
+      <Text className="text-center text-lg font-bold text-ink">Couldn’t check nearby shops</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retryCoverage()} className="rounded-xl bg-primary px-6 py-3"><Text className="font-bold text-white">Retry</Text></Pressable>
     </View>;
   }
+  if (serviceability === 'checking' && !storeId) return <HomeLoader />;
   if (!isServiceable) {
     return <UnavailableZoneScreen />;
   }
+  // Only coverage gates Home; each feed owns its initial skeleton.
+  if (!homeReady) return <HomeLoader />;
 
   return (
     // BottomNavBar lives in HomeNavigationShell, outside the screen surface,
     // so it stays in place while Home/category pages transition underneath.
-    <View className="flex-1 bg-white">
-      {/* White status-bar text/icons on both Android and iOS. */}
+    <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+      {/* The header stays blue while scrolling, so icons stay white. */}
       {isFocused && <StatusBar style="light" />}
-      <Animated.ScrollView
-        className="flex-1"
-        contentContainerClassName="pb-28"
-        stickyHeaderIndices={[0]}
+      <HomeSectionList
+        onSelectCategory={openCategory}
         onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        // stickyHeaderIndices keeps the header pinned during a normal
-        // scroll, but iOS's default elastic overscroll bounce still lets a
-        // pull-down-past-the-top gesture visually drag/stretch the sticky
-        // header down before it snaps back — bounces={false} removes that
-        // rubber-banding entirely so the header reads as genuinely fixed.
-        // overScrollMode="never" is the Android equivalent (its default
-        // over-scroll is a glow effect, not a drag, but this keeps both
-        // platforms behaving identically here).
-        bounces={false}
-        overScrollMode="never"
-      >
-        <HomeHeader
-          onChangeLocation={() => navigation.navigate('SelectLocation')}
-          onOpenSearch={() => navigation.navigate('Search')}
-          activeCategoryName="all"
-          scrollY={scrollY}
-          // Tighter gap between the search bar and the welcome banner below
-          // (was the 28 default). Nudge this to taste.
-          bottomSpacing={10}
-          isClosed={isClosed}
-        />
-
-        <View>
-          <AllTabSections onSelectCategory={openCategory} />
-        </View>
-      </Animated.ScrollView>
-
-    </View>
+        activeTab={activeTab}
+        header={
+          // Blue header + search live in the shared shell header above;
+          // only the category row is Home's own, pinned on scroll.
+          <View className="bg-white">
+            <HomeCategoryTabs activeId={activeTab?.id ?? ALL_TAB.id} onSelect={setActiveTabId} />
+          </View>
+        }
+      />
+    </Animated.View>
   );
 }

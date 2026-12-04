@@ -1,11 +1,14 @@
+import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
+import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
+import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';
 import type { AppStackParamList } from '../../navigation/types';
 import { useAppConfig } from '../../api/appConfig';
 import { openLink } from '../../utils/openLink';
+import { PreviewUpdateInfo } from '../../features/app-updates/PreviewUpdateInfo';
+import { IconlyArrowLeft } from '../../components/icons/iconly';
 
 // Shown until admin fills app_content.about.body (GET /app-config).
 const DEFAULT_BODY = [
@@ -46,9 +49,9 @@ export function AboutGloceriesScreen({ navigation }: NativeStackScreenProps<AppS
       <StatusBar style="dark" />
       <View className="flex-row items-center px-5 py-4">
         <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} className="h-11 w-11 items-center justify-center">
-          <AppIcon icon={ArrowLeft01Icon} size={22} color="#101C10" />
+          <IconlyArrowLeft size={22} color="#101C10" />
         </Pressable>
-        <Text accessibilityRole="header" className="flex-1 text-center text-lg font-semibold text-ink">{about.title}</Text>
+        <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>{about.title}</Text>
         <View className="w-11" />
       </View>
       <ScrollView contentContainerClassName="gap-5 px-6 pb-safe-offset-8 pt-6">
@@ -68,6 +71,7 @@ export function AboutGloceriesScreen({ navigation }: NativeStackScreenProps<AppS
             {legalLinks.map((l) => <LinkRow key={l.label} {...l} />)}
           </View>
         )}
+        <PreviewUpdateInfo />
       </ScrollView>
     </View>
   );

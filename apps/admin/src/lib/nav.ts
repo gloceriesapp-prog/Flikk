@@ -1,5 +1,6 @@
 import type { IconComponent } from '@/components/icons';
 import {
+  PackageSearch,
   AlarmClock,
   Banknote,
   Bell,
@@ -69,8 +70,10 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Catalogue',
     items: [
       { href: '/inventory', label: 'Products', icon: Boxes },
+      { href: '/catalogue-items', label: 'Pending items', icon: FileText },
       { href: '/inventory-pack-stock', label: 'Pack stock', icon: Package },
       { href: '/categories', label: 'Categories', icon: Tag },
+      { href: '/popular-brands', label: 'Popular Brands', icon: Tag },
     ],
   },
   {
@@ -87,20 +90,24 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/customers', label: 'Customers', icon: Users },
       { href: '/reviews', label: 'Store reviews', icon: Star },
       { href: '/support', label: 'Support', icon: Ticket },
+      { href: '/product-requests', label: 'Product requests', icon: PackageSearch },
       { href: '/customer-deletions', label: 'Account deletions', icon: UserX },
     ],
   },
   {
     title: 'Customer home',
     items: [
-      { href: '/home-categories', label: 'Home tabs & tiles', icon: Home },
+      { href: '/home-categories', label: 'Quick categories & tabs', icon: Home },
       { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
+      { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
+      { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },
       { href: '/home-content', label: 'Category-tab content', icon: LayoutGrid },
       { href: '/festival-layout', label: 'Festival sections & layout', icon: LayoutGrid },
       { href: '/festival-section', label: 'Festival products', icon: PartyPopper },
       { href: '/festival-greeting', label: 'Festival tab & greeting', icon: Sparkles },
       { href: '/seasonal-section', label: 'Seasonal section', icon: Snowflake },
       { href: '/media', label: 'Image library', icon: ImageIcon },
+      { href: '/product-images', label: 'Photos to review', icon: ImageIcon },
     ],
   },
   {

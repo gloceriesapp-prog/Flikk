@@ -14,18 +14,23 @@ export interface RemoteCategory {
   id: string;
   name: string;
   imageUrl?: string;
+  // Admin's "Show on Home"; true when an older backend doesn't send it.
+  showOnHome: boolean;
 }
 
 export interface RemoteCategorySection {
   id: string;
   name: string;
+  // Admin's per-title "Show on Home"; true when an older backend omits it.
+  showOnHome: boolean;
   categories: RemoteCategory[];
 }
 
 interface ApiCategorySection {
   id: string;
   name: string;
-  categories: { id: string; name: string; image_url: string | null }[];
+  show_on_home?: boolean;
+  categories: { id: string; name: string; image_url: string | null; show_on_home?: boolean }[];
 }
 
 export function useCategorySections() {
@@ -37,7 +42,10 @@ export function useCategorySections() {
         (row): RemoteCategorySection => ({
           id: row.id,
           name: row.name,
-          categories: row.categories.map((c) => ({ id: c.id, name: c.name, imageUrl: c.image_url ?? undefined })),
+          showOnHome: row.show_on_home ?? true,
+          categories: row.categories.map((c) => ({
+            id: c.id, name: c.name, imageUrl: c.image_url ?? undefined, showOnHome: c.show_on_home ?? true,
+          })),
         }),
       );
     },
