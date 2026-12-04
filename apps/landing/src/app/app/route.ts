@@ -1,13 +1,12 @@
 // One link for every printed QR code (bags, posters, flyers):
 //   https://gloceries.com/app?src=bag
-// Android -> Play Store, iPhone/iPad -> App Store, anything else -> home page.
+// Android -> Play Store, iPhone/iPad -> App Store (once NEXT_PUBLIC_IOS_URL is
+// set; until then the home page), anything else -> home page.
 // A 302 (not 301) so the targets can change later without reprinting codes.
 // `src` is passed to Play as an install referrer, so Play Console shows which
 // printed item brought the install.
 import { NextResponse, type NextRequest } from "next/server";
 import { SITE } from "@/lib/seo/config";
-
-const IOS_PLACEHOLDER = /id0+$/;
 
 export function GET(req: NextRequest) {
   const ua = req.headers.get("user-agent") ?? "";
@@ -18,7 +17,7 @@ export function GET(req: NextRequest) {
   if (/android/i.test(ua)) {
     const referrer = encodeURIComponent(`utm_source=${src}&utm_medium=qr`);
     target = `${SITE.androidUrl}&referrer=${referrer}`;
-  } else if (/iphone|ipad|ipod/i.test(ua) && !IOS_PLACEHOLDER.test(SITE.iosUrl)) {
+  } else if (/iphone|ipad|ipod/i.test(ua) && SITE.iosUrl) {
     target = SITE.iosUrl;
   }
 
