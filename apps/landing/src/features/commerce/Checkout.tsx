@@ -86,6 +86,8 @@ export function Checkout() {
     }
   }, []);
   useEffect(() => {
+    // Hydrate session state from the same-origin API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void initialize();
   }, [initialize]);
   useEffect(() => {
