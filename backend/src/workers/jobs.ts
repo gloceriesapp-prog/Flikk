@@ -8,7 +8,6 @@ import { pruneAuthBudgets } from '../customer-experience/authBudget.js';
 import { pruneDeliveryCodes } from '../orders/deliveryCodes.js';
 import { runOrderRefunds } from '../payments/orderRefunds.js';
 import type { Jobs } from './runner.js';
-import { runWeeklyPayoutJob } from '../jobs/weeklyPayouts.js';
 import { runWeeklyRiderPayoutJob } from '../jobs/weeklyRiderPayouts.js';
 import { runReservationExpiry } from '../jobs/expireUnpaidOrders.js';
 import { paymentsConfigured } from '../payments/razorpayClient.js';
@@ -19,7 +18,8 @@ import { runStoreNoResponse } from '../jobs/storeNoResponse.js';
 import { runStuckStateAlerts } from '../jobs/stuckStateAlerts.js';
 export const jobs: Jobs = {
   paymentReconciliation: runPaymentReconciliation,
-  weeklyPayouts: (date, guard) => runWeeklyPayoutJob(date, guard),
+  // Store payouts are daily from the store ledger (migration 20261205100000);
+  // the weekly store job is retired and its schedule row removed.
   weeklyRiderPayouts: (date, guard) => runWeeklyRiderPayoutJob(date, guard),
   riderDispatch: (_date, guard) => expandDispatchOrRebroadcast(new Date(), guard),
   stuckStateAlerts: (date, guard) => runStuckStateAlerts(date, guard),

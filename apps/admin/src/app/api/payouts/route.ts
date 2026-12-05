@@ -88,15 +88,8 @@ export async function GET(request: NextRequest) {
   try {
     const rows: AdminPayoutRow[] = [];
 
-    if (kind !== 'rider') {
-      let q = supabaseAdmin.from('payouts').select(`${PAYOUT_COLS}, store_id, net_payout, stores(${PAYEE_COLS})`);
-      if (statuses) q = q.in('status', statuses);
-      const { data, error } = await q.order('week_start', { ascending: false });
-      if (error) throw error;
-      for (const r of (data ?? []) as unknown as (PayoutBase & { store_id: string; net_payout: unknown; stores: PayeeRow | null })[]) {
-        rows.push(toRow('store', r.store_id, r, r.net_payout, r.stores));
-      }
-    }
+    // Store payouts moved to the daily store ledger (Store payouts page,
+    // migration 20261205100000); the weekly store rows can no longer be paid.
 
     if (kind !== 'store') {
       let q = supabaseAdmin.from('rider_payouts').select(`${PAYOUT_COLS}, rider_id, amount`);
