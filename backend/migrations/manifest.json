@@ -940,6 +940,10 @@
     {
       "file": "20261205130000_store_payout_push.sql",
       "sha256": "881cec8565d17913dd9eeb8c08486e5ff4ee9f25431695d5198948b626878634"
+    },
+    {
+      "file": "20261205140000_riders_no_client_access.sql",
+      "sha256": "50c7b14d076c7b3736ecd8095c1b9ec3c234f54fdae85fc6977d32a7b2173f3a"
     }
   ]
 }
