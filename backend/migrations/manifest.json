@@ -916,6 +916,14 @@
     {
       "file": "20261204151000_payment_capture_reconciliation.sql",
       "sha256": "720394e32149a4426a503bb3715feb3e14c2b630f64bd4e09c8ee88719facbca"
+    },
+    {
+      "file": "20261205090000_money_lockdown.sql",
+      "sha256": "ab3f71517a3f4b462336a42a56a25aa52d1665915da53b3c6a44e77664f61013"
+    },
+    {
+      "file": "20261205091000_money_tables_no_client_privileges.sql",
+      "sha256": "d127e72a430a79fb7f3fc130c5276b9578584a9a02fa94c087149ea8e44cbab3"
     }
   ]
 }

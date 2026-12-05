@@ -22,11 +22,17 @@ interface Settings {
   codEnabled: boolean;
   onlinePaymentsEnabled: boolean;
   minOrderValue: number;
+  codMaxOrderValue: number;
+  codMaxOpenOrders: number;
   history: HistoryRow[];
 }
 
 function describe(values: Record<string, unknown> | undefined): string {
   if (!values) return '';
+  // COD limit changes are logged under the same action with their own keys.
+  if (values.cod_max_order_paise !== undefined) {
+    return `COD cap ₹${Number(values.cod_max_order_paise) / 100 || 'none'}, open COD orders ${Number(values.cod_max_open_orders) || 'unlimited'}`;
+  }
   return [
     `COD ${values.cod_enabled ? 'on' : 'off'}`,
     `online ${values.online_payments_enabled ? 'on' : 'off'}`,
@@ -36,7 +42,7 @@ function describe(values: Record<string, unknown> | undefined): string {
 
 export default function CheckoutSettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [draft, setDraft] = useState<{ cod: boolean; online: boolean; min: string } | null>(null);
+  const [draft, setDraft] = useState<{ cod: boolean; online: boolean; min: string; codMax: string; codOpen: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -46,7 +52,7 @@ export default function CheckoutSettingsPage() {
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? 'Could not load checkout settings.');
       setSettings(body);
-      setDraft({ cod: body.codEnabled, online: body.onlinePaymentsEnabled, min: String(body.minOrderValue) });
+      setDraft({ cod: body.codEnabled, online: body.onlinePaymentsEnabled, min: String(body.minOrderValue), codMax: String(body.codMaxOrderValue), codOpen: String(body.codMaxOpenOrders) });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load checkout settings.');
     }
@@ -63,6 +69,12 @@ export default function CheckoutSettingsPage() {
       setError('Enter a minimum order value of 0 or more (0 = no minimum).');
       return;
     }
+    const codMax = Number(draft.codMax);
+    const codOpen = Number(draft.codOpen);
+    if (draft.codMax.trim() === '' || !Number.isFinite(codMax) || codMax < 0 || draft.codOpen.trim() === '' || !Number.isInteger(codOpen) || codOpen < 0 || codOpen > 20) {
+      setError('Enter a COD order limit of 0 or more and 0 to 20 open COD orders (0 = no limit).');
+      return;
+    }
     if (!draft.cod && !draft.online) {
       setError('Keep at least one payment method on.');
       return;
@@ -73,7 +85,7 @@ export default function CheckoutSettingsPage() {
       const res = await fetch('/api/checkout-settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codEnabled: draft.cod, onlinePaymentsEnabled: draft.online, minOrderValue: min }),
+        body: JSON.stringify({ codEnabled: draft.cod, onlinePaymentsEnabled: draft.online, minOrderValue: min, codMaxOrderValue: codMax, codMaxOpenOrders: codOpen }),
       });
       const body = await res.json().catch(() => null);
       if (!res.ok) throw new Error(body?.error ?? 'Could not save checkout settings.');
@@ -119,6 +131,18 @@ export default function CheckoutSettingsPage() {
               <input id="min-order" type="number" min={0} step="0.01" value={draft.min} onChange={(e) => setDraft({ ...draft, min: e.target.value })} className={inputClass} />
             </div>
             <p className="mt-2 text-xs text-muted">The customer cart shows how much more to add, and the server refuses orders below it.</p>
+            <h2 className="mb-3 mt-6 text-sm font-semibold text-ink">Cash on delivery limits</h2>
+            <div className="grid max-w-lg grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="cod-max" className="mb-1.5 block text-xs font-medium text-muted">Largest COD order in ₹, total to pay (0 = no limit)</label>
+                <input id="cod-max" type="number" min={0} step="1" value={draft.codMax} onChange={(e) => setDraft({ ...draft, codMax: e.target.value })} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor="cod-open" className="mb-1.5 block text-xs font-medium text-muted">COD orders one customer can have open (0 = no limit)</label>
+                <input id="cod-open" type="number" min={0} max={20} step="1" value={draft.codOpen} onChange={(e) => setDraft({ ...draft, codOpen: e.target.value })} className={inputClass} />
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-muted">A multi-shop order counts once. Over a limit, the customer is asked to pay online.</p>
             <div className="mt-4 flex items-center gap-3">
               <button type="button" onClick={() => void save()} disabled={saving} className="rounded-[10px] bg-brand px-5 py-2 text-sm font-medium text-white disabled:opacity-40 hover:bg-brand-strong">
                 {saving ? 'Saving…' : 'Save'}
