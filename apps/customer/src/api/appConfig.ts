@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from '../features/language/translate';
 import { useCallback } from 'react';
 // Admin-editable customer copy and links (GET /app-config, backed by the
 // app_content singleton the admin "App content" page edits), the FAQ and the
@@ -79,13 +80,18 @@ export function resolveCopy(copy: Record<string, string>, key: string, fallback 
 }
 
 export function useCopy(key: string, fallback?: string): string {
-  return resolveCopy(useAppConfig().copy, key, fallback);
+  useLanguageRender();
+  const source = resolveCopy(useAppConfig().copy, key, fallback);
+  return translateUI('copy.' + key, undefined, source);
 }
 
 // For components that resolve several keys (e.g. a list of sections).
 export function useCopyText(): (key: string, fallback?: string) => string {
+  const revision = useLanguageRender();
   const { copy } = useAppConfig();
-  return useCallback((key: string, fallback?: string) => resolveCopy(copy, key, fallback), [copy]);
+  // Memoized section consumers must refresh their resolved copy after a language/publication change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useCallback((key: string, fallback?: string) => translateUI('copy.' + key, undefined, resolveCopy(copy, key, fallback)), [copy, revision]);
 }
 
 // Admin artwork override (registry kind 'image'): an https URL, else the

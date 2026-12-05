@@ -12,6 +12,7 @@ export interface BuildInput {
 export declare function slotFor(clock: IstClock, config: TodayGridConfig): SlotRule;
 export declare function itemConfig(id: ItemId, config: TodayGridConfig, festival: FestivalInput): ItemConfig;
 export declare function itemStat(id: ItemId, item: ItemConfig, user: UserSummary, a: Availability, newUserThreshold: number): Stat | null;
+export declare function heroUsesCarousel(item: ItemConfig): boolean;
 export declare function renderTag(item: ItemConfig, stat: Stat, a: Availability): string;
 export declare function pickedSlots(item: ItemConfig, a: Availability, slots: number): ProductPeek[];
 export declare function rainOn(config: TodayGridConfig, now: Date): boolean;

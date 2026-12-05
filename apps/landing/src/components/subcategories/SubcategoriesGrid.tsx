@@ -1,6 +1,5 @@
 import React from "react";
 import Image from "next/image";
-import { APP_DOWNLOAD_HREF } from "@/lib/links";
 import type { LandingCategory } from "@/lib/products";
 
 // Real categories from admin's catalogue (only ones with live products).
@@ -19,7 +18,7 @@ export default function SubcategoriesGrid({ categories }: { categories: LandingC
           <h2 id="categories-heading" className="mx-auto mt-3 max-w-[560px] text-[32px] font-semibold leading-[1.1] tracking-tight text-[#0F172A] sm:text-[44px]">
             Latest collection of everyday essentials.
           </h2>
-          <a href={APP_DOWNLOAD_HREF} className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0F172A] transition-colors hover:text-[#155DFC] sm:absolute sm:bottom-1 sm:right-0 sm:mt-0">
+          <a href="/shop" className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-[#0F172A] transition-colors hover:text-[#155DFC] sm:absolute sm:bottom-1 sm:right-0 sm:mt-0">
             View all
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M7 17L17 7" />
@@ -33,7 +32,7 @@ export default function SubcategoriesGrid({ categories }: { categories: LandingC
           {categories.map((item) => (
             <a
               key={item.id}
-              href={APP_DOWNLOAD_HREF}
+              href={`/shop?category=${encodeURIComponent(item.id)}`}
               className="group flex flex-col items-center rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]"
             >
               {/* Original soft tile; hover = border/shadow tint + light sweep, no size change */}

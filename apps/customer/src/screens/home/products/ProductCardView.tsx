@@ -1,5 +1,8 @@
+import { useContentText } from "../../../features/language/content/ContentText";
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { memo, useContext, useLayoutEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
 import { useSharedValue, withTiming, ReduceMotion, Easing } from 'react-native-reanimated';
 import { ProductCardWidthContext } from './ProductCardLayout';
@@ -19,7 +22,7 @@ import { preorderMinimumLabel } from '../../../store/preorderQuantity';
 import { useProductAvailability } from './useProductAvailability';
 import { EtaPill } from '../../../components/EtaPill';
 import { useCategoryWindows, useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
-import { deliveryWindowFor, type CategoryDeliveryWindow } from '../../../utils/deliveryWindow';
+import { deliveryWindowFor, productDeliveryCategories, type CategoryDeliveryWindow } from '../../../utils/deliveryWindow';
 import type { Product } from './types';
 
 interface Props {
@@ -51,12 +54,13 @@ interface Props {
 }
 
 // The card's delivery pill: its category's range, else the one estimate.
-function etaRange(category: string | undefined, minutes: number, windows?: CategoryDeliveryWindow[]) {
-  const window = deliveryWindowFor([category], minutes, windows);
+function etaRange(product: Product, minutes: number, windows?: CategoryDeliveryWindow[]) {
+  const window = deliveryWindowFor(productDeliveryCategories(product), minutes, windows);
   return { minutes: window.min, maxMinutes: window.max };
 }
 
 function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
+  useLanguageRender();
   const {
     id,
     name,
@@ -71,6 +75,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   } = product;
 
 
+  const displayName = useContentText('product', id, 'name', name);
   const chooseOptions = requiresProductSelection(product);
   // Distinct pack sizes beyond the shown one (for the size pill's arrow).
   const packs: string[] = product.variants?.length ? product.variants.map(variant => variant.label) : product.sizeOptions ?? [weight];
@@ -98,7 +103,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   }, [expanded, metrics.pillWidth, metrics.diameter, buttonWidth]);
 
   const cartControl = !isAvailable ? null : (
-    <ProductCardCartControl name={name} quantity={quantity} chooseOptions={chooseOptions} compact={compact} diameter={metrics.diameter} pillWidth={metrics.pillWidth} animatedWidth={buttonWidth}
+    <ProductCardCartControl name={displayName} quantity={quantity} chooseOptions={chooseOptions} compact={compact} diameter={metrics.diameter} pillWidth={metrics.pillWidth} animatedWidth={buttonWidth}
       onAdd={() => {
         if (chooseOptions) { onAdd?.(); return; }
         addToCart({ isAvailable, id: lineId, productId: id, category: product.categoryLabel, variantId: product.defaultVariantId, cutSize, name, weight, price, originalPrice, storeId: storeId ?? '', storeName, imageUrl });
@@ -121,7 +126,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             {imageWidth > 0 && <NotchedProductGallery key={`${id}:${photos.join('|')}:${imageWidth}`}
               images={photos} width={imageWidth} height={metrics.height}
               diameter={metrics.diameter} buttonWidth={buttonWidth} available={isAvailable} />}
-            {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? 'Vegetarian' : 'Non-vegetarian'} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744' }}>
+            {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744' }}>
               <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isVeg ? '#00A650' : '#E23744' }} />
             </View>}
             {cartControl && <View style={{ position: 'absolute', right: -4 - Math.max(0, 44 - metrics.diameter) / 2,
@@ -137,7 +142,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             product has more sizes (tapping it opens the size picker). */}
         {weight.trim() ? (
           <Pressable disabled={!(additionalSizeCount > 0 && chooseOptions && onAdd)} accessibilityRole={additionalSizeCount > 0 ? 'button' : 'text'}
-            accessibilityLabel={additionalSizeCount > 0 ? `${weight}, ${additionalSizeCount} more ${additionalSizeCount === 1 ? 'size' : 'sizes'}` : weight}
+            accessibilityLabel={additionalSizeCount > 0 ? translateUI("ui.fde5aa8899a6cfe3", {value1: weight, value2: additionalSizeCount, value3: additionalSizeCount === 1 ? 'size' : 'sizes'}, "{value1}, {value2} more {value3}") : weight}
             onPress={event => { event.stopPropagation(); onAdd?.(); }}
             className={`mt-1.5 h-[24px] w-full flex-row items-center justify-center gap-1 rounded-full px-2 ${onDark ? 'bg-white/15' : 'bg-[#F1F2F4]'}`}>
             <Text numberOfLines={1} className={`shrink text-[12.5px] font-semibold ${onDark ? 'text-white' : 'text-[#1F2937]'}`}>{weight}</Text>
@@ -156,10 +161,10 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
         </View>
 
         <Text className={`${Platform.OS === 'ios' ? 'text-[14px] leading-[18px]' : 'text-[13px] leading-[17px]'} font-semibold ${onDark ? 'text-white' : 'text-[#1F2937]'}`} numberOfLines={3}>
-          {name}
+          {displayName}
         </Text>
         {/* Pre-orders deliver in a booked slot, not in minutes. */}
-        {isAvailable && !product.preorder && estimatedMinutes ? <EtaPill {...etaRange(product.categoryLabel, estimatedMinutes, categoryWindows)} /> : null}
+        {isAvailable && !product.preorder && estimatedMinutes ? <EtaPill {...etaRange(product, estimatedMinutes, categoryWindows)} /> : null}
         {stockStatus ? (
           <Text className="text-[11px] font-semibold leading-[15px]" style={{ color: onDark ? '#FFB4AB' : '#D92D20' }}>{stockStatus}</Text>
         ) : null}
@@ -195,6 +200,7 @@ export const ProductCardView = memo(ProductCardViewImpl);
 export function SelfServiceProductCardView(
   props: Omit<Props, 'estimatedMinutes' | 'isAvailable' | 'availabilityLabel'>,
 ) {
+  useLanguageRender();
   const availability = useProductAvailability(props.product);
   const estimatedMinutes = useDeliveryEstimateMinutes();
   const categoryWindows = useCategoryWindows();

@@ -1,0 +1,36 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+vi.mock('../../../apps/customer/src/api/client', () => ({ apiRequest: vi.fn() }));
+import { QueryClient } from '../../../apps/customer/node_modules/@tanstack/react-query';
+import { apiRequest } from '../../../apps/customer/src/api/client';
+import { nearbyStoresQuery } from '../../../apps/customer/src/screens/home/nearby-stores/nearbyStoresQuery';
+const pin = { latitude: 13, longitude: 74, addressLabel: 'Area', city: 'Udupi' };
+beforeEach(() => { vi.mocked(apiRequest).mockReset(); });
+it('uses one request for coverage and nearby-store discovery and reuses it on return', async () => {
+  const client = new QueryClient();
+  let finish!: (rows: unknown[]) => void;
+  vi.mocked(apiRequest).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+  const options = nearbyStoresQuery(pin);
+  const coverage = client.fetchQuery(options);
+  const shelf = client.fetchQuery(nearbyStoresQuery({ ...pin }));
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  const stores = [{ id: 'shop', name: 'Shop', is_active: true, distance_km: 1 }];
+  finish(stores);
+  expect(await coverage).toEqual(stores);
+  expect(await shelf).toEqual(stores);
+  await client.fetchQuery(options);
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  expect(nearbyStoresQuery({ ...pin, longitude: 74.1 }).queryKey).not.toEqual(options.queryKey);
+  expect(options.staleTime).toBe(60_000);
+  client.clear();
+});
+it('still refetches on a real invalidation and does not share data across accounts', async () => {
+  const first = new QueryClient(); const second = new QueryClient();
+  vi.mocked(apiRequest).mockResolvedValue([]);
+  const options = nearbyStoresQuery(pin);
+  await first.fetchQuery(options);
+  await first.invalidateQueries({ queryKey: options.queryKey });
+  await first.fetchQuery(options);
+  await second.fetchQuery(options);
+  expect(apiRequest).toHaveBeenCalledTimes(3);
+  first.clear(); second.clear();
+});

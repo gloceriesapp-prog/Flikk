@@ -84,11 +84,13 @@ it('picks up once every sibling has packed', async () => {
 it('sends the earned pushes only from the call that actually delivered', async () => {
   db.order = { ...leg, status: 'out_for_delivery' };
   db.verifyDelivery.mockResolvedValue({ order: { ...leg, status: 'delivered' }, replayed: false });
-  expect((await patchStatus({ status: 'delivered', otp: '1234' })).err).toBeUndefined();
+  // One slide, no customer code (migration 20261204130000).
+  expect((await patchStatus({ status: 'delivered' })).err).toBeUndefined();
+  expect(db.verifyDelivery).toHaveBeenCalledWith('leg-a', expect.any(String));
   expect(db.notifyStores).toHaveBeenCalledWith(expect.objectContaining({ id: 'leg-a', trip_id: 'trip-1' }), expect.objectContaining({ status: 'delivered' }));
   db.notifyStores.mockClear();
   db.verifyDelivery.mockResolvedValue({ order: { ...leg, status: 'delivered' }, replayed: true });
-  expect((await patchStatus({ status: 'delivered', otp: '1234' })).err).toBeUndefined();
+  expect((await patchStatus({ status: 'delivered' })).err).toBeUndefined();
   expect(db.notifyStores).not.toHaveBeenCalled();
 });
 

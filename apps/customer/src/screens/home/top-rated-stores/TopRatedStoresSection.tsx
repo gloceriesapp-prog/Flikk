@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // "Top Rated Stores Near You" — Home's "All" tab, right before
 // DealsSection (trust signal right before a purchase nudge, per the agreed
 // Home section order). Reuses StoreTileCard (home/components/, shared with
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export function TopRatedStoresSection({ title = 'Top Rated Stores Near You', subtitle }: Props) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { data: stores = [] } = useTopRatedStores();
 
@@ -52,7 +54,7 @@ export function TopRatedStoresSection({ title = 'Top Rated Stores Near You', sub
         ))}
       </ScrollView>
       <HomeSectionButton
-        label="See all top-rated stores"
+        label={translateUI("ui.23f4710da9ef8e4f", undefined, "See all top-rated stores")}
         items={collection.slice(0, 3).map((store) => ({ id: store.id, imageUrl: store.photoUrl }))}
         onPress={() => navigation.navigate('HomeSectionCollection', { title, stores: collection })}
       />

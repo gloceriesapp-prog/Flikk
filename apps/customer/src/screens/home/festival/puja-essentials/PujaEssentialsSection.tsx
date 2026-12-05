@@ -1,4 +1,6 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../../navigation/types';
@@ -13,6 +15,7 @@ interface Props {
 }
 
 export function PujaEssentialsSection({ title = 'Puja essentials' }: Props) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { products, previewOnly, hasLocation, isLoading, isError, retry } = usePujaEssentials();
 
@@ -33,7 +36,7 @@ export function PujaEssentialsSection({ title = 'Puja essentials' }: Props) {
               </View>
             ))}
           </View>
-          <SeeAllProductsButton products={products} sectionTitle={title} label="Explore puja essentials" avatarCount={2} onPress={() => navigation.navigate('FestivalCollection', { collection: 'puja-essentials' })} />
+          <SeeAllProductsButton products={products} sectionTitle={title} label={translateUI("ui.8a94fa64a2478781", undefined, "Explore puja essentials")} avatarCount={2} onPress={() => navigation.navigate('FestivalCollection', { collection: 'puja-essentials' })} />
         </View>
       ) : (
         <ContentState

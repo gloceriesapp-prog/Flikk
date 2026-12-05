@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { AppImage } from '../../../../components/AppImage';
 
-const BANNER_URI = 'https://images.gloceries.com/banners/ca0cdb9c-4682-4fd8-90c2-c93ab7f8e2ac.webp';
+export const UDUPI_WELCOME_IMAGE = 'https://images.gloceries.com/banners/ca0cdb9c-4682-4fd8-90c2-c93ab7f8e2ac.webp';
 const BASE_COLOR = '#700713';
 const IMAGE_RATIO = 1672 / 941;
 const EDGE_WIDTH = 400;
@@ -22,14 +22,21 @@ const dottedEdge = `M0 0H400V3 ${Array.from({ length: 200 }, (_, i) => {
   return i % 3 === 0 ? '' : `M${x} ${y}h1.5v1.5h-1.5Z`;
 }).join(' ');
 
-export function UdupiWelcomeBanner() {
+export function UdupiWelcomeBanner({ imageUrl }: { imageUrl?: string }) {
+  const uri = imageUrl?.trim() || UDUPI_WELCOME_IMAGE;
+  // A replacement upload gets its own error state, so an earlier failed image
+  // cannot leave the newly published header stuck on fallback artwork.
+  return <UdupiWelcomeArtwork key={uri} uri={uri} />;
+}
+
+function UdupiWelcomeArtwork({ uri }: { uri: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <View testID="udupi-welcome-banner" className="w-full bg-white">
       <View style={{ backgroundColor: BASE_COLOR }}>
         <View style={{ width: '100%', aspectRatio: IMAGE_RATIO }}>
           <AppImage
-            source={failed ? require('../../../../../assets/illustrations/Village-section.webp') : { uri: BANNER_URI }}
+            source={failed ? require('../../../../../assets/illustrations/Village-section.webp') : { uri }}
             onError={() => setFailed(true)}
             style={{ width: '100%', height: '100%' }}
             resizeMode="contain"

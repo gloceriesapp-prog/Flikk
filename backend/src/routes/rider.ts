@@ -207,7 +207,9 @@ riderRouter.get('/dispatch-offers', async (req: AuthedRequest, res, next) => {
         // advance_dispatch_offers. status 'placed' = the store accepted and
         // is still packing (preparation_deadline_at: when it expects to be
         // done); 'packed' = ready to collect.
-        `id, order_number, trip_id, status, preparation_deadline_at, dispatch_broadcast_at, ${DELIVERY_MONEY_COLUMNS}, stores(name, lat, lng), addresses(line1, landmark, latitude, longitude), order_items(quantity)`
+        // Order alert shows each pickup store's address (stores are public
+        // businesses); customer details stay private until the rider accepts.
+        `id, order_number, trip_id, status, preparation_deadline_at, dispatch_broadcast_at, ${DELIVERY_MONEY_COLUMNS}, stores(name, lat, lng, manual_address, address_line), addresses(line1, landmark, latitude, longitude), order_items(quantity)`
       )
       .in('id', orderIds);
     if (ordersErr) throw ordersErr;

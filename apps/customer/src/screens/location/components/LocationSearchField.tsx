@@ -1,5 +1,7 @@
+import { LocalizedTextInput as TextInput } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import type { Ref } from 'react';
-import { ActivityIndicator, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { IconlySearch } from '../../../components/icons/iconly';
 import { GILROY } from '../../../theme/fonts';
 
@@ -13,10 +15,11 @@ interface Props {
 
 /** Shared sizing and baseline alignment for saved-address and map search. */
 export function LocationSearchField({ value, onChangeText, onSubmit, inputRef, loading }: Props) {
+  useLanguageRender();
   return <View style={styles.field}>
     <IconlySearch size={22} color="#59616B" />
     <TextInput ref={inputRef} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
-      accessibilityLabel="Search an area or address" placeholder="Search an area or address"
+      accessibilityLabel={translateUI("ui.b36f10a00801e6af", undefined, "Search an area or address")} placeholder={translateUI("ui.b36f10a00801e6af", undefined, "Search an area or address")}
       placeholderTextColor="#89919B" returnKeyType="search" autoCorrect={false} autoCapitalize="words"
       textAlignVertical="center" style={styles.input} />
     {loading ? <ActivityIndicator size="small" color="#1447e6" /> : null}

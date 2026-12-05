@@ -3,6 +3,7 @@
 // the app shows the range on those products, their section and the cart;
 // the database itself raises an order's recorded promise to the max.
 import { supabase } from '../db/supabase.js';
+import { withMeatDeliveryWindow } from '../../../packages/product-options/meatDelivery.cjs';
 
 export interface CategoryDeliveryWindow { category: string; minMinutes: number; maxMinutes: number; note: string | null }
 
@@ -23,6 +24,5 @@ export function mapCategoryWindows(rows: unknown[] | null | undefined): Category
 // failing the whole delivery-settings response.
 export async function getCategoryDeliveryWindows(): Promise<CategoryDeliveryWindow[]> {
   const { data, error } = await supabase.from('category_delivery_windows').select('category, min_minutes, max_minutes, note').order('category');
-  if (error) return [];
-  return mapCategoryWindows(data);
+  return withMeatDeliveryWindow(error ? [] : mapCategoryWindows(data));
 }

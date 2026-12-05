@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Manual delivery-update reveal is paused; automatic notices remain enabled.
 // import { useHeaderDeliveryStatus } from './headerDeliveryStatus';
 // Right side of the header row, next to LocationSelector — one pill
@@ -42,6 +43,7 @@ const styles = StyleSheet.create({
 });
 
 export function DeliveryModeSwitcher({ light = false, showWishlist = true }: { light?: boolean; showWishlist?: boolean }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
 
   // const reveal = useHomeReveal();
@@ -50,6 +52,16 @@ export function DeliveryModeSwitcher({ light = false, showWishlist = true }: { l
   // const highDemand = status === 'high_demand' || status === 'rain_and_demand';
   // const rain = status === 'rain' || status === 'rain_and_demand';
   const iconColor = light ? colors.ink : '#FFFFFFCC';
+
+  // Keep the original 48px circular profile footprint with a white surface.
+  if (!showWishlist) {
+    return <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d696a35bdd1883da", undefined, "Profile")}
+      onPress={() => navigation.navigate('Profile')}
+      className="h-12 w-12 items-center justify-center rounded-full bg-white active:opacity-80"
+      style={{ shadowColor: '#101C10', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2 }}>
+      <AppIcon icon={UserIcon} size={22} color={colors.ink} strokeWidth={1.8} />
+    </Pressable>;
+  }
 
   return (
     // GlassView is a native module like LinearGradient elsewhere in this
@@ -70,7 +82,7 @@ export function DeliveryModeSwitcher({ light = false, showWishlist = true }: { l
       {showWishlist && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Wishlist"
+          accessibilityLabel={translateUI("ui.edc279c643e5b7bb", undefined, "Wishlist")}
           className="h-11 w-11 items-center justify-center active:opacity-70"
           onPress={() => navigation.navigate('Wishlist')}
         >
@@ -79,7 +91,7 @@ export function DeliveryModeSwitcher({ light = false, showWishlist = true }: { l
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Profile"
+        accessibilityLabel={translateUI("ui.d696a35bdd1883da", undefined, "Profile")}
         className="h-11 w-11 items-center justify-center active:opacity-70"
         onPress={() => navigation.navigate('Profile')}
       >

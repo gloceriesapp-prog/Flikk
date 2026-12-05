@@ -1,3 +1,4 @@
+import { ConsumerPolicyScreen } from '../features/customer-care/ConsumerPolicyScreen';
 import { AboutGloceriesScreen } from '../screens/about/AboutGloceriesScreen';
 import { useWarmPurchaseHistory } from '../screens/purchase/loading/useWarmPurchaseHistory';
 import { AccountPrivacyScreen } from '../features/account-privacy/AccountPrivacyScreen';
@@ -122,6 +123,7 @@ export function AppNavigator() {
       <Stack.Screen name="Store" component={StoreListScreen} options={{ animation: 'none' }} />
       <Stack.Screen name="Purchase" component={PurchaseScreen} />
       <Stack.Screen name="Reorder" component={ReorderScreen} options={{ animation: 'none' }} />
+      <Stack.Screen name="RefundPolicy" component={ConsumerPolicyScreen} />
       <Stack.Screen name="PreOrder" component={PreOrderScreen} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
       {__DEV__ && <Stack.Screen name="OrderRating" component={OrderRatingScreen} />}

@@ -1,3 +1,4 @@
+import { translateUI , useLanguageRender} from "../../features/language/translate";
 import { useMemo, useState } from 'react';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { View } from 'react-native';
@@ -12,10 +13,11 @@ import { useCategoryProducts, useRealSubCategories, useSubCategoryProducts } fro
 import type { DetailSubCategory } from './types';
 import type { AppStackParamList } from '../../navigation/types';
 
-const ALL_TAB: DetailSubCategory = { id: 'all', label: 'All' };
+const ALL_TAB: DetailSubCategory = { id: 'all', get label() { return translateUI("ui.a52ace420f2175d0", undefined, "All"); } };
 type Props = NativeStackScreenProps<AppStackParamList, 'CategoryDetail'>;
 
 export function CategoryDetailScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const productBottomPadding = useCollectionBottomPadding(64);
   return (
     <CategoryDetailContent
@@ -44,6 +46,7 @@ interface ContentProps {
 export function CategoryDetailContent({
   categoryId, label, initialSubcategoryId, onBack, onSearch, showFilters = true, productColumns, productBottomPadding,
 }: ContentProps) {
+  useLanguageRender();
   const [selectedSubId, setSelectedSubId] = useState(initialSubcategoryId ?? 'all');
   const isReal = isRealCategoryId(categoryId);
   const [filters, setFilters] = useState<ProductFilters>({ ...DEFAULT_FILTERS });

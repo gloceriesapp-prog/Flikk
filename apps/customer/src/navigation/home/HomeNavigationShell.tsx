@@ -14,7 +14,6 @@ import { useHomeLocationRefresh } from '../../location/useHomeLocationRefresh';
 import type { AppStackParamList } from '../types';
 
 import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
-import { AppTopHeader } from '../../screens/home/top-header/AppTopHeader';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
 import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrollingHeader';
 import { HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
@@ -40,10 +39,9 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
   const [activeOrderHeight, setActiveOrderHeight] = useState(0);
   const [navigationBarHeight, setNavigationBarHeight] = useState(Platform.OS === 'android' ? 74 : 66);
   const { isServiceable } = useNearestStore();
-  const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory');
+  const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'PreOrder');
   // Home and Store share one header instance, so a tab switch keeps it.
-  const showHomeHeader = isServiceable && route.name === 'Home';
-  const showTopHeader = isServiceable && route.name === 'Store';
+  const showHomeHeader = isServiceable && (route.name === 'Home' || route.name === 'Store');
   const [homeHeaderHeight, setHomeHeaderHeight] = useState(0);
   const measureHomeHeader = (event: LayoutChangeEvent) => {
     const height = Math.ceil(event.nativeEvent.layout.height);
@@ -60,13 +58,6 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
     <TopHeaderScrollContext.Provider value={headerScroll}>
       <View className="flex-1">
         <HomeRevealSurface>
-        {showTopHeader && (
-          <NavigationContext.Provider value={navigation}>
-            <NavigationRouteContext.Provider value={route}>
-              <AppTopHeader />
-            </NavigationRouteContext.Provider>
-          </NavigationContext.Provider>
-        )}
         {showHomeHeader && <NavigationContext.Provider value={navigation}>
           <NavigationRouteContext.Provider value={route}>
             <HomeScrollingHeader top={insets.top} height={homeHeaderHeight} onLayout={measureHomeHeader} />

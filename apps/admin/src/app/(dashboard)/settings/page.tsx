@@ -13,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { CommissionSettingsCard } from '@/components/settings/CommissionSettingsCard';
+import { WelcomeDeliverySettings } from '@/features/welcome-delivery/WelcomeDeliverySettings';
 import { DeliveryWindowsCard } from '@/components/settings/DeliveryWindowsCard';
 import { fetchDeliverySettings, minuteToTimeInput, timeInputToMinute, type DeliverySettings } from '@/lib/supabase/deliverySettings';
 import { toast } from '@/components/ui/Toast';
@@ -50,6 +51,14 @@ function ToggleSwitch({ checked, onChange, disabled = false, label }: { checked:
   );
 }
 
+// Same rule as rider_delivery_pay (migration 20261204140000): base + per km x
+// each full road km, capped when a cap is set. For the examples shown here.
+function cappedPay(draft: { riderBasePayout: string; riderPerKmPayout: string; riderMaxPayout: string }, km: number): number {
+  const raw = Number(draft.riderBasePayout) + Number(draft.riderPerKmPayout) * Math.floor(km);
+  const cap = Number(draft.riderMaxPayout);
+  return Math.round((cap > 0 ? Math.min(raw, cap) : raw) * 100) / 100;
+}
+
 export default function SettingsPage() {
   const [prefs, setPrefs] = useState<Record<string, boolean>>({
     unassignedOrder: true,
@@ -66,6 +75,7 @@ export default function SettingsPage() {
     freeDeliveryEnabled: boolean;
     freeDeliveryThreshold: string;
     handlingFee: string;
+    freeDeliveryHandlingFee: string;
     originalDeliveryFee: string;
     originalHandlingFee: string;
     deliveryFeeShowFree: boolean;
@@ -74,6 +84,7 @@ export default function SettingsPage() {
     riderBasePayout: string;
     riderExtraStopPayout: string;
     riderPerKmPayout: string;
+    riderMaxPayout: string;
     extraStopFee: string;
     defaultDeliveryRadiusKm: string;
     roadDistanceFactor: string;
@@ -97,6 +108,7 @@ export default function SettingsPage() {
         freeDeliveryEnabled: settings.freeDeliveryEnabled,
         freeDeliveryThreshold: String(settings.freeDeliveryThreshold),
         handlingFee: String(settings.handlingFee),
+        freeDeliveryHandlingFee: String(settings.freeDeliveryHandlingFee ?? 9),
         originalDeliveryFee: settings.originalDeliveryFee == null ? '' : String(settings.originalDeliveryFee),
         originalHandlingFee: settings.originalHandlingFee == null ? '' : String(settings.originalHandlingFee),
         deliveryFeeShowFree: settings.deliveryFeeShowFree ?? true,
@@ -105,6 +117,7 @@ export default function SettingsPage() {
         riderBasePayout: String(settings.riderBasePayout),
         riderExtraStopPayout: String(settings.riderExtraStopPayout),
         riderPerKmPayout: String(settings.riderPerKmPayout),
+        riderMaxPayout: String(settings.riderMaxPayout),
         extraStopFee: String(settings.extraStopFee),
         defaultDeliveryRadiusKm: String(settings.defaultDeliveryRadiusKm),
         roadDistanceFactor: String(settings.roadDistanceFactor),
@@ -128,6 +141,7 @@ export default function SettingsPage() {
       draft.freeDeliveryEnabled !== saved.freeDeliveryEnabled ||
       Number(draft.freeDeliveryThreshold) !== saved.freeDeliveryThreshold ||
       Number(draft.handlingFee) !== saved.handlingFee ||
+      (saved.freeDeliveryHandlingFee != null && Number(draft.freeDeliveryHandlingFee) !== saved.freeDeliveryHandlingFee) ||
       (draft.originalDeliveryFee === '' ? null : Number(draft.originalDeliveryFee)) !== (saved.originalDeliveryFee ?? null) ||
       (draft.originalHandlingFee === '' ? null : Number(draft.originalHandlingFee)) !== (saved.originalHandlingFee ?? null) ||
       draft.deliveryFeeShowFree !== (saved.deliveryFeeShowFree ?? true) ||
@@ -136,6 +150,7 @@ export default function SettingsPage() {
       Number(draft.riderBasePayout) !== saved.riderBasePayout ||
       Number(draft.riderExtraStopPayout) !== saved.riderExtraStopPayout ||
       Number(draft.riderPerKmPayout) !== saved.riderPerKmPayout ||
+      Number(draft.riderMaxPayout) !== saved.riderMaxPayout ||
       Number(draft.extraStopFee) !== saved.extraStopFee ||
       Number(draft.defaultDeliveryRadiusKm) !== saved.defaultDeliveryRadiusKm ||
       Number(draft.roadDistanceFactor) !== saved.roadDistanceFactor ||
@@ -152,6 +167,10 @@ export default function SettingsPage() {
     if (!draft || isSaving) return;
     if ([draft.flatDeliveryFee, draft.handlingFee].some((fee) => fee.trim() === '' || !Number.isFinite(Number(fee)) || Number(fee) < 0)) {
       setSaveError('Enter an actual delivery and handling price. Use 0 for a free fee.');
+      return;
+    }
+    if (saved?.freeDeliveryHandlingFee != null && (draft.freeDeliveryHandlingFee.trim() === '' || !Number.isFinite(Number(draft.freeDeliveryHandlingFee)) || Number(draft.freeDeliveryHandlingFee) < 0 || Math.abs(Number(draft.freeDeliveryHandlingFee) * 100 - Math.round(Number(draft.freeDeliveryHandlingFee) * 100)) > 0.000001)) {
+      setSaveError('Enter a handling fee for free delivery with at most two decimal places.');
       return;
     }
     const minutes = Number(draft.estimatedDeliveryMinutes);
@@ -190,6 +209,7 @@ export default function SettingsPage() {
           freeDeliveryEnabled: draft.freeDeliveryEnabled,
           freeDeliveryThreshold: Number(draft.freeDeliveryThreshold),
           handlingFee: Number(draft.handlingFee),
+          ...(saved?.freeDeliveryHandlingFee != null ? { freeDeliveryHandlingFee: Number(draft.freeDeliveryHandlingFee) } : {}),
           ...(saved?.feeDisplayAvailable ? {
             originalDeliveryFee: draft.originalDeliveryFee === '' ? null : Number(draft.originalDeliveryFee),
             originalHandlingFee: draft.originalHandlingFee === '' ? null : Number(draft.originalHandlingFee),
@@ -200,6 +220,7 @@ export default function SettingsPage() {
           riderBasePayout: Number(draft.riderBasePayout),
           riderExtraStopPayout: Number(draft.riderExtraStopPayout),
           riderPerKmPayout: Number(draft.riderPerKmPayout),
+          riderMaxPayout: Number(draft.riderMaxPayout),
           extraStopFee: Number(draft.extraStopFee),
           defaultDeliveryRadiusKm: Number(draft.defaultDeliveryRadiusKm),
           roadDistanceFactor: Number(draft.roadDistanceFactor),
@@ -448,12 +469,10 @@ export default function SettingsPage() {
               </div>
               {!saved?.feeDisplayAvailable && <p className="text-sm text-muted">Original prices require the fee-display database update. Actual prices can still be saved.</p>}
               {(['delivery', 'handling'] as const).map((fee) => {
-                const originalKey = fee === 'delivery' ? 'originalDeliveryFee' : 'originalHandlingFee';
                 const actualKey = fee === 'delivery' ? 'flatDeliveryFee' : 'handlingFee';
                 const freeKey = fee === 'delivery' ? 'deliveryFeeShowFree' : 'handlingFeeShowFree';
                 const label = fee === 'delivery' ? 'Delivery' : 'Handling';
                 const actual = Number(draft[actualKey]);
-                const original = Number(draft[originalKey]);
                 const distancePricing = fee === 'delivery' && draft.deliveryFeeTiers.length > 0;
                 return <div key={fee} className="space-y-4 rounded-xl bg-gray-50 p-4">
                   <p className="text-sm font-semibold text-ink">{label} fee</p>
@@ -468,29 +487,43 @@ export default function SettingsPage() {
                   </label>}
                   <div className="grid grid-cols-2 gap-3">
                     <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
-                      <span className="block">Original price (₹) · optional</span>
-                      <input aria-label={`${label} original fee`} type="number" min={0} max={99999999.99} step="0.01" placeholder="Not set"
-                        disabled={!saved?.feeDisplayAvailable} value={draft[originalKey]}
-                        onChange={(event) => setDraft({ ...draft, [originalKey]: event.target.value })}
-                        className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink disabled:opacity-50" />
+                      <span className="block">Regular comparison · automatic</span>
+                      <input aria-label={`${label} original fee`} type="text" readOnly
+                        value={fee === 'delivery' ? 'Actual regular distance fee when waived' : 'No manual comparison'}
+                        className="w-full rounded-lg border border-border bg-slate-100 px-3 py-2.5 text-sm text-muted" />
                     </label>
                     <label className="min-w-0 space-y-1.5 text-xs font-medium text-muted">
-                      <span className="block">{distancePricing ? 'Fallback actual price (₹)' : 'Actual price (₹)'}</span>
+                      <span className="block">{fee === 'handling' ? 'When delivery is paid (₹)' : distancePricing ? 'Fallback actual price (₹)' : 'Actual price (₹)'}</span>
                       <input aria-label={`${label} actual fee`} type="number" required min={0} max={99999999.99} step="0.01" placeholder="0.00"
                         value={draft[actualKey]} onChange={(event) => setDraft({ ...draft, [actualKey]: event.target.value })}
                         className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink" />
                     </label>
                   </div>
+                  {fee === 'handling' && <div className="space-y-2">
+                    <label className="block space-y-1.5 text-xs font-medium text-muted">
+                      <span className="block">When delivery is free (₹)</span>
+                      <input aria-label="Handling fee when delivery is free" type="number" required min={0} max={99999999.99} step="0.01"
+                        disabled={saved?.freeDeliveryHandlingFee == null} value={draft.freeDeliveryHandlingFee}
+                        onChange={(event) => setDraft({ ...draft, freeDeliveryHandlingFee: event.target.value })}
+                        className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink disabled:opacity-50" />
+                    </label>
+                    <p className="text-xs text-muted">Applies whenever the final delivery fee is ₹0, including the first-three-orders offer. Otherwise the paid-delivery handling price applies.</p>
+                    {saved?.freeDeliveryHandlingFee != null && draft.freeDeliveryHandlingFee !== '' && <p className="text-sm text-ink" aria-label="Free-delivery handling bill preview">
+                      Free-delivery handling:
+                      <span className="font-semibold">{Number(draft.freeDeliveryHandlingFee) === 0 && draft.handlingFeeShowFree ? 'FREE' : `₹${Number(draft.freeDeliveryHandlingFee).toFixed(2)}`}</span>
+                    </p>}
+                    {saved?.freeDeliveryHandlingFee == null && <p className="text-sm text-muted">Apply the conditional-handling database update to enable this setting. The existing handling fee remains active until then.</p>}
+                  </div>}
                   {distancePricing ? <p className="text-xs text-muted">Distance pricing is active: the tier prices above are the actual charges. Choose Fixed price to charge the actual price entered here instead. Free-delivery rules still apply.</p> :
                     <p className="text-sm text-ink" aria-label={`${label} bill preview`}>
-                      Preview: {draft[originalKey] !== '' && original > actual && <del className="mr-2 text-muted">₹{original.toFixed(2)}</del>}
+                      Preview:
                       <span className="font-semibold">{draft[actualKey] === '' ? 'Enter actual price' : actual === 0 && draft[freeKey] ? 'FREE' : `₹${actual.toFixed(2)}`}</span>
                     </p>}
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-sm text-ink">Show FREE when {fee} fee is ₹0</span>
                     <ToggleSwitch label={`Show FREE for ${fee} fee`} checked={draft[freeKey]} disabled={!saved?.feeDisplayAvailable} onChange={() => setDraft({ ...draft, [freeKey]: !draft[freeKey] })} />
                   </div>
-                  <p className="text-xs text-muted">Leave original price blank to show only the actual price. Set actual price to 0 to waive this fee.</p>
+                  <p className="text-xs text-muted">Set the actual price to 0 to waive this fee. A delivery waiver compares only against its regular distance charge.</p>
                 </div>;
               })}
             </div>
@@ -573,11 +606,11 @@ export default function SettingsPage() {
               <div>
                 <label htmlFor="riderPerKmPayout" className="text-sm font-medium text-ink">Rider pay per km</label>
                 <p className="text-xs text-muted">
-                  When above 0 the rider earns rider pay per delivery plus this much for each road km from the farthest shop to the
+                  When above 0 the rider earns rider pay per delivery plus this much for each full road km from the farthest shop to the
                   customer, whatever delivery fee the customer paid (free delivery included). Tips always go to the rider in full on
                   top. Set to 0 to use only the rules above.
                   {Number(draft.riderPerKmPayout) > 0 && (
-                    <> A 3 km delivery pays ₹{Math.round((Number(draft.riderBasePayout) + Number(draft.riderPerKmPayout) * 3) * 100) / 100}.</>
+                    <> A 3 km delivery pays ₹{cappedPay(draft, 3)}.</>
                   )}
                 </p>
               </div>
@@ -594,6 +627,32 @@ export default function SettingsPage() {
                   className="w-16 bg-transparent text-sm font-semibold text-ink outline-none"
                 />
                 <span className="text-sm text-muted">/km</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+              <div>
+                <label htmlFor="riderMaxPayout" className="text-sm font-medium text-ink">Rider pay cap</label>
+                <p className="text-xs text-muted">
+                  The most a delivery can pay before extra-store pay and tips, however far it is. Set to 0 for no cap.
+                  {Number(draft.riderMaxPayout) > 0 && Number(draft.riderPerKmPayout) > 0 && (
+                    <> Pays ₹{cappedPay(draft, 0)} under 1 km, ₹{cappedPay(draft, 1)} at 1 km, ₹{cappedPay(draft, 2)} at 2 km,
+                      ₹{cappedPay(draft, 3)} at 3 km, ₹{cappedPay(draft, 10)} at 10 km.</>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-1 rounded-xl border border-border px-3 py-2">
+                <span className="text-sm text-muted">₹</span>
+                <input
+                  id="riderMaxPayout"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  step="1"
+                  value={draft.riderMaxPayout}
+                  onChange={(e) => setDraft({ ...draft, riderMaxPayout: e.target.value })}
+                  className="w-16 bg-transparent text-sm font-semibold text-ink outline-none"
+                />
               </div>
             </div>
 
@@ -615,6 +674,7 @@ export default function SettingsPage() {
         )}
       </div>
 
+      <WelcomeDeliverySettings onApplyFixedPricing={() => setDraft(current => current ? { ...current, flatDeliveryFee: '27', handlingFee: '6.7', freeDeliveryHandlingFee: '9', extraStopFee: '0', deliveryFeeTiers: [] } : current)} />
       <DeliveryWindowsCard />
       <CommissionSettingsCard />
     </form>

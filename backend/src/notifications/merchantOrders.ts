@@ -47,9 +47,8 @@ export async function runMerchantOrderNotifications(shouldStop: () => boolean = 
         const response = await fetch('https://exp.host/--/api/v2/push/send', {
           method: 'POST', headers, signal: AbortSignal.timeout(15000),
           body: JSON.stringify([{ to: job.token, title: slotFor.has(job.order_id) ? 'New pre-order' : 'New order received',
-            body: slotFor.has(job.order_id)
-              ? `Deliver ${slotFor.get(job.order_id)} · ₹${job.amount} — tap to accept.`
-              : `Order ${job.order_id.slice(0, 6).toUpperCase()} · ₹${job.amount} — tap to view.`,
+            body: slotFor.has(job.order_id) ? 'A pre-order is ready for your review. Open Gloceries Partner for details.'
+              : 'Open Gloceries Partner to review the new order.',
             sound: 'default', ...ORDER_PUSH,
             data: { type: 'new_order', orderId: job.order_id, notificationId: job.id } }]),
         });

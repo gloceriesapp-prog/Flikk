@@ -1,3 +1,8 @@
+import { useLanguageStore } from '../features/language/store';
+import { onlineManager } from '@tanstack/react-query';
+import { onlineStore } from '../network/online';
+import { welcomeDeviceSession } from '../features/welcome-delivery/session';
+import { sameDeliveryCoordinates } from '../location/browseScope';
 import { useLocationStore } from '../store/useLocationStore';
 import { trackBrowseRequest } from '../components/media/browseDiagnostics';
 // Thin instantiation of @gloceries/shared's createApiClient — the actual
@@ -89,11 +94,14 @@ function refreshAccessToken(epoch: number): Promise<string | null> {
 // the new account. Fetch connections are still shared by the native runtime.
 export async function apiRequest<T>(path: string, options?: ApiRequestOptions): Promise<T> {
   const snapshot = useAuthStore.getState();
+  const requestLocale = useLanguageStore.getState().locale;
+  const device = welcomeDeviceSession(snapshot.sessionEpoch);
   const pin = useLocationStore.getState().location;
   const scoped = /^\/(?:browse\/|stores(?:\?|$)|stores\/products\/|categories\/.+\/products|orders\/(?:buy-it-again|reorder-items)|home\/today-grid)/.test(path);
   if (scoped && pin) path += `${path.includes('?') ? '&' : '?'}lat=${pin.latitude}&lng=${pin.longitude}`;
   const client = createApiClient({
     baseUrl: API_BASE_URL,
+    getRequestHeaders: (requestPath): Record<string, string> => snapshot.accessToken && options?.auth !== false && device && /^\/(?:checkout|orders|trips)(?:\/|$)/.test(requestPath) ? { 'X-Welcome-Device': device, 'Accept-Language': requestLocale } : { 'Accept-Language': requestLocale },
     getAccessToken: () => snapshot.accessToken,
     refresh: () => refreshAccessToken(snapshot.sessionEpoch),
     onSessionExpired: () => {
@@ -125,6 +133,12 @@ export async function apiRequest<T>(path: string, options?: ApiRequestOptions): 
   if (options?.auth !== false && useAuthStore.getState().sessionEpoch !== snapshot.sessionEpoch) {
     throw new ApiError(409, 'SESSION_CHANGED', 'Your account changed. Please retry.');
   }
-  if (scoped && useLocationStore.getState().location !== pin) throw new ApiError(409, 'LOCATION_CHANGED', 'Your delivery location changed. Please retry.');
+  if (scoped && !sameDeliveryCoordinates(useLocationStore.getState().location, pin)) throw new ApiError(409, 'LOCATION_CHANGED', 'Your delivery location changed. Please retry.');
+  // A real API response is stronger evidence than a stale native reachability
+  // probe. Unpause account/Home queries after a successful OTP or profile read.
+  if (!onlineManager.isOnline()) {
+    onlineManager.setOnline(true);
+    onlineStore.setOnline(true);
+  }
   return result;
 }

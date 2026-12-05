@@ -1,3 +1,4 @@
+import { translateUI , useLanguageRender} from "../../features/language/translate";
 // Dev only: the real Track Order screen playing a whole sample order on
 // real Udupi streets, for UI work. It loops through:
 //   1. placed (~30 s): store and home pins, no rider yet;
@@ -106,7 +107,7 @@ function previewOrder(elapsed: number) {
     rider_id: assigned ? 'preview-rider' : null,
     estimated_delivery_minutes: 20, estimated_delivery_at: at(20 * 60_000),
     deliver_from: null, deliver_until: null,
-    addresses: { label: 'Home', line1: 'House 12, Sri Krishna Nilaya', landmark: 'Near the temple', recipient_name: 'Nishal', recipient_phone: '+919000000000', map_address: 'Yenna Gudde, Kunjibettu, Udupi, Karnataka 576102' },
+    addresses: { get label() { return translateUI("ui.3a78695388b38b5c", undefined, "Home"); }, line1: 'House 12, Sri Krishna Nilaya', landmark: 'Near the temple', recipient_name: 'Nishal', recipient_phone: '+919000000000', map_address: 'Yenna Gudde, Kunjibettu, Udupi, Karnataka 576102' },
     item_total: 180, delivery_fee: 0, handling_fee: 5, commission_amount: 0, total: 185, discount_amount: 0, promo_code_id: null,
     provider_payment_id: null, payment_method: 'cod', cancel_reason: null, refund_status: 'none', provider_refund_id: null, refunded_at: null,
     placed_at: at(0), packed_at: at(10_000),
@@ -167,6 +168,7 @@ let sampleProducts: Product[] = [];
 type Props = NativeStackScreenProps<AppStackParamList, 'TrackOrderPreview'>;
 
 export function TrackOrderPreviewScreen({ navigation, route }: Props) {
+  useLanguageRender();
   // Installed before the first render so the screen's first requests are
   // answered; the real fetch is put back on unmount.
   const [realFetch] = useState(() => {

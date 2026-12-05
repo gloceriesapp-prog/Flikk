@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Bottom sheet opened by PurchaseSearchBar's Filter button — two real,
 // independent filters, not one combined picker: Order status (a real
 // subset of orders.status — 'placed'/'packed' are folded out since
@@ -15,7 +17,7 @@
 // rather than a filter option that could never match a real row.
 
 import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 
@@ -24,14 +26,14 @@ export type OrderStatusFilter = 'all' | 'on_the_way' | 'delivered' | 'cancelled'
 export type OrderTimeFilter = 'all' | 'last_30_days' | number;
 
 const STATUS_OPTIONS: { value: OrderStatusFilter; label: string }[] = [
-  { value: 'all', label: 'All orders' },
-  { value: 'on_the_way', label: 'On the way' },
-  { value: 'delivered', label: 'Delivered' },
-  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'all', get label() { return translateUI("ui.e655c2be4fa31ff3", undefined, "All orders"); } },
+  { value: 'on_the_way', get label() { return translateUI("ui.b63a305d73a35bc2", undefined, "On the way"); } },
+  { value: 'delivered', get label() { return translateUI("ui.906115657390f367", undefined, "Delivered"); } },
+  { value: 'cancelled', get label() { return translateUI("ui.d353a99eb4556847", undefined, "Cancelled"); } },
   // Failed = post-pickup delivery failure (terminal, off-happy-path) — sits
   // beside Cancelled, never in an "on the way" bucket. PurchaseScreen's
   // exact-match predicate (status === statusFilter) already routes it.
-  { value: 'failed', label: 'Delivery failed' },
+  { value: 'failed', get label() { return translateUI("ui.b486522010d5f8a6", undefined, "Delivery failed"); } },
 ];
 
 // currentYear down to accountCreatedYear, inclusive — a fresh account
@@ -55,10 +57,12 @@ interface Props {
 }
 
 function SectionLabel({ children }: { children: string }) {
+  useLanguageRender();
   return <Text className="px-5 pb-2 pt-5 text-[13px] font-semibold uppercase tracking-wide text-ink/40">{children}</Text>;
 }
 
 function OptionRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  useLanguageRender();
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: selected }} className="flex-row items-center gap-3.5 px-5 py-3.5">
       <Text className="flex-1 text-[15px] font-medium text-ink">{label}</Text>
@@ -68,6 +72,7 @@ function OptionRow({ label, selected, onPress }: { label: string; selected: bool
 }
 
 export function OrderFilterSheet({ visible, statusValue, timeValue, accountCreatedYear, onSelectStatus, onSelectTime, onClose }: Props) {
+  useLanguageRender();
   const yearOptions = buildYearOptions(accountCreatedYear);
 
   return (
@@ -78,10 +83,10 @@ export function OrderFilterSheet({ visible, statusValue, timeValue, accountCreat
           <View className="items-center pt-3">
             <View className="h-1.5 w-12 rounded-full bg-gray-200" />
           </View>
-          <Text accessibilityRole="header" className="px-5 pt-3 text-lg font-semibold text-ink">Filter orders</Text>
+          <Text accessibilityRole="header" className="px-5 pt-3 text-lg font-semibold text-ink">{translateUI("ui.7e74a045d45ea8e9", undefined, "Filter orders")}</Text>
 
           <ScrollView showsVerticalScrollIndicator={false}>
-            <SectionLabel>Order status</SectionLabel>
+            <SectionLabel>{translateUI("ui.5e1495103435d0c3", undefined, "Order status")}</SectionLabel>
             {STATUS_OPTIONS.map((option) => (
               <OptionRow
                 key={option.value}
@@ -91,9 +96,9 @@ export function OrderFilterSheet({ visible, statusValue, timeValue, accountCreat
               />
             ))}
 
-            <SectionLabel>Order time</SectionLabel>
-            <OptionRow label="All time" selected={timeValue === 'all'} onPress={() => onSelectTime('all')} />
-            <OptionRow label="Last 30 days" selected={timeValue === 'last_30_days'} onPress={() => onSelectTime('last_30_days')} />
+            <SectionLabel>{translateUI("ui.18f7df69586b81c8", undefined, "Order time")}</SectionLabel>
+            <OptionRow label={translateUI("ui.9755c8d7d44a6258", undefined, "All time")} selected={timeValue === 'all'} onPress={() => onSelectTime('all')} />
+            <OptionRow label={translateUI("ui.f8f03fb441b8b4ae", undefined, "Last 30 days")} selected={timeValue === 'last_30_days'} onPress={() => onSelectTime('last_30_days')} />
             {yearOptions.map((year) => (
               <OptionRow key={year} label={String(year)} selected={timeValue === year} onPress={() => onSelectTime(year)} />
             ))}
@@ -108,10 +113,10 @@ export function OrderFilterSheet({ visible, statusValue, timeValue, accountCreat
               }}
               className="flex-1 items-center rounded-2xl border border-gray-200 py-3.5"
             >
-              <Text className="text-[15px] font-semibold text-ink">Clear all</Text>
+              <Text className="text-[15px] font-semibold text-ink">{translateUI("ui.29a390f9237e3c84", undefined, "Clear all")}</Text>
             </Pressable>
             <Pressable onPress={onClose} accessibilityRole="button" className="flex-1 items-center rounded-2xl py-3.5" style={{ backgroundColor: colors.ink }}>
-              <Text className="text-[15px] font-semibold text-white">Done</Text>
+              <Text className="text-[15px] font-semibold text-white">{translateUI("ui.11a6767d5674c7e4", undefined, "Done")}</Text>
             </Pressable>
           </View>
         </View>

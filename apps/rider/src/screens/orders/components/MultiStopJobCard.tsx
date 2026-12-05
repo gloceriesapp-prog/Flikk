@@ -28,7 +28,7 @@ export function MultiStopJobCard({ legs, onPress }: Props) {
   // one found is next up (no real routing/sequencing beyond store order,
   // same "founder-manual, no auto-routing" scope CLAUDE.md already sets).
   // Once every leg is picked_up/arrived_at_customer, any of them opens the
-  // same shared "heading to customer" map (OrderDetailScreen's own
+  // same shared "heading to customer" map (the Trip screen's own
   // allLegsPickedUp guard).
   const nextLeg = legs.find((leg) => leg.status === 'assigned') ?? legs[0]!;
   const pickedUpCount = legs.filter((leg) => leg.status !== 'assigned').length;

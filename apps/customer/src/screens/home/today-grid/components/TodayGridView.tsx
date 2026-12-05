@@ -37,7 +37,7 @@ export function TodayGridView({ grid, headerImageUrl, onTap }: { grid: TodayGrid
   }, [grid.hero.id, slot, cards]);
 
   return (
-    <View testID={`today-grid-${shape}`} style={{ marginHorizontal: MARGIN, padding: SIDE, paddingTop: 0, borderRadius: BLOCK_RADIUS, overflow: 'hidden', backgroundColor: BLOCK_BG }}>
+    <View testID={`today-grid-${shape}`} style={{ marginHorizontal: MARGIN, padding: SIDE, paddingTop: 0, borderBottomLeftRadius: BLOCK_RADIUS, borderBottomRightRadius: BLOCK_RADIUS, overflow: 'hidden', backgroundColor: BLOCK_BG }}>
       {/* Header artwork (admin: Today grid > Header image) runs edge to edge across the top. */}
       {/* Edge to edge across the whole block (flush top and sides, the block's corners clip it); height follows the image's own shape (measured on load, remembered per image). */}
       <AppImage source={{ uri: headerImageUrl }} accessibilityRole="header" accessibilityLabel={GRID_TITLE} resizeMode="cover"

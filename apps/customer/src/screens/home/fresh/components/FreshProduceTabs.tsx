@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
+import { Pressable, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { Apple01Icon, CarrotIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../../components/AppIcon';
@@ -18,6 +20,7 @@ const BLUE = actionColors.fill;
 const BLUE_SOFT = actionColors.soft;
 
 function GrowerIcon({ color = '#616871' }: { color?: string }) {
+  useLanguageRender();
   return <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" accessible={false}>
     <Path d="M12 21V11M12 14C6 14 3 11 3 5c6 0 9 3 9 9ZM12 11c0-5 3-8 9-8 0 6-3 9-9 9" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>;
@@ -25,6 +28,7 @@ function GrowerIcon({ color = '#616871' }: { color?: string }) {
 
 // Small lime sprig either side of the heading (mirrored on the right).
 function Sprig({ flip = false }: { flip?: boolean }) {
+  useLanguageRender();
   return <Svg width={22} height={14} viewBox="0 0 22 14" accessible={false} style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
     <Path d="M1 9C6 9 10 7 14 4" stroke="#A8D93A" strokeWidth={2.4} strokeLinecap="round" fill="none" />
     <Path d="M14 4C15.5 1.6 18.4 0.8 21 1.5C20.4 4.2 18 6 15.2 5.6Z" fill="#A8D93A" />
@@ -34,18 +38,20 @@ function Sprig({ flip = false }: { flip?: boolean }) {
 
 // Heading above the three choices.
 export function FreshHeading() {
+  useLanguageRender();
   return <View className="items-center px-5 pb-4" accessible accessibilityRole="header"
-    accessibilityLabel="Fresh Every Morning. Picked today for your kitchen">
+    accessibilityLabel={translateUI("ui.3fe5bf7be705156d", undefined, "Fresh Every Morning. Picked today for your kitchen")}>
     <View className="flex-row items-center gap-2">
       <Sprig />
-      <Text className="text-[23px] font-bold tracking-tight" style={{ color: '#1E4D33', lineHeight: 28 }}>Fresh Every Morning</Text>
+      <Text className="text-[23px] font-bold tracking-tight" style={{ color: '#1E4D33', lineHeight: 28 }}>{translateUI("ui.defbd51a048f79e3", undefined, "Fresh Every Morning")}</Text>
       <Sprig flip />
     </View>
-    <Text className="mt-1 text-[14px] font-semibold" style={{ color: '#3E6E4E' }}>Picked today for your kitchen</Text>
+    <Text className="mt-1 text-[14px] font-semibold" style={{ color: '#3E6E4E' }}>{translateUI("ui.31e10f851c941589", undefined, "Picked today for your kitchen")}</Text>
   </View>;
 }
 
 export function FreshProduceTabs({ value, onChange, titles }: { value: FreshProduceMode; onChange: (mode: FreshProduceMode) => void; titles?: FreshTabs }) {
+  useLanguageRender();
   const options = FRESH_CHOICES.map(id => {
     const title = freshTabTitle(titles, id);
     return { id, title };

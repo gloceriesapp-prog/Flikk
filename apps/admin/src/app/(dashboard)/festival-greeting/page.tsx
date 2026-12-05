@@ -7,7 +7,10 @@
 // nearby stock when that section has none. Same load()/save() fetch shape
 // as festival-section/page.tsx.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
+import { CHRISTMAS_PRESET } from '@/features/festival/christmasPreset';
+import { FestivalPreview } from '@/features/festival/FestivalPreview';
 import { toast } from '@/components/ui/Toast';
 
 interface GreetingCategory {
@@ -32,6 +35,11 @@ interface FestivalGreeting {
 const inputClass = 'w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
 
 export default function FestivalGreetingPage() {
+  const initialized = useRef(false);
+  const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [presetApplied, setPresetApplied] = useState(false);
+  const [layoutEnabled, setLayoutEnabled] = useState<boolean | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,11 +55,21 @@ export default function FestivalGreetingPage() {
   const [tabHeaderImageUrl, setTabHeaderImageUrl] = useState('');
   const [tabBannerImageUrl, setTabBannerImageUrl] = useState('');
 
+  const applyChristmas = useCallback((previousTitle?: string) => {
+    if (previousTitle?.trim().toLowerCase() !== 'christmas') { setTabHeaderImageUrl(''); setTabBannerImageUrl(''); }
+    setTabTitle(CHRISTMAS_PRESET.tab_title); setTabEnabled(true); setIsActive(true);
+    setTitle(CHRISTMAS_PRESET.title); setTagline(CHRISTMAS_PRESET.tagline);
+    setTabBackgroundColor(CHRISTMAS_PRESET.tab_background_color); setTabHeaderColor(CHRISTMAS_PRESET.tab_header_color);
+    setCategories(CHRISTMAS_PRESET.categories); setPresetApplied(true);
+  }, []);
+
   const load = useCallback(async () => {
     setError(null);
     try {
-      const res = await fetch('/api/festival-greeting');
-      const data: FestivalGreeting | null = res.ok ? await res.json() : null;
+      const [res, layoutResponse] = await Promise.all([fetch('/api/festival-greeting'), fetch('/api/home-content/festivals')]);
+      if (layoutResponse.ok) { const layout = await layoutResponse.json(); setLayoutEnabled(layout.content?.enabled === true); }
+      if (!res.ok) throw new Error('Could not load the festival settings. Retry before saving.');
+      const data: FestivalGreeting | null = await res.json();
       setTitle(data?.title ?? '');
       setTagline(data?.tagline ?? '');
       setIsActive(data?.is_active ?? false);
@@ -62,12 +80,14 @@ export default function FestivalGreetingPage() {
       setTabHeaderColor(data?.tab_header_color ?? '#F6C667');
       setTabHeaderImageUrl(data?.tab_header_image_url ?? '');
       setTabBannerImageUrl(data?.tab_banner_image_url ?? '');
+      if (!initialized.current && new URLSearchParams(window.location.search).get('preset') === 'christmas') applyChristmas(data?.tab_title);
+      initialized.current = true; setLoaded(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the festival greeting.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyChristmas]);
 
   useEffect(() => {
     Promise.resolve().then(load);
@@ -78,6 +98,7 @@ export default function FestivalGreetingPage() {
   }
 
   async function handleSave() {
+    if (!loaded || Object.values(uploading).some(Boolean)) return;
     if (!tabTitle.trim()) {
       setError('Give the festival tab a title.');
       return;
@@ -100,6 +121,7 @@ export default function FestivalGreetingPage() {
       });
       if (!res.ok) throw new Error((await res.json()).error ?? 'Save failed.');
       await load();
+      setPresetApplied(false);
       toast.success('Saved. Customers see it within a few seconds.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed.');
@@ -117,9 +139,15 @@ export default function FestivalGreetingPage() {
         <p className="text-sm text-muted">The festival tab on the customer Home screen, with its greeting banner and category chips.</p>
       </div>
 
+      <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div><h2 className="text-sm font-semibold text-ink">Festival Quick category</h2><p className="mt-1 text-xs text-muted">Christmas appears immediately after All and opens your existing festival page.</p></div>
+        <button type="button" onClick={() => applyChristmas(tabTitle)} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white">Use Christmas</button>
+        {presetApplied && <p role="status" className="w-full text-xs text-muted">Christmas draft prepared. Upload your Christmas logo and banner, then Save. Seasonal artwork is cleared when switching from a different festival.</p>}
+      </div>
       <a href="/festival-layout" className="rounded-2xl border border-border bg-card p-4 text-sm font-medium text-ink">
         Manage festival sections, products, ordering and visibility →
       </a>
+      {layoutEnabled === false && <p role="status" className="rounded-2xl border border-border bg-card p-4 text-sm text-ink">The festival destination is hidden. Open <a href="/festival-layout" className="font-semibold text-brand underline">Festival sections &amp; layout</a>, enable Show this tab, and Publish to make the Christmas shortcut visible. Your sections and products are kept.</p>}
       {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
 
       <div className="card p-5">
@@ -140,7 +168,7 @@ export default function FestivalGreetingPage() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             {([
-              ['tab-bg', 'Page background', tabBackgroundColor, setTabBackgroundColor],
+              ['tab-bg', 'Welcome banner & festival background', tabBackgroundColor, setTabBackgroundColor],
               ['tab-header', 'Header colour', tabHeaderColor, setTabHeaderColor],
             ] as const).map(([id, label, value, setValue]) => (
               <div key={id}>
@@ -153,12 +181,15 @@ export default function FestivalGreetingPage() {
             ))}
           </div>
           <div>
-            <label htmlFor="tab-header-image" className="mb-1.5 block text-xs font-medium text-muted">Header artwork (storage path or https URL)</label>
-            <input id="tab-header-image" value={tabHeaderImageUrl} onChange={(e) => setTabHeaderImageUrl(e.target.value)} placeholder="Images/diwali-header.png" className={inputClass} />
+            <label htmlFor="tab-header-image" className="mb-1.5 block text-xs font-medium text-muted">Quick category logo (also used as festival header artwork)</label>
+            <div className="mb-3"><ProductImageUpload imageUrl={tabHeaderImageUrl || undefined} bucket="festivals" small onUploadingChange={active => setUploading(previous => ({ ...previous, logo: active }))} onChange={url => setTabHeaderImageUrl(url)} /></div>
+            <input id="tab-header-image" value={tabHeaderImageUrl} onChange={(e) => setTabHeaderImageUrl(e.target.value)} placeholder="Upload a logo or paste its https URL" className={inputClass} />
           </div>
           <div>
-            <label htmlFor="tab-banner-image" className="mb-1.5 block text-xs font-medium text-muted">Greeting banner (wide image, about 2116 × 743; blank hides it)</label>
-            <input id="tab-banner-image" value={tabBannerImageUrl} onChange={(e) => setTabBannerImageUrl(e.target.value)} placeholder="Images/diwali-banner.png" className={inputClass} />
+            <label htmlFor="tab-banner-image" className="mb-1.5 block text-xs font-medium text-muted">Full-width welcome banner (below the header; blank hides it)</label>
+            <div className="mb-3"><ProductImageUpload imageUrl={tabBannerImageUrl || undefined} bucket="festivals" small onUploadingChange={active => setUploading(previous => ({ ...previous, banner: active }))} onChange={url => setTabBannerImageUrl(url)} /></div>
+            <p className="mb-2 text-xs text-muted">Uses the full device width with no side padding or rounded corners. The artwork keeps its proportions, like Home’s welcome banner. Set its background using the colour field above.</p>
+            <input id="tab-banner-image" value={tabBannerImageUrl} onChange={(e) => setTabBannerImageUrl(e.target.value)} placeholder="Upload your festival welcome image or paste its https URL" className={inputClass} />
           </div>
         </div>
       </div>
@@ -195,11 +226,13 @@ export default function FestivalGreetingPage() {
         </div>
       </div>
 
+      <FestivalPreview title={tabTitle} logo={tabHeaderImageUrl} banner={tabBannerImageUrl} background={tabBackgroundColor} header={tabHeaderColor} categories={categories} enabled={tabEnabled && layoutEnabled !== false} />
+
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || !loaded || Object.values(uploading).some(Boolean)}
           className="rounded-[10px] bg-brand px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40 hover:bg-brand-strong"
         >
           {saving ? 'Saving…' : 'Save'}

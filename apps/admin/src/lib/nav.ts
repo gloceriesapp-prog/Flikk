@@ -69,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Catalogue',
     items: [
+      { href: '/translations', label: 'Translations', icon: FileText },
       { href: '/inventory', label: 'Products', icon: Boxes },
       { href: '/catalogue-items', label: 'Pending items', icon: FileText },
       { href: '/inventory-pack-stock', label: 'Pack stock', icon: Package },
@@ -99,6 +100,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/home-categories', label: 'Quick categories & tabs', icon: Home },
       { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
+      { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
       { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },
       { href: '/home-content', label: 'Category-tab content', icon: LayoutGrid },
       { href: '/festival-layout', label: 'Festival sections & layout', icon: LayoutGrid },

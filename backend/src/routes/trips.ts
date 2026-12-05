@@ -64,7 +64,7 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
     if (previous) { res.status(200).json(previous.result); return; }
     // Admin checkout settings (migration 117) with the env as hard kill.
     await assertPaymentMethodAvailable(body.payment_method ?? 'cod');
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, undefined, body.address_id, tip);
+    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, undefined, body.address_id, tip, ...(req.get?.('X-Welcome-Device') ? [req.get('X-Welcome-Device')!] as [string] : []));
     const pricedItems = quote.items;
     const addressId = await resolveAddressId(req.user!.id, body);
     // Each store's commission: category rates (or its own rate), capped per order.
@@ -101,6 +101,7 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
       p_tip_amount: quote.bill.tipAmount,
+      ...(quote.welcomeReservation ? { p_welcome: quote.welcomeReservation } : {}),
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);
     if (!attempt) throw new AppError(503, 'CHECKOUT_UNAVAILABLE', 'Please retry this checkout.');

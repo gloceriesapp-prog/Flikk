@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../products/horizontalProductLayout';
 import { useState } from 'react';
 import { ScrollView, View , useWindowDimensions } from 'react-native';
@@ -12,6 +13,7 @@ const PREVIEW_LIMIT = 4;
 export const PREORDER_BACKGROUND = '#E7F2FC';
 
 export function PreorderSection({ title, bannerImageUrl }: { title: string; bannerImageUrl?: string | null }) {
+  useLanguageRender();
   const { width: viewportWidth } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(viewportWidth);
   const { data } = usePreorders();
@@ -50,7 +52,7 @@ export function PreorderSection({ title, bannerImageUrl }: { title: string; bann
 
       {products.length > PREVIEW_LIMIT && (
         <HomeProductCollectionButton
-          label="See all"
+          label={translateUI("ui.d7a8c446069a0585", undefined, "See all")}
           title={title || 'Pre-orders'}
           products={products}
           preview={preview}

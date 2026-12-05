@@ -36,7 +36,7 @@ export function useNearbyGroceryInventory(tabKey?: HomeContentKey, enabled = tru
     void refetchNearby();
     candidates.forEach(store => { void client.refetchQueries({ queryKey: inventoryPreviewQuery(store.id, tabKey).queryKey, exact: true }); });
   }, [location, enabled, refetchNearby, candidates, client, tabKey]);
-  const isLoading = enabled && !!location && (nearby.isPending || combined.pending);
+  const isLoading = enabled && !!location && (nearby.isPending || (combined.pending && combined.visibleProducts.length === 0));
   const isError = nearby.isError || combined.error;
   return useMemo(() => ({ hasLocation: location !== null, inventory: combined.inventory, visibleProducts: combined.visibleProducts,
     isLoading, isError, retry }), [location, combined.inventory, combined.visibleProducts, isLoading, isError, retry]);

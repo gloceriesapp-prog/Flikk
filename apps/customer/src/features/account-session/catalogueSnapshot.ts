@@ -26,7 +26,7 @@ export function createCatalogueSnapshotEncoder(maxBytes: number, shouldPersistQu
   return (client: QueryClient, buster: string, savedAt: number) => {
     const state = dehydrate(client, { shouldDehydrateQuery: shouldPersistQuery });
     const queries: DehydratedState['queries'] = state.queries.sort((a, b) => {
-      const core = (q: typeof a) => q.queryKey[1] === 'nearest-store' || q.queryKey[0] !== 'home' ? 1 : 0;
+      const core = (q: typeof a) => ['nearest-store', 'nearby-stores'].includes(String(q.queryKey[1])) || q.queryKey[0] !== 'home' ? 1 : 0;
       return core(b) - core(a) || b.state.dataUpdatedAt - a.state.dataUpdatedAt;
     });
     const prefix = `{"buster":${JSON.stringify(buster)},"savedAt":${savedAt},"state":{"mutations":[],"queries":[`;

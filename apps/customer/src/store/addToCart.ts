@@ -8,8 +8,14 @@
 import { Alert } from 'react-native';
 import { cartConflict, type CartPreorder } from './preorder';
 import { useCartStore, type CartProduct } from './useCartStore';
+import { CUT_SIZES } from './cartIdentity';
+import { isChickenProduct } from '../../../../packages/product-options/chicken.cjs';
 
 export function addToCart(product: CartProduct, preorder?: CartPreorder, amount?: number): void {
+  if (isChickenProduct({ category: product.category, name: product.name }) && (!product.cutSize || !CUT_SIZES.includes(product.cutSize))) {
+    Alert.alert('Choose cut size', 'Choose small, medium or large pieces before adding chicken.');
+    return;
+  }
   const cart = useCartStore.getState();
   const conflict = cartConflict(cart.items, product);
   if (!conflict) { cart.addItem(product, preorder, amount); return; }

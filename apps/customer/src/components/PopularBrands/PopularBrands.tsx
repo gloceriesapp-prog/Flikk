@@ -1,7 +1,9 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { ScreenSkeleton } from '../loading/ScreenSkeleton';
 import { useQuery } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { fetchPopularBrands, type PopularBrand } from '../../api/brands';
 import { BrandTile } from './BrandTile';
 
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export function PopularBrands({ onSelect, onSeeAll, previewLimit = 10, titleSpacing = 8, alwaysShowSeeAll = false }: Props) {
+  useLanguageRender();
   const isFocused = useIsFocused();
   const query = useQuery({
     queryKey: ['popular-brands', 'preview'],
@@ -37,16 +40,16 @@ export function PopularBrands({ onSelect, onSeeAll, previewLimit = 10, titleSpac
   return (
     <View className="pt-3">
       <View className="flex-row items-center justify-between px-5" style={{ marginBottom: titleSpacing }}>
-        <Text accessibilityRole="header" className="text-[17px] font-bold text-ink/90">Popular Brands</Text>
-        {(alwaysShowSeeAll || brands.length > previewLimit) && <Pressable accessibilityRole="button" accessibilityLabel="See all brands"
+        <Text accessibilityRole="header" className="text-[17px] font-bold text-ink/90">{translateUI("ui.097b6a51e3476f7c", undefined, "Popular Brands")}</Text>
+        {(alwaysShowSeeAll || brands.length > previewLimit) && <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2c756cb548b0cdb3", undefined, "See all brands")}
           onPress={onSeeAll} className="min-h-11 justify-center pl-4">
-          <Text className="text-sm font-semibold text-ink/70">See all</Text>
+          <Text className="text-sm font-semibold text-ink/70">{translateUI("ui.d7a8c446069a0585", undefined, "See all")}</Text>
         </Pressable>}
       </View>
-      {query.isPending && brands.length === 0 && <ScreenSkeleton layout="categories" rows={1} label="Loading popular brands" />}
-      {query.isError && <Pressable accessibilityRole="button" accessibilityLabel="Retry popular brands"
+      {query.isPending && brands.length === 0 && <ScreenSkeleton layout="categories" rows={1} label={translateUI("ui.9f7b1e6146585418", undefined, "Loading popular brands")} />}
+      {query.isError && <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.8615ebf20fd139cd", undefined, "Retry popular brands")}
         onPress={() => void query.refetch()} className="mx-5 mb-3 min-h-11 justify-center rounded-xl bg-gray-100 px-3 py-2">
-        <Text className="text-sm text-ink/70">Couldn’t refresh brands. Tap to retry.</Text>
+        <Text className="text-sm text-ink/70">{translateUI("ui.99b6e9cd90a69f41", undefined, "Couldn’t refresh brands. Tap to retry.")}</Text>
       </Pressable>}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: GAP, paddingBottom: 4 }}>
         {visibleBrands.map(brand => <BrandTile key={brand.id} brand={brand} size={tileSize} onPress={() => onSelect(brand)} />)}

@@ -6,10 +6,9 @@
 // bulk; personal cards (usuals) show nothing until the server answers.
 import { apiRequest } from '../../../../api/client';
 import { mapApiProduct, type ApiProduct } from '../../../../api/products';
-import type { Product } from '../../products/types';
-import { fetchCardProducts, type GridCard } from '../api';
+import { fetchCardPage, type CardPageData, type GridCard } from '../api';
 
-export type CardPageInfo = Pick<GridCard, 'id' | 'title' | 'bannerUrl' | 'categories' | 'target'>;
+export type CardPageInfo = Pick<GridCard, 'id' | 'title' | 'bannerUrl' | 'categories' | 'target' | 'page'>;
 export const PAGE_LIMIT = 60;
 
 export function pickCardProducts(rows: ApiProduct[], card: CardPageInfo): ApiProduct[] {
@@ -23,11 +22,14 @@ export function pickCardProducts(rows: ApiProduct[], card: CardPageInfo): ApiPro
   return names.size ? rows.filter((r) => names.has(r.category)) : rows;
 }
 
-export async function loadCardPageProducts(card: CardPageInfo, signal?: AbortSignal): Promise<Product[]> {
-  try {
-    return await fetchCardProducts(card.id);
-  } catch {
+// Latest published page and its inventory arrive together in one request.
+// Older servers/offline fallback keep the route's last published design usable.
+export async function loadCardPage(card: CardPageInfo, signal?: AbortSignal): Promise<CardPageData> {
+  try { return await fetchCardPage(card.id, signal); }
+  catch (error) {
+    if (signal?.aborted) throw error;
     const rows = await apiRequest<ApiProduct[]>('/stores/products/catalog', { auth: false, signal });
-    return pickCardProducts(rows, card).slice(0, PAGE_LIMIT).map(mapApiProduct);
+    return { products: pickCardProducts(rows, card).slice(0, PAGE_LIMIT).map(mapApiProduct),
+      page: card.page ?? null, pageProducts: rows.map(mapApiProduct) };
   }
 }

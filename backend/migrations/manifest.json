@@ -860,6 +860,62 @@
     {
       "file": "20261129090000_category_delivery_windows.sql",
       "sha256": "9753f59444675c3dd6cb6cb36690c54c559242350ce51626262c9ef4df768c5e"
+    },
+    {
+      "file": "20261201090000_customer_profile_onboarding.sql",
+      "sha256": "9aef18b1fa0d2d99dab88f69e61b3cc1edbe24257112221ad6a1807a6a9f6c71"
+    },
+    {
+      "file": "20261202090000_today_grid_live_updates.sql",
+      "sha256": "ab9f0234f2d7b277d7ee318bc85a609b118d0fe190da93bcf088e2f53b5154dd"
+    },
+    {
+      "file": "20261203090000_welcome_delivery.sql",
+      "sha256": "7dfdb85d59096ebff35c1e6f9ce623dfda559d0e285e21fa928d544ebdddeed6"
+    },
+    {
+      "file": "20261203100000_welcome_phone_only.sql",
+      "sha256": "1a12914abe26e6e482aa3f0dab21fb45f3d0c4d21bd80a530c6a5fbfe6cd47dc"
+    },
+    {
+      "file": "20261203110000_welcome_delivery_only.sql",
+      "sha256": "5f9f8c5ae9f9e7e8ffe641b40b29deb127814ae2b579c538cb29e13e6dd9aff1"
+    },
+    {
+      "file": "20261203120000_customer_localization.sql",
+      "sha256": "5c6a7907149f11d24ff828c83804d13320a255756865f67b3ecb9cd7a6074a02"
+    },
+    {
+      "file": "20261204090000_conditional_handling_fee.sql",
+      "sha256": "4efc892fd2dcc9684bfc39174db2e18317601fab4af86b6abee527de86d35ea2"
+    },
+    {
+      "file": "20261204100000_required_chicken_cuts.sql",
+      "sha256": "59d07cb238433a8e379bac40ad2c1ee6fe58d432704ae87c23f0e4be9e1a482e"
+    },
+    {
+      "file": "20261204110000_nonveg_chicken_cuts.sql",
+      "sha256": "703d9000599e58142a7d9bfa06dbc33174c9c0744651cc1bcff0b8cf14b01fa7"
+    },
+    {
+      "file": "20261204120000_meat_delivery_estimate.sql",
+      "sha256": "1488ccd2fe437bbf6fb44f94b1090ff4044642adf046a4af7c9b8cb8eadcc7f8"
+    },
+    {
+      "file": "20261204130000_rider_delivery_without_code.sql",
+      "sha256": "e4df51a4b3cf753e067d2cb9f45da51fd58814e6e3c756b4566ad5fcebc44bca"
+    },
+    {
+      "file": "20261204140000_rider_pay_cap.sql",
+      "sha256": "dbc8fd348afdecff10b53715af7a01e93365aae981ea586c786ba0022d4af079"
+    },
+    {
+      "file": "20261204150000_payment_compliance_receipts.sql",
+      "sha256": "f9d8fab2d4a1094d7d877b916470243e3f8647ca84a3fcfcfa3b3d7d44d01bdd"
+    },
+    {
+      "file": "20261204151000_payment_capture_reconciliation.sql",
+      "sha256": "720394e32149a4426a503bb3715feb3e14c2b630f64bd4e09c8ee88719facbca"
     }
   ]
 }

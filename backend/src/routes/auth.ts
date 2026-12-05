@@ -5,7 +5,8 @@ import { Router, type RequestHandler } from 'express';
 import { supabase, supabaseAuth } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { normalizePhone, phoneVariants } from '../lib/phone.js';
-import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
+import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
+import { customerOnboarding, updateCustomerOnboarding } from '../auth/customerOnboarding.js';
 import { partnerSuspension } from '../auth/partnerSuspension.js';
 import { CODE_TTL_MINUTES, checkLoginOtp, consumeLoginOtp, isPhoneBanned, requestLoginOtp, sessionForVerifiedPhone, testOtps } from '../auth/loginOtp.js';
 
@@ -179,6 +180,15 @@ const verifyOtpHandler: RequestHandler = async (req, res, next) => {
 authRouter.post('/otp/verify', authBudget('verify'), verifyOtpHandler);
 authRouter.post('/partner-dashboard/otp/verify', authBudget('verify'), dashboardOnly(verifyOtpHandler));
 
+// Only a verified, signed-in customer can read or advance their own setup.
+// A server-created row, not a client flag or name heuristic, marks new users.
+authRouter.get('/customer-onboarding', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try { res.json(await customerOnboarding(req.user!.id)); } catch (error) { next(error); }
+});
+authRouter.patch('/customer-onboarding', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try { res.json(await updateCustomerOnboarding(req.user!.id, req.body)); } catch (error) { next(error); }
+});
+
 // Exchanges a still-valid refresh token for a new access/refresh pair —
 // called by an app's own api client the moment any authenticated request
 // comes back 401 (see @gloceries/shared's createApiClient own `refresh`
@@ -274,6 +284,7 @@ authRouter.get('/me', requireAuth, async (req: AuthedRequest, res, next) => {
       // rider yet" is a real, distinct state from "registered but pending
       // approval" that only this field can tell apart.
       role: req.user!.role,
+      customer_onboarding_supported: req.user!.role === 'customer',
       is_approved: req.user!.isApproved,
       has_store: (count ?? 0) > 0 || (req.user!.role === 'store_owner' && !!(await resolveStoreAccess(req.user!.id))),
       application_submitted: !!draft?.submitted_at,

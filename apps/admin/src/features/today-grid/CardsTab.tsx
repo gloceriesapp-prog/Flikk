@@ -14,6 +14,7 @@ export function CardsTab({ config, onChange, errorFor }: { config: TodayGridConf
   const toggle = (id: ItemId) => onChange({ ...config, items: { ...config.items, [id]: { ...config.items[id], enabled: !config.items[id].enabled } } });
   return (
     <>
+      <p className="mb-3 text-xs text-muted">Edit a card to set its page banner, then enable Custom destination page to add headings, text, image banners and product sections. Apply to draft, Save draft, then Publish.</p>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="text-muted"><tr><th className="py-2 pr-3">Card</th><th className="pr-3">Type</th><th className="pr-3">On</th><th className="pr-3">Accent</th><th className="pr-3">Tap opens</th><th className="pr-3">Data rule</th><th className="pr-3">Last edited</th><th /></tr></thead>
@@ -29,9 +30,9 @@ export function CardsTab({ config, onChange, errorFor }: { config: TodayGridConf
                     title={id === 'fruits-vegetables' ? 'The fallback hero is always on' : undefined} /></td>
                   <td className="pr-3"><span className="inline-flex h-5 w-8 items-center justify-center rounded text-[10px] font-bold" style={{ background: item.accent, color: item.tagText }}>Aa</span></td>
                   <td className="pr-3 text-ink">{opensLabel(item)}<p className="text-muted">{targetLabel(item.target, item.categories)}</p><p className="text-muted">Image: {item.imageUrl ? 'Custom upload' : item.images.mode === 'picked' && Object.values(item.images.photos ?? {}).some(Boolean) ? 'Custom slides' : 'Not uploaded'}</p></td>
-                  <td className="max-w-[220px] pr-3 text-muted">{facts.rule}</td>
+                  <td className="max-w-[220px] pr-3 text-muted">{item.displayMode === 'manual' ? 'Manual display · follows scheduled slots' : facts.rule}</td>
                   <td className="pr-3 text-muted">{item.updatedAt ? `${item.updatedBy ?? ''} · ${new Date(item.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}` : '—'}</td>
-                  <td><button type="button" onClick={() => setEditing(id)} className="rounded-lg border border-border px-2.5 py-1 font-medium text-ink hover:bg-canvas">Edit</button></td>
+                  <td><button type="button" onClick={() => setEditing(id)} className="rounded-lg border border-border px-2.5 py-1 font-medium text-ink hover:bg-canvas">Edit card &amp; page</button></td>
                 </tr>
               );
             })}

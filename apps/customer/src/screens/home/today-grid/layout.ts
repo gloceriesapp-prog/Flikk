@@ -11,7 +11,7 @@ export const BLOCK_RADIUS = 20;
 export const BORDER = '#E6ECF7';
 export const TITLE_COLOR = '#101828';
 export const LINE_COLOR = '#667085';
-// Two-tone tag pill on top of every card: one style for all cards.
+// Shared top-label size and green colour; dark colour also serves hero prices.
 export const TAG_HEIGHT = 22;
 export const TAG_LEAD_BG = '#474A40';
 export const TAG_LEAD_TEXT = '#FFFFFF';

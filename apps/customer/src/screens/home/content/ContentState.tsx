@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { Pressable, View } from 'react-native';
 import { BrowseLoadingText } from '../loading/BrowseLoadingText';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,6 +21,7 @@ export function ContentState({
   emptyMessage?: string;
   loadingMessage?: string;
 }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const action = !hasLocation
     ? () => navigation.navigate('SelectLocation')
@@ -31,9 +34,9 @@ export function ContentState({
       <>
           <Text className="text-center text-sm text-ink/60">
             {!hasLocation
-              ? 'Choose your delivery address to see what is available nearby.'
+              ? translateUI("ui.481665a0a4d21681", undefined, "Choose your delivery address to see what is available nearby.")
               : isError
-                ? 'We couldn’t load this content. Please try again.'
+                ? translateUI("ui.aba2b27d931354f3", undefined, "We couldn’t load this content. Please try again.")
                 : emptyMessage}
           </Text>
           {action && (
@@ -43,7 +46,7 @@ export function ContentState({
               className="min-h-11 justify-center rounded-full bg-primary px-5"
             >
               <Text className="text-sm font-semibold text-white">
-                {!hasLocation ? 'Choose location' : 'Try again'}
+                {!hasLocation ? translateUI("ui.83bbbb83cfbe9867", undefined, "Choose location") : translateUI("ui.d8b8392e2c542950", undefined, "Try again")}
               </Text>
             </Pressable>
           )}

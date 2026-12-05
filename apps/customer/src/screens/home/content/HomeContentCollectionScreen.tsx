@@ -1,9 +1,11 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCollectionCategories } from './useCollectionCategories';
 import { CategoryDetailContent } from '../../category-detail/CategoryDetailScreen';
 import { catalogueParent, filterCollectionCategory } from './collectionSidebar';
 import { categoryTileProducts } from './categoryTileProducts';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../../components/ScreenStatusBar';
 import { FlashList } from '@shopify/flash-list';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -22,10 +24,12 @@ import { ImageRequestPriorityBoundary } from '../../../components/media/ImageReq
 
 type Props = NativeStackScreenProps<AppStackParamList, 'HomeContentCollection'>;
 export function HomeContentCollectionScreen(props: Props) {
+  useLanguageRender();
   const { tabKey, sectionId, itemId } = props.route.params;
   return <CollectionContent key={`${tabKey}:${sectionId}:${itemId ?? 'all'}`} {...props} />;
 }
 function CollectionContent({ route, navigation }: Props) {
+  useLanguageRender();
   const { tabKey, sectionId, itemId } = route.params;
   const query = useHomeContent();
   const paddingBottom = useCollectionBottomPadding();
@@ -141,7 +145,7 @@ function CollectionContent({ route, navigation }: Props) {
               onEndReachedThreshold={0.5}
               ListFooterComponent={
                 isFetchingNextPage ? (
-                  <ActivityIndicator accessibilityLabel="Loading more products" color="#155DFC" className="py-4" />
+                  <ActivityIndicator accessibilityLabel={translateUI("ui.495acc6fa674775f", undefined, "Loading more products")} color="#155DFC" className="py-4" />
                 ) : isFetchNextPageError ? (
                   <Pressable
                     accessibilityRole="button"
@@ -149,7 +153,7 @@ function CollectionContent({ route, navigation }: Props) {
                     onPress={() => { void fetchNextPage({ cancelRefetch: false }); }}
                     className="items-center py-4"
                   >
-                    <Text className="font-semibold text-[#155DFC]">Retry loading more</Text>
+                    <Text className="font-semibold text-[#155DFC]">{translateUI("ui.6c13d1198cd5a43d", undefined, "Retry loading more")}</Text>
                   </Pressable>
                 ) : null
               }

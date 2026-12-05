@@ -1,3 +1,6 @@
+import { ContentText } from "../../../features/language/content/ContentText";
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // One row inside a PopularStorePanel — real product photo/name/price on
 // the left (tapping opens ProductDetailSheet, same mechanism ProductCard.tsx
 // uses everywhere else), and a real quick-add control on the right per an
@@ -22,7 +25,7 @@
 // changes).
 
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { RupeePrice } from '../../../components/RupeePrice';
 import { Add01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
 import { AppImage as Image } from '../../../components/AppImage';
@@ -42,13 +45,14 @@ interface Props {
 }
 
 function AddControl({ product, onChooseFlavour }: { product: Product; onChooseFlavour: () => void }) {
+  useLanguageRender();
   const cutSize = quickAddCut(product);
   const lineId = cartLineId(product.id, product.defaultVariantId, cutSize);
   const quantity = useCartStore((state) => state.items.find((item) => item.id === lineId)?.quantity ?? 0);
   const incrementItem = useCartStore((state) => state.incrementItem);
   const decrementItem = useCartStore((state) => state.decrementItem);
 
-  if (product.isAvailable === false) return <Text className="text-[11px] font-bold text-[#B42318]">Out of stock</Text>;
+  if (product.isAvailable === false) return <Text className="text-[11px] font-bold text-[#B42318]">{translateUI("ui.b804f4350903a467", undefined, "Out of stock")}</Text>;
   if (quantity === 0 || requiresProductSelection(product)) {
     return (
       <Pressable
@@ -73,19 +77,18 @@ function AddControl({ product, onChooseFlavour }: { product: Product; onChooseFl
         className="items-center justify-center rounded-[12px] border px-4 py-1.5 border border-[#155dfc]"
       >
         <Text className="text-[12.5px] font-semibold text-[#155dfc]">
-          ADD
-        </Text>
+          {translateUI("ui.0ecba1370ba1753f", undefined, "ADD")}</Text>
       </Pressable>
     );
   }
 
   return (
     <View className="flex-row items-center gap-2.5 rounded-lg px-2 py-1.5 bg-white border border-[#155dfc]">
-      <Pressable accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${product.name}`} onPress={() => decrementItem(lineId)} hitSlop={15}>
+      <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: product.name}, "Decrease quantity of {value1}")} onPress={() => decrementItem(lineId)} hitSlop={15}>
         <AppIcon icon={MinusSignIcon} size={14} color="#155dfc" />
       </Pressable>
       <Text className="min-w-[14px] text-center text-[12.5px] font-bold text-[#155dfc]">{quantity}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${product.name}`} onPress={() => incrementItem(lineId)} hitSlop={15}>
+      <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: product.name}, "Increase quantity of {value1}")} onPress={() => incrementItem(lineId)} hitSlop={15}>
         <AppIcon icon={Add01Icon} size={14} color="#155dfc" />
       </Pressable>
     </View>
@@ -93,6 +96,7 @@ function AddControl({ product, onChooseFlavour }: { product: Product; onChooseFl
 }
 
 export function PopularProductRow({ product, allowAdd = true, onPress }: Props) {
+  useLanguageRender();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
@@ -111,7 +115,7 @@ export function PopularProductRow({ product, allowAdd = true, onPress }: Props) 
           />
           <View className="flex-1 gap-1">
             <Text className="text-[14.5px] font-medium text-ink" numberOfLines={2}>
-              {product.name}
+              <ContentText entity="product" entityId={product.id} field="name" source={product.name} />
             </Text>
             <Text className="text-[12.5px] font-medium text-ink/50">{product.weight}</Text>
           </View>
@@ -123,7 +127,7 @@ export function PopularProductRow({ product, allowAdd = true, onPress }: Props) 
             unit (what to tap, what it costs), not two independent row
             sections that need the same breathing room as image-to-title. */}
         <View className="flex-row items-center gap-1">
-          {allowAdd ? <AddControl product={product} onChooseFlavour={() => setIsPickerOpen(true)} /> : <Text className="text-[11px] font-medium text-ink/45">Closed</Text>}
+          {allowAdd ? <AddControl product={product} onChooseFlavour={() => setIsPickerOpen(true)} /> : <Text className="text-[11px] font-medium text-ink/45">{translateUI("ui.c21ead0614e7e1b7", undefined, "Closed")}</Text>}
 
           {/* Right-aligned again — price belongs flush at the row's true
               end, not tucked next to AddControl — but the box is now just

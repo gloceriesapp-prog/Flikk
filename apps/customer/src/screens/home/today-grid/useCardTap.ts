@@ -30,8 +30,13 @@ export function useCardTap(onAdded?: (card: GridCard, count: number) => void) {
   return async (card: GridCard) => {
     const target = card.target;
     const openPage = () => navigation.navigate('TodayCard', {
-      card: { id: card.id, title: card.title, bannerUrl: card.bannerUrl ?? null, categories: card.categories ?? [], target },
+      card: { id: card.id, title: card.title, bannerUrl: card.bannerUrl ?? null, page: card.page ?? null, categories: card.categories ?? [], target },
     });
+    if (card.page?.enabled) return openPage();
+    // An uploaded destination banner belongs to this card's own page. Jumping
+    // straight to Fresh, Udupi, brands or Pre-order would discard that header.
+    if (card.bannerUrl && (target.type === 'tab' || target.type === 'brands' ||
+      (target.type === 'action' && target.id === 'preorder-list'))) return openPage();
     if ((target.type === 'tab' && target.id === 'preorder') || (target.type === 'action' && target.id === 'preorder-list')) return navigation.navigate('PreOrder');
     if (target.type === 'tab') {
       if (target.id === 'udupi') return setMode('udupi');

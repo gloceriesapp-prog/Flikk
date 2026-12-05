@@ -1,0 +1,16 @@
+import { render } from '@testing-library/react-native';
+import { GrievanceContact } from '../src/features/customer-care/GrievanceContact';
+import { FssaiFooter } from '../src/components/brand/FssaiFooter';
+import { ReceiptSellerDetails } from '../src/screens/order-summary/components/ReceiptSellerDetails';
+import { CONSUMER_POLICY } from '../../../packages/home-content/consumerPolicy.js';
+import { validateAppContentInput } from '../../admin/src/lib/appContentValidation';
+let mockCopy: Record<string,string>={};
+jest.mock('../src/api/appConfig',()=>({useAppConfig:()=>({copy:mockCopy}),resolveCopy:(copy:Record<string,string>,key:string)=>copy[key]||jest.requireActual('../../../packages/home-content/copyKeys.js').copyDefault(key)}));
+jest.mock('../src/features/language/translate',()=>({useLanguageRender:()=>undefined,translateUI:(_key:string,values:Record<string,string>|undefined,text:string)=>text.replace(/\{(\w+)\}/g,(_match,key)=>values?.[key]??'')}));
+jest.mock('../src/features/language/LocalizedText',()=>({LocalizedText:jest.requireActual('react-native').Text}));
+beforeEach(()=>{mockCopy={};});
+it('discloses the approved officer and public grievance contact',async()=>{const view=await render(<GrievanceContact/>);expect(view.getByText('Nishal')).toBeTruthy();expect(view.getByText('hello@gloceries.com')).toBeTruthy();});
+it('hides missing or invalid FSSAI numbers instead of showing a dummy',async()=>{const view=await render(<FssaiFooter/>);expect(view.toJSON()).toBeNull();mockCopy={'legal.fssaiNumber':'1234567890123'};await view.rerender(<FssaiFooter/>);expect(view.toJSON()).toBeNull();mockCopy={'legal.fssaiNumber':'12345678901234'};await view.rerender(<FssaiFooter/>);expect(view.getByText('LIC no. 12345678901234')).toBeTruthy();});
+it('keeps reporting windows separate from refund settlement promises',()=>{expect(CONSUMER_POLICY.reportingHours).toBe(48);expect(CONSUMER_POLICY.refund).not.toMatch(/within 2 hours/i);expect(CONSUMER_POLICY.pending).toMatch(/Do not pay again/);});
+it('shows saved seller identity without inventing tax details',async()=>{const view=await render(<ReceiptSellerDetails sellers={[{orderNumber:'TEST',name:'Example seller',address:'Example shop',historical:true,fssaiNumber:'12345678901234'}]}/>);expect(view.getByText('Sold by Example seller')).toBeTruthy();expect(view.getByText('FSSAI: 12345678901234')).toBeTruthy();expect(view.queryByText(/GSTIN:/)).toBeNull();expect(view.getByText(/No tax breakdown is estimated/)).toBeTruthy();});
+it('rejects invalid licence and email settings in Admin',()=>{expect(()=>validateAppContentInput({aboutTitle:'Gloceries',copy:{'legal.fssaiNumber':'123'}})).toThrow('14 digits');expect(()=>validateAppContentInput({aboutTitle:'Gloceries',copy:{'legal.grievanceOfficer.email':'not-email'}})).toThrow('grievance email');});

@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 // "Nearest to you" — real horizontal card row below StoreFilterBar.
 //
@@ -12,12 +14,7 @@ import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 // - Bookmark press does not accidentally open StoreDetail
 //
 import { useEffect } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -52,6 +49,7 @@ function NearestStoreCard({
 }: {
   store: NearestStore;
 }) {
+  useLanguageRender();
   const navigation =
     useNavigation<
       NativeStackNavigationProp<AppStackParamList>
@@ -116,7 +114,7 @@ function NearestStoreCard({
 />
 
           {/* BOOKMARK */}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Save ${store.name}`}
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.c2fd480940dc2776", {value1: store.name}, "Save {value1}")}
             onPress={(event) => {
               event.stopPropagation();
               toggleLiked(store.id);
@@ -248,8 +246,7 @@ function NearestStoreCard({
                     text-black/55
                   "
                 >
-                  {store.distanceKm.toFixed(1)} km
-                </Text>
+                  {store.distanceKm.toFixed(1)} {translateUI("ui.408b05c97145e3ef", undefined, " km")}</Text>
 
                 <View
                   className="
@@ -324,6 +321,7 @@ function NearestStoreCard({
 }
 
 export function NearestToYouSection() {
+  useLanguageRender();
   const location = useLocationStore(state => state.location);
   const { data: stores = [], isPending, isError, refetch } = useNearestStores();
 
@@ -331,19 +329,19 @@ export function NearestToYouSection() {
     prefetchImages(stores.flatMap(store => store.photoUrl ? [store.photoUrl] : []));
   }, [stores]);
 
-  if (location && isPending && stores.length === 0) return <View className="px-5 pt-6"><ScreenSkeleton layout="list" label="Loading nearby stores" /></View>;
+  if (location && isPending && stores.length === 0) return <View className="px-5 pt-6"><ScreenSkeleton layout="list" label={translateUI("ui.0a70466e95f24185", undefined, "Loading nearby stores")} /></View>;
   if (stores.length === 0) {
     return (
       <View className="px-5 pt-6">
-        <Text className="mb-3 text-lg font-semibold text-ink">Nearest to you</Text>
+        <Text className="mb-3 text-lg font-semibold text-ink">{translateUI("ui.832aef3454f1db4b", undefined, "Nearest to you")}</Text>
         <Text className="text-sm text-ink/60">
-          {!location ? 'Choose your location to discover nearby shops.'
-            : isError ? 'Could not find nearby shops. Please try again.'
-            : isPending ? 'Finding your neighbourhood favourites…'
-            : 'No shops nearby yet. Try another delivery location.'}
+          {!location ? translateUI("ui.324fd461f88e3198", undefined, "Choose your location to discover nearby shops.")
+            : isError ? translateUI("ui.b772afee634e7821", undefined, "Could not find nearby shops. Please try again.")
+            : isPending ? translateUI("ui.6246e72f28743a17", undefined, "Finding your neighbourhood favourites…")
+            : translateUI("ui.aabd0f98422034c6", undefined, "No shops nearby yet. Try another delivery location.")}
         </Text>
         {isError && <Pressable onPress={() => void refetch()} accessibilityRole="button" className="mt-3">
-          <Text className="font-semibold text-[#155DFC]">Try again</Text>
+          <Text className="font-semibold text-[#155DFC]">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text>
         </Pressable>}
       </View>
     );
@@ -362,8 +360,7 @@ export function NearestToYouSection() {
           text-[#111111]
         "
       >
-        Nearest to you
-      </Text>
+        {translateUI("ui.832aef3454f1db4b", undefined, "Nearest to you")}</Text>
 
       {/* HORIZONTAL STORE CARDS */}
       <ScrollView

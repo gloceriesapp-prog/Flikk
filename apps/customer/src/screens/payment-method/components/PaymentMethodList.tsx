@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { Pressable, View } from 'react-native';
 import { InlinePayButton, SelectedTick, usePaymentConfirm } from './paymentChoice';
 import { BankIcon, CreditCardIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { popularUpiApps } from '../../../payments/popularUpiApps';
@@ -17,11 +19,13 @@ const BRAND_ACCENT = colors.limeDeep;
 
 // Checkout: tick circle; profile preference: the original arrow.
 function SelectionArrow({ selected }: { selected: boolean }) {
+  useLanguageRender();
   if (usePaymentConfirm()) return <SelectedTick selected={selected} />;
   return <AppIcon icon={ArrowRight01Icon} size={20} color={selected ? BRAND_ACCENT : colors.ink} />;
 }
 
 function AppBadge({ icon }: { icon: typeof CreditCardIcon }) {
+  useLanguageRender();
   return (
     <View className="h-12 w-12 items-center justify-center border border-gray-100">
       <AppIcon icon={icon} size={26} color={colors.ink} />
@@ -32,6 +36,7 @@ function AppBadge({ icon }: { icon: typeof CreditCardIcon }) {
 function MethodRow({ icon, title, subtitle, selected, onPress, label }: {
   icon: typeof CreditCardIcon; title: string; subtitle: string; selected: boolean; onPress: () => void; label: string;
 }) {
+  useLanguageRender();
   return (
     <View>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
@@ -66,6 +71,7 @@ export function orderUpiApps(apps: UpiApp[], method: PaymentMethod | null): UpiA
 }
 
 export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: detectedApps, allowed = { cod: true, online: true }, upiOnly = false }: Props) {
+  useLanguageRender();
   const confirm = usePaymentConfirm();
   const selectedUpiAppId = method?.startsWith('upi_app:') ? method.slice('upi_app:'.length) : null;
   const upiApps = allowed.online ? orderUpiApps(popularUpiApps(detectedApps), method) : [];
@@ -74,12 +80,12 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
     <View className="mt-6 gap-6">
       {!allowed.online && (
         <Text className="px-1 text-[13px] font-medium text-ink/60">
-          {allowed.cod ? 'Online payment is not available right now. You can pay cash on delivery.' : 'Payments are not available right now. Please try again later.'}
+          {allowed.cod ? translateUI("ui.f51a3e8dc6a1c781", undefined, "Online payment is not available right now. You can pay cash on delivery.") : translateUI("ui.4e41cfde423f6718", undefined, "Payments are not available right now. Please try again later.")}
         </Text>
       )}
       {upiApps.length > 0 ? (
         <View>
-          <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">Pay with UPI app</Text>
+          <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.8238ce1dbe812397", undefined, "Pay with UPI app")}</Text>
           <View className="bg-white p-4" style={{ borderRadius: 12 }}>
             {upiApps.map((app, index) => {
               const isSelected = selectedUpiAppId === app.id;
@@ -87,7 +93,7 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
               return (
                 <View key={app.id} className={isLast ? '' : 'mb-3 border-b border-dashed border-gray-100 pb-3'}>
                   <Pressable onPress={() => onSelect(`upi_app:${app.id}`)} accessibilityRole="button"
-                    accessibilityLabel={`Pay with ${app.name}`} accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={translateUI("ui.82e5ef88112a9b0f", {value1: app.name}, "Pay with {value1}")} accessibilityState={{ selected: isSelected }}
                     className="flex-row items-center gap-3" style={{ minHeight: minTouchTarget }}>
                     <UpiAppLogo app={app} />
                     <View className="flex-1 flex-row items-center gap-2">
@@ -95,7 +101,7 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
                       
                       {index === 0 && app.id === selectedUpiAppId && !confirm ? (
                         <View className="rounded-full bg-lime-soft px-2 py-0.5">
-                          <Text className="text-[10.5px] font-semibold uppercase tracking-wide text-ink">Selected</Text>
+                          <Text className="text-[10.5px] font-semibold uppercase tracking-wide text-ink">{translateUI("ui.57fd7a0cf33f2666", undefined, "Selected")}</Text>
                         </View>
                       ) : null}
                     </View>
@@ -111,16 +117,16 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
 
       {/* UPI first, then pay at the door: the two ways most customers here pay. */}
       {allowed.cod && !upiOnly && <View>
-        <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">Pay on Delivery</Text>
+        <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.87e55508402b8f15", undefined, "Pay on Delivery")}</Text>
         <View className="bg-white p-4 mt-1" style={{ borderRadius: 12 }}>
-          <Pressable onPress={() => onSelect('cod')} accessibilityRole="button" accessibilityLabel="Cash on delivery"
+          <Pressable onPress={() => onSelect('cod')} accessibilityRole="button" accessibilityLabel={translateUI("ui.322a6fb9ee2165df", undefined, "Cash on delivery")}
             accessibilityState={{ selected: method === 'cod' }} className="flex-row items-center gap-3" style={{ minHeight: minTouchTarget }}>
             <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-white">
               <AppImage source={require('../../../../assets/payment/cash-stack.png')} contentFit="contain" style={{ width: 64, height: 64 }} accessible={false} />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-medium text-ink">Cash on Delivery</Text>
-              <Text className="mt-0.5 text-[12.5px] text-ink/50 font-medium">Pay the rider in cash at your door.</Text>
+              <Text className="text-[15px] font-medium text-ink">{translateUI("ui.f68cae27c6afa352", undefined, "Cash on Delivery")}</Text>
+              <Text className="mt-0.5 text-[12.5px] text-ink/50 font-medium">{translateUI("ui.11a2a194e39034e5", undefined, "Pay the rider in cash at your door.")}</Text>
             </View>
             <SelectionArrow selected={method === 'cod'} />
           </Pressable>
@@ -128,14 +134,14 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
         </View>
       </View>}
       {allowed.online && !upiOnly && <View>
-        <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{'Cards & netbanking'}</Text>
+        <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.b29b9b47eb254eff", undefined, "Cards & netbanking")}</Text>
         <View className="bg-white p-4" style={{ borderRadius: 12 }}>
           <View className="mb-3 border-b border-dashed border-gray-100 pb-3">
-            <MethodRow icon={CreditCardIcon} title="Credit / Debit Card" subtitle="Secure card payment"
-              selected={method === 'card'} onPress={() => onSelect('card')} label="Pay with credit or debit card" />
+            <MethodRow icon={CreditCardIcon} title={translateUI("ui.9868fd60dd4bce93", undefined, "Credit / Debit Card")} subtitle={translateUI("ui.aa26310bd9df797c", undefined, "Secure card payment")}
+              selected={method === 'card'} onPress={() => onSelect('card')} label={translateUI("ui.d908a8dd5b0c8e75", undefined, "Pay with credit or debit card")} />
           </View>
-          <MethodRow icon={BankIcon} title="Netbanking" subtitle="Choose from available banks"
-            selected={method === 'netbanking'} onPress={() => onSelect('netbanking')} label="Pay with netbanking" />
+          <MethodRow icon={BankIcon} title={translateUI("ui.3e4515c11f958ba1", undefined, "Netbanking")} subtitle={translateUI("ui.4d3b598bbeda310c", undefined, "Choose from available banks")}
+            selected={method === 'netbanking'} onPress={() => onSelect('netbanking')} label={translateUI("ui.1d35b18843faeea9", undefined, "Pay with netbanking")} />
         </View>
       </View>}
 

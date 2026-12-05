@@ -40,7 +40,7 @@ export function itemConfig(id, config, festival) {
         target: item.target.type === 'categories' ? { type: 'categories', categories: f.categories } : item.target };
 }
 // The live stat behind an item, or null (with the failed rule) when it has no data.
-export function itemStat(id, item, user, a, newUserThreshold) {
+function automaticItemStat(id, item, user, a, newUserThreshold) {
     const byCategories = () => mergeStats(item.categories.map(name => a.categories[name] ?? EMPTY_STAT));
     switch (ITEM_FACTS[id].check) {
         case 'categories': {
@@ -64,6 +64,23 @@ export function itemStat(id, item, user, a, newUserThreshold) {
         case 'always': return a.fruitsAndVegetables;
     }
 }
+// Manual cards still use real data when available. With no qualifying data,
+// show the uploaded creative and fallback tag, never made-up prices/counts.
+export function itemStat(id, item, user, a, newUserThreshold) {
+    if (ITEM_FACTS[id].type === 'hero' && item.heroContent === 'products') {
+        const products = pickedSlots(item, a, IMAGE_SLOTS.hero);
+        if (!products.length)
+            return item.displayMode === 'manual' ? EMPTY_STAT : null;
+        const cheapest = products.reduce((low, product) => product.price < low.price ? product : low);
+        const discounts = products.flatMap(product => product.mrp != null && product.mrp > product.price ? [Math.floor((product.mrp - product.price) / product.mrp * 100)] : []);
+        return { count: products.length, minPrice: cheapest.price, minPriceMrp: cheapest.mrp,
+            maxDiscountPct: discounts.length ? Math.max(...discounts) : null, imageUrls: products.map(product => product.imageUrl), top: products };
+    }
+    return automaticItemStat(id, item, user, a, newUserThreshold) ?? (item.displayMode === 'manual' ? EMPTY_STAT : null);
+}
+export function heroUsesCarousel(item) {
+    return item.heroContent === 'products' || (item.heroContent === undefined && !item.imageUrl && item.images.mode === 'picked');
+}
 const rupees = (amount) => (Number.isInteger(amount) ? String(amount) : amount.toFixed(2));
 // Honest numbers: placeholders come only from live data, else the fallback tag.
 export function renderTag(item, stat, a) {
@@ -76,13 +93,18 @@ export function renderTag(item, stat, a) {
     }) ?? item.fallbackTag;
 }
 // Only explicit custom artwork can appear on the grid. Picked hero slides
-// retain live stock, name and pricing, but never use catalogue photos.
+// retain live stock and name, using the same live prices as checkout.
 export function pickedSlots(item, a, slots) {
     if (item.images.mode !== 'picked')
         return [];
     const photos = item.images.photos ?? {};
     return item.images.productIds
-        .flatMap(id => (a.products[id] ? [{ ...a.products[id], imageUrl: photos[id] ?? '' }] : []))
+        .flatMap(id => {
+        const product = a.products[id];
+        if (!product)
+            return [];
+        return [{ ...product, imageUrl: photos[id] ?? '' }];
+    })
         .filter(p => p.imageUrl)
         .slice(0, slots);
 }
@@ -92,18 +114,19 @@ function cardImage(id, item, a) {
     return item.imageUrl || (ITEM_FACTS[id].type !== 'hero' ? pickedSlots(item, a, 1)[0]?.imageUrl : null) || null;
 }
 function toCard(id, item, stat, a) {
-    const imageUrl = cardImage(id, item, a);
+    const imageUrl = ITEM_FACTS[id].type === 'hero' && heroUsesCarousel(item) ? null : cardImage(id, item, a);
     return {
         id, title: item.title, tag: renderTag(item, stat, a), line: item.line, accent: item.accent, tagBg: item.accent, tagText: item.tagText,
         imageUrl, imageUrls: imageUrl ? [imageUrl] : [],
         bannerUrl: item.bannerUrl, categories: item.categories,
+        ...(item.page?.enabled ? { page: item.page } : {}),
         target: item.target.type === 'categories' && !item.target.categories.length ? { type: 'categories', categories: item.categories } : item.target,
     };
 }
 // A main-card image is static. Optional custom product slides rotate only
 // when no main artwork is set, with their own live price and real MRP.
 function heroProducts(item, a) {
-    const list = item.imageUrl ? [] : pickedSlots(item, a, IMAGE_SLOTS.hero);
+    const list = heroUsesCarousel(item) ? pickedSlots(item, a, IMAGE_SLOTS.hero) : [];
     return list.length ? { products: list.map(p => ({ ...p, mrp: p.mrp != null && p.mrp > p.price ? p.mrp : null })) } : {};
 }
 // ---- modifiers -----------------------------------------------------------

@@ -1,6 +1,11 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useHeaderDeliveryStatus } from './headerDeliveryStatus';
 import { DeliveryHeading } from './DeliveryHeading';
-import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
+import { useDeliveryWindow } from '../../../api/deliverySettings';
+import { useRoute } from '@react-navigation/native';
+import { useHeaderDeliveryScope, headerDeliveryCategories } from '../top-header/headerDeliveryScope';
+import { useHomeModeStore } from '../mode-switch/useHomeModeStore';
 // Reads the saved delivery address from useLocationStore (see
 // src/screens/location/) and lets the user tap through to change it via the
 // same LocationSearch screen used during onboarding. Two-line text stack —
@@ -27,7 +32,7 @@ import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
 // just what the header SAYS while closed.
 
 import { ChevronDownIcon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { useReopenLabel } from '../../../utils/useOperatingHours';
 import { useLocationStore } from '../../../store/useLocationStore';
@@ -42,10 +47,14 @@ interface Props {
 }
 
 export function LocationSelector({ onPress, isClosed = false, light = false }: Props) {
+  useLanguageRender();
   const status = useHeaderDeliveryStatus();
   const highDemand = status === 'high_demand' || status === 'rain_and_demand';
   const rain = status === 'rain' || status === 'rain_and_demand';
-  const estimatedMinutes = useDeliveryEstimateMinutes();
+  const route = useRoute();
+  const meat = useHeaderDeliveryScope(state => state.meat);
+  const udupi = useHomeModeStore(state => state.mode === 'udupi');
+  const estimate = useDeliveryWindow(headerDeliveryCategories(route.name, meat, udupi));
   const reopen = useReopenLabel();
   const location = useLocationStore((s) => s.location);
   const label = (location?.addressLabel && displayAddressLabel(location.addressLabel)) || location?.city || 'Set your location';
@@ -58,11 +67,11 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
   return (
     <Pressable onPress={onPress} className="w-full">
       {isClosed ? <Text className={`text-[18px] font-extrabold ${primaryText}`}>
-        {`Opens ${reopen.time} ${reopen.day}`}
-      </Text> : <DeliveryHeading minutes={estimatedMinutes} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
+        {translateUI("ui.e6ed1c364a284fcd", {value1: reopen.time, value2: reopen.day}, "Opens {value1} {value2}")}
+      </Text> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
       <View className="flex-row items-center gap-0.5">
         <Text className={`shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
-          {isClosed ? 'Closed for now' : label}
+          {isClosed ? translateUI("ui.d28d35035deb2d26", undefined, "Closed for now") : label}
         </Text>
         {!isClosed && <AppIcon icon={ChevronDownIcon} size={16} color={iconColor} strokeWidth={2.2} />}
       </View>

@@ -1,5 +1,7 @@
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 import { AppImage } from '../../../../components/AppImage';
 import type { GridCard, ProductPeek } from '../api';
 import { BORDER, RADIUS, TAG_LEAD_BG, TAG_VALUE_BG, TAG_VALUE_TEXT, titleMetrics, twoLineTitle } from '../layout';
@@ -14,6 +16,7 @@ type Slide = { key: string; name: string; price: number | null; mrp: number | nu
 // to left every 3 s: MRP struck on the dark chip (only when real), store
 // price on the lime chip, name, photo at the foot.
 export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; width: number; height: number; onPress: () => void }) {
+  useLanguageRender();
   const slides = heroSlides(hero);
   // The first slide is repeated at the end so the last one slides on to it.
   const track = slides.length > 1 ? [...slides, { ...slides[0]!, key: `${slides[0]!.key}-loop` }] : slides;
@@ -22,7 +25,7 @@ export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; wi
   const title = titleMetrics(width);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID="today-hero"
-      accessibilityLabel={`${hero.title}, ${hero.tag}${first?.price != null ? `. ${first.name ? `${first.name}, ` : ''}${rupees(first.price)}` : ''}`}
+      accessibilityLabel={translateUI("ui.c73dad81c257495e", {value1: hero.title, value2: hero.tag, value3: first?.price != null ? `. ${first.name ? `${first.name}, ` : ''}${rupees(first.price)}` : ''}, "{value1}, {value2}{value3}")}
       className="items-center overflow-hidden bg-white active:opacity-90"
       style={{ width, height, borderRadius: RADIUS, borderWidth: 1, borderColor: BORDER }}>
       <CardTag label={hero.tag} />
@@ -39,6 +42,7 @@ export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; wi
 }
 
 function HeroSlide({ slide, width }: { slide: Slide; width: number }) {
+  useLanguageRender();
   const mrp = slide.price != null && slide.mrp != null && slide.mrp > slide.price ? slide.mrp : null;
   return (
     <View className="h-full items-center" style={{ width }}>

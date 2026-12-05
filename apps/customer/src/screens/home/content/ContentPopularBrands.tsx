@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useQuery } from '@tanstack/react-query';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,6 +14,7 @@ export function ContentPopularBrands({ section, tabKey }: {
   section: HomeContentSection;
   tabKey: HomeContentKey;
 }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const ids = section.items.flatMap(item =>
     item.enabled && /^brand-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/.test(item.id) ? [item.id.slice(6)] : [],
@@ -34,7 +36,7 @@ export function ContentPopularBrands({ section, tabKey }: {
       <SectionTitle subtitle={section.subtitle}>{section.title || 'Popular Brands'}</SectionTitle>
       <PopularBrandTiles brands={brands} columns={isUdupi ? 4 : 5}
         onSelect={brand => navigation.navigate('BrandProducts', { brand })} />
-      <HomeSectionButton label="Explore more"
+      <HomeSectionButton label={translateUI("ui.6fac593fa3c3ac73", undefined, "Explore more")}
         onPress={() => navigation.navigate('AllBrands')} />
     </View>
   );

@@ -1,5 +1,6 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { createContext, useContext } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Tick01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 

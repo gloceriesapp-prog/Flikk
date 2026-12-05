@@ -1,3 +1,4 @@
+import { apiRequest } from '../src/api/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { PropsWithChildren } from 'react';
@@ -29,5 +30,26 @@ it('preserves unchanged product references but publishes real stock changes', as
   await waitFor(() => expect(hook.result.current.visibleProducts[0].stock_quantity).toBe(0));
   expect(hook.result.current.visibleProducts).not.toBe(original);
   await hook.unmount();
+  client.clear();
+});
+
+it('paints warmed products while a second shop is still loading instead of showing a full loader', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const product: ApiProduct = { id: 'rice', name: 'Rice', price: 100, stock_quantity: 4,
+    local_name: null, category: 'Grocery', description: null, original_price: null, image_url: null,
+    bg_color: null, is_veg: null, freshness_tag: null, product_variants: [], store_id: 'shop',
+    stores: { is_active: true, name: 'Shop', fssai_number: null, address_line: null, city: null, photo_url: null } };
+  client.setQueryData(inventoryPreviewQuery('shop', 'regional').queryKey, [product]);
+  mockNearby.data = [mockStore, { ...mockStore, id: 'other-shop' }];
+  let finish!: (rows: ApiProduct[]) => void;
+  const pending = new Promise<ApiProduct[]>(resolve => { finish = resolve; });
+  jest.mocked(apiRequest).mockReturnValue(pending);
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const hook = await renderHook(() => useNearbyGroceryInventory('regional'), { wrapper });
+  expect(hook.result.current.visibleProducts[0].id).toBe('rice');
+  expect(hook.result.current.isLoading).toBe(false);
+  await act(async () => { finish([]); await pending; });
+  await hook.unmount();
+  mockNearby.data = [mockStore];
   client.clear();
 });

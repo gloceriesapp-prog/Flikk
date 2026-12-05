@@ -1,17 +1,17 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const m = vi.hoisted(() => ({ stores: vi.fn(), live: vi.fn(), user: vi.fn(), grid: vi.fn(), festival: vi.fn() }));
-vi.mock('../customer-experience/browse.js', () => ({ deliveryStores: m.stores, hydrateBrowse: vi.fn() }));
+const m = vi.hoisted(() => ({ stores: vi.fn(), live: vi.fn(), user: vi.fn(), grid: vi.fn(), festival: vi.fn(), hydrate: vi.fn() }));
+vi.mock('../customer-experience/browse.js', () => ({ deliveryStores: m.stores, hydrateBrowse: m.hydrate }));
 vi.mock('./availability.js', () => ({ nearbyAvailability: m.live, customerSummary: m.user }));
 vi.mock('./gridState.js', () => ({ readPublishedGrid: m.grid, readFestival: m.festival }));
 import { gridResponse, todayGridRouter } from './route.js';
-import { buildTodayGrid, DEFAULT_CONFIG } from '../../../packages/today-grid/index.js';
+import { buildTodayGrid, defaultCardPage, DEFAULT_CONFIG, readConfig } from '../../../packages/today-grid/index.js';
 import { availability, GUEST, NO_FESTIVAL } from './fixtures.js';
 
-async function get(query: Record<string, string>) {
+async function get(query: Record<string, string>, path = '/', params: Record<string, string> = {}) {
   const layer = (todayGridRouter as unknown as { stack: { route?: { path: string; methods: Record<string, boolean>; stack: { handle: (req: unknown, res: unknown, next: () => void) => unknown }[] } }[] }).stack
-    .find(l => l.route?.path === '/' && l.route.methods.get)!.route!;
+    .find(l => l.route?.path === path && l.route.methods.get)!.route!;
   const res = { body: undefined as unknown, headers: {} as Record<string, string>, json(b: unknown) { this.body = b; return this; }, setHeader(k: string, v: string) { this.headers[k] = v; } };
-  for (const { handle } of layer.stack) await new Promise<void>(resolve => { const r = handle({ query, headers: {} }, res, () => resolve()); if (r instanceof Promise) r.then(() => resolve()); });
+  for (const { handle } of layer.stack) await new Promise<void>(resolve => { const r = handle({ query, params, headers: {} }, res, () => resolve()); if (r instanceof Promise) r.then(() => resolve()); });
   return res;
 }
 beforeEach(() => {
@@ -40,4 +40,15 @@ it('is empty when switched off or with no shops nearby', async () => {
   expect((await get({ lat: '1', lng: '1' })).body).toMatchObject({ enabled: false, cards: [] });
   m.grid.mockResolvedValue({ enabled: true, config: DEFAULT_CONFIG, versionId: 7 }); m.stores.mockResolvedValue([]);
   expect((await get({})).body).toMatchObject({ enabled: false, hero: null });
+});
+
+it('serves only the published page and current banner, in one scoped inventory read', async () => {
+  const page = defaultCardPage(); page.title = 'Published title';
+  const config = readConfig({ items: { 'tea-coffee': { page, bannerUrl: 'https://images.gloceries.com/current.webp' } } });
+  m.grid.mockResolvedValue({ enabled: true, config, versionId: 9 });
+  m.hydrate.mockResolvedValue([]);
+  const response = await get({ page: 'untrusted-draft' }, '/cards/:id/products', { id: 'tea-coffee' });
+  expect(response.body).toMatchObject({ page, pageBannerUrl: 'https://images.gloceries.com/current.webp', products: [], pageProducts: [] });
+  expect(m.hydrate).toHaveBeenCalledTimes(1);
+  expect(m.hydrate.mock.calls[0][1]).toEqual(['s1']);
 });

@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Top-of-Home block: ETA, location, avatar, search. Everything below this is
 // the future browse/discovery surface (PRD C3/C4) — not built yet.
 //
@@ -103,6 +104,7 @@ export function HomeHeader({
   bottomSpacing = 28,
   isClosed = false,
 }: Props) {
+  useLanguageRender();
   // useSpotlightAccent=false — per an explicit ask, the header no longer
   // follows whichever SpotlightCarousel card is currently on screen; it
   // just shows the plain per-category gradient. SpotlightHeaderBleed.tsx's
@@ -178,7 +180,7 @@ export function HomeHeader({
       <View className="pt-safe">
         {onBack && (
           <View className="px-5">
-            <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={onBack} className="h-11 w-11 items-center justify-center" hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.eec78426776352f1", undefined, "Back to Home")} onPress={onBack} className="h-11 w-11 items-center justify-center" hitSlop={8}>
               <IconlyArrowLeft size={24} color="#101C10" />
             </Pressable>
           </View>

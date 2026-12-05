@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { SITE } from "@/lib/seo/config";
 import LocationModal from "../location/LocationModal";
@@ -99,6 +100,7 @@ function IndiaFlag() {
 // promptLocation=false skips the first-visit location modal — used on pages
 // a visitor must be able to read straight away (legal/policy pages).
 export default function Navbar({ promptLocation = true }: { promptLocation?: boolean } = {}) {
+  const router = useRouter();
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -274,6 +276,7 @@ export default function Navbar({ promptLocation = true }: { promptLocation?: boo
             <input
               type="text"
               value={searchQuery}
+              onKeyDown={(event) => { if(event.key === "Enter") router.push(`/shop?q=${encodeURIComponent(searchQuery.trim())}`); }}
               onFocus={() => setIsSearchFocused(true)}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={SEARCH_PLACEHOLDERS[placeholderIndex]}
@@ -282,7 +285,7 @@ export default function Navbar({ promptLocation = true }: { promptLocation?: boo
             />
             <button
               type="button"
-              onClick={() => setIsSearchFocused(true)}
+              onClick={() => router.push(`/shop?q=${encodeURIComponent(searchQuery.trim())}`)}
               aria-label="Search"
               className="flex h-full w-14 shrink-0 items-center justify-center bg-[#155DFC] text-white transition-colors hover:bg-[#0F4BD8] md:w-20"
             >
@@ -306,7 +309,7 @@ export default function Navbar({ promptLocation = true }: { promptLocation?: boo
                     type="button"
                     onClick={() => {
                       setIsSearchFocused(false);
-                      setIsDropdownOpen(true);
+                      router.push(`/shop?q=${encodeURIComponent(item.term)}`);
                     }}
                     className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50 text-left transition-colors cursor-pointer group w-full"
                   >
@@ -349,6 +352,9 @@ export default function Navbar({ promptLocation = true }: { promptLocation?: boo
             </div>
           )}
         </div>
+
+        <Link href="/shop" className="web-primary">Shop online</Link>
+        <Link href="/orders" className="web-link">My orders</Link>
 
         {/* Language picker — flag + chevron, left of the app CTA. */}
         <div className="relative hidden shrink-0 sm:block" ref={langRef}>

@@ -1,6 +1,7 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import type { ReactNode } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AppImage } from '../../../components/AppImage';
 
 const SCALLOPS = Array.from({ length: 20 }, (_, index) => index);

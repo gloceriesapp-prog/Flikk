@@ -4,8 +4,8 @@ import { validateDeliveryWindows } from '../../../apps/admin/src/lib/deliveryWin
 describe('admin delivery time by category', () => {
   it('accepts a clean list and trims notes', () => {
     expect(validateDeliveryWindows({ windows: [{ category: ' Non Veg ', minMinutes: 45, maxMinutes: 60, note: ' cut fresh ' }, { category: 'Bakery', minMinutes: 40, maxMinutes: 40, note: '' }] }))
-      .toEqual([{ category: 'Non Veg', minMinutes: 45, maxMinutes: 60, note: 'cut fresh' }, { category: 'Bakery', minMinutes: 40, maxMinutes: 40, note: null }]);
-    expect(validateDeliveryWindows({ windows: [] })).toEqual([]);
+      .toEqual([{ category: 'Non Veg', minMinutes: 45, maxMinutes: 60, note: 'cut fresh' }, { category: 'Bakery', minMinutes: 40, maxMinutes: 40, note: null }, { category: 'Meat', minMinutes: 45, maxMinutes: 45, note: null }]);
+    expect(validateDeliveryWindows({ windows: [] })).toEqual([{ category: 'Meat', minMinutes: 45, maxMinutes: 45, note: null }]);
   });
   it.each([
     [{ windows: [{ category: '', minMinutes: 45, maxMinutes: 60 }] }, /Pick a category/],

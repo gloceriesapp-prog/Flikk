@@ -10,6 +10,13 @@ import { notificationDisposition, type CustomerNotificationTarget } from './targ
 export const notificationNavigation = createNavigationContainerRef<AppStackParamList>();
 let pending: CustomerNotificationTarget | null = null;
 let opening = false;
+let navigationAllowed = true;
+// Keep notification targets queued while a verified new account completes
+// profile setup. Root calls this again when the real app navigator is ready.
+export function setNotificationNavigationAllowed(allowed: boolean) {
+    navigationAllowed = allowed;
+    if (allowed) void flushOrderNotification();
+}
 const seen = new Set<string>();
 export function queueOrderNotification(target: CustomerNotificationTarget, deduplicate = false) {
     if (deduplicate && seen.has(target.notification_id))
@@ -23,6 +30,7 @@ export function queueOrderNotification(target: CustomerNotificationTarget, dedup
     void flushOrderNotification();
 }
 export async function flushOrderNotification(): Promise<void> {
+    if (!navigationAllowed) return;
     const target = pending;
     const session = useAuthStore.getState();
     if (!target)

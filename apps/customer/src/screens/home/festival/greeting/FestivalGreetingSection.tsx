@@ -1,11 +1,11 @@
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 // Navratri banner, category boxes and product rail, owned by FestivalTab.
-import { ScrollView, Text, View , useWindowDimensions } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { AppImage as Image } from '../../../../components/AppImage';
 import { ProductCard } from '../../products/ProductCard';
 import type { Product } from '../../products/types';
 import { FESTIVAL_CATEGORIES } from './data';
-import { FestivalBanner } from '../banner/FestivalBanner';
 import { storageUrl } from '../../../../utils/storageUrl';
 
 const VISIBLE_PRODUCTS = 6;
@@ -32,11 +32,9 @@ interface Props {
   title?: string;
   tagline?: string;
   categories?: { id: string; title: string }[];
-  bannerUri: string | null;
-  festivalTitle: string;
 }
 
-export function FestivalGreetingSection({ products, categories, bannerUri, festivalTitle }: Props) {
+export function FestivalGreetingSection({ products, categories }: Props) {
   const { width: viewportWidth } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(viewportWidth);
   const visibleProducts = products.slice(0, VISIBLE_PRODUCTS);
@@ -44,9 +42,6 @@ export function FestivalGreetingSection({ products, categories, bannerUri, festi
 
   return (
     <View>
-      {/* 1. Festival banner image (replaces the old text greeting). */}
-      <FestivalBanner uri={bannerUri} label={festivalTitle} />
-
       {/* 2. Sample festival category boxes (image #89) — one tone per box
           (FESTIVAL_BOX_COLORS), bold title top-left, product-image collage
           bottom-right. 3 boxes split the device width evenly (no scroll).

@@ -70,6 +70,14 @@ describe('variant checkout contract', () => {
 describe('database-only customer pack mapping', () => {
   const apiProduct = { ...product, name: 'Rice', local_name: null, category: 'Rice', description: null,
     original_price: null, image_url: null, bg_color: null, is_veg: true, freshness_tag: null, stores: null } as ApiProduct;
+  it('enables required cuts for chicken categories without treating chicken seasoning as meat', () => {
+    expect(mapApiProduct({ ...apiProduct, category: 'Chicken', cut_options_enabled: false }).cutOptions).toBe(true);
+    expect(mapApiProduct({ ...apiProduct, name: 'Broiler Skinless Chicken', category: 'Non Veg', cut_options_enabled: false }).cutOptions).toBe(true);
+    expect(mapApiProduct({ ...apiProduct, name: 'Chicken Masala', category: 'Spices', cut_options_enabled: false }).cutOptions).toBeUndefined();
+    for (const category of ['Fish', 'Mutton', 'Vegetables']) {
+      expect(mapApiProduct({ ...apiProduct, category, cut_options_enabled: false }).cutOptions).toBeUndefined();
+    }
+  });
   it('does not synthesize variants or pack sizes for a variant-less product', () => {
     const mapped = mapApiProduct({ ...apiProduct, unit: '1 bag', product_variants: [] });
     expect(mapped.weight).toBe('1 bag');
@@ -104,6 +112,17 @@ describe('database-only customer pack mapping', () => {
 
 describe('chicken cut sizes and bulk orders', () => {
   const chicken: CheckoutProduct = { ...product, cut_options_enabled: true, bulk_min_kg: '5.00' };
+  it('requires an explicit cut for chicken at checkout while preserving bill display', () => {
+    expect(() => priceCheckoutItems(parseCheckoutItems([line]), [chicken])).toThrow('Choose small, medium or large');
+    expect(priceCheckoutItems(parseCheckoutItems([line]), [chicken], 'display')[0].cut_size).toBeNull();
+    const categoryChicken = { ...product, category: 'Fresh Chicken', cut_options_enabled: false };
+    expect(() => priceCheckoutItems(parseCheckoutItems([line]), [categoryChicken])).toThrow('Choose small, medium or large');
+    expect(priceCheckoutItems(parseCheckoutItems([{ ...line, cut_size: 'small' }]), [categoryChicken])[0].cut_size).toBe('small');
+    expect(() => priceCheckoutItems(parseCheckoutItems([line]), [{ ...product, name: 'Broiler Skinless Chicken', category: 'Non Veg', cut_options_enabled: false }])).toThrow('Choose small, medium or large');
+    for (const category of ['Fish', 'Mutton', 'Vegetables', 'Spices', 'Meat']) {
+      expect(priceCheckoutItems(parseCheckoutItems([line]), [{ ...product, category }])[0].cut_size).toBeNull();
+    }
+  });
   it('keeps each cut size as its own line and sends it to the order', () => {
     const items = priceCheckoutItems(parseCheckoutItems([
       { ...line, cut_size: 'small' }, { ...line, cut_size: 'large' }, { ...line, cut_size: 'small' }]), [chicken]);
@@ -116,10 +135,16 @@ describe('chicken cut sizes and bulk orders', () => {
   it('flags bulk from the product weight across packs and cuts', () => {
     // 2 x 1 kg small + 2 x 1 kg large + 4 x 250 g = 5 kg.
     const bulk = priceCheckoutItems(parseCheckoutItems([{ ...line, cut_size: 'small' }, { ...line, cut_size: 'large' },
-      { product_id: productId, variant_id: smallId, quantity: 4 }]), [chicken]);
+      { product_id: productId, variant_id: smallId, quantity: 4, cut_size: 'medium' }]), [chicken]);
     expect(bulk.every((item) => item.bulk)).toBe(true);
     const normal = priceCheckoutItems(parseCheckoutItems([{ ...line, cut_size: 'small' }]), [chicken]);
     expect(normal[0].bulk).toBe(false);
     expect(priceCheckoutItems(parseCheckoutItems([{ ...line, quantity: 50 }]), [product])[0].bulk).toBe(false);
   });
+});
+
+it('prices an unavailable pack for display while actual checkout still rejects it', () => {
+  const unavailable = { ...product, is_in_stock: false };
+  expect(priceCheckoutItems([line], [unavailable], 'display')[0]).toMatchObject({ unit_price_at_order: 32, variant_mrp_at_order: 40 });
+  expect(() => priceCheckoutItems([line], [unavailable])).toThrow('out of stock');
 });

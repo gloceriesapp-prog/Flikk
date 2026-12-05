@@ -71,3 +71,9 @@ it('accepts explicit demand toggle states and rejects ambiguous values', () => {
     expect(() => validateAppContentInput({ ...valid, copy: { 'home.highDemand.enabled': value } })).toThrow();
   }
 });
+
+it('validates artwork from the dedicated bento header editor', () => {
+  const key = 'home.todayGrid.headerImageUrl';
+  expect(validateAppContentInput({ ...valid, copy: { [key]: ' https://cdn.x.in/bento.webp ' } }).copy[key]).toBe('https://cdn.x.in/bento.webp');
+  expect(() => validateAppContentInput({ ...valid, copy: { [key]: 'http://cdn.x.in/bento.webp' } })).toThrow(/https/);
+});

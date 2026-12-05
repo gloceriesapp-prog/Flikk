@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../language/LocalizedText";
+import { translateUI, useLanguageRender } from "../language/translate";
 // The floating "active order" tracker pill — a white card with a soft charcoal
 // border (blue minutes tile like Track Order's, status, "Arriving in N mins", chevron) that sits
 // just above the bottom nav whenever the customer has an in-flight order and
@@ -7,7 +9,7 @@
 // order, so mounting it costs a visible bar only while one exists.
 
 import { useContext, useEffect } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -34,6 +36,7 @@ const GAP = 4;
 const ETA_GRADIENT = ['#3B82FF', '#155DFC'] as const;
 
 export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIGHT }: { onHeightChange?: (height: number) => void; navigationBarHeight?: number }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const insets = useSafeAreaInsets();
   // Shared 30s clock (no per-card timer) — re-renders the pill so the ETA
@@ -72,7 +75,7 @@ export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIG
       <Pressable
         onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}
         accessibilityRole="button"
-        accessibilityLabel={`Track order, ${title}, ${arrival}`}
+        accessibilityLabel={translateUI("ui.5850cdf59f0e78a5", {value1: title, value2: arrival}, "Track order, {value1}, {value2}")}
         // paymentMethodLabel is required by the route but unused for this
         // entry point (TrackOrder re-fetches the order) — same empty-string
         // the deep-link path (navigation/linking.ts) already passes.
@@ -83,7 +86,7 @@ export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIG
         <LinearGradient colors={ETA_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
           style={{ width: 44, height: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }}>
           <Text className="text-[18px] font-bold leading-[20px] text-white">{mins}</Text>
-          <Text className="text-[10.5px] font-semibold leading-[12px] text-white">{mins === 1 ? 'min' : 'mins'}</Text>
+          <Text className="text-[10.5px] font-semibold leading-[12px] text-white">{mins === 1 ? translateUI("ui.1f6fa6f69d185e60", undefined, "min") : translateUI("ui.0c843ea50d04fd8d", undefined, "mins")}</Text>
         </LinearGradient>
 
         <View className="min-w-0 flex-1">
@@ -91,7 +94,7 @@ export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIG
               recorded deadline passes it restarts from the order's reset
               window (15 min, 10 for a short order). */}
           <Text numberOfLines={1} className="text-[15px] font-bold leading-[19px] text-ink">{title}</Text>
-          <Text numberOfLines={1} className="text-[13px] font-medium leading-[17px] text-ink/60">Gloceries</Text>
+          <Text numberOfLines={1} className="text-[13px] font-medium leading-[17px] text-ink/60">{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text>
         </View>
 
         <IconlyChevronRight size={18} color="#454C45" />

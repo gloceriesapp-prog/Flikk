@@ -12,7 +12,7 @@ import { requireAuth, type AuthedRequest } from '../middleware/auth.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from '../routes/stores.js';
 import { buildTodayGrid, itemConfig, ITEM_IDS, type BuildInput, type ItemId } from '../../../packages/today-grid/index.js';
 import { customerSummary, nearbyAvailability } from './availability.js';
-import { cardProductIds } from './cardProducts.js';
+import { cardPageProductIds, cardProductIds } from './cardProducts.js';
 import { readFestival, readPublishedGrid } from './gridState.js';
 
 export const todayGridRouter = Router();
@@ -45,11 +45,17 @@ todayGridRouter.get('/cards/:id/products', optionalAuth, async (req: AuthedReque
     if (!(ITEM_IDS as string[]).includes(id)) throw new AppError(404, 'CARD_NOT_FOUND', 'This card is no longer available.');
     res.setHeader('Cache-Control', 'private, no-store');
     const [{ config }, festival, stores] = await Promise.all([readPublishedGrid(), readFestival(), deliveryStores(req.query)]);
-    if (!stores.length) return res.json({ products: [] });
+    const item = itemConfig(id, config, festival);
+    const page = item.page?.enabled ? item.page : null;
+    if (!stores.length) return res.json({ products: [], page, pageBannerUrl: item.bannerUrl, pageProducts: [] });
     const live = await nearbyAvailability(stores, new Date());
     const user = await customerSummary(req.user?.role === 'customer' ? req.user.id : null, live.products, live.ranked);
-    const ids = cardProductIds(itemConfig(id, config, festival), live, user);
-    res.json({ products: applyCustomerPrices(await hydrateBrowse(ids.map(value => ({ id: value })), stores, PRODUCT_WITH_VARIANTS_SELECT)) });
+    const ids = cardProductIds(item, live, user);
+    const pageIds = cardPageProductIds(item, live, user);
+    const rows = applyCustomerPrices(await hydrateBrowse(pageIds.map(value => ({ id: value })), stores, PRODUCT_WITH_VARIANTS_SELECT));
+    const byId = new Map(rows.map(row => [(row as unknown as { id: string }).id, row]));
+    res.json({ products: ids.flatMap(value => byId.has(value) ? [byId.get(value)] : []), page, pageBannerUrl: item.bannerUrl,
+      ...(page ? { pageProducts: rows } : {}) });
   } catch (error) { next(error); }
 });
 

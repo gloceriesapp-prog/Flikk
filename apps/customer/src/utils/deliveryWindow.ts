@@ -5,16 +5,24 @@
 // delivery, so the slowest item sets the time. The order's recorded promise
 // is raised to the same max by the database (migration 20261129090000).
 
+import { isMeatProduct, withMeatDeliveryWindow } from '../../../../packages/product-options/meatDelivery.cjs';
+
 export interface CategoryDeliveryWindow { category: string; minMinutes: number; maxMinutes: number; note: string | null }
 export interface DeliveryWindow { min: number; max: number; note: string | null; category: string | null }
 
+export function productDeliveryCategories(product: { name?: string; category?: string; categoryLabel?: string }): string[] {
+  const category = product.categoryLabel ?? product.category;
+  return [...(isMeatProduct({ category, name: product.name }) ? ['Meat'] : []), ...(category ? [category] : [])];
+}
+
 export function deliveryWindowFor(categories: (string | null | undefined)[], baseMinutes: number, windows: CategoryDeliveryWindow[] = []): DeliveryWindow {
   const wanted = new Set(categories.filter((c): c is string => !!c).map((c) => c.trim().toLowerCase()));
-  const slowest = windows
+  const matching = withMeatDeliveryWindow(windows)
     .filter((w) => wanted.has(w.category.trim().toLowerCase()) && w.maxMinutes > baseMinutes)
-    .sort((a, b) => b.maxMinutes - a.maxMinutes)[0];
+    .sort((a, b) => b.maxMinutes - a.maxMinutes || b.minMinutes - a.minMinutes);
+  const slowest = matching[0];
   return slowest
-    ? { min: Math.max(slowest.minMinutes, baseMinutes), max: slowest.maxMinutes, note: slowest.note, category: slowest.category }
+    ? { min: Math.max(baseMinutes, ...matching.map(window => window.minMinutes)), max: slowest.maxMinutes, note: slowest.note, category: slowest.category }
     : { min: baseMinutes, max: baseMinutes, note: null, category: null };
 }
 

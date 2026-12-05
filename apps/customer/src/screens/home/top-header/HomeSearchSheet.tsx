@@ -1,3 +1,4 @@
+import { HomeSearchActions } from './HomeSearchActions';
 import { View } from 'react-native';
 import Animated, { type SharedValue } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
@@ -5,10 +6,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
 import { HomeSearchBar } from '../components/HomeSearchBar';
 import { useHeaderTint, useTintToWhite } from '../header-theme/homeHeaderTheme';
-import { NewForYouTile } from './NewForYouTile';
 
-// Home pins this sheet together with its category row. Store keeps it in
-// its existing header. One component keeps search actions and corners equal.
+// Home pins this with its category row; Store pins the same sheet on its own.
+// One component keeps search actions and corners equal.
 export function HomeSearchSheet({ scrollY, tinted = true }: { scrollY: SharedValue<number>; tinted?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const tint = useHeaderTint();
@@ -19,6 +19,6 @@ export function HomeSearchSheet({ scrollY, tinted = true }: { scrollY: SharedVal
     <View className="flex-1">
       <HomeSearchBar onPress={() => navigation.navigate('Search')} borderClassName="" surfaceClassName="bg-[#F1F2F4]" />
     </View>
-    <NewForYouTile />
+    <HomeSearchActions />
   </Animated.View>;
 }

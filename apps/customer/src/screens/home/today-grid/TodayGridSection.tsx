@@ -20,9 +20,9 @@ export const DEFAULT_HEADER_IMAGE = 'https://images.gloceries.com/appsui/Namma.p
 
 export function TodayGridSection() {
   const { data, isPending, isError } = useTodayGrid();
-  const schedule = useScheduleGrid(isError);
+  const schedule = useScheduleGrid(isError && !data);
   const headerImageUrl = useCopyImage(HEADER_IMAGE_KEY, DEFAULT_HEADER_IMAGE);
-  const grid = isError ? schedule : data;
+  const grid = data ?? schedule;
   const slot = grid?.slot ?? '';
   const heroId = grid?.hero?.id ?? '';
   const tap = useCardTap((card, _count) => trackAddToCart({ cardId: card.id, slot, position: -1, hero: heroId }));

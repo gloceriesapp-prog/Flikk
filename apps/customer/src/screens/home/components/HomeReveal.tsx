@@ -1,6 +1,7 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { useHeaderDeliveryStatus } from './headerDeliveryStatus';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useCopy } from '../../../api/appConfig';

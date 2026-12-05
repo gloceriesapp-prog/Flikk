@@ -21,9 +21,12 @@ export function HeaderImageCard() {
     if (!content) return;
     setSaving(true);
     try {
-      const copy = { ...content.copy };
+      const fresh = await fetch('/api/app-content');
+      if (!fresh.ok) throw new Error('Could not refresh app content. Please retry.');
+      const latest = await fresh.json() as AppContent;
+      const copy = { ...latest.copy };
       if (url) copy[HEADER_IMAGE_KEY] = url; else delete copy[HEADER_IMAGE_KEY];
-      const res = await fetch('/api/app-content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...content, copy }) });
+      const res = await fetch('/api/app-content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...latest, copy }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? 'Save failed.');
       setContent(body); toast.success(url ? 'Header image saved. Live on Home now.' : 'Back to the built-in header image.');

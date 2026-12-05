@@ -32,6 +32,7 @@ export interface RequestOptions {
 export interface ApiClientConfig {
   baseUrl: string;
   getAccessToken: () => string | null;
+  getRequestHeaders?: (path: string) => Record<string, string>;
   // Optional — an app that wants "a 401 doesn't mean log out" (this
   // module's own note, see backend's POST /auth/refresh) supplies this:
   // exchange whatever refresh token it holds for a new access token,
@@ -75,9 +76,9 @@ export function rateLimitRetryDelayMs(attempt: number, retryAfter: string | null
   return random() * Math.min(1000 * 2 ** attempt, MAX_429_WAIT_MS);
 }
 
-export function createApiClient({ baseUrl, getAccessToken, refresh, onSessionExpired }: ApiClientConfig): ApiClient {
+export function createApiClient({ baseUrl, getAccessToken, refresh, onSessionExpired, getRequestHeaders }: ApiClientConfig): ApiClient {
   async function send(path: string, method: string, body: unknown, token: string | null, signal?: AbortSignal) {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string, string> = { ...getRequestHeaders?.(path), 'Content-Type': 'application/json' };
     if (token) headers.Authorization = `Bearer ${token}`;
 
     // fetch() throws a raw, unlogged TypeError on network failure (host

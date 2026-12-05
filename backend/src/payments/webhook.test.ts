@@ -1,9 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const m=vi.hoisted(()=>({from:vi.fn(),verify:vi.fn(),order:vi.fn(),payment:vi.fn(),refunds:vi.fn(),validate:vi.fn(),settle:vi.fn(),recover:vi.fn(),configured:{value:true}}));
+const m=vi.hoisted(()=>({from:vi.fn(),verify:vi.fn(),order:vi.fn(),payment:vi.fn(),refunds:vi.fn(),validate:vi.fn(),settle:vi.fn(),recover:vi.fn(),unmatched:vi.fn(),configured:{value:true}}));
 vi.mock('../db/supabase.js',()=>({supabase:{from:m.from}}));
 vi.mock('./razorpayClient.js',async load=>({...await load<typeof import('./razorpayClient.js')>(),get paymentsConfigured(){return m.configured.value;},verifyWebhookSignature:m.verify,getProviderOrder:m.order,getProviderPayment:m.payment,getPaymentRefunds:m.refunds}));
 vi.mock('./validateCapturedPayment.js',()=>({validateCapturedPayment:m.validate}));vi.mock('./settleCheckoutPayment.js',()=>({settleCheckoutPayment:m.settle}));
 vi.mock('./recovery.js',async load=>({...await load<typeof import('./recovery.js')>(),recoverProviderOrder:m.recover}));
+vi.mock('./captureInbox.js',()=>({recordUnmatchedCapture:m.unmatched}));
 import { handleWebhook } from './webhook.js';
 const id='00000000-0000-4000-8000-000000000100';let update:ReturnType<typeof vi.fn>;
 beforeEach(()=>{vi.resetAllMocks();m.configured.value=true;m.verify.mockReturnValue(true);m.order.mockResolvedValue({id:'order_one',notes:{gloceries_order_id:id}});m.recover.mockResolvedValue({id:'order_one'});m.validate.mockResolvedValue(3000);m.settle.mockResolvedValue(true);
@@ -24,3 +25,16 @@ it.each(['processed','failed'])('wakes aggregate reconciliation for a %s partial
  for(const [patch] of update.mock.calls){expect(patch).not.toHaveProperty('refund_status');expect(patch).not.toHaveProperty('refunded_at');}
 });
 it('responds unavailable when keys are removed so provider retries',async()=>{m.configured.value=false;const{next}=await run(capture);expect(next).toHaveBeenCalledWith(expect.objectContaining({code:'PAYMENTS_NOT_CONFIGURED'}));});
+
+it('persists unmatched captures before acknowledging delivery',async()=>{
+ m.order.mockResolvedValue({id:'order_one',notes:{}});
+ const q={select:vi.fn(()=>q),eq:vi.fn(()=>q),maybeSingle:vi.fn(async()=>({data:null,error:null}))};m.from.mockReturnValue(q);
+ const {res,next}=await run(capture);
+ expect(next).not.toHaveBeenCalled();expect(m.unmatched).toHaveBeenCalledWith('pay_one','order_one');expect(res.status).toHaveBeenCalledWith(200);expect(m.settle).not.toHaveBeenCalled();
+});
+it('fails webhook delivery when unmatched capture evidence cannot be saved',async()=>{
+ m.order.mockResolvedValue({id:'order_one',notes:{}});
+ const q={select:vi.fn(()=>q),eq:vi.fn(()=>q),maybeSingle:vi.fn(async()=>({data:null,error:null}))};m.from.mockReturnValue(q);
+ m.unmatched.mockRejectedValue(new Error('storage unavailable'));
+ const {res,next}=await run(capture);expect(next).toHaveBeenCalled();expect(res.status).not.toHaveBeenCalledWith(200);expect(m.settle).not.toHaveBeenCalled();
+});

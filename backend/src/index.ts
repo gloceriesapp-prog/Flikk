@@ -1,3 +1,4 @@
+import { localizationRouter } from './localization/router.js';
 import { stopPartnerOrderStreams } from './partner/orderStream.js';
 import { promotionsRouter } from './promotions/router.js';
 import { privacyRouter } from './customer-experience/privacy.js';
@@ -147,7 +148,7 @@ app.use((req, res, next) => {
   if (origin && env.webDashboardOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Welcome-Device');
   }
   if (req.method === 'OPTIONS') {
     res.sendStatus(204);
@@ -189,6 +190,7 @@ app.get('/', (_req, res) => {
 
 app.use('/privacy', privacyRouter);
 app.use('/auth', authRouter);
+app.use('/localization', localizationRouter);
 // Zones change only from admin; the realtime channel invalidates this cache
 // the moment one does (routes/homeContent.ts).
 app.use('/zones', shortCache(60_000), zonesRouter);

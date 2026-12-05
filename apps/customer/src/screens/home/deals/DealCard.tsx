@@ -1,9 +1,11 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { horizontalProductCardWidth } from '../products/horizontalProductLayout';
 // One "Biggest Price Drops" card. The saving leads (a green "% OFF" band on top),
 // then price against MRP, name and pack size.
 // The add control sits on the image corner like the other Home product cards.
 import { useState } from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Add01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppIcon } from '../../../components/AppIcon';
@@ -32,6 +34,7 @@ const NOTCHES = [0, 1, 2, 3, 4];
 // Price on a ticket stub: a soft blue fill with scalloped left and right edges,
 // cut by small circles in the white page colour behind it.
 function PriceTicket({ price }: { price: number }) {
+  useLanguageRender();
   // Measured size: percentage sizes on an absolute Svg only painted part of the stub.
   const [size, setSize] = useState({ width: 0, height: 0 });
   return (
@@ -57,6 +60,7 @@ function PriceTicket({ price }: { price: number }) {
 }
 
 export function DealCard({ product }: { product: Product }) {
+  useLanguageRender();
   const { width: viewportWidth } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(viewportWidth);
   const { id, name, weight, price, originalPrice, imageUrl, storeId, storeName, isVeg } = product;
@@ -93,7 +97,7 @@ export function DealCard({ product }: { product: Product }) {
           <View className="overflow-hidden" style={{ borderRadius: CARD_RADIUS, borderCurve: 'continuous', backgroundColor: SAVING_GREEN }}>
             <View className="h-[32px] items-center justify-center" style={{ backgroundColor: SAVING_GREEN }}>
               <Text className="text-[14px] font-extrabold text-white" style={{ letterSpacing: 0.3 }}>
-                {percentOff ? `${percentOff}% OFF` : 'PRICE DROP'}
+                {percentOff ? translateUI("ui.c224d93249664403", {value1: percentOff}, "{value1}% OFF") : translateUI("ui.dbbd532593ac4d3a", undefined, "PRICE DROP")}
               </Text>
             </View>
             <View className="overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB]"
@@ -117,19 +121,19 @@ export function DealCard({ product }: { product: Product }) {
                 <Text className="text-[12px] font-bold text-[#B42318]">{availability.label}</Text>
               </View>
             ) : quantity === 0 || requiresProductSelection(product) ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Add ${name} to cart`} hitSlop={6}
+              <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.909a6fd7305d3d1f", {value1: name}, "Add {value1} to cart")} hitSlop={6}
                 onPress={(event) => { event.stopPropagation(); handleAdd(); }}
                 className="h-10 min-w-[76px] items-center justify-center border bg-white px-4 active:opacity-80" style={[CORNER, { borderColor: BLUE }]}>
-                <Text className="text-[15px] font-extrabold" style={{ color: BLUE }}>ADD</Text>
+                <Text className="text-[15px] font-extrabold" style={{ color: BLUE }}>{translateUI("ui.0ecba1370ba1753f", undefined, "ADD")}</Text>
               </Pressable>
             ) : (
               <View className="h-10 w-[96px] flex-row items-center justify-between px-1.5" style={[CORNER, { backgroundColor: BLUE }]}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${name}`} hitSlop={8}
+                <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: name}, "Decrease quantity of {value1}")} hitSlop={8}
                   onPress={(event) => { event.stopPropagation(); decrementItem(lineId); }} className="h-10 w-7 items-center justify-center">
                   <AppIcon icon={MinusSignIcon} size={16} color="#FFFFFF" strokeWidth={2.5} />
                 </Pressable>
                 <Text className="text-[15px] font-extrabold text-white">{quantity}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${name}`} hitSlop={8}
+                <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: name}, "Increase quantity of {value1}")} hitSlop={8}
                   onPress={(event) => { event.stopPropagation(); incrementItem(lineId); }} className="h-10 w-7 items-center justify-center">
                   <AppIcon icon={Add01Icon} size={16} color="#FFFFFF" strokeWidth={2.5} />
                 </Pressable>
@@ -144,7 +148,7 @@ export function DealCard({ product }: { product: Product }) {
             <PriceTicket price={price} />
             {mrp !== undefined && (
               <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="flex-1 text-[12px] font-medium text-ink/45">
-                MRP <Text style={{ textDecorationLine: 'line-through' }}>₹{mrp}</Text>
+                {translateUI("ui.aba57066e0ae6d8e", undefined, "MRP ")}<Text style={{ textDecorationLine: 'line-through' }}>₹{mrp}</Text>
               </Text>
             )}
           </View>

@@ -1,3 +1,5 @@
+import { translateUI , useLanguageRender} from "../../../features/language/translate";
+import { NewForYouSection } from '../new-for-you/NewForYouSection';
 // Home All tab renders sections in the order configured in Admin.
 
 import { memo, useMemo } from 'react';
@@ -85,13 +87,14 @@ const renderPickedSection: RenderSection = (ctx, copy, config) => {
       <ProductSection title={copy.title} subtitle={copy.subtitle} products={preview} layout={layout} />
       {config.sourceCategoryId
         ? <HomeCategoryButton title={copy.title} categoryId={config.sourceCategoryId} preview={preview} />
-        : <HomeProductCollectionButton label={`See all ${copy.title}`} title={copy.title} products={products} preview={preview} />}
+        : <HomeProductCollectionButton label={translateUI("ui.bc9f6e64fddd13f2", {value1: copy.title}, "See all {value1}")} title={copy.title} products={products} preview={preview} />}
     </>
   );
 };
 
 // key -> how to render that section. Returning null renders nothing.
 const SECTION_REGISTRY: Record<string, RenderSection> = {
+  'new-for-you': (_ctx, copy, cfg) => <NewForYouSection {...copy} layout={layoutFor(cfg)} />,
   'quick-categories': (ctx, c) => <QuickCategoriesSection onSelectCategory={ctx.onSelectCategory} title={c.title} showTitle={!ctx.quickCategoriesLeading} />,
   'everyday-dairy': (ctx, c, cfg) => (
     <EverydayDairySection title={c.title} subtitle={c.subtitle} products={ctx.picks[cfg.key] ?? EMPTY_PRODUCTS}
@@ -149,6 +152,7 @@ const HomeSection = memo(function HomeSection({
   isQuickLeading: boolean;
   shortcutsBackground: string;
 }) {
+  useLanguageRender();
   const sectionKey = config.key;
   const node = renderSection(ctx, copy, config);
   const collectionLabel = !config.sourceCategoryId && COLLECTION_LABELS[sectionKey];

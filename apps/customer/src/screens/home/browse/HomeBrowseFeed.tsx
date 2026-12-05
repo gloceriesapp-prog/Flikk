@@ -4,11 +4,13 @@ import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-n
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
 import { CategoryDeliveryNote, MEAT_CATEGORIES } from '../category-page/components/CategoryDeliveryNote';
 import { useManagedHomeSectionItems } from '../content/ManagedHomeTab';
+import { CHRISTMAS_CARDS_ID } from '../content/contracts';
 import type { HomeContentKey } from '../content/contracts';
 import type { RemoteHomeTab } from '../data/useHomeTabs';
 import { HomeTabExtras, HomeTabTileGrid } from '../hometab/HomeTabTileGrid';
+import { FestivalBanner } from '../festival/banner/FestivalBanner';
 import { FestivalGreetingPanel } from '../festival/greeting/FestivalGreetingPanel';
-import { UdupiWelcomeBanner } from '../regional/components/UdupiWelcomeBanner';
+import { UdupiWelcomeBanner, UDUPI_WELCOME_IMAGE } from '../regional/components/UdupiWelcomeBanner';
 import { useAllTabSectionItems } from '../sections/AllTabSections';
 import { SweetsTabContent } from '../sweets/SweetsTabContent';
 import { useHeaderTint } from '../header-theme/homeHeaderTheme';
@@ -60,11 +62,16 @@ function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: Home
   const sections = useManagedHomeSectionItems(tabKey);
   const items = useMemo(() => {
     const rows: HomeBrowseItem[] = [];
-    if (udupi) rows.push({ key: 'udupi-welcome', node: <UdupiWelcomeBanner /> });
+    if (udupi) rows.push({ key: 'udupi-welcome', getImageUrls: () => [tab?.headerImageUrl || UDUPI_WELCOME_IMAGE], node: <UdupiWelcomeBanner imageUrl={tab?.headerImageUrl} /> });
     if (tabKey === 'meat') rows.push({ key: 'delivery-note', node: <CategoryDeliveryNote categories={MEAT_CATEGORIES} /> });
-    if (tabKey === 'festivals' && tab?.festival?.enabled) rows.push({ key: 'festival-greeting', node: <View style={{ backgroundColor: tab.festival.backgroundColor }}><FestivalGreetingPanel festival={tab.festival} /></View> });
+    if (tabKey === 'festivals' && tab?.festival?.enabled) {
+      const festival = tab.festival;
+      if (festival.bannerImageUri) rows.push({ key: 'festival-welcome', getImageUrls: () => [festival.bannerImageUri!], node: <FestivalBanner uri={festival.bannerImageUri} label={festival.title} backgroundColor={festival.backgroundColor} /> });
+      rows.push(...sections.filter(section => section.key === CHRISTMAS_CARDS_ID));
+      rows.push({ key: 'festival-greeting', node: <View style={{ backgroundColor: festival.backgroundColor }}><FestivalGreetingPanel festival={festival} /></View> });
+    }
     if (tab && tabKey !== 'festivals' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', getImageUrls: () => tab.banners.map(banner => banner.imageUrl), node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
-    rows.push(...sections);
+    rows.push(...sections.filter(section => tabKey !== 'festivals' || !tab?.festival?.enabled || section.key !== CHRISTMAS_CARDS_ID));
     if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
     return rows;
   }, [sections, tab, tabKey, udupi]);
@@ -82,7 +89,7 @@ export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, 
     : kind === 'festival' || kind === 'festivals' ? 'festivals' : undefined;
   if (tabKey) return <ManagedFeed key={`${udupi ? 'udupi' : 'category'}:${tab?.id ?? tabKey}`} {...list} tabKey={tabKey} tab={tab} udupi={udupi} />;
   if (tab) return <HomeBrowseList key={tab.id} {...list} items={[
-    ...(udupi ? [{ key: 'udupi-welcome', node: <UdupiWelcomeBanner /> }] : []),
+    ...(udupi ? [{ key: 'udupi-welcome', getImageUrls: () => [tab.headerImageUrl || UDUPI_WELCOME_IMAGE], node: <UdupiWelcomeBanner imageUrl={tab.headerImageUrl} /> }] : []),
     { key: tab.id, getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeCategoryContent tab={tab} /> },
   ]} />;
   if (sweets) return <HomeBrowseList {...list} items={[{ key: 'sweets', node: <SweetsTabContent /> }]} />;

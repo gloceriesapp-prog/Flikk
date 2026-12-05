@@ -2,6 +2,7 @@ import { AppError } from './errors.js';
 import { flavourPriceOverride, type FlavourPrices } from './flavourPricing.js';
 import { customerUnitPrice } from './customerPrice.js';
 import { CUT_SIZES, SERVINGS, type CartItem, type CartProduct, type CutSize, type Serving } from './orderValidation.js';
+import { isChickenProduct } from '../../../packages/product-options/chicken.cjs';
 
 export interface CheckoutVariant {
   id: string;
@@ -15,6 +16,8 @@ export interface CheckoutVariant {
   platform_markup?: number | string | null;
 }
 export interface CheckoutProduct extends CartProduct {
+  name?: string | null;
+  category?: string | null;
   unit?: string | null;
   original_price?: number | null;
   cut_options_enabled?: boolean | null;
@@ -88,13 +91,13 @@ export function parseCheckoutItems(input: unknown): CartItem[] {
   });
 }
 
-export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[]): PricedCheckoutItem[] {
+export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[], purpose: 'checkout' | 'display' = 'checkout'): PricedCheckoutItem[] {
   const catalogue = new Map(products.map((product) => [product.id, product]));
   const lines = new Map<string, PricedCheckoutItem>();
   for (const item of items) {
     const product = catalogue.get(item.product_id);
     if (!product) throw new AppError(400, 'PRODUCT_NOT_FOUND', 'A product is no longer available. Remove it and try again.');
-    if (!product.is_in_stock) throw new AppError(409, 'STOCK_UNAVAILABLE', 'A selected product is out of stock.');
+    if (purpose === 'checkout' && !product.is_in_stock) throw new AppError(409, 'STOCK_UNAVAILABLE', 'A selected product is out of stock.');
     const variants = product.product_variants;
     const variant = item.variant_id ? variants.find((v) => v.id === item.variant_id)
       : variants.find((v) => v.is_default) ?? (variants.length === 1 ? variants[0] : undefined);
@@ -106,7 +109,7 @@ export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[
     if (optionId) {
       const option = options.find((o) => o.id === optionId);
       if (!option) throw new AppError(400, 'FLAVOUR_UNAVAILABLE', 'That flavour is no longer offered. Remove it and add it again.');
-      if (!option.is_available || option.stock_quantity === 0) throw new AppError(409, 'FLAVOUR_UNAVAILABLE', 'That flavour is out of stock. Choose another flavour.');
+      if (purpose === 'checkout' && (!option.is_available || option.stock_quantity === 0)) throw new AppError(409, 'FLAVOUR_UNAVAILABLE', 'That flavour is out of stock. Choose another flavour.');
     }
     const override = flavourPriceOverride(options.find(option => option.id === optionId)?.price_overrides, variant);
     const storePrice = Number(override?.price ?? variant?.price ?? product.price);
@@ -118,7 +121,11 @@ export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[
       throw new AppError(409, 'PRICE_CHANGED', 'A pack price has changed. Remove it and add it again to confirm the new price.');
     }
     const cutSize = item.cut_size ?? null;
-    if (cutSize && !product.cut_options_enabled) {
+    const needsCut = isChickenProduct({ name: product.name, category: product.category, cutOptionsEnabled: product.cut_options_enabled });
+    if (needsCut && !cutSize && purpose === 'checkout') {
+      throw new AppError(400, 'CUT_SIZE_REQUIRED', 'Choose small, medium or large pieces for your chicken.');
+    }
+    if (cutSize && !needsCut) {
       throw new AppError(400, 'CUT_SIZE_UNAVAILABLE', 'This product has no cut size options. Remove it and add it again.');
     }
     const serving = resolveServing(product.serving_options ?? [], item.serving ?? null);
@@ -141,9 +148,9 @@ export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[
   for (const line of priced) if (line.option_id) flavourTotals.set(line.option_id, (flavourTotals.get(line.option_id) ?? 0) + line.quantity);
   for (const [optionId, quantity] of flavourTotals) {
     const option = products.flatMap(p => p.product_options ?? []).find(o => o.id === optionId);
-    if (option?.stock_quantity != null && quantity > option.stock_quantity) throw new AppError(409, 'STOCK_UNAVAILABLE', `Only ${option.stock_quantity} of this flavour available. Reduce the quantity.`);
+    if (purpose === 'checkout' && option?.stock_quantity != null && quantity > option.stock_quantity) throw new AppError(409, 'STOCK_UNAVAILABLE', `Only ${option.stock_quantity} of this flavour available. Reduce the quantity.`);
   }
-  assertPreorderCart(priced, catalogue);
+  if (purpose === 'checkout') assertPreorderCart(priced, catalogue);
   // Bulk is per product across its packs and cuts: 3 x 1 kg small + 2 x 1 kg
   // large is 5 kg of that chicken.
   const kgByProduct = new Map<string, number>();

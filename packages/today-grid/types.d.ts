@@ -1,3 +1,4 @@
+import type { CardPageConfig } from './cardPage.js';
 export type HeroId = 'todays-catch' | 'village-fresh' | 'veg-for-tomorrow' | 'fresh-by-7' | 'fruits-vegetables';
 export type CardId = 'milk-breakfast' | 'your-usuals' | 'popular-near-you' | 'breakfast-ready' | 'tea-coffee' | 'lunch-essentials' | 'offers-for-you' | 'taste-of-tulunadu' | 'glo-bulk' | 'namma-brands' | 'home-cleaning' | 'snack-time' | 'cold-drinks' | 'fish-meat' | 'tomorrow-by-7' | 'ice-cream' | 'late-night-snacks' | 'daily-needs' | 'daily-essentials' | 'party-orders' | 'festival-needs' | 'rainy-day';
 export type ItemId = HeroId | CardId;
@@ -73,15 +74,23 @@ export type CardTarget = {
     type: 'action';
     id: 'add-usuals' | 'party-form' | 'preorder-list' | 'popular' | 'offers' | 'bulk';
 };
+export interface HeroDisplayPrices {
+    price?: number;
+    mrp?: number;
+    storePrice?: number;
+}
 export type ImageSource = {
     mode: 'auto';
 } | {
     mode: 'picked';
     productIds: string[];
     photos?: Record<string, string>;
+    displayPrices?: Record<string, HeroDisplayPrices>;
 };
 export interface ItemConfig {
     enabled: boolean;
+    displayMode?: 'automatic' | 'manual';
+    heroContent?: 'image' | 'products';
     title: string;
     line: string;
     tag: string;
@@ -93,6 +102,7 @@ export interface ItemConfig {
     images: ImageSource;
     imageUrl: string | null;
     bannerUrl: string | null;
+    page?: CardPageConfig | null;
     updatedBy?: string | null;
     updatedAt?: string | null;
 }
@@ -158,6 +168,7 @@ export interface GridCard {
         mrp: number | null;
     };
     products?: ProductPeek[];
+    page?: CardPageConfig | null;
     bannerUrl: string | null;
     categories: string[];
 }

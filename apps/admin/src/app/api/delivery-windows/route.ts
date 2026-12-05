@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { validateDeliveryWindows } from '@/lib/deliveryWindows';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { withMeatDeliveryWindow } from '../../../../../../packages/product-options/meatDelivery.cjs';
 
 const SELECT = 'category, min_minutes, max_minutes, note';
 type Row = { category: string; min_minutes: number; max_minutes: number; note: string | null };
@@ -19,8 +20,8 @@ export async function GET() {
   ]);
   if (windows.error) return NextResponse.json({ error: 'Delivery times by category need the database update (migration 20261129090000).' }, { status: 503 });
   if (products.error) return NextResponse.json({ error: 'Could not load product categories.' }, { status: 500 });
-  const categories = [...new Set(((products.data ?? []) as { category: string | null }[]).map((p) => p.category?.trim()).filter((c): c is string => !!c))].sort();
-  return NextResponse.json({ windows: ((windows.data ?? []) as Row[]).map(toWindow), categories });
+  const categories = [...new Set(['Meat', ...((products.data ?? []) as { category: string | null }[]).map((p) => p.category?.trim()).filter((c): c is string => !!c)])].sort();
+  return NextResponse.json({ windows: withMeatDeliveryWindow(((windows.data ?? []) as Row[]).map(toWindow)), categories });
 }
 
 export async function PUT(request: Request) {
@@ -46,5 +47,6 @@ export async function PUT(request: Request) {
     if (error) return NextResponse.json({ error: 'Could not save delivery times.' }, { status: 500 });
   }
   const saved = await supabaseAdmin.from('category_delivery_windows').select(SELECT).order('category');
-  return NextResponse.json({ windows: ((saved.data ?? []) as Row[]).map(toWindow) });
+  if (saved.error) return NextResponse.json({ error: 'Could not reload delivery times.' }, { status: 500 });
+  return NextResponse.json({ windows: withMeatDeliveryWindow(((saved.data ?? []) as Row[]).map(toWindow)) });
 }

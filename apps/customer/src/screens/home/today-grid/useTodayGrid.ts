@@ -19,6 +19,8 @@ export function useTodayGrid() {
     enabled: !!location,
     staleTime: 60_000,
     gcTime: 30 * 60_000,
+    // Returning from Admin/another screen checks newly published artwork.
+    refetchOnMount: 'always',
   });
   const { refetch } = query;
   const refreshAt = query.data?.refreshAt;

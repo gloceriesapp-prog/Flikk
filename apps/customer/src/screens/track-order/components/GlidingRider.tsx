@@ -1,3 +1,4 @@
+import { translateUI , useLanguageRender} from "../../../features/language/translate";
 // The rider marker and the solid road line ahead of it. A new GPS fix does
 // not jump the rider: it glides along the road from where it is drawn now to
 // the new fix, turning with each bend, so the map moves like a real ride.
@@ -44,6 +45,7 @@ interface Props {
 }
 
 export const GlidingRider = memo(function GlidingRider({ latitude, longitude, fixAt, glide, line, heading, reduceMotion }: Props) {
+  useLanguageRender();
   const target = useMemo(() => ({ latitude, longitude }), [latitude, longitude]);
   const shown = useRef(target);
   const lastFixAt = useRef<number | null>(null);
@@ -92,7 +94,7 @@ export const GlidingRider = memo(function GlidingRider({ latitude, longitude, fi
         // Flat: the heading is relative to map north, like the road.
         flat
         anchor={{ x: 0.5, y: 0.5 }}
-        title="Your rider"
+        title={translateUI("ui.333b01dbfaee0ba3", undefined, "Your rider")}
         zIndex={2}
       />
     </>

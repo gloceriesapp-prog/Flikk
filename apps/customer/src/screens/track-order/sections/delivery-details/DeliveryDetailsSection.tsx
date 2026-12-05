@@ -1,4 +1,6 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
+import { View } from 'react-native';
 import type { OrderDeliveryAddress } from '../../../../api/orders';
 import { GILROY } from '../../../../theme/fonts';
 import { maskRecipientPhone } from './utils/maskRecipientPhone';
@@ -12,14 +14,14 @@ interface Props {
 
 // Type scale follows the Bill details card: 15 px text, grey secondary lines.
 export function DeliveryDetailsSection({ address, titleInside = false }: Props) {
+  useLanguageRender();
   const phone = maskRecipientPhone(address?.recipient_phone);
   const hasMapAddress = !!address?.map_address && address.map_address !== address.line1;
   const landmark = address?.landmark
-    ? <Text className="text-[14px] font-medium text-[#8A8D93]">{`, ${address.landmark}`}</Text> : null;
+    ? <Text className="text-[14px] font-medium text-[#8A8D93]">{translateUI("ui.c4ab2248b9d92d2a", {value1: address.landmark}, ", {value1}")}</Text> : null;
   const title = (
     <Text accessibilityRole="header" className={titleInside ? 'text-[16px] font-semibold text-ink' : 'mb-2.5 px-1 text-[16px] font-bold text-ink'}>
-      Your delivery details
-    </Text>
+      {translateUI("ui.35053548d56db834", undefined, "Your delivery details")}</Text>
   );
 
   return (
@@ -51,7 +53,7 @@ export function DeliveryDetailsSection({ address, titleInside = false }: Props) 
             </View>
           </>
         ) : (
-          <Text className="text-[15px] font-medium text-[#737579]">Delivery details unavailable for this order.</Text>
+          <Text className="text-[15px] font-medium text-[#737579]">{translateUI("ui.aacc6994e754c01d", undefined, "Delivery details unavailable for this order.")}</Text>
         )}
       </View>
     </View>

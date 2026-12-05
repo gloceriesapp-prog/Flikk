@@ -1,7 +1,9 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { locationFromAddress } from '../../features/delivery-address/mapAddress';
-import { useDeliveryEstimateMinutes, useDeliveryWindow } from '../../api/deliverySettings';
-import { formatWindow } from '../../utils/deliveryWindow';
+import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
+import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
 import { useCopy } from '../../api/appConfig';
 // Reached from CartBar's "View cart" tap (see components/CartBar/CartBar.tsx)
 // or the bottom nav. Payment selection and order placement live in the
@@ -21,7 +23,7 @@ import { useCopy } from '../../api/appConfig';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Delete02Icon, MoreVerticalIcon, ShoppingBasket03Icon } from '@hugeicons/core-free-icons';
-import { Alert, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { RupeePrice } from '../../components/RupeePrice';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,9 +53,9 @@ import { FreeDeliveryProgressCard } from './components/FreeDeliveryProgressCard'
 import { ForgotToAddSection } from './components/ForgotToAddSection';
 import { PromoCodeCard } from './components/PromoCodeCard';
 import { RiderTipCard } from './components/RiderTipCard';
-import { BillDetailsCard } from './components/BillDetailsCard';
+import { CartBillPreview } from './components/CartBillPreview';
 import { CancellationNoteCard } from './components/CancellationNoteCard';
-import { BillSkeleton, CheckoutSkeleton } from './components/CheckoutSkeleton';
+import { CheckoutSkeleton } from './components/CheckoutSkeleton';
 import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
 import type { AppStackParamList } from '../../navigation/types';
 import { IconlyArrowLeft } from '../../components/icons/iconly';
@@ -61,15 +63,18 @@ import { IconlyArrowLeft } from '../../components/icons/iconly';
 type Props = NativeStackScreenProps<AppStackParamList, 'Cart'>;
 
 export function CartScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const location = useLocationStore(state => state.location);
   const locationHydrated = useLocationStore(state => state.isHydrated);
   const customerId = useAuthStore(state => state.customerId);
   const emptyTitle = useCopy('cart.empty.title');
   const emptySubtitle = useCopy('cart.empty.subtitle');
   const estimatedMinutes = useDeliveryEstimateMinutes();
+  const feeSettings = useDeliverySettings();
+  const tipAmount = useCartStore(state => state.tipAmount);
   const items = useCartStore((state) => state.items);
   // A slower category in the cart (e.g. fresh-cut meat) sets the whole order's time.
-  const deliveryWindow = useDeliveryWindow(items.map((item) => item.category));
+  const deliveryWindow = useDeliveryWindow(items.flatMap(productDeliveryCategories));
   const totalQuantity = useCartStore(selectCartTotalQuantity);
   const itemTotal = useCartStore(selectCartTotalPrice);
   // Pre-order cart: its delivery day + slot replaces the minutes estimate.
@@ -161,12 +166,9 @@ export function CartScreen({ navigation, route }: Props) {
       return priced ? { ...item, price: priced.price, originalPrice: priced.originalPrice, weight: priced.weight } : item;
     }));
   }, [items, quote]);
-  // First open: one skeleton until the address, availability and bill are
-  // all in, so the page appears whole rather than top first, bill later.
-  // Later re-checks (quantity change, refresh) keep the page and only hold
-  // the bill's place.
-  const firstLoad = isGuest ? !quote && guestEstimate.isLoading : !quote && !quoteQuery.isError && !availabilityQuery.isError
-    && (!addressSettled || quoteQuery.isLoading || availabilityQuery.isLoading);
+  // Cached cart content and a display-only estimate remain visible while the
+  // independent availability/quote requests refresh. Neither can enable payment.
+  const firstLoad = !locationHydrated;
   const repricing = !quote && (isGuest ? guestEstimate.isFetching : quoteQuery.isFetching);
   const payment = useCartPayment({ navigation, selectedAddress, selectedPaymentMethod: route.params?.selectedPaymentMethod, selectedWallet: route.params?.selectedWallet, selectedNetbankingBank: route.params?.selectedNetbankingBank,
     quote: isGuest ? undefined : quote, onQuoteChanged: () => { void quoteQuery.refetch(); void availabilityQuery.refetch(); } });
@@ -237,12 +239,12 @@ export function CartScreen({ navigation, route }: Props) {
 
       <View className="bg-[#F2F2F7] pt-safe">
         <View className="flex-row items-center px-4 pb-2 pt-2">
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")} onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
             <IconlyArrowLeft size={22} color={colors.ink} />
           </Pressable>
-          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>Checkout</Text>
+          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>{translateUI("ui.99e71f48c48f121b", undefined, "Checkout")}</Text>
           {items.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setIsMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.bc79cdffbaa8df09", undefined, "More options")} onPress={() => setIsMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
               <AppIcon icon={MoreVerticalIcon} size={22} color={colors.ink} />
             </Pressable>
           ) : (
@@ -274,8 +276,7 @@ export function CartScreen({ navigation, route }: Props) {
               >
                 <AppIcon icon={Delete02Icon} size={18} color={colors.danger} />
                 <Text className="text-[14.5px] font-semibold text-danger">
-                  Clear cart
-                </Text>
+                  {translateUI("ui.32da73a0316b5a41", undefined, "Clear cart")}</Text>
               </Pressable>
             </View>
           </View>
@@ -299,14 +300,14 @@ export function CartScreen({ navigation, route }: Props) {
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2.5">
                   <View>
-                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? `${isPreorderCart ? 'Pre-order' : 'Morning delivery'} · ${preorder.label}` : storeClosed ? 'Your cart' : `Delivery in ${formatWindow(deliveryWindow).replace('mins', 'minutes')}`}</Text>
+                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}") : storeClosed ? translateUI("ui.7eb1262c5cccd796", undefined, "Your cart") : translateUI("ui.2fc060f02c8b2714", {value1: formatWindow(deliveryWindow).replace('mins', 'minutes')}, "Delivery in {value1}")}</Text>
                     <Text className="mt-1.5 text-[14px] font-medium text-ink/55">
-                      {totalQuantity} {totalQuantity === 1 ? 'item' : 'items'}
-                      {storeGroups.length > 1 ? ` from ${storeGroups.length} stores` : ' in this order'}
+                      {totalQuantity} {totalQuantity === 1 ? translateUI("ui.4a33eacd5fa65f2b", undefined, "item") : translateUI("ui.5f3c4f8580d392e4", undefined, "items")}
+                      {storeGroups.length > 1 ? translateUI("ui.e166458811bf5730", {value1: storeGroups.length}, " from {value1} stores") : translateUI("ui.72987b0667251c28", undefined, " in this order")}
                     </Text>
                     {!preorder && !storeClosed && deliveryWindow.category ? (
                       <Text className="mt-1 text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
-                        Includes {deliveryWindow.category}{deliveryWindow.note ? `, ${deliveryWindow.note}` : ''} · {formatWindow(deliveryWindow)}
+                        {translateUI("ui.9c010729f282eb68", undefined, "Includes ")}{deliveryWindow.category}{deliveryWindow.note ? translateUI("ui.c4ab2248b9d92d2a", {value1: deliveryWindow.note}, ", {value1}") : ''} · {formatWindow(deliveryWindow)}
                       </Text>
                     ) : null}
                   </View>
@@ -324,7 +325,7 @@ export function CartScreen({ navigation, route }: Props) {
                   {storeGroups.length > 1 && (
                     <View className="mb-2 flex-row items-center justify-between">
                       <Text className="text-[14.5px] font-semibold text-ink tracking-tight" numberOfLines={1}>
-                        From {group.storeName ?? 'this store'}
+                        {translateUI("ui.e484a95dcc85865b", undefined, "From ")}{group.storeName ?? 'this store'}
                       </Text>
                       {quote && <RupeePrice amount={quote.items.filter((line) => line.store_id === group.storeId)
                         .reduce((sum, line) => sum + line.unit_price_at_order * line.quantity, 0).toFixed(2)} size={13.5} color="#101C1080" />}
@@ -352,36 +353,22 @@ export function CartScreen({ navigation, route }: Props) {
             <ForgotToAddSection cartItemIds={cartItemIds} />
             <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} />
             <RiderTipCard />
-            {/* The last bill stays on screen (faded) while a changed cart is
-                re-priced; Place order is disabled until the fresh quote lands. */}
-            {quote && (isGuest || (!quoteQuery.isError && availabilityQuery.data?.eligible)) && (
-              <View style={{ opacity: (isGuest ? guestEstimate.isPlaceholderData : quoteQuery.isPlaceholderData) ? 0.55 : 1 }}>
-                <BillDetailsCard quote={quote} itemCount={totalQuantity} />
-              </View>
-            )}
+            <CartBillPreview quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
+              refreshing={isGuest ? guestEstimate.isFetching : quoteQuery.isFetching || availabilityQuery.isFetching}
+              onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
             {quote && !quoteQuery.isError && minimumShortfall > 0 && (
               <Text className="px-2 text-[13px] font-semibold text-[#B42318]">
-                {`Minimum order is ₹${quote.minimumOrder!.value}. Add items worth ₹${minimumShortfall} more to place your order.`}
+                {translateUI("ui.c046526d47f069fe", {value1: quote.minimumOrder!.value, value2: minimumShortfall}, "Minimum order is ₹{value1}. Add items worth ₹{value2} more to place your order.")}
               </Text>
             )}
             {quote && !quoteQuery.isError && quote.items.some((line) => line.bulk) && (
               <Text className="px-2 text-[13px] font-semibold text-[#155dfc]">
-                This is a bulk order. The shop confirms it before preparing; if it can’t supply that much, the order is cancelled and any payment refunded.
-              </Text>
+                {translateUI("ui.c060ebba1b34322e", undefined, "This is a bulk order. The shop confirms it before preparing; if it can’t supply that much, the order is cancelled and any payment refunded.")}</Text>
             )}
             {availabilityQuery.data?.issues.filter(issue => issue.code !== 'PLATFORM_CLOSED').map((issue) => <Text key={issue.code} className="px-2 text-[13px] font-semibold text-[#B42318]">{issue.message}</Text>)}
-            {availabilityQuery.isError && <Text className="px-2 text-[13px] text-[#B42318]">Could not check item availability. <Text onPress={() => { void availabilityQuery.refetch(); }} className="font-semibold">Retry</Text></Text>}
+            {availabilityQuery.isError && <Text className="px-2 text-[13px] text-[#B42318]">{translateUI("ui.26d4a994a46974c8", undefined, "Availability could not be refreshed. Your bill stays visible; please retry before checkout. ")}<Text onPress={() => { void availabilityQuery.refetch(); }} className="font-semibold">{translateUI("ui.942087cc2d41e013", undefined, "Retry")}</Text></Text>}
             {quote && quoteHasPriceChanges(items, quote) && (
-              <Text className="px-2 text-[13px] text-[#996A16]">Some pack prices or sizes have changed. You’ll be asked to confirm before ordering.</Text>
-            )}
-            {!storeClosed && repricing && <BillSkeleton />}
-            {!storeClosed && !repricing && (isGuest ? !quote : quoteQuery.isError || !quote) && (
-              <View className="gap-2 rounded-2xl bg-white p-4">
-                <Text className="text-[13px] text-ink/65">{isGuest ? (guestEstimate.isError ? 'Couldn’t load your bill right now.' : 'Choose your delivery location to see your bill.')
-                  : !selectedAddress ? 'Choose a delivery address to get your final bill.'
-                  : quoteQuery.isError ? quoteQuery.error.message : 'Checking current prices and fees…'}</Text>
-                {(isGuest ? guestEstimate.isError : quoteQuery.isError) && <Pressable onPress={() => { void (isGuest ? guestEstimate : quoteQuery).refetch(); }}><Text className="font-semibold text-[#155DFC]">Check again</Text></Pressable>}
-              </View>
+              <Text className="px-2 text-[13px] text-[#996A16]">{translateUI("ui.c91d60ba83424c22", undefined, "Some pack prices or sizes have changed. You’ll be asked to confirm before ordering.")}</Text>
             )}
             <CancellationNoteCard />
             </>}

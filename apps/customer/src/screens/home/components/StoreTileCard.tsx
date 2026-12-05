@@ -1,12 +1,10 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import {
   ArrowUpRight01Icon,
 } from '@hugeicons/core-free-icons';
 
-import {
-  Pressable,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppImage as Image } from '../../../components/AppImage';
 import { AppIcon } from '../../../components/AppIcon';
@@ -35,6 +33,7 @@ export function StoreTileCard({
   width = 168,
   aspectRatio,
 }: Props) {
+  useLanguageRender();
   return (
     <Pressable
       onPress={onPress}
@@ -128,8 +127,8 @@ export function StoreTileCard({
             `}
           >
             {store.isOpen
-              ? 'Open'
-              : 'Closed'}
+              ? translateUI("ui.ed077f3d8125d60d", undefined, "Open")
+              : translateUI("ui.c21ead0614e7e1b7", undefined, "Closed")}
           </Text>
         </View>
 
@@ -226,7 +225,7 @@ export function StoreTileCard({
                 text-black/40
               "
             >
-              Opens {store.openTime}
+              {translateUI("ui.3c4fd6be3a05205e", undefined, "Opens ")}{store.openTime}
             </Text>
           )}
       </View>

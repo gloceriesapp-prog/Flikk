@@ -1,10 +1,12 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // "Select quantity" on the product page: one card per real pack, in a
 // sideways row. Each card shows the product photo, the pack label and its
 // price; the selected pack is tinted blue. When a pack is nearly sold out
 // (stockLabel: 1-5 left, from real stock), a red strip along the card's
 // bottom says so; a sold-out pack shows a grey "Out of stock" strip and
 // can't be picked. Each id and price still feeds the checkout footer.
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { AppImage } from '../AppImage';
 import { stockLabel } from '../stockLabel';
 import { priceComparison } from '../priceComparison';
@@ -38,13 +40,14 @@ export function discountPercentOf(price: number, originalPrice?: number): number
 }
 
 function UnitCard({ variant, selected, onSelect, imageUrl }: { variant: ProductVariant; selected: boolean; onSelect: () => void; imageUrl?: string }) {
+  useLanguageRender();
   const outOfStock = variant.isAvailable === false;
   const showMrp = variant.originalPrice != null && variant.originalPrice > variant.price;
   const lowStock = stockLabel(variant.availableQuantity, !outOfStock);
   const strip = outOfStock ? (variant.unavailableReason === 'stock_unconfirmed' ? 'Stock updating' : 'Out of stock')
     : lowStock ? `Only ${lowStock}` : null;
   return <Pressable disabled={outOfStock} onPress={onSelect} accessibilityRole="radio"
-    accessibilityLabel={`${variant.label}, ₹${money(variant.price)}`}
+    accessibilityLabel={translateUI("ui.94967e13f99f57a9", {value1: variant.label, value2: money(variant.price)}, "{value1}, ₹{value2}")}
     accessibilityState={{ selected, disabled: outOfStock }}
     style={{ width: CARD_WIDTH, opacity: outOfStock ? 0.6 : 1 }}>
     {/* The card (fully rounded); a stock tab may hang below it. */}
@@ -67,9 +70,10 @@ function UnitCard({ variant, selected, onSelect, imageUrl }: { variant: ProductV
 }
 
 export function ProductVariantOptions({ variants, selectedId, onSelect, imageUrl }: Props) {
+  useLanguageRender();
   if (variants.length <= 1) return null;
   return <View className="gap-3">
-    <Text className="text-[17px] leading-[22px] text-ink" style={{ fontFamily: GILROY.bold }}>Select quantity</Text>
+    <Text className="text-[17px] leading-[22px] text-ink" style={{ fontFamily: GILROY.bold }}>{translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4, alignItems: 'flex-start' }}>
       {variants.map(variant => <UnitCard key={variant.id} variant={variant} selected={variant.id === selectedId}
         onSelect={() => onSelect(variant.id)} imageUrl={imageUrl} />)}

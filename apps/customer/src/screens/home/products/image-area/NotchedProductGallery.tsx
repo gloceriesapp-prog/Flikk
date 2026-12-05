@@ -1,3 +1,4 @@
+import { translateUI , useLanguageRender} from "../../../../features/language/translate";
 /** @jsxImportSource react */
 import { memo, useId, useMemo, useState } from 'react';
 import { PanResponder, View } from 'react-native';
@@ -22,6 +23,7 @@ function AdjacentPhotoWarmer({ photos, index }: { photos: readonly string[]; ind
 export const NotchedProductGallery = memo(function NotchedProductGallery({ images, width, height, diameter, buttonWidth, available }: {
   images: readonly string[]; width: number; height: number; diameter: number; buttonWidth: SharedValue<number>; available: boolean;
 }) {
+  useLanguageRender();
   const baseId = `product-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
   // A newly decoded native image invalidates the SVG's cached drawing.
@@ -60,7 +62,7 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
       </G>
       <AnimatedPath animatedProps={pathProps} fill="none" stroke="#E3E6EE" strokeWidth={1} />
     </Svg>
-    {photos.length > 1 && <View pointerEvents="none" accessibilityLabel={`Photo ${index + 1} of ${photos.length}`}
+    {photos.length > 1 && <View pointerEvents="none" accessibilityLabel={translateUI("ui.8474a54a4dfd1f3c", {value1: index + 1, value2: photos.length}, "Photo {value1} of {value2}")}
       style={{ position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', gap: 2 }}>
       {cardDotWindow(photos.length, index).map(i => <View key={i} style={{ width: 6, height: 6, borderRadius: 3,
         borderWidth: 1, borderColor: '#738078', backgroundColor: i === index ? '#738078' : '#FFFFFF' }} />)}

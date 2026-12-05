@@ -18,6 +18,12 @@ export interface DeliverySettings {
   freeDeliveryEnabled: boolean;
   freeDeliveryThreshold: number;
   handlingFee: number;
+  freeDeliveryHandlingFee?: number | null;
+  extraStopFee?: number;
+  originalDeliveryFee?: number | null;
+  originalHandlingFee?: number | null;
+  deliveryFeeShowFree?: boolean;
+  handlingFeeShowFree?: boolean;
   estimatedDeliveryMinutes: number;
   // migration 112 — platform ordering window, IST minutes since midnight.
   // Optional: an older backend omits them and utils/operatingHours falls

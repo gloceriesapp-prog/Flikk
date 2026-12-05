@@ -75,6 +75,17 @@ describe('admin extra store fee setting', () => {
 });
 
 describe('admin checkout fee display', () => {
+  it('saves both handling prices and preserves the free-delivery price when omitted', async () => {
+    expect((await PATCH(request({ ...body, handlingFee: 6.7, freeDeliveryHandlingFee: 9 }))).status).toBe(200);
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ handling_fee: 6.7, free_delivery_handling_fee: 9 }));
+    mocks.update.mockClear();
+    expect((await PATCH(request(body))).status).toBe(200);
+    expect(mocks.update.mock.calls[0]![0]).not.toHaveProperty('free_delivery_handling_fee');
+  });
+  it.each([-1, '9', null, true, 1.999, 100000000])('rejects invalid free-delivery handling fee %s', async value => {
+    expect((await PATCH(request({ ...body, freeDeliveryHandlingFee: value }))).status).toBe(400);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
   it('saves paise comparison fees and zero-price labels independently of charges', async () => {
     expect((await PATCH(request({ ...body, originalDeliveryFee: 30, originalHandlingFee: 12.55, deliveryFeeShowFree: false, handlingFeeShowFree: true }))).status).toBe(200);
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ original_delivery_fee: 30, original_handling_fee: 12.55, delivery_fee_show_free: false, handling_fee_show_free: true, handling_fee: 5 }));

@@ -235,6 +235,7 @@ export function EditProductModal({
 
           <ChickenOptionsEditor
             category={draft.category}
+            name={draft.name}
             enabled={draft.cutOptionsEnabled ?? false}
             bulkMinKg={draft.bulkMinKg ?? null}
             onChange={(next) => setDraft({ ...draft, ...next })}

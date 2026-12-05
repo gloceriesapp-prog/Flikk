@@ -26,7 +26,7 @@ export const HEADER_COLORS = {
 } as const;
 export const HOME_HEADER_COLOR = HEADER_COLORS.all;
 export const FADE_DISTANCE = 120;
-const SWITCH_MS = 220;
+export const HEADER_SWITCH_MS = 220;
 
 // Rich enough for the header's white text. Unknown tabs get FALLBACK_COLOR.
 const TAB_COLORS: Record<string, string> = {
@@ -45,9 +45,10 @@ export function colorForTab(name: string) {
 
 // The one rule for the header colour, by what Home is showing:
 // Udupi mode > Pre-order > the picked category tab > All.
-export function headerColorFor({ udupi, preorder, tabName }: { udupi: boolean; preorder: boolean; tabName?: string | null }) {
+export function headerColorFor({ udupi, preorder, tabName, tabHeaderColor }: { udupi: boolean; preorder: boolean; tabName?: string | null; tabHeaderColor?: string | null }) {
   if (udupi) return HEADER_COLORS.udupi;
   if (preorder) return HEADER_COLORS.preorder;
+  if (tabHeaderColor && /^#[0-9a-f]{6}$/i.test(tabHeaderColor)) return tabHeaderColor;
   return tabName ? colorForTab(tabName) : HEADER_COLORS.all;
 }
 
@@ -96,7 +97,7 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
       const next = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
       if (target === next) return;
       target = next;
-      const config = { duration: SWITCH_MS, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
+      const config = { duration: HEADER_SWITCH_MS, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
       tint.set(withTiming(next, config));
       deep.set(withTiming(deepen(next), config));
     };

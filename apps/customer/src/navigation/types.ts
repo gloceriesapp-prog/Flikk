@@ -67,6 +67,7 @@ export type AppStackParamList = {
   Purchase: undefined;
   Reorder: undefined;
   PreOrder: undefined;
+  RefundPolicy: undefined;
   Profile: undefined;
   AllBrands: undefined;
   BrandProducts: { brand: import('../api/brands').PopularBrand };

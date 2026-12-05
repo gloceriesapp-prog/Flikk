@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { EtaPill } from '../src/components/EtaPill';
 import { deliveryWindowFor, formatWindow } from '../src/utils/deliveryWindow';
+import { headerDeliveryCategories } from '../src/screens/home/top-header/headerDeliveryScope';
 
 jest.mock('../src/api/deliverySettings', () => ({ useDeliveryEstimateMinutes: () => 35 }));
 jest.mock('../src/utils/useOperatingHours', () => ({ useIsOutsideOperatingHours: () => false }));
@@ -11,6 +12,12 @@ const windows = [
 ];
 
 describe('delivery window', () => {
+  it('limits the meat header scope to its active Home section', () => {
+    expect(headerDeliveryCategories('Home', true, false)).toEqual(['Meat']);
+    expect(headerDeliveryCategories('Home', false, false)).toEqual([]);
+    expect(headerDeliveryCategories('Home', true, true)).toEqual([]);
+    expect(headerDeliveryCategories('Store', true, false)).toEqual([]);
+  });
   it('normal categories keep the one estimate', () => {
     expect(deliveryWindowFor(['Milk & Dairy Drinks'], 35, windows)).toEqual({ min: 35, max: 35, note: null, category: null });
     expect(formatWindow(deliveryWindowFor([undefined], 35, windows))).toBe('35 mins');

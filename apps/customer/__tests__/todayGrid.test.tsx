@@ -37,8 +37,7 @@ it.each([[4, 'full', 4], [3, 'row', 2], [0, 'hero-only', 0]])('%i cards render t
 
 it('shows honest hero numbers: price and real MRP struck', async () => {
   await render(<TodayGridView headerImageUrl="https://img/header" grid={grid(4)} onTap={jest.fn()} />);
-  expect(screen.getByText('Landed')).toBeTruthy();
-  expect(screen.getByText('6:40 AM')).toBeTruthy();
+  expect(screen.getByText('Landed 6:40 AM')).toBeTruthy();
   expect(screen.getByText('₹180')).toBeTruthy();
   expect(screen.getByText('₹220')).toBeTruthy();
 });
@@ -88,7 +87,7 @@ it('skeleton keeps the same layout', async () => {
   expect(screen.getByTestId('today-grid-skeleton')).toBeTruthy();
 });
 
-it('splits tags into the two-tone pill', () => {
+it('formats the offer label parts', () => {
   const { tagParts } = jest.requireActual('../src/screens/home/today-grid/tagParts') as typeof import('../src/screens/home/today-grid/tagParts');
   expect(tagParts('Up to 33% off')).toEqual({ lead: 'Up to', value: '33% OFF' });
   expect(tagParts('From ₹20')).toEqual({ lead: 'From', value: '₹20' });

@@ -1,5 +1,7 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 import { formatOrderPrice } from '../../order-summary/utils/formatOrderPrice';
@@ -21,6 +23,7 @@ function statusFor(order: PurchaseOrder) {
 }
 
 export function OrderRow({ order, onPress, now }: Props) {
+  useLanguageRender();
   const delivered = order.status === 'delivered';
   const status = statusFor(order);
 
@@ -28,7 +31,7 @@ export function OrderRow({ order, onPress, now }: Props) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityHint="View order details"
+      accessibilityHint={translateUI("ui.fd6e2450fe014f75", undefined, "View order details")}
       className="bg-white px-4 py-4 active:bg-[#FAFAFB]"
     >
       <View className="flex-row items-center justify-between gap-2">
@@ -54,7 +57,7 @@ export function OrderRow({ order, onPress, now }: Props) {
             {delivered ? getPurchaseArrivedInLabel(order) : getPurchaseArrivalLabel(order, now)}
           </Text>
           <Text className="mt-0.5 text-[12px] font-medium text-ink/55">
-            {order.items.length} item{order.items.length === 1 ? '' : 's'}
+            {order.items.length} {translateUI("ui.a5f3c2e9f903f3c8", undefined, " item")}{order.items.length === 1 ? '' : 's'}
           </Text>
         </View>
         <View className="h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6]">

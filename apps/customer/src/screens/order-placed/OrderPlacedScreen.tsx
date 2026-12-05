@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { useIsFocused } from '@react-navigation/native';
 // The moment after checkout succeeds (Blinkit/Instamart style): a full-screen
 // "Order placed": a green verified badge whose tick draws itself, a success haptic and,
@@ -7,7 +9,7 @@ import { useIsFocused } from '@react-navigation/native';
 // tracking lands on Home, never on checkout. The bill lives in Track Order's
 // "View order summary"; there is no separate receipt screen.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Pressable, Text, View } from 'react-native';
+import { AppState, BackHandler, Pressable, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import * as Haptics from 'expo-haptics';
 import Animated, {
@@ -52,6 +54,7 @@ const BADGE_PATH = scallopPath(112); // in the 112x112 viewBox, scaled to SEAL
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 function Rise({ delay, reduceMotion, children }: { delay: number; reduceMotion: boolean; children: React.ReactNode }) {
+  useLanguageRender();
   const shown = useSharedValue(reduceMotion ? 1 : 0);
   useEffect(() => {
     if (!reduceMotion) shown.value = withDelay(delay, withTiming(1, { duration: 420, easing: Easing.out(Easing.cubic) }));
@@ -61,6 +64,7 @@ function Rise({ delay, reduceMotion, children }: { delay: number; reduceMotion: 
 }
 
 export function OrderPlacedScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const { orderId, paymentMethodLabel, paid, isTrip } = route.params;
   const reduceMotion = useReducedMotion();
   const left = useRef(false);
@@ -114,7 +118,7 @@ export function OrderPlacedScreen({ navigation, route }: Props) {
   const tickProps = useAnimatedProps(() => ({ strokeDashoffset: tick.value }));
 
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Order placed. Open order tracking" onPress={goToTracking} style={{ flex: 1 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.4ca8ab36cd60d64d", undefined, "Order placed. Open order tracking")} onPress={goToTracking} style={{ flex: 1 }}>
       <StatusBar style="dark" />
       <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
         <View className="flex-1 items-center justify-center px-8">
@@ -132,7 +136,7 @@ export function OrderPlacedScreen({ navigation, route }: Props) {
             <Rise delay={520} reduceMotion={reduceMotion}>
               <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8}
                 className="text-center text-[30px] font-bold leading-[38px] tracking-tight text-ink">
-                {'Yay! Your Order Placed\nSuccessfully!'}
+                {translateUI("ui.fcc21a78152e8cbd", undefined, "Yay! Your Order Placed\nSuccessfully!")}
               </Text>
             </Rise>
           </View>

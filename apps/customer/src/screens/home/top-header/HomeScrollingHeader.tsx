@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import { useContext } from 'react';
 import { type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -19,15 +20,13 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
   const movingStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: homeHeaderTranslation(scroll?.value ?? 0, height) }],
   }));
-  // Shrink only this absolute overlay's hit area, never the list viewport.
-  // Android can otherwise intercept search taps in the empty clipped window.
-  const windowStyle = useAnimatedStyle(() => ({
-    height: height > 0 ? Math.max(0, height + homeHeaderTranslation(scroll?.value ?? 0, height)) : undefined,
-  }));
+  // Keep native layout stable: a zero-height clipping window can retain stale
+  // clipping after Android Fabric restores the translated content. Both native
+  // wrappers pass empty-space taps through, so the pinned search stays usable.
   return <>
     <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: 31 }, statusStyle]} />
-    <Animated.View testID="home-header-window" pointerEvents="box-none" style={[{ position: 'absolute', top, left: 0, right: 0, overflow: 'hidden', zIndex: 30 }, windowStyle]}>
-      <Animated.View testID="home-moving-header" onLayout={onLayout} style={movingStyle}>
+    <Animated.View testID="home-header-window" collapsable={false} pointerEvents="box-none" style={{ position: 'absolute', top, left: 0, right: 0, height: height || undefined, overflow: 'hidden', zIndex: 30 }}>
+      <Animated.View testID="home-moving-header" collapsable={false} pointerEvents="box-none" onLayout={onLayout} style={movingStyle}>
         <AppTopHeader scrollWithPage />
       </Animated.View>
     </Animated.View>

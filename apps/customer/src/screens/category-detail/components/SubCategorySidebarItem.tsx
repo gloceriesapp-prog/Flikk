@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { Pressable, View } from 'react-native';
 import { AppImage as Image } from '../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import { actionColors } from '../../../theme/tokens';

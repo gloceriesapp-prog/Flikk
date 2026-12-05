@@ -41,29 +41,29 @@ export function DeliveryWindowsCard() {
   const set = (index: number, patch: Partial<Draft>) => setRows((all) => all!.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   const unused = categories.filter((c) => !rows?.some((r) => r.category === c));
   return (
-    <section className="card flex flex-col gap-4 p-5">
+    <section id="category-delivery-times" className="card flex flex-col gap-4 p-5">
       <div>
         <h2 className="text-base font-semibold text-ink">Delivery time by category</h2>
-        <p className="text-xs text-muted">For slower categories, e.g. Non Veg 45–60 min &ldquo;cut fresh&rdquo;. Shown on those products, their section and the cart; an order with any of them promises the longest time. Other categories keep the estimated delivery time.</p>
+        <p className="text-xs text-muted">Meat starts at 45 minutes. Edit its shortest and longest estimate here. This applies to raw meat within Non Veg, not fish, seafood, spices or pet food. Product cards, the meat section and carts use the same timing; mixed carts take the slowest estimate.</p>
       </div>
       {error ? <p className="rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : !rows ? <p className="text-sm text-muted">Loading…</p> : (
         <>
           {rows.length === 0 && <p className="text-sm text-muted">No category has its own delivery time.</p>}
           {rows.map((row, index) => (
             <div key={row.category || index} className="flex flex-wrap items-center gap-3 border-b border-border pb-3">
-              <select aria-label="Category" value={row.category} onChange={(e) => set(index, { category: e.target.value })} className="min-w-[180px] rounded-xl border border-border bg-canvas px-3 py-2 text-sm text-ink">
+              <select aria-label="Category" disabled={row.category === 'Meat'} value={row.category} onChange={(e) => set(index, { category: e.target.value })} className="min-w-[180px] rounded-xl border border-border bg-canvas px-3 py-2 text-sm text-ink">
                 <option value="">Choose a category</option>
                 {[row.category, ...unused].filter(Boolean).map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
               <div className="flex items-center gap-1 rounded-xl border border-border px-3 py-2">
-                <input aria-label="Shortest minutes" type="number" min={1} max={240} value={row.min} onChange={(e) => set(index, { min: e.target.value })} className={input} />
+                <input aria-label={`${row.category} shortest minutes`} type="number" min={row.category === 'Meat' ? 45 : 1} max={240} value={row.min} onChange={(e) => set(index, { min: e.target.value })} className={input} />
                 <span className="text-sm text-muted">to</span>
-                <input aria-label="Longest minutes" type="number" min={1} max={240} value={row.max} onChange={(e) => set(index, { max: e.target.value })} className={input} />
+                <input aria-label={`${row.category} longest minutes`} type="number" min={row.category === 'Meat' ? 45 : 1} max={240} value={row.max} onChange={(e) => set(index, { max: e.target.value })} className={input} />
                 <span className="text-sm text-muted">min</span>
               </div>
               <input aria-label="Note" maxLength={30} placeholder="Note, e.g. cut fresh" value={row.note} onChange={(e) => set(index, { note: e.target.value })}
                 className="min-w-[160px] flex-1 rounded-xl border border-border bg-canvas px-3 py-2 text-sm text-ink" />
-              <button type="button" onClick={() => setRows(rows.filter((_, i) => i !== index))} className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-ink hover:bg-canvas">Remove</button>
+              {row.category !== 'Meat' && <button type="button" onClick={() => setRows(rows.filter((_, i) => i !== index))} className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-ink hover:bg-canvas">Remove</button>}
             </div>
           ))}
           <div className="flex items-center gap-2">

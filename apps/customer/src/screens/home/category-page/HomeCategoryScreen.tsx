@@ -1,5 +1,7 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { BrowseLoadingText, BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { ScreenStatusBar as StatusBar } from '../../../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -24,6 +26,7 @@ const CATEGORY_BANNERS: Partial<Record<string, Pick<ComponentProps<typeof HomeCa
 };
 
 export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps<AppStackParamList, 'HomeCategory'>) {
+  useLanguageRender();
   const isFocused = useIsFocused();
   const tabs = useHomeTabs();
   const tab = (tabs.data ?? []).find((item) => item.id === route.params.tabId);
@@ -47,7 +50,7 @@ export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps
           bottomEdge={hasStraightHeader ? 'straight' : banner?.bottomEdge}
           imageUri={tab?.headerImageUrl || (isFestival ? tab?.festival?.headerImageUri ?? undefined : categoryKind === 'groceries' ? groceryHeaderImage : undefined)}
           fallbackImageUri={categoryKind === 'groceries' ? groceryHeaderImage : undefined}
-          backgroundColor={isFestival ? tab?.festival?.backgroundColor : undefined}
+          backgroundColor={isFestival ? tab?.festival?.headerColor : undefined}
           imageFit={isFestival ? 'contain' : 'cover'}
           seamless={isFestival}
         />
@@ -59,9 +62,9 @@ export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps
               <BrowseLoadingText message={BROWSE_LOADING_COPY.all} />
             ) : (
               <>
-                <Text className="text-center text-sm text-ink/60">{tabs.hasTabLoadError ? 'We couldn’t load this category.' : 'This category is no longer available.'}</Text>
+                <Text className="text-center text-sm text-ink/60">{tabs.hasTabLoadError ? translateUI("ui.cc151d9d543211fe", undefined, "We couldn’t load this category.") : translateUI("ui.6af8e6c97ee422e5", undefined, "This category is no longer available.")}</Text>
                 <Pressable accessibilityRole="button" onPress={tabs.hasTabLoadError ? tabs.retryTabs : () => navigation.goBack()} className="min-h-11 justify-center rounded-2xl bg-[#F3F4F6] px-5">
-                  <Text className="font-semibold text-ink">{tabs.hasTabLoadError ? 'Try again' : 'Back to Home'}</Text>
+                  <Text className="font-semibold text-ink">{tabs.hasTabLoadError ? translateUI("ui.d8b8392e2c542950", undefined, "Try again") : translateUI("ui.eec78426776352f1", undefined, "Back to Home")}</Text>
                 </Pressable>
               </>
             )}

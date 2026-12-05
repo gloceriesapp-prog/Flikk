@@ -23,6 +23,7 @@ jest.mock('../src/screens/home/groceries/shops-you-know/GroceryStorePreviewCard'
 jest.mock('../src/screens/home/regional/nearby-shops/RegionalShopCard', () => ({ RegionalShopCard: () => null }));
 jest.mock('../src/screens/home/content/ContentImage', () => ({ ContentImage: () => null }));
 jest.mock('../src/screens/home/content/ContentTiles', () => ({ ContentTiles: () => null }));
+jest.mock('../src/screens/home/festival/components/FestivalFeatureCards', () => ({ FestivalFeatureCards: () => null }));
 jest.mock('../src/screens/home/fresh/home-grown-nearby/HomeGrownBackground', () => ({ HomeGrownBackground: () => null }));
 jest.mock('../src/screens/home/festival/picks/FestivalPicksSection', () => ({ FestivalPicksSection: 'Text' }));
 jest.mock('../src/screens/home/festival/greeting/FestivalGreetingPanel', () => ({ FestivalGreetingPanel: () => null }));
@@ -66,11 +67,11 @@ it('exposes ordered shelf rows without eagerly mounting their product cards', as
   const second = { ...puja, id: 'second-shelf', title: 'Second published shelf' };
   mockContent.sections = [puja, second];
   const hook = await renderHook(() => useManagedHomeSectionItems('festivals'));
-  expect(hook.result.current.map(row => row.key)).toEqual(['festival-puja', 'second-shelf', 'footer-space']);
-  const visible = await render(hook.result.current[0].node);
+  expect(hook.result.current.map(row => row.key)).toEqual(['christmas-featured-cards', 'festival-puja', 'second-shelf', 'footer-space']);
+  const visible = await render(hook.result.current[1].node);
   expect(visible.getByText('Puja essentials')).toBeTruthy();
   expect(visible.queryByText('Second published shelf')).toBeNull();
-  await visible.rerender(hook.result.current[1].node);
+  await visible.rerender(hook.result.current[2].node);
   expect(visible.getByText('Second published shelf')).toBeTruthy();
 });
 

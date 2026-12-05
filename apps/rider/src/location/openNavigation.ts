@@ -1,16 +1,13 @@
-// "Navigate" = hand off to the rider's real maps app for turn-by-turn — same
-// pattern Blinkit/Swiggy/Uber use, not an in-app nav SDK (paid, native, heavy).
-// The in-app DeliveryMapView stays for "am I close?" context; THIS is the
-// actual driving directions. Free, no API key, no new dep — just a deep-link.
-//
-// Android: google.navigation: drops straight into Maps driving mode.
-// iOS: prefer the Google Maps app if installed (comgooglemaps://), else Apple
-// Maps (maps://). Both platforms fall back to the universal https Maps URL,
-// which always resolves (app or browser).
+// "Map" = hand off to Google Maps for turn-by-turn, the way Blinkit/Swiggy/
+// Uber riders navigate — not an in-app nav SDK (paid, native, heavy). The
+// in-app DeliveryMapView stays for "am I close?" context; THIS is the actual
+// directions. Free, no API key, no new dep — just a deep link. Which link per
+// platform, and why, lives in navigationLinks.ts.
 
 import { Alert, Linking, Platform } from 'react-native';
 import type { Coordinates } from './riderLocation';
 import { track } from '../analytics/track';
+import { androidNavigationUrl, iosGoogleMapsUrl, webNavigationUrl } from './navigationLinks';
 
 function isRealCoord(c: Coordinates | null | undefined): c is Coordinates {
   return (
@@ -21,31 +18,23 @@ function isRealCoord(c: Coordinates | null | undefined): c is Coordinates {
   );
 }
 
-// Universal, always-resolves deep-link (app if installed, browser otherwise).
-function webMapsUrl(lat: number, lng: number): string {
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`;
-}
-
 export async function openNavigation(coords: Coordinates | null | undefined, label?: string): Promise<void> {
   if (!isRealCoord(coords)) {
     Alert.alert('No location for this stop', label ? `We don't have map coordinates for ${label} yet.` : 'No map coordinates on file.');
     return;
   }
-  const { latitude: lat, longitude: lng } = coords;
   // No label in props: it can be the customer's name.
   track('navigation_opened');
+  const web = webNavigationUrl(coords);
 
   if (Platform.OS === 'android') {
-    // google.navigation: is Android-only and Maps is effectively always present.
-    await Linking.openURL(`google.navigation:q=${lat},${lng}`).catch(() => Linking.openURL(webMapsUrl(lat, lng)));
+    await Linking.openURL(androidNavigationUrl(coords)).catch(() => Linking.openURL(web));
     return;
   }
 
-  // iOS — prefer Google Maps app, fall back to Apple Maps, then web.
-  const gmaps = `comgooglemaps://?daddr=${lat},${lng}&directionsmode=driving`;
-  if (await Linking.canOpenURL(gmaps).catch(() => false)) {
-    await Linking.openURL(gmaps);
-    return;
-  }
-  await Linking.openURL(`maps://?daddr=${lat},${lng}&dirflg=d`).catch(() => Linking.openURL(webMapsUrl(lat, lng)));
+  // iOS: the Google Maps app straight into navigation; openURL rejects when
+  // the app isn't installed, so fall back to Google Maps in the browser —
+  // never Apple Maps. (No canOpenURL: comgooglemapsurl isn't in
+  // LSApplicationQueriesSchemes, and openURL doesn't need it to be.)
+  await Linking.openURL(iosGoogleMapsUrl(coords)).catch(() => Linking.openURL(web));
 }

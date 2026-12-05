@@ -3,37 +3,39 @@
 // Chicken-only options (products.cut_options_enabled / bulk_min_kg): the
 // customer app then asks for small/medium/large pieces, and an order with at
 // least bulkMinKg kg of this product becomes a bulk order the store confirms
-// within the bulk response window (Settings). Shown only for chicken/meat categories.
+// within the bulk response window (Settings). Shown only for chicken categories.
 
 import { MAX_BULK_MIN_KG } from '@/lib/productValidation';
-import { categoryAllowsCutOptions } from '@/lib/product-options';
+import { isChickenProduct } from '../../../../../packages/product-options/chicken.cjs';
 
 const FIELD_CLASS =
   'w-28 rounded-xl border border-border bg-card px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
 
 export function ChickenOptionsEditor({
   category,
-  enabled,
+  name,
   bulkMinKg,
   onChange,
 }: {
   category: string;
+  name?: string;
   enabled: boolean;
   bulkMinKg: number | null;
   onChange: (next: { cutOptionsEnabled: boolean; bulkMinKg: number | null }) => void;
 }) {
-  if (!categoryAllowsCutOptions(category)) return null;
+  if (!isChickenProduct({ category, name })) return null;
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-border px-3 py-3">
       <label className="flex items-center gap-2 text-sm font-medium text-ink">
         <input
           type="checkbox"
-          checked={enabled}
+          checked
+          disabled
           onChange={(e) => onChange({ cutOptionsEnabled: e.target.checked, bulkMinKg: e.target.checked ? bulkMinKg ?? 5 : null })}
         />
-        Chicken: offer cut sizes (small / medium / large) and bulk orders
+        Chicken: small / medium / large cut size is required
       </label>
-      {enabled && (
+      {(
         <label className="flex flex-wrap items-center gap-2 text-xs text-muted">
           Bulk order from
           <input

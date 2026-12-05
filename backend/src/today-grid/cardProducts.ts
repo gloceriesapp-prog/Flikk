@@ -30,3 +30,13 @@ export function cardProductIds(item: ItemConfig, live: Pick<NearbyLive, 'product
   const rank = new Map(live.ranked.map((id, index) => [id, index]));
   return [...new Set(ids)].sort((a, b) => (rank.get(a) ?? 1e9) - (rank.get(b) ?? 1e9)).slice(0, CARD_PRODUCT_LIMIT);
 }
+
+// Extra products for configured page sections are restricted to the same live,
+// nearby approved assortment. Admin IDs are selectors, never trusted rows.
+export function cardPageProductIds(item: ItemConfig, live: Pick<NearbyLive, 'products' | 'ranked' | 'popularWeek' | 'availability'>, user: UserSummary): string[] {
+  const main = cardProductIds(item, live, user);
+  if (!item.page?.enabled) return main;
+  const eligible = new Set(live.products.map(product => product.id));
+  return [...new Set([...main, ...item.page.sections.filter(section => section.enabled && section.kind === 'products')
+    .flatMap(section => section.productIds).filter(id => eligible.has(id))])].slice(0, 300);
+}

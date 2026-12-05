@@ -1,3 +1,6 @@
+import { useContentText } from '../../features/language/content/ContentText';
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // Plain content block, not its own scroller — ProductDetailSheet.tsx owns one
 // Animated.ScrollView for the whole card (hero image + this block scroll
 // together, and that scroll offset is what drives the card's grow-to-full-
@@ -24,7 +27,7 @@
 // was removed per an earlier explicit ask.
 
 import { ChevronRightIcon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { stockLabel } from '../stockLabel';
 import { ProductPriceRow } from '../ProductPriceRow';
 import { GILROY } from '../../theme/fonts';
@@ -41,13 +44,13 @@ import { flavourChoices } from './flavourSelection';
 import { ProductServingOptions } from './ProductServingOptions';
 import { ProductPreorderOptions } from './ProductPreorderOptions';
 import type { CartPreorder } from '../../store/preorder';
-import type { CutSize, Serving } from '../../store/cartIdentity';
+import { requiresChickenCut, type CutSize, type Serving } from '../../store/cartIdentity';
 import { SellerDetailsCard } from './SellerDetailsCard';
 import { SimilarProductsRow } from './SimilarProductsRow';
 import { ProductServiceHighlights } from './ProductServiceHighlights';
 import type { Product } from '../../screens/home/products/types';
 import { useDeliveryWindow } from '../../api/deliverySettings';
-import { formatWindow } from '../../utils/deliveryWindow';
+import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
 
 interface Props {
   product: Product;
@@ -78,8 +81,10 @@ interface Props {
 }
 
 export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant, selectedCut, onSelectCut, selectedOptionId, onSelectOption, selectedServing, onSelectServing, preorder, onSelectPreorder, onSelectProduct, onOpenStore }: Props) {
+  useLanguageRender();
   const { name, localName, weight, storeName, sellerDetails } = product;
-  const deliveryWindow = useDeliveryWindow([product.categoryLabel]);
+  const displayName = useContentText('product', product.id, 'name', name);
+  const deliveryWindow = useDeliveryWindow(productDeliveryCategories(product));
   const option = product.options?.find(o => o.id === selectedOptionId);
   const { price, originalPrice, unitPriceLabel } = flavourPrice(product, option);
   const variants = product.variants?.map(v => ({ ...v, ...flavourPrice(product, option, v) }));
@@ -91,7 +96,7 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
 
   // With no option pickers between them, the size line hugs the title with
   // the same 4px gap it has above the price (card gap-3 minus -mt-2).
-  const hasOptions = hasRealVariants || !!(product.cutOptions && selectedCut && onSelectCut)
+  const hasOptions = hasRealVariants || !!(requiresChickenCut(product) && onSelectCut)
     || !!(product.options?.length && onSelectOption) || !!(product.preorder && onSelectPreorder)
     || !!(product.servingOptions?.length && onSelectServing);
 
@@ -100,8 +105,8 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
       <View className="gap-3 rounded-2xl bg-[#FFFFFF] px-4 py-4">
         <View className="flex-row items-start justify-between gap-3">
           <Text className="flex-1 text-[18px] leading-[24px] text-ink" style={{ fontFamily: GILROY.bold }}>
-            {name}
-            {localName ? ` (${localName})` : ''}
+            {displayName}
+            {localName ? translateUI("ui.65de8fe2269137fb", {value1: localName}, " ({value1})") : ''}
           </Text>
         </View>
 
@@ -124,7 +129,11 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
           />
         ) : null}
 
-        {product.cutOptions && selectedCut && onSelectCut ? (
+        {requiresChickenCut(product) && !hasRealVariants ? <View>
+          <Text className="text-[14px] font-bold text-ink">{weight}</Text>
+          {lowStock ? <Text className="mt-1 text-[11px] font-semibold leading-[16px] text-[#8A8F98]">{lowStock}</Text> : null}
+        </View> : null}
+        {requiresChickenCut(product) && onSelectCut ? (
           <ProductCutOptions selected={selectedCut} onSelect={onSelectCut} bulkMinKg={product.bulkMinKg} />
         ) : null}
 
@@ -140,7 +149,7 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
           <ProductServingOptions options={product.servingOptions} selected={selectedServing} onSelect={onSelectServing} />
         ) : null}
 
-        {!hasRealVariants && <View className={hasOptions ? '' : '-mt-2'}>
+        {!hasRealVariants && !requiresChickenCut(product) && <View className={hasOptions ? '' : '-mt-2'}>
           <Text className="text-[14px] font-bold text-ink">{weight}</Text>
           {lowStock ? <Text className="mt-1 text-[11px] font-semibold leading-[16px] text-[#8A8F98]">{lowStock}</Text> : null}
         </View>}
@@ -152,13 +161,13 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
               onPress={onOpenStore}
               disabled={!onOpenStore}
               accessibilityRole="button"
-              accessibilityLabel={`Explore all products from ${storeName}`}
+              accessibilityLabel={translateUI("ui.cc75f78fe4c305cc", {value1: storeName}, "Explore all products from {value1}")}
               className="flex-row items-center gap-3 active:opacity-70"
             >
               <Image source={{ uri: product.storePhotoUrl || PLACEHOLDER_IMAGE_URI }} className="h-10 w-10 rounded-xl" resizeMode="cover" />
               <View className="flex-1">
                 <Text className="text-[15px] font-semibold text-ink">{storeName}</Text>
-                <Text className="text-[13px] text-ink/50 font-medium mt-0.5">Explore all products</Text>
+                <Text className="text-[13px] text-ink/50 font-medium mt-0.5">{translateUI("ui.6d1bcd79f8f497cb", undefined, "Explore all products")}</Text>
               </View>
               <AppIcon icon={ChevronRightIcon} size={16} color={colors.ink} />
             </Pressable>

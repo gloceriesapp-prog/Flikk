@@ -1,5 +1,7 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { IconlyDeliveryBox } from '../../../components/icons/IconlyDeliveryBox';
 import { useOrderRating } from '../../../features/order-rating/useOrderRating';
 import { OrderRatingStars } from './OrderRatingStars';
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export function RateOrderModal({ orderId, storeName, onClose }: Props) {
+  useLanguageRender();
   const [score, setScore] = useState(0);
   const [comment, setComment] = useState('');
   const rating = useOrderRating(orderId, true);
@@ -33,10 +36,9 @@ export function RateOrderModal({ orderId, storeName, onClose }: Props) {
                 <IconlyDeliveryBox size={26} color="#155DFC" active />
               </View>
               <Text accessibilityRole="header" className="text-center text-[23px] font-bold tracking-tight text-ink">
-                How was your delivery?
-              </Text>
+                {translateUI("ui.29f2f1ed9d912f43", undefined, "How was your delivery?")}</Text>
               <Text className="mt-1.5 text-center text-sm leading-5 text-ink/65">
-                Rate your order from {storeName}.
+                {translateUI("ui.d0dc08280ccd64f3", undefined, "Rate your order from ")}{storeName}.
               </Text>
             </View>
 
@@ -45,8 +47,8 @@ export function RateOrderModal({ orderId, storeName, onClose }: Props) {
             <TextInput
               value={comment}
               onChangeText={setComment}
-              accessibilityLabel="Add an optional comment"
-              placeholder="Add a comment (optional)"
+              accessibilityLabel={translateUI("ui.6a4e196df420bd58", undefined, "Add an optional comment")}
+              placeholder={translateUI("ui.d173c968793c24eb", undefined, "Add a comment (optional)")}
               placeholderTextColor="#68707B"
               editable={!rating.isSaving}
               maxLength={2000}
@@ -64,7 +66,7 @@ export function RateOrderModal({ orderId, storeName, onClose }: Props) {
                 disabled={rating.isSaving}
                 className="flex-1 items-center rounded-2xl bg-[#F3F4F6] px-2 py-3.5"
               >
-                <Text className="text-center text-sm font-semibold text-ink">Later</Text>
+                <Text className="text-center text-sm font-semibold text-ink">{translateUI("ui.73b6e48a1b552d11", undefined, "Later")}</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -72,7 +74,7 @@ export function RateOrderModal({ orderId, storeName, onClose }: Props) {
                 disabled={score === 0 || rating.isSaving}
                 className="flex-1 items-center rounded-2xl bg-primary px-2 py-3.5 disabled:opacity-40"
               >
-                <Text className="text-center text-sm font-semibold text-white">{rating.isSaving ? 'Sending…' : 'Submit rating'}</Text>
+                <Text className="text-center text-sm font-semibold text-white">{rating.isSaving ? translateUI("ui.b8ed5279e897be5d", undefined, "Sending…") : translateUI("ui.32944f26fb95eefb", undefined, "Submit rating")}</Text>
               </Pressable>
             </View>
           </ScrollView>

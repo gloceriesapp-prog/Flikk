@@ -3,6 +3,7 @@ import type { CreateOrderItem } from './orders';
 import type { CutSize, Serving } from '../store/cartIdentity';
 
 export interface CheckoutQuote {
+  welcome?: import('../features/welcome-delivery/useWelcomeDelivery').WelcomeDeliveryStatus;
   token: string;
   version: string;
   expiresAt: number;

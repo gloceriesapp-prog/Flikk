@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { LiveProduct } from './availability.js';
-import { cardProductIds } from './cardProducts.js';
-import { DEFAULT_ITEMS, type ItemConfig } from '../../../packages/today-grid/index.js';
+import { cardPageProductIds, cardProductIds } from './cardProducts.js';
+import { defaultCardPage, DEFAULT_ITEMS, type ItemConfig } from '../../../packages/today-grid/index.js';
 import { availability, GUEST } from './fixtures.js';
 
 const p = (id: string, patch: Partial<LiveProduct> = {}): LiveProduct => ({ id, store_id: 's', category: 'Chips & Namkeen', sub_category_id: null, price: 10, original_price: null,
@@ -21,4 +21,13 @@ it('opens the live in-stock products of the card’s target, most popular first'
   expect(ids(DEFAULT_ITEMS['your-usuals'])).toEqual(['a', 'd']);
   expect(ids({ ...DEFAULT_ITEMS['tea-coffee'], target: { type: 'subcategory', id: 'sub-1' } })).toEqual(['b']);
   expect(ids({ ...DEFAULT_ITEMS['tea-coffee'], target: { type: 'products', productIds: ['e', 'gone', 'a'] } })).toEqual(['a', 'e']);
+});
+
+it('only hydrates visible page picks from the eligible nearby inventory', () => {
+  const page = defaultCardPage();
+  page.sections[0].productIds = ['e', 'missing', 'b'];
+  page.sections.push({ ...page.sections[0], id: 'hidden', enabled: false, productIds: ['d'] });
+  const item = { ...DEFAULT_ITEMS['tea-coffee'], target: { type: 'products' as const, productIds: ['a'] }, page };
+  expect(cardPageProductIds(item, live, user)).toEqual(['a', 'e', 'b']);
+  expect(cardPageProductIds({ ...item, page: { ...page, enabled: false } }, live, user)).toEqual(['a']);
 });

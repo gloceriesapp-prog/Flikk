@@ -48,9 +48,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CartBar } from '../CartBar/CartBar';
 import { BOTTOM_NAV_HORIZONTAL_INSET } from './layout';
 import { BottomNavBarItem } from './BottomNavBarItem';
-import { PRE_ORDER_WIDTH, PreOrderNavButton } from './PreOrderNavButton';
+import { CALL_TO_ORDER_WIDTH, CallToOrderNavButton } from './CallToOrderNavButton';
 import { BOTTOM_NAV_TABS } from './data';
 import type { AppStackParamList } from '../../navigation/types';
+import { shoppingTabAction, type ShoppingTabRoute } from '../../navigation/home/shoppingTabAction';
 
 // The pill's own real height (icon + label + vertical padding) — used to
 // vertically CENTER the circle button against it, not bottom-align the
@@ -61,11 +62,11 @@ const PILL_HEIGHT = 73;
 // (was +4) per an explicit ask to sit the whole nav a little closer to
 // the screen edge.
 const PILL_BOTTOM_OFFSET = -10;
-// iOS: pill + round Pre-order button share the row, 16 pt from each edge.
+// iOS: pill + Call to order button share the row, 16 pt from each edge.
 const ROW_INSET = 16;
 const SIDE_GAP = 8;
-// Pre-order tab runs to the right screen edge (no right inset); its width
-// (PRE_ORDER_WIDTH) lives with the button.
+// Call to order button runs to the right screen edge (no right inset); its width
+// (CALL_TO_ORDER_WIDTH) lives with the button.
 
 // isLiquidGlassAvailable() alone only confirms the GlassView *component*
 // exists — expo-glass-effect's own isGlassEffectAPIAvailable() doc note
@@ -99,7 +100,7 @@ const NAV_BOTTOM_OFFSET = IS_ANDROID ? 0 : PILL_BOTTOM_OFFSET;
 // link, anything.
 const ROUTE_TO_TAB_ID: Record<string, string> = {
   Home: 'home',
-  Reorder: 'order-again',
+  PreOrder: 'pre-order',
   Categories: 'categories',
   Store: 'store',
 };
@@ -116,10 +117,13 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute();
   const activeId = ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home';
-  // The pill's measured height sizes the round Pre-order button to match.
+  // The pill's measured height sizes the Call to order button to match.
   const [pillHeight, setPillHeight] = useState(PILL_HEIGHT);
   const measureBar = (height: number) => { setPillHeight(height); onBarHeightChange?.(height); };
-  const openPreOrder = () => navigation.navigate('PreOrder');
+  const openTab = (name: ShoppingTabRoute) => {
+    const action = shoppingTabAction(navigation.getState(), name);
+    if (action) navigation.dispatch(action);
+  };
 
   // Always-visible fallback for screens that don't drive this (no scroll
   // tracking there yet) — keeping the hook order identical regardless of
@@ -140,10 +144,10 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   }));
 
   function handlePress(tabId: string) {
-    if (tabId === 'categories') navigation.navigate('Categories');
-    if (tabId === 'home') navigation.navigate('Home');
-    if (tabId === 'store') navigation.navigate('Store');
-    if (tabId === 'order-again') navigation.navigate('Reorder');
+    if (tabId === 'categories') openTab('Categories');
+    if (tabId === 'home') openTab('Home');
+    if (tabId === 'store') openTab('Store');
+    if (tabId === 'pre-order') openTab('PreOrder');
   }
 
   return (
@@ -195,17 +199,17 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
             {BOTTOM_NAV_TABS.map((tab) => (
               <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />
             ))}
-            <View style={{ marginRight: -8 }}><PreOrderNavButton height={44} onPress={openPreOrder} /></View>
+            <View style={{ marginRight: -8 }}><CallToOrderNavButton height={44} /></View>
           </View>
         </View>
       ) : (<>
-        {/* Pill on the left, round Pre-order button on the right; both
+        {/* Pill on the left, Call to order button on the right; both
             get an even shadow halo on every side. */}
         <View
           style={{
             position: 'absolute',
             left: ROW_INSET,
-            right: PRE_ORDER_WIDTH + SIDE_GAP,
+            right: CALL_TO_ORDER_WIDTH + SIDE_GAP,
             bottom: insets.bottom + PILL_BOTTOM_OFFSET,
             shadowColor: '#000000',
             shadowOffset: { width: 0, height: 0 },
@@ -266,7 +270,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
         </View>
         <View style={{ position: 'absolute', right: 0, bottom: insets.bottom + PILL_BOTTOM_OFFSET, shadowColor: '#000000',
           shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.18, shadowRadius: 16 }}>
-          <PreOrderNavButton height={pillHeight} onPress={openPreOrder} />
+          <CallToOrderNavButton height={pillHeight} />
         </View>
       </>)}
 

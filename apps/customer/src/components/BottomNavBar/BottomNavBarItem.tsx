@@ -1,6 +1,7 @@
-import { Platform, Pressable, Text, View } from 'react-native';
-import { IconlyHome, IconlyStore, type IconlyIconProps } from '../icons/iconly';
-import { NavBuyAgainIcon } from '../icons/NavBuyAgainIcon';
+import { translateCopy,useLanguageRender } from '../../features/language/translate';
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { Platform, Pressable, View } from 'react-native';
+import { IconlyHome, IconlyStore, IconlyTimer, type IconlyIconProps } from '../icons/iconly';
 import { NavCategoryIcon } from '../icons/NavCategoryIcon';
 import type { NavTab } from './data';
 
@@ -14,18 +15,19 @@ interface Props {
 // inactive, filled when active).
 const ICON_BY_TAB: Record<string, React.ComponentType<IconlyIconProps>> = {
   home: IconlyHome,
-  'order-again': NavBuyAgainIcon,
+  'pre-order': IconlyTimer,
   categories: NavCategoryIcon,
   store: IconlyStore,
 };
 
 // Every glyph is drawn in a 24-unit box but fills a different share of it
-// (Home reaches ~21.5 units, Categories ~20.5, Store ~19.8, Buy again ~19.5),
+// (Home reaches ~21.5 units, Categories ~20.5, Store ~19.8, Pre-order ~19.5),
 // so the same size would look uneven. Each is scaled so the visible drawing
 // comes out the same, about 17 pt across.
-const ICON_SIZE: Record<string, number> = { home: 19, categories: 20, store: 20.7, 'order-again': 21 };
+const ICON_SIZE: Record<string, number> = { home: 19, categories: 20, store: 20.7, 'pre-order': 21 };
 
 export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
+  useLanguageRender();
   const Icon = ICON_BY_TAB[tab.id] ?? IconlyHome;
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: isActive }} className="min-w-0 flex-1 items-center px-0">
@@ -44,7 +46,7 @@ export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
           className={`text-[11px] ${isActive ? 'font-bold text-ink' : 'font-medium text-ink/60'
             }`}
         >
-          {tab.label}
+          {translateCopy(tab.label)}
         </Text>
       </View>
     </Pressable>

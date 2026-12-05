@@ -8,22 +8,21 @@ jest.mock('../src/components/AppImage', () => ({ AppImage: (props: unknown) => {
   return <View {...props as object} testID="category-artwork" />;
 } }));
 
-it('uses a two-slot lead tile and standard gray category cards with aligned artwork heights', async () => {
+it('uses four equal standard category cards per row, including the first and partial rows', async () => {
   const items = Array.from({ length: 5 }, (_, i) => createItem(`tile-${i}`, i === 0 ? 'Rice & Atta' : `Tile ${i}`));
   const onOpen = jest.fn();
   const view = await render(<GroceryCategoryGrid items={items} imageForItem={() => 'https://images.gloceries.com/rice.png'} onOpen={onOpen} />);
-  expect(view.getAllByTestId('grocery-category-cell').map(cell => cell.props.style.width)).toEqual(['50%', '25%', '25%', '25%', '25%']);
+  expect(view.getAllByTestId('grocery-category-cell').map(cell => cell.props.style.width)).toEqual(['25%', '25%', '25%', '25%', '25%']);
   const image = view.getAllByTestId('category-artwork')[0]!;
   expect(image.props.resizeMode).toBe('contain');
   expect(image.props.style).toMatchObject({ width: '90%', height: '90%' });
   expect(image.parent!.props.style).toMatchObject({ backgroundColor: '#F2F2F2', borderRadius: 18 });
-  const height = image.parent!.props.style.height;
-  expect(height).toBeGreaterThan(0);
-  for (const photo of view.getAllByTestId('category-artwork')) expect(photo.parent!.props.style.height).toBe(height);
+  for (const photo of view.getAllByTestId('category-artwork')) {
+    expect(photo.parent!.props.style.aspectRatio).toBe(0.95);
+  }
   await fireEvent.press(view.getByRole('button', { name: 'Shop Rice & Atta' }));
   expect(onOpen).toHaveBeenCalledWith(items[0]);
-  await view.rerender(<GroceryCategoryGrid items={items} columns={3} imageForItem={() => undefined} onOpen={onOpen} />);
-  expect(view.getAllByTestId('grocery-category-cell')[0]!.props.style.width).toBe(`${100 / 3}%`);
+
 });
 it('matches chosen catalogue scope rather than the custom title and never leaks unrelated products', () => {
   const products = [

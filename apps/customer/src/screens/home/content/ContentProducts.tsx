@@ -1,5 +1,6 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { useCallback } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { horizontalProductCardWidth } from '../products/horizontalProductLayout';
 import { HorizontalProductRail } from '../products/HorizontalProductRail';
 import type { Product } from '../products/types';

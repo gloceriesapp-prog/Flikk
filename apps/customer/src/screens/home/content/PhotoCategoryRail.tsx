@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ShoppingBasket01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
@@ -11,12 +13,13 @@ interface Props {
 }
 
 export function PhotoCategoryRail({ items, imageForItem, onOpen }: Props) {
+  useLanguageRender();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2.5 px-5">
       {items.map((item) => {
         const image = imageForItem(item);
         return (
-          <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Shop ${item.title}`}
+          <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={translateUI("ui.534dd7d583096a14", {value1: item.title}, "Shop {value1}")}
             onPress={() => onOpen(item)}
             className="w-28 gap-1.5 active:opacity-80">
             <View

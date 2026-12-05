@@ -18,3 +18,12 @@ it('header colour: Udupi > Pre-order > category tab > All', () => {
 it('every fixed header colour keeps the white header text readable (4.5:1+)', () => {
   for (const hex of Object.values(HEADER_COLORS)) expect(onWhite(hex)).toBeGreaterThanOrEqual(4.5);
 });
+
+
+it('uses the festival header colour from Admin for tap intent and retained state', () => {
+  const input = { udupi: false, preorder: false, tabName: 'Festivals', tabHeaderColor: '#76090F' };
+  expect(headerColorFor(input)).toBe('#76090F');
+  expect(onWhite('#76090F')).toBeGreaterThanOrEqual(4.5);
+  expect(headerColorFor({ ...input, udupi: true })).toBe(HEADER_COLORS.udupi);
+  expect(headerColorFor({ ...input, tabHeaderColor: 'invalid' })).toBe(headerColorFor({ ...input, tabHeaderColor: undefined }));
+});

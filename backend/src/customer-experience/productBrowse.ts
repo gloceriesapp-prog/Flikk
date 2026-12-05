@@ -7,12 +7,41 @@ import { browsePage, deliveryStores, hydrateBrowse, optionalUuid } from './brows
 import { PREORDER_SLOT_SELECT } from '../lib/preorders.js';
 import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
 export const productBrowseRouter = Router();
+// Web storefront and future app clients use the same scoped catalogue DTO.
+// Keyset pagination keeps large catalogues bounded without offset drift.
+productBrowseRouter.get('/catalog', async (req, res, next) => {
+  try {
+    const stores = await deliveryStores(req.query);
+    const page = browsePage(req.query, ['catalog-v1', stores]);
+    if (!stores.length) { res.json({ products: [], nextCursor: null }); return; }
+    let query = supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
+      .in('store_id', stores).eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .is('quick_tab_key', null).order('id').limit(page.limit + 1);
+    if (page.after) query = query.gt('id', page.after.id);
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as { id: string }[];
+    const selected = rows.slice(0, page.limit);
+    res.json({ products: applyCustomerPrices(selected), nextCursor: rows.length > page.limit ? page.cursor({ id: selected.at(-1)!.id, score: 0 }) : null });
+  } catch (error) { next(error); }
+});
+productBrowseRouter.get('/product/:id', async (req, res, next) => {
+  try {
+    const id = req.params.id;
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+      throw new AppError(400, 'INVALID_PRODUCT', 'Choose a valid product.');
+    const stores = await deliveryStores(req.query);
+    const products = await hydrateBrowse([{ id }], stores, PRODUCT_WITH_VARIANTS_SELECT);
+    res.json({ products: applyCustomerPrices(products), nextCursor: null });
+  } catch (error) { next(error); }
+});
+
 productBrowseRouter.get('/search', async (req, res, next) => {
   try {
     const q = req.query.q;
     if (typeof q !== 'string' || q.trim().length < 2 || q.length > 100) throw new AppError(400, 'INVALID_SEARCH', 'Search must have 2–100 characters.');
     const stores = await deliveryStores(req.query);
-    const page = browsePage(req.query, ['search-flavours-v2', q.trim(), stores]);
+    const page = browsePage(req.query, ['search-localized-v3', q.trim(), stores]);
     const { data, error } = stores.length ? await supabase.rpc('search_customer_product_matches', {
       p_stores: stores, p_query: q.trim(), p_after_score: page.after?.score ?? null, p_after_id: page.after?.id ?? null, p_limit: page.limit + 1,
     }) : { data: [], error: null };

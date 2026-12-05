@@ -1,9 +1,10 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../features/language/LocalizedText";
 // Renders N visual boxes but is driven by a single hidden TextInput — the
 // reliable cross-platform pattern for OTP entry (avoids per-box focus/paste
 // bugs that come from managing N separate TextInputs).
 
 import { useRef } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 const OTP_LENGTH = 6;
 

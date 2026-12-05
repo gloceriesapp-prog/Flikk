@@ -92,11 +92,15 @@ export function validateAppContentInput(body: unknown) {
     if (!COPY_KEY_PATTERN.test(key)) throw new Error(`"${key}" is not a valid key — use dotted names like home.search.placeholder.`);
     if (typeof value !== 'string') throw new Error(`Value for "${key}" must be text.`);
     if (value.length > COPY_VALUE_MAX) throw new Error(`Value for "${key}" must be ${COPY_VALUE_MAX} characters or fewer.`);
-    if (COPY_KEYS[key]?.kind === 'image' && value.trim() && !HTTPS_URL.test(value.trim())) throw new Error(`"${key}" must be an https:// image link.`);
+    // Bento artwork has its own editor instead of a generic App content field.
+    const image = COPY_KEYS[key]?.kind === 'image' || key === 'home.todayGrid.headerImageUrl';
+    if (image && value.trim() && !HTTPS_URL.test(value.trim())) throw new Error(`"${key}" must be an https:// image link.`);
     if (COPY_KEYS[key]?.kind === 'toggle' && !['', 'true', 'false'].includes(value)) throw new Error(`"${key}" must be true or false.`);
     const choices = COPY_KEYS[key]?.options;
     if (choices && value !== '' && !choices.some(choice => choice.value === value)) throw new Error(`"${key}" must be one of: ${choices.map(choice => choice.value).join(', ')}.`);
-    copy[key] = COPY_KEYS[key]?.kind === 'image' ? value.trim() : value;
+    if (key === 'legal.fssaiNumber' && value.trim() && !/^\d{14}$/.test(value.trim())) throw new Error('FSSAI licence must contain exactly 14 digits.');
+    if (key === 'legal.grievanceOfficer.email' && value.trim() && !EMAIL.test(value.trim())) throw new Error('Enter a valid public grievance email.');
+    copy[key] = image ? value.trim() : value;
   }
   if (new TextEncoder().encode(JSON.stringify(copy)).length >= 60000) throw new Error('UI copy is too large.');
 

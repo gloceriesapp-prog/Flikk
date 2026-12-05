@@ -1,8 +1,10 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useEffect, useRef, useState } from 'react';
 import { StarIcon } from '@hugeicons/core-free-icons';
 import * as Haptics from 'expo-haptics';
 import * as StoreReview from 'expo-store-review';
-import { Linking, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
@@ -22,9 +24,10 @@ const PLAY_LISTING = 'market://details?id=com.gloceries.customer';
 const OPENS_STORE_FROM = 4;
 
 function Star({ filled, onPress, bounce }: { filled: boolean; onPress: () => void; bounce: ReturnType<typeof useSharedValue<number>> }) {
+  useLanguageRender();
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: bounce.value }] }));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={filled ? "Selected star" : "Rate star"} onPress={onPress} hitSlop={6}>
+    <Pressable accessibilityRole="button" accessibilityLabel={filled ? translateUI("ui.b2fbd70d9175dea6", undefined, "Selected star") : translateUI("ui.40ac7ffb265ffc8b", undefined, "Rate star")} onPress={onPress} hitSlop={6}>
       <Animated.View style={animatedStyle}>
         <AppIcon
           icon={StarIcon}
@@ -39,6 +42,7 @@ function Star({ filled, onPress, bounce }: { filled: boolean; onPress: () => voi
 }
 
 export function RateUsModal({ visible, onClose }: Props) {
+  useLanguageRender();
   const sessionEpoch = useAuthStore(state => state.sessionEpoch);
   // Each visible account session starts with fresh feedback state. Closing
   // unmounts the body and invalidates pending acknowledgements.
@@ -46,6 +50,7 @@ export function RateUsModal({ visible, onClose }: Props) {
 }
 
 function RateUsContent({ onClose }: Omit<Props, 'visible'>) {
+  useLanguageRender();
   const [rating, setRating] = useState(0);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,8 +125,8 @@ function RateUsContent({ onClose }: Omit<Props, 'visible'>) {
         <View className="items-center rounded-t-[32px] bg-white px-6 pb-safe pt-7">
           {!hasSubmitted ? (
             <>
-              <Text className="text-[20px] font-bold leading-6 text-ink">Enjoying Gloceries?</Text>
-              <Text className="mt-2 text-center text-[15px] leading-[22px] text-ink/70">Tap a star to rate your experience</Text>
+              <Text className="text-[20px] font-bold leading-6 text-ink">{translateUI("ui.93b81f87e0a0665a", undefined, "Enjoying Gloceries?")}</Text>
+              <Text className="mt-2 text-center text-[15px] leading-[22px] text-ink/70">{translateUI("ui.31d71b3b5994f3e3", undefined, "Tap a star to rate your experience")}</Text>
 
               {!!error && <Text className="mt-2 text-center text-red-600">{error}</Text>}
               <View className="mt-6 flex-row gap-2 pb-2">
@@ -133,10 +138,10 @@ function RateUsContent({ onClose }: Omit<Props, 'visible'>) {
           ) : (
             <View className="items-center py-4">
               <Text className="text-[20px] font-bold leading-6 text-ink">
-                {rating >= 4 ? 'Thank you! 🎉' : 'Thanks for the feedback'}
+                {rating >= 4 ? translateUI("ui.535aa7de5c7e9a62", undefined, "Thank you! 🎉") : translateUI("ui.b0b247947b914859", undefined, "Thanks for the feedback")}
               </Text>
               <Text className="mt-2 text-center text-[15px] leading-[22px] text-ink/70">
-                {rating >= 4 ? "We're so glad you're loving Gloceries." : "We'll use this to keep improving."}
+                {rating >= 4 ? translateUI("ui.2c0702ad0f99a405", undefined, "We're so glad you're loving Gloceries.") : translateUI("ui.2b25b23450fcff31", undefined, "We'll use this to keep improving.")}
               </Text>
             </View>
           )}
@@ -144,17 +149,17 @@ function RateUsContent({ onClose }: Omit<Props, 'visible'>) {
           {hasSubmitted && (
             <>
               <Pressable accessibilityRole="button" className="mt-3" onPress={() => void handleStoreReview()}>
-                <Text className="text-[15px] font-semibold text-primary">Review us on the app store</Text>
+                <Text className="text-[15px] font-semibold text-primary">{translateUI("ui.76078e8fad97e699", undefined, "Review us on the app store")}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" className="py-4" onPress={handleDismiss}>
-                <Text className="text-[15px] font-semibold text-ink">Done</Text>
+                <Text className="text-[15px] font-semibold text-ink">{translateUI("ui.11a6767d5674c7e4", undefined, "Done")}</Text>
               </Pressable>
               {!!error && <Text accessibilityRole="alert" className="text-sm text-danger">{error}</Text>}
             </>
           )}
           {!hasSubmitted && (
             <Pressable accessibilityRole="button" onPress={handleDismiss} hitSlop={8} className="mt-5 pb-2">
-              <Text className="text-[15px] font-semibold text-ink/65">Maybe later</Text>
+              <Text className="text-[15px] font-semibold text-ink/65">{translateUI("ui.2ac741e6203af759", undefined, "Maybe later")}</Text>
             </Pressable>
           )}
         </View>

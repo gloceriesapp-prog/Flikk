@@ -16,7 +16,8 @@ export function targetLabel(target: CardTarget, categoryNames: string[] = []): s
 }
 
 // Where a tap goes in the app (apps/customer .../today-grid/useCardTap.ts).
-export function opensLabel(item: Pick<ItemConfig, 'target' | 'bannerUrl'>): string {
+export function opensLabel(item: Pick<ItemConfig, 'target' | 'bannerUrl' | 'page'>): string {
+  if (item.page?.enabled) return 'Custom destination page';
   const t = item.target;
   if ((t.type === 'tab' && t.id === 'preorder') || (t.type === 'action' && t.id === 'preorder-list')) return 'Pre-order page';
   if (t.type === 'tab') return t.id === 'udupi' ? 'Udupi mode' : 'Fresh page';

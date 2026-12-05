@@ -10,6 +10,7 @@ import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/pro
 
 export function ProductImageUpload({
   imageUrl,
+  label = 'Upload image',
   onChange,
   bucket = 'product-images',
   small = false,
@@ -18,6 +19,7 @@ export function ProductImageUpload({
   preserveOriginal = false,
   onPhotoUploaded,
 }: {
+  label?: string;
   preserveOriginal?: boolean;
   onPhotoUploaded?: (photo: UploadedPhoto) => void;
   imageUrl: string | undefined;
@@ -80,7 +82,7 @@ export function ProductImageUpload({
         onClick={() => inputRef.current?.click()}
         className={`relative ${small ? 'h-20 w-20' : 'h-28 w-28'} overflow-hidden rounded-2xl border border-border bg-accent transition hover:border-ink/20`}
         disabled={uploading}
-        aria-label="Upload image"
+        aria-label={label}
       >
         {displayUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -97,8 +99,8 @@ export function ProductImageUpload({
             <Loader2 size={20} className="animate-spin text-white" />
           </span>
         )}
-        <input ref={inputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
       </button>
+      <input ref={inputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
       {error && <p className={`mt-1 ${small ? 'w-20' : 'w-28'} text-[10px] font-medium text-danger`}>{error}</p>}
       {warning && !error && <p className={`mt-1 ${small ? 'w-20' : 'w-28'} text-[10px] font-medium text-amber-600`}>{warning}</p>}
       {/* Product photos are cut out and centred by the photo worker after the product is saved. */}

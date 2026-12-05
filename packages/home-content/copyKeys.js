@@ -5,6 +5,9 @@
 // kind: 'image' keys hold an https artwork URL (admin shows an uploader);
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
+  'legal.grievanceOfficer.name': { default: 'Nishal', label: 'Grievance Officer name', hint: 'Verified public consumer grievance officer name.' },
+  'legal.grievanceOfficer.email': { default: 'hello@gloceries.com', label: 'Grievance email', hint: 'Public inbox monitored for consumer grievances.' },
+  'legal.fssaiNumber': { default: '', label: 'Gloceries FSSAI licence', hint: 'Verified 14-digit platform food-business licence only. Blank hides the footer. Seller receipts use each seller’s licence.' },
   'home.delivery.status': { default: '', label: 'Header delivery status', hint: 'Choose the customer header condition here. Hold/unavailable replace the estimate; demand/rain add badges. Checkout availability and fees are unchanged.', kind: 'select', options: [{ value: 'normal', label: 'Normal delivery (estimated time)' }, { value: 'high_demand', label: 'High demand' }, { value: 'rain', label: 'Rain nearby' }, { value: 'rain_and_demand', label: 'Rain + high demand' }, { value: 'on_hold', label: 'Delivery on hold' }, { value: 'unavailable', label: 'Currently unavailable' }] },
   'home.highDemand.enabled': { default: 'false', label: 'High demand', hint: 'High demand indicator beside delivery time. Does not change delivery estimates or fees.', kind: 'toggle' },
   'home.rain.enabled': { default: 'false', label: 'Rain nearby', hint: 'Show the rain delivery notice only when rain is affecting deliveries. Does not change estimates or fees.', kind: 'toggle' },
@@ -15,12 +18,12 @@ export const COPY_KEYS = {
   'home.todayGrid.headerImageUrl': { default: '', hint: 'Home "Today on Gloceries" header artwork across the top of the grid block (wide, 3:1, e.g. 1200x400). Blank = the title in text', kind: 'image' },
   'home.welcome.imageUrl': { default: '', hint: 'Home welcome banner artwork (16:9, e.g. 1920x1080). Blank = built-in artwork', kind: 'image' },
   'home.welcome.label': { default: 'Welcome. Shop the stores you already love.', hint: 'Home welcome banner text read by screen readers' },
+  'home.quickCategories.enabled': { default: 'true', label: 'Show Quick categories', hint: 'Show or hide the entire Home quick-category section. Turning it off returns Home to All without deleting categories or content.', kind: 'toggle' },
   'home.quickCategories.groceryImageUrl': { default: '', hint: 'Groceries quick-category tile artwork. Blank = built-in artwork', kind: 'image' },
   'home.categoryTabs.allImageUrl': { default: '', hint: 'Home top category row "All" picture (square, 132x132 px, transparent PNG/WebP). Blank = basket icon', kind: 'image' },
-  'home.newForYou.image1': { default: '', hint: 'Home "NEW for you" tile beside search, picture 1 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
-  'home.newForYou.image2': { default: '', hint: 'Home "NEW for you" tile beside search, picture 2 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
-  'home.newForYou.image3': { default: '', hint: 'Home "NEW for you" tile beside search, picture 3 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
-  'home.newForYou.image4': { default: '', hint: 'Home "NEW for you" tile beside search, picture 4 of 4 (rotates). Transparent PNG, square, e.g. 300x300. All blank = random new product photos', kind: 'image' },
+  'home.newForYou.title': { default: 'New for you', hint: 'New for you product section title' },
+  'home.newForYou.subtitle': { default: 'Fresh finds, just added.', hint: 'New for you product section subtitle' },
+  'home.newForYou.buttonText': { default: 'Explore products', hint: 'New for you product section button label' },
   'home.quickCategories.hiddenTabs': { default: 'Bakery, Bakeries', hint: 'Legacy comma-separated Home shortcut hiding. Per-card Show/Hide in Quick categories & tabs overrides this. Type - to hide none' },
   'home.groceries.headerImageUrl': { default: '', hint: 'Groceries category page header artwork. Blank = built-in artwork', kind: 'image' },
   'search.nearYou.imageUrl': { default: '', hint: 'Search screen "Available near you" banner on top of its product box (wide, about 2.4:1, e.g. 1200x500). Blank = the coastal Udupi sunrise artwork', kind: 'image' },

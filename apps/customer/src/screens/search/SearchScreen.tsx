@@ -1,10 +1,12 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 // Item-only search: live products and their admin-added flavours, with
 // product suggestions while typing and a paged results grid on submission.
 import { useMemo, useState } from 'react';
 import { useProductListLoading } from '../../components/media/useProductListLoading';
 import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { FlashList } from '@shopify/flash-list';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -28,6 +30,7 @@ const MIN_QUERY_LENGTH = 2;
 const TYPEAHEAD_MAX_HEIGHT = 280;
 
 export function SearchScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const listBottomPadding = useCollectionBottomPadding(40);
   const storeId = route.params?.storeId;
   const [query, setQueryValue] = useState('');
@@ -101,7 +104,7 @@ export function SearchScreen({ navigation, route }: Props) {
             showResults ? (
               <View style={{ paddingHorizontal: 5 }}>
                 {matchingProducts.length > 0 ? (
-                  <Text className="mb-4 pt-8 text-[18px] font-bold tracking-tight text-ink/90">Products</Text>
+                  <Text className="mb-4 pt-8 text-[18px] font-bold tracking-tight text-ink/90">{translateUI("ui.4edc8bfafc6bd936", undefined, "Products")}</Text>
                 ) : null}
               </View>
             ) : null
@@ -112,18 +115,18 @@ export function SearchScreen({ navigation, route }: Props) {
               // Cancel the grid's 15px side padding: suggestions own their
               // gutter and their rows bleed to the screen edge.
               <View style={{ marginHorizontal: -15 }}>
-                <>{storeId ? <Text className="px-5 py-8 text-sm text-ink/60">Search products in this store.</Text> : <SearchSuggestions />}</>
+                <>{storeId ? <Text className="px-5 py-8 text-sm text-ink/60">{translateUI("ui.ec2678f86d68bfeb", undefined, "Search products in this store.")}</Text> : <SearchSuggestions />}</>
               </View>
             ) : search.isError ? (
               <View className="items-center gap-3 px-6 py-12">
-                <Text className="text-center text-base text-ink/60">We couldn’t load results. Check your connection and retry.</Text>
-                <Pressable accessibilityRole="button" onPress={() => void search.refetch()} className="rounded-xl bg-primary px-5 py-3"><Text className="font-bold text-white">Retry search</Text></Pressable>
+                <Text className="text-center text-base text-ink/60">{translateUI("ui.ba812a71efc131ac", undefined, "We couldn’t load results. Check your connection and retry.")}</Text>
+                <Pressable accessibilityRole="button" onPress={() => void search.refetch()} className="rounded-xl bg-primary px-5 py-3"><Text className="font-bold text-white">{translateUI("ui.f468ed38f202c600", undefined, "Retry search")}</Text></Pressable>
               </View>
             ) : isLoadingProducts || search.isDebouncing ? (
-              <ScreenSkeleton columns={2} label="Loading search results" />
+              <ScreenSkeleton columns={2} label={translateUI("ui.3960b93d36cb3b86", undefined, "Loading search results")} />
             ) : hasNoResults ? (
               <View className="items-center px-6 pt-16">
-                <Text className="text-center text-[15px] font-medium text-ink/50">No results for &quot;{trimmedQuery}&quot;</Text>
+                <Text className="text-center text-[15px] font-medium text-ink/50">{translateUI("ui.7c714a9b9f12dd46", undefined, "No results for \"")}{trimmedQuery}&quot;</Text>
               </View>
             ) : null
           }

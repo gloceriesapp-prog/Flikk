@@ -1,6 +1,7 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { Fragment, memo, useMemo, useState } from 'react';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
@@ -24,6 +25,8 @@ import { ContentPopularBrands } from './ContentPopularBrands';
 import { ContentTiles } from './ContentTiles';
 import { mapContentProduct } from './productMapping';
 import { HomeGrownBackground } from '../fresh/home-grown-nearby/HomeGrownBackground';
+import { FestivalFeatureCards } from '../festival/components/FestivalFeatureCards';
+import { CHRISTMAS_CARDS_ID, withChristmasCards } from './contracts';
 import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
 import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
@@ -82,6 +85,7 @@ const ManagedSection = memo(function ManagedSection({
     inventory.hasLocation
   )
     return null;
+  if (tabKey === 'festivals' && section.id === CHRISTMAS_CARDS_ID && section.kind === 'categories') return <FestivalFeatureCards section={{ ...section, items }} onOpen={item => openCollection(item.id)} />;
   if (section.kind === 'footer')
     return (
       <View
@@ -267,7 +271,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
         ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),
       ];
     }
-    const sections = content.sections.filter(section => section.enabled);
+    const sections = (tabKey === 'festivals' ? withChristmasCards(content.sections) : content.sections).filter(section => section.enabled);
     return [...sections.map(row), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
   }, [record, inventory, tabKey, freshMode, isPending, isError, refetch]);
 }

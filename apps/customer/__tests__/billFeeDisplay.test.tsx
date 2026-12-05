@@ -21,13 +21,13 @@ it('shows one original fee and one charged fee on each fee row', async () => {
   expect(view.queryByText('FREE')).toBeNull();
 });
 it('replaces the zero amount with FREE rather than showing a third value', async () => {
-  const view = await render(<BillDetailsCard quote={quote({ baseDeliveryFee: 0, handlingFee: 0 })} itemCount={1} />);
+  const view = await render(<BillDetailsCard quote={quote({ baseDeliveryFee: 0, deliveryFee: 0, handlingFee: 0 })} itemCount={1} />);
   expect(view.getAllByText('FREE')).toHaveLength(2);
   expect(view.queryByText('₹0.00')).toBeNull();
   expect(view.getByText('original ₹12.55')).toBeTruthy();
 });
 it('honours Admin zero-price label preferences without hiding nonzero charges', async () => {
-  const view = await render(<BillDetailsCard quote={quote({ baseDeliveryFee: 0, deliveryFeeShowFree: false, handlingFeeShowFree: true })} itemCount={1} />);
+  const view = await render(<BillDetailsCard quote={quote({ baseDeliveryFee: 0, deliveryFee: 0, deliveryFeeShowFree: false, handlingFeeShowFree: true })} itemCount={1} />);
   expect(view.getByText('₹0.00')).toBeTruthy();
   expect(view.getByText('₹10.01')).toBeTruthy();
   expect(view.queryByText('FREE')).toBeNull();
@@ -47,4 +47,18 @@ it('shows a single payable amount when there is no saving', async () => {
   const view = await render(<BillDetailsCard quote={quote({ originalBaseDeliveryFee: undefined, originalHandlingFee: undefined })} itemCount={1} />);
   expect(view.queryByText(/^original /)).toBeNull();
   expect(view.getByText('₹70.01')).toBeTruthy();
+});
+
+it('shows one combined delivery fee for a multi-store checkout', async () => {
+ const view = await render(<BillDetailsCard quote={quote({ storeCount: 2, baseDeliveryFee: 20, additionalShopFee: 15, deliveryFee: 35 })} itemCount={1} />);
+ expect(view.getByText('₹35.00')).toBeTruthy();
+ expect(view.getByText('original ₹45.00')).toBeTruthy();
+ expect(view.queryByText(/Extra shop pickup/)).toBeNull();
+});
+it('waives delivery while charging handling on a phone welcome order', async () => {
+ const view = await render(<BillDetailsCard quote={quote({ itemTotal: 100, originalItemTotal: 100, baseDeliveryFee: 0, deliveryFee: 0, originalBaseDeliveryFee: 27, handlingFee: 6, originalHandlingFee: undefined, total: 106 })} itemCount={1} />);
+ expect(view.getAllByText('FREE')).toHaveLength(1);
+ expect(view.getByText('original ₹27.00')).toBeTruthy();
+ expect(view.getByText('₹6.00')).toBeTruthy();
+ expect(view.getByText('₹106.00')).toBeTruthy();
 });

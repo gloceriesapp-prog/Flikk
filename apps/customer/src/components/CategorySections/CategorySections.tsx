@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { ScreenSkeleton } from '../loading/ScreenSkeleton';
 // Grouped category grid ("Groceries & Staples", "Snacks & Drinks", etc.) —
 // the single shared piece screens/categories/CategoriesScreen.tsx (full
@@ -20,6 +21,7 @@ import { CategorySectionGroup } from './CategorySectionGroup';
 import { useCategorySections } from './useCategorySections';
 
 export function CategorySections({ homeOnly = false }: { homeOnly?: boolean }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { data: sections = [], isPending } = useCategorySections();
   const nonEmptySections = sections
@@ -35,7 +37,7 @@ export function CategorySections({ homeOnly = false }: { homeOnly?: boolean }) {
       ))}
       {homeOnly && nonEmptySections.length > 0 && (
         <HomeSectionButton
-          label="See all categories"
+          label={translateUI("ui.84520bb797646131", undefined, "See all categories")}
           items={nonEmptySections.flatMap((section) => section.categories).slice(0, 3)}
           onPress={() => navigation.navigate('Categories')}
         />

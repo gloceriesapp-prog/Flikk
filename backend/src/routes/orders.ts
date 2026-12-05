@@ -82,7 +82,7 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
     const previous = await findCheckoutAttempt(req.user!.id, identity.id, identity.fingerprint);
     if (previous) { res.status(200).json(previous.result); return; }
     await methodOpen;
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip);
+    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip, ...(req.get?.('X-Welcome-Device') ? [req.get('X-Welcome-Device')!] as [string] : []));
     const pricedItems = quote.items;
     const { itemTotal, deliveryFee, discountAmount, handlingFee, total } = quote.bill;
     const promoCodeId = quote.promoCodeId;
@@ -115,6 +115,7 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
       p_tip_amount: quote.bill.tipAmount,
+      ...(quote.welcomeReservation ? { p_welcome: quote.welcomeReservation } : {}),
       ...(preorder ? { p_deliver_from: preorder.deliver_from, p_deliver_until: preorder.deliver_until } : {}),
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);
@@ -305,11 +306,6 @@ interface StatusBody {
   // already collect a real reason from the person cancelling; this is
   // where it lands instead of being silently discarded.
   reason?: string;
-  // Only meaningful (and only ever required) alongside status: 'delivered' —
-  // the code the customer read off their own order, entered by the rider at
-  // the door. Verified against the private delivery_codes record; the legacy column is
-  // nulled so the code can't be reused (lib/deliveryOtp.ts).
-  otp?: string;
 }
 
 // PATCH /orders/:id/status — state machine + role-ownership enforced here, not client-side.
@@ -325,7 +321,7 @@ ordersRouter.patch(
   requireActivePartner,
   async (req: AuthedRequest, res, next) => {
     try {
-      const { status: to, reason, otp } = (req.body ?? {}) as StatusBody;
+      const { status: to, reason } = (req.body ?? {}) as StatusBody;
       if (reason !== undefined && reason !== null && (typeof reason !== 'string' || reason.length > MAX_CANCEL_REASON_LENGTH)) {
         throw new AppError(400, 'INVALID_CANCEL_REASON', `Keep the reason under ${MAX_CANCEL_REASON_LENGTH} characters.`);
       }
@@ -341,7 +337,7 @@ ordersRouter.patch(
       }
       const from = order.status as OrderStatus;
       if (to === 'delivered' && from === 'delivered' && req.user!.role === 'rider' && order.rider_id === req.user!.id) {
-        res.json(await completeDelivery(order.id, req.user!.id, otp));
+        res.json(await completeDelivery(order.id, req.user!.id));
         return;
       }
       if (!isValidTransition(from, to)) {
@@ -437,12 +433,12 @@ ordersRouter.patch(
         update.cancel_reason = reason;
       }
 
-      // Code verification, completion and its earning commit in one database
+      // Delivery completion (whole order or trip) and its earning commit in one database
       // transaction. Other status writes have atomic financial DB triggers.
       let updated: Record<string, unknown>;
       let deliveryReplayed = false;
       if (to === 'delivered') {
-        const delivery = await verifyDelivery(order.id, req.user!.id, otp);
+        const delivery = await verifyDelivery(order.id, req.user!.id);
         updated = delivery.order;
         deliveryReplayed = delivery.replayed;
       } else {

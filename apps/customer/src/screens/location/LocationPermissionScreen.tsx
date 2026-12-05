@@ -1,5 +1,7 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppImage } from '../../components/AppImage';
@@ -13,6 +15,7 @@ const HERO_IMAGE_URI = 'https://images.gloceries.com/illustrations/location-perm
 const HERO_FALLBACK = require('../../../assets/illustrations/location-permission.png');
 
 export function LocationPermissionScreen({ navigation }: Props) {
+  useLanguageRender();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
@@ -51,20 +54,19 @@ export function LocationPermissionScreen({ navigation }: Props) {
           placeholderContentFit="contain"
           style={StyleSheet.absoluteFill}
           contentFit="contain"
-          accessibilityLabel="Find shops near your location"
+          accessibilityLabel={translateUI("ui.28ca41af2599a077", undefined, "Find shops near your location")}
           onError={() => setImageFailed(true)}
         />
       </View>
       <View className="bg-white px-6 pb-6 pt-4">
-        <Text accessibilityRole="header" className="text-center text-2xl font-bold text-[#181A1B]">Find everything nearby</Text>
+        <Text accessibilityRole="header" className="text-center text-2xl font-bold text-[#181A1B]">{translateUI("ui.9a223a8c488d60d2", undefined, "Find everything nearby")}</Text>
         <Text className="mt-2 text-center text-[15px] font-medium leading-5 text-[#181A1B]/60">
-          Use your precise location to find nearby stores and place your delivery pin. Your assigned rider uses the confirmed pin to reach you.
-        </Text>
+          {translateUI("ui.989a4ec28932d7bf", undefined, "Use your precise location to find nearby stores and place your delivery pin. Your assigned rider uses the confirmed pin to reach you.")}</Text>
         {error && <Text accessibilityLiveRegion="polite" className="mt-3 text-center text-[13px] font-medium text-red-500">{error}</Text>}
         <View className="mt-6 gap-3">
-          <PrimaryButton label="Use my current location" onPress={handleAllow} loading={loading} variant="blue" />
+          <PrimaryButton label={translateUI("ui.dc9080f6a572140b", undefined, "Use my current location")} onPress={handleAllow} loading={loading} variant="blue" />
           <Pressable accessibilityRole="button" onPress={() => navigation.replace('LocationSearch')} className="py-2">
-            <Text className="text-center text-[15px] font-semibold text-[#181A1B]/70">Choose location manually</Text>
+            <Text className="text-center text-[15px] font-semibold text-[#181A1B]/70">{translateUI("ui.db93d00e853bcbd5", undefined, "Choose location manually")}</Text>
           </Pressable>
         </View>
         <View className="pb-safe" />

@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
+import { Pressable, View } from 'react-native';
 import { AppImage as Image } from '../../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../theme/placeholderImage';
 import type { Product } from '../../products/types';
@@ -12,10 +14,11 @@ interface Props {
 }
 
 export function SeeAllProductsButton({ products, sectionTitle, onPress, label = 'Explore more', avatarCount = 3 }: Props) {
+  useLanguageRender();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Explore more ${sectionTitle.toLowerCase()} products`}
+      accessibilityLabel={translateUI("ui.fe49d0d19d138723", {value1: sectionTitle.toLowerCase()}, "Explore more {value1} products")}
       onPress={onPress}
       className="mt-5 min-h-[52px] w-full flex-row items-center justify-center gap-3 rounded-2xl border border-[#E5E7EB] bg-[#F3F4F6] px-4 py-2 active:bg-[#E9EBEF]"
     >

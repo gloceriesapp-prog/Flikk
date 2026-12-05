@@ -178,3 +178,127 @@ Relevant primary references:
 Final android minified JavaScript export: 7025504 bytes.
 
 Final ios minified JavaScript export: 7013989 bytes.
+
+
+## Reconnected Android follow-up
+
+The OnePlus CPH2381 was reconnected and authorized over ADB. The local
+customer app was opened against the Flikk-local Metro checkout at 8ea3f822.
+This provides the physical follow-up for the gallery/control rendering change.
+
+- Ten gestures (five down, five up, 550 ms each), with React profiling enabled:
+  77 commits, 3,297 ms total render work, worst commit 590 ms. The worst commit
+  mounted 466 components. A later commit mounted 159; gallery self time averaged
+  5.8 ms across 22 renders / 15 instances. This is not a controlled release A/B.
+- Native frame sample after resetting gfxinfo: 932 frames, 224 deadline misses
+  (24.03%), p50 16 ms, p95 53 ms, p99 150 ms. Capture includes profiler and
+  collection overhead; no stable 60 FPS or release acceptance is claimed.
+- During the scroll window: 11 image loads from memory, 12 from disk, zero
+  uncached load events; three public GETs, zero duplicate concurrent requests,
+  maximum concurrency three, zero active at collection. Counters disabled after
+  testing. This measures sampled load events, not global CDN performance.
+- PSS: 1,116,580 KB, graphics 210,584 KB, swap PSS 254,082 KB in this debug
+  process. Process lifetime/cache state differs from earlier samples.
+- Separate Fresh -> Grocery -> All diagnostic trace: 48 commits, 9,518 ms render
+  work; worst 2,534 ms, mounting 1,206 components. Section-level virtualization
+  still leaves large section subtrees mounting together. Development profiler
+  overhead is substantial; these numbers identify work, not tap-to-paint time.
+
+A separate Android correctness regression was reproduced: after scrolling and
+quick-category switching, the mode/delivery header remained invisible even with
+shared scroll offset zero and measured height 114. The clip window and translated
+header now explicitly retain distinct native views (`collapsable={false}`). After
+restarting the local app with this change, repeated scroll-collapse/restore,
+Fresh/Grocery/All and Gloceries/Udupi transitions retained the header controls.
+Search/category/corner appearance stayed pinned when scrolled; search opened
+successfully from that state. This fix does not address the remaining mount cost.
+
+Pack-picker verification: plus opened selection rather than product details;
+adding the 5 kg pack, incrementing, decrementing and removing it worked. The
+cart bar appeared, and the original cart quantity was restored. No order or
+payment was created. Runtime inspection found no mounted render errors before
+the test. Focused header/control validation passed: two suites / five tests, Customer TypeScript and targeted ESLint.
+
+Raw traces/screenshots were retained under `/private/tmp/flikk-reconnected-*`
+and `/private/tmp/flikk-header-after-scroll-tabs.png` on the test Mac; temporary
+artifacts are not durable CI baselines.
+
+
+## Automated Android UI follow-up
+
+A repeatable physical-device pass is saved as
+`scripts/android-browse-visual-check.py`. It verifies selected route/tab state
+before capture, covers Store's two modes, Home quick categories, scrolling and
+header restoration, rejects Home quick categories on Store, and exercises search
+from both pinned headers. It does not clear app data or create orders. Captures
+require visual review; selector success alone is not an image-rendering test.
+
+Reproduced and fixed:
+
+- **Duplicate top-level destinations:** the device had nine retained routes,
+  alternating Home/Store. React Navigation 7 plain `navigate()` appended another
+  destination when it already existed below the active screen. Bottom navigation
+  now pops to the original destination or opens it once, targeting the current
+  stack. The actual device then reported `[Home, Store]` followed by `[Home]`.
+  Router tests exercise 20 repeated cycles and cleanup of an old duplicated stack,
+  preserving the original Home key. Cart state and product-detail routes remain
+  separate from this destination selection.
+- **Competing theme writes:** retained, unfocused Home screens could write the
+  header tint; unmount cleanup could reset the active screen's tint. Only focused
+  Home now publishes its category color, and unmount no longer resets another
+  route's active header.
+- **Blank restored header:** keeping `collapsable=false` alone was insufficient
+  in the earlier follow-up. The native clipping window now keeps stable geometry;
+  only the content translates. Both wrappers pass empty-space touches through.
+  This supersedes the earlier zero-height-window fix.
+- **Intermittent mixed header backgrounds:** the delivery row could retain its
+  previous paint while the search surface changed. The real header surface now
+  owns the animated tint; its animation layers use direct React JSX/native styles
+  rather than CSS interop wrappers and an absolute background child. Six repeated
+  settled Fresh/Grocery/All/Dairy transitions had matching sampled delivery/search
+  background pixels. This is a settled-state check, not proof of every frame.
+- **Store image scheduling:** removed the directory-wide parallel prefetch. The
+  shared adaptive queue warms the first directory images while the promo header
+  is visible, then follows viewability with a four-store look-ahead. Focused
+  visible rows get high priority; hidden Store releases warming via low priority.
+
+The automated warm-browse sample recorded 125 memory-cache image load events,
+62 disk-cache events and zero uncached events; 13 public GETs, zero duplicate
+concurrent GETs and maximum concurrency five. It finished idle, and diagnostics
+were disabled. These are sampled events, not cold-network/CDN benchmarks.
+
+Validation: full Customer suite passed 148 suites / 678 tests before the final
+native-header rendering-only adjustment. That final adjustment passed four focused suites / seven tests, Customer
+TypeScript and targeted ESLint, and repeated physical capture review. Release FPS certification and
+network-size image variants remain outside this visual pass; no universal
+zero-jank claim is made.
+
+Example (use the session already bound to the intended phone):
+
+```sh
+python3 apps/customer/scripts/android-browse-visual-check.py \
+  --serial ANDROID_SERIAL --session ANDROID_SESSION \
+  --output /private/tmp/customer-browse-check
+```
+
+Local evidence directories: `/private/tmp/flikk-android-ui-verified`,
+`/private/tmp/flikk-header-native-surface` and
+`/private/tmp/flikk-android-ui-final-checked`. These are temporary Mac artifacts.
+
+
+### Final transition staging and device interruption
+
+A subsequent full pass still caught one early Grocery frame with the previous
+header paint while the new shelf mounted. The latest change stages feed swaps
+until 40 ms after the 220 ms tint transition, retains the existing shelf in the
+meantime, cancels obsolete taps, and prevents hidden Home from mounting a newly
+selected mode. `useSettledHomeContent` has tests for rapid intent replacement and
+focus cancellation. This is a deliberate short transition boundary, not a claim
+of faster network requests or a measured overall FPS improvement.
+
+Final code validation: 149 Customer suites / 680 tests passed. The final physical
+remeasurement of this staging change was interrupted by a call overlay and then
+the Android USB connection disappeared. Its visual acceptance remains pending;
+the earlier complete 12-capture pass and search checks apply to the preceding
+rendering version. The automation now stops before taps/screenshots if another
+app owns input, and waits for keyboard dismissal before scroll assertions.
