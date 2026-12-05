@@ -15,6 +15,9 @@ DO $$ DECLARE t text; BEGIN
  OR has_function_privilege('authenticated','store_money_summary(uuid)','EXECUTE')
  OR NOT has_function_privilege('service_role','record_store_payout(uuid,bigint,text,text,timestamptz,text,text,text,text)','EXECUTE')
  THEN RAISE EXCEPTION 'Money functions exposed or unusable'; END IF;
+ -- The worker refuses to boot unless this holds (workers/index.ts); a
+ -- retired schedule must never take it down again.
+ IF NOT background_worker_ready() THEN RAISE EXCEPTION 'Worker readiness broken by migrations'; END IF;
  -- Rounding: half up on paise, symmetric for negatives.
  IF money_bps(1120,1800)<>202 OR money_bps(1119,1800)<>201 OR money_bps(28000,50)<>140 OR money_bps(5,1000)<>1
  OR money_bps(4,1000)<>0 OR money_bps(-1120,1800)<>-202 OR money_bps(0,1800)<>0 THEN RAISE EXCEPTION 'money_bps rounding wrong'; END IF;
@@ -119,6 +122,9 @@ DO $$ DECLARE s record; BEGIN
  -- Double click / retry: same key returns the same payout, no second entry.
  IF pg_temp.pay(47731,'UTR0000001','key-full-0001')<>'replayed' THEN RAISE EXCEPTION 'Replay not idempotent'; END IF;
  IF (SELECT count(*) FROM store_payouts)<>1 OR (SELECT count(*) FROM store_ledger_entries WHERE type='PAYOUT')<>1 THEN RAISE EXCEPTION 'Duplicate payout'; END IF;
+ -- The owner is told once (20261205130000); the replay queued nothing more.
+ IF (SELECT count(*) FROM store_payout_push_outbox WHERE user_id='00000000-0000-4000-8000-000000001d01' AND state='pending')<>1
+ OR (SELECT count(*) FROM store_payout_push_outbox)<>1 THEN RAISE EXCEPTION 'Payout push not queued exactly once'; END IF;
  IF pg_temp.pay(1,'UTR0000001','key-again-001')<>'UTR_ALREADY_USED' THEN RAISE EXCEPTION 'UTR reused'; END IF;
  IF pg_temp.pay(1,'UTR0000002','key-empty-001')<>'AMOUNT_ABOVE_PAYABLE' THEN RAISE EXCEPTION 'Paid from an empty balance'; END IF;
  SELECT * INTO s FROM store_money_summary('00000000-0000-4000-8000-000000001f01');

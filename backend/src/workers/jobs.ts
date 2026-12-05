@@ -1,5 +1,6 @@
 import { runPaymentReconciliation } from '../payments/ledgerReconciliation.js';
 import { runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
+import { runStorePayoutPush } from '../notifications/storePayouts.js';
 import { syncStoreAvailability } from '../stores/availability.js';
 import { runPromotions } from '../promotions/worker.js';
 import { cleanupMedia } from '../media/cleanup.js';
@@ -43,6 +44,8 @@ export const queues: Record<string, (shouldStop: () => boolean) => Promise<unkno
   authBudgets: pruneAuthBudgets,
   merchantOrderNotifications: runMerchantOrderNotifications,
   merchantOrderReceipts: runMerchantOrderReceipts,
+  // "Payout sent" to store owners/staff (migration 20261205130000).
+  storePayoutPush: runStorePayoutPush,
   customerNotifications: runCustomerNotifications,
   pushReceipts: runPushReceipts,
 };

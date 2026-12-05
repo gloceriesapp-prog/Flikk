@@ -169,6 +169,7 @@ const tapRouter = createNotificationTapRouter({
   },
   openOrder: orderId => navigationRef.navigate('OrderDetail', { orderId }),
   openQueue: () => navigationRef.navigate('Orders'),
+  openPayouts: () => navigationRef.navigate('Payouts'),
   clearLastResponse: () => { void Notifications.clearLastNotificationResponseAsync().catch(() => {}); },
 });
 onSessionReset(tapRouter.reset);
