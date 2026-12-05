@@ -4,7 +4,7 @@ BEGIN;
 -- 20261205090000_money_lockdown: no direct client reads of money tables,
 -- one payment per order/trip, COD value cap and open-order limit.
 DO $$ DECLARE t text; BEGIN
- FOREACH t IN ARRAY ARRAY['orders','order_items','trips','payouts','rider_earnings'] LOOP
+ FOREACH t IN ARRAY ARRAY['orders','order_items','trips','payouts','rider_earnings','riders','rider_payouts'] LOOP
   IF has_table_privilege('anon','public.'||t,'SELECT') OR has_table_privilege('authenticated','public.'||t,'SELECT')
   OR has_any_column_privilege('anon','public.'||t,'SELECT') OR has_any_column_privilege('authenticated','public.'||t,'SELECT')
   THEN RAISE EXCEPTION '% still readable by API roles', t; END IF;
