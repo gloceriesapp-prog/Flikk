@@ -125,7 +125,8 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Finance',
     items: [
       { href: '/revenue', label: 'Revenue', icon: Banknote },
-      { href: '/payouts', label: 'Payouts', icon: Wallet },
+      { href: '/store-payouts', label: 'Store payouts', icon: Store },
+      { href: '/payouts', label: 'Rider payouts', icon: Wallet },
       { href: '/rider-earnings', label: 'Rider earnings', icon: Coins },
       { href: '/cash-on-delivery', label: 'Cash on delivery', icon: HandCoins },
       { href: '/refunds', label: 'Refunds', icon: RotateCcw },

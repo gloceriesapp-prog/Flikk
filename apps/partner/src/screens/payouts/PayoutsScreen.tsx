@@ -83,7 +83,7 @@ export function PayoutsScreen({ navigation }: Props) {
             <View className="items-center gap-2 rounded-3xl bg-white px-6 py-10">
               <Text className="text-[16px] font-semibold text-ink">No payouts yet</Text>
               <Text className="text-center text-[13px] font-medium leading-5 text-ink/55">
-                Your earnings from delivered orders are added up every week and transferred to the payout account in Store Settings. Your first payout appears here after your first delivered order.
+                Your earnings from delivered orders are paid every day, within 1.5 hours after your shop closes, to the payout account in Store Settings. Each payout shows its UTR and the payment screenshot.
               </Text>
             </View>
           )}
@@ -114,7 +114,7 @@ export function PayoutsScreen({ navigation }: Props) {
               </Text>
               <Text className="text-center text-[12px] font-medium text-ink/50">
                 {statusFilter === 'pending'
-                  ? 'Only this week’s payout is currently in progress.'
+                  ? 'Only today’s earnings are waiting to be paid.'
                   : 'Your completed payouts will appear here.'}
               </Text>
             </View>

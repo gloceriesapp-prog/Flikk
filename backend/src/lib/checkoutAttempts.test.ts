@@ -22,3 +22,16 @@ it('requires a real attempt UUID and valid product identifiers', () => {
   expect(() => checkoutAttemptIdentity({ ...body, attempt_id: 'random' }, 'order')).toThrow();
   expect(() => checkoutAttemptIdentity({ ...body, items: [{ product_id: 'synthetic::variant', quantity: 1 }] }, 'order')).toThrow();
 });
+it('turns database COD limits into customer messages', async () => {
+  const { vi } = await import('vitest');
+  vi.resetModules();
+  const rpc = vi.fn();
+  vi.doMock('../db/supabase.js', () => ({ supabase: { rpc } }));
+  const { commitCheckoutAttempt } = await import('./checkoutAttempts.js');
+  const identity = { id, fingerprint: 'f' };
+  rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0423', message: 'COD_ORDER_LIMIT', details: '200000' } });
+  await expect(commitCheckoutAttempt(id, identity, 'order', {})).rejects.toMatchObject({ code: 'COD_ORDER_LIMIT', message: expect.stringContaining('₹2000') });
+  rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0423', message: 'COD_OPEN_LIMIT', details: '2' } });
+  await expect(commitCheckoutAttempt(id, identity, 'trip', {})).rejects.toMatchObject({ code: 'COD_OPEN_LIMIT' });
+  vi.doUnmock('../db/supabase.js');
+});

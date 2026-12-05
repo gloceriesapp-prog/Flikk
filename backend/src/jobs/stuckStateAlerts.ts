@@ -86,6 +86,26 @@ export async function runStuckStateAlerts(
   }, 'Payment reconciliation requires operator review');
   const refunds = summarizeStuckRefunds(refundRows, now, STUCK_REFUND_MINUTES * 60_000);
 
+  // Store ledger checks (migration 20261205110000): a store not paid within
+  // its due time after close, a negative balance, a delivery that earned
+  // nothing, an earning that disagrees with its frozen lines.
+  const { data: money, error: moneyError } = await supabase.rpc('store_money_alerts');
+  if (moneyError) throw moneyError;
+  const m = (money ?? {}) as Record<string, number>;
+  metrics.gauge('flikk_store_payouts_overdue', Number(m.overdue_payouts ?? 0));
+  metrics.gauge('flikk_store_balances_negative', Number(m.negative_balances ?? 0));
+  metrics.gauge('flikk_store_deliveries_unearned', Number(m.unearned_deliveries ?? 0));
+  metrics.gauge('flikk_store_earning_mismatches', Number(m.earning_mismatches ?? 0));
+  if (Number(m.overdue_payouts ?? 0) > 0) {
+    logger.error({ stores: m.overdue_payouts, overduePaise: m.overdue_paise }, 'Store payouts overdue: pay and record them on the Store payouts page');
+  }
+  if (Number(m.unearned_deliveries ?? 0) + Number(m.earning_mismatches ?? 0) > 0) {
+    logger.error({ unearnedDeliveries: m.unearned_deliveries, earningMismatches: m.earning_mismatches }, 'Store ledger needs review');
+  }
+  if (Number(m.negative_balances ?? 0) > 0) {
+    logger.warn({ stores: m.negative_balances }, 'Stores owe money back; it comes off their next payout');
+  }
+
   metrics.gauge('flikk_stuck_refunds_processing', refunds.processingStuck);
   metrics.gauge('flikk_stuck_refunds_action_required', refunds.needingAction);
   metrics.gauge('flikk_stuck_dispatch_unassigned', dispatchExhausted);
