@@ -6,10 +6,10 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 
 // Enable only after the queue understands original-image URLs. An old database
 // must not silently strip a background the admin explicitly chose to preserve.
-export async function GET(request?: Request) {
+export async function GET(request: Request) {
   const { denied } = await requireAdmin();
   if (denied) return denied;
-  const productId = request && new URL(request.url).searchParams.get('productId');
+  const productId = new URL(request.url).searchParams.get('productId');
   if (productId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)) {
     return NextResponse.json({ error: 'Invalid product.' }, { status: 400 });
   }
