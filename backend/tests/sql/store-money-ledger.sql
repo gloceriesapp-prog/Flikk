@@ -122,6 +122,9 @@ DO $$ DECLARE s record; BEGIN
  -- Double click / retry: same key returns the same payout, no second entry.
  IF pg_temp.pay(47731,'UTR0000001','key-full-0001')<>'replayed' THEN RAISE EXCEPTION 'Replay not idempotent'; END IF;
  IF (SELECT count(*) FROM store_payouts)<>1 OR (SELECT count(*) FROM store_ledger_entries WHERE type='PAYOUT')<>1 THEN RAISE EXCEPTION 'Duplicate payout'; END IF;
+ -- The owner is told once (20261205130000); the replay queued nothing more.
+ IF (SELECT count(*) FROM store_payout_push_outbox WHERE user_id='00000000-0000-4000-8000-000000001d01' AND state='pending')<>1
+ OR (SELECT count(*) FROM store_payout_push_outbox)<>1 THEN RAISE EXCEPTION 'Payout push not queued exactly once'; END IF;
  IF pg_temp.pay(1,'UTR0000001','key-again-001')<>'UTR_ALREADY_USED' THEN RAISE EXCEPTION 'UTR reused'; END IF;
  IF pg_temp.pay(1,'UTR0000002','key-empty-001')<>'AMOUNT_ABOVE_PAYABLE' THEN RAISE EXCEPTION 'Paid from an empty balance'; END IF;
  SELECT * INTO s FROM store_money_summary('00000000-0000-4000-8000-000000001f01');

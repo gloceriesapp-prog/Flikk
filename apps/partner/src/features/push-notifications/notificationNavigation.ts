@@ -5,6 +5,8 @@ interface Dependencies {
   canNavigate: () => boolean;
   openOrder: (id: string) => void;
   openQueue: () => void;
+  // A recorded store payout (backend payout push): open Payouts.
+  openPayouts?: () => void;
   clearLastResponse: () => void;
 }
 
@@ -27,6 +29,7 @@ export function createNotificationTapRouter(dependencies: Dependencies) {
     if (isAdminBroadcast(data)) return;
     if (typeof data.orderId === 'string') dependencies.openOrder(data.orderId);
     else if (data.type === 'new_order') dependencies.openQueue();
+    else if (data.type === 'store_payout') dependencies.openPayouts?.();
   }
   return { open, flush: () => { if (pending) open(pending); }, reset: () => { pending = null; handled.clear(); } };
 }
