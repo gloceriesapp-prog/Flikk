@@ -23,13 +23,6 @@ export interface LandingProduct {
   originalPrice?: number;
   discount?: string;
   image: string;
-  // Social proof. No real ratings table exists yet, so these are derived
-  // deterministically from the product id (see deriveSocialProof) — a fixed,
-  // believable number per product that never flickers on reload and matches
-  // server/client (no hydration mismatch). Swap for real aggregates once a
-  // ratings/orders-count source lands.
-  rating: number;
-  ratingCount: number;
   saved?: number;
 }
 
@@ -96,8 +89,6 @@ function mapRow(row: ProductRow): LandingProduct {
     discount: discountPercent && discountPercent > 0 ? `${discountPercent}% OFF` : undefined,
     image: row.image_url || DEFAULT_PRODUCT_IMAGE,
     saved,
-    rating: 0,
-    ratingCount: 0,
   };
 }
 

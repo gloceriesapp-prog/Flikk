@@ -1,6 +1,7 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { commerceApi } from './api';
+import { notifySessionChanged } from './auth/sessionEvents';
 import type { Account, Onboarding } from './types';
 export function SignIn({
   onSignedIn,
@@ -16,14 +17,36 @@ export function SignIn({
     [error, setError] = useState(''),
     [profile, setProfile] = useState<Onboarding | null>(initialProfile ?? null),
     [name, setName] = useState(''),
-    [age, setAge] = useState('');
+    [age, setAge] = useState(''),
+    [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+  async function resend() {
+    if (busy || cooldown > 0) return;
+    setBusy(true);
+    setError('');
+    try {
+      await commerceApi('/auth/otp/request', { method: 'POST', body: { phone } });
+      setCode('');
+      setCooldown(60);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not resend the code.');
+    } finally {
+      setBusy(false);
+    }
+  }
   async function complete() {
     const state = await commerceApi<Onboarding>('/auth/customer-onboarding');
     if (state.required) {
       setProfile(state);
       return;
     }
-    onSignedIn(await commerceApi<Account>('/auth/me'));
+    const account = await commerceApi<Account>('/auth/me');
+    notifySessionChanged();
+    onSignedIn(account);
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -40,8 +63,10 @@ export function SignIn({
       } else if (!sent) {
         await commerceApi('/auth/otp/request', { method: 'POST', body: { phone } });
         setSent(true);
+        setCooldown(60);
       } else {
         await commerceApi('/auth/otp/verify', { method: 'POST', body: { phone, code } });
+        notifySessionChanged();
         await complete();
       }
     } catch (e) {
@@ -122,8 +147,16 @@ export function SignIn({
           {error}
         </p>
       )}
-      <button className="web-primary" disabled={busy}>
-        {busy ? 'Please wait…' : profile ? 'Continue' : sent ? 'Verify and continue' : 'Send OTP'}
+      <button className="web-primary" disabled={busy || (!profile && !sent && cooldown > 0)}>
+        {busy
+          ? 'Please wait…'
+          : profile
+            ? 'Continue'
+            : sent
+              ? 'Verify and continue'
+              : cooldown > 0
+                ? `Send OTP in ${cooldown}s`
+                : 'Send OTP'}
       </button>
       {sent && !profile && (
         <button
@@ -134,9 +167,15 @@ export function SignIn({
             setCode('');
           }}
         >
-          Change number / resend code
+          Change number
         </button>
       )}
+      {sent && !profile && (
+        <button type="button" className="web-link" disabled={busy || cooldown > 0} onClick={resend}>
+          {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+        </button>
+      )}
+
       <small>
         By continuing, you agree to our <a href="/terms">Terms</a> and{' '}
         <a href="/privacy">Privacy Policy</a>.

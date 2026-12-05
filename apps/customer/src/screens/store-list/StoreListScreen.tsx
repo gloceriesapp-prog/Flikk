@@ -26,7 +26,7 @@ import { StoreFilterSheet, type MinRating, type StoreSort } from './components/S
 import { usePublishHeaderScroll } from '../home/top-header/topHeaderScroll';
 import { HomeHeaderHeightContext, homeHeaderTranslation } from '../home/top-header/homeHeaderLayout';
 import { HomeSearchSheet } from '../home/top-header/HomeSearchSheet';
-import { useHeaderTint } from '../home/header-theme/homeHeaderTheme';
+import { useHeaderTint,useHeaderIsLight } from '../home/header-theme/homeHeaderTheme';
 import { StorePromoBanner } from './components/StorePromoBanner';
 import { RequestProductFooter } from './components/RequestProductFooter';
 import { NearestToYouSection } from './nearest/NearestToYouSection';
@@ -89,6 +89,7 @@ export function StoreListScreen({ navigation }: Props) {
   const headerHeight = useContext(HomeHeaderHeightContext);
   const [searchHeight, setSearchHeight] = useState(0);
   const headerTint = useHeaderTint();
+  const lightHeader=useHeaderIsLight();
   const searchPosition = useAnimatedStyle(() => ({
     backgroundColor: headerTint.value,
     transform: [{ translateY: headerHeight + homeHeaderTranslation(scrollY.value, headerHeight) }],
@@ -110,7 +111,7 @@ export function StoreListScreen({ navigation }: Props) {
 
   return (
     <View className="flex-1 bg-white">
-      <StatusBar style="light" />
+      <StatusBar style={lightHeader?"dark":"light"} />
 
       {/* Delivery scrolls away with the shared header; the same curved search
           sheet stays below the status bar. Store has no quick-category row. */}

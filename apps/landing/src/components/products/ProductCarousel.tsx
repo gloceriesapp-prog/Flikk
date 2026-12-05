@@ -50,7 +50,7 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
               {/* Product Image Container */}
               <div className="w-full aspect-square rounded-xl bg-[#F8FAFC] border border-slate-200/70 relative overflow-hidden transition-colors duration-200 group-hover:border-slate-300">
                 <Image
-                  src={prod.image}
+                  src={prod.image || "/product-placeholder.svg"}
                   alt={prod.name}
                   fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, (max-width: 1280px) 16vw, 180px"
@@ -59,7 +59,7 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
 
                 {/* "ADD +" pill — overlaps the bottom-right of the image. */}
                 <a
-                  href={`/shop?product=${encodeURIComponent(prod.id)}`}
+                  href={`/shop?q=${encodeURIComponent(prod.name)}`}
                   aria-label={`Add ${prod.name}`}
                   className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-lg border border-[#155DFC] bg-white px-3 py-1 text-[12px] font-semibold text-[#155DFC] shadow-sm hover:bg-[#155DFC] hover:text-white active:scale-95 transition-all duration-200 cursor-pointer z-10"
                 >
@@ -74,10 +74,7 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
                   {prod.name}
                 </h3>
 
-                {/* Quantity pill + rating badge + dashed filler —
-                    Hyperpure/Zepto-style row. Rating + count are derived
-                    per-product in lib/products (deriveSocialProof), not real
-                    aggregates yet. */}
+                {/* Pack label from the catalogue. */}
                 <div className="flex items-center gap-1.5 mt-1.5">
                   {prod.quantity && (
                     <span className="rounded-md bg-[#E8EAF5] px-1.5 py-[2px] text-[10px] sm:text-[11px] font-medium text-black whitespace-nowrap">

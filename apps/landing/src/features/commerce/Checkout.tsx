@@ -6,6 +6,7 @@ import { commerceApi, CommerceError } from './api';
 import { useWebCart } from './CommerceProvider';
 import { checkoutItems } from './cart';
 import { SignIn } from './SignIn';
+import { SESSION_CHANGED, SESSION_EXPIRED, notifySessionChanged } from './auth/sessionEvents';
 import { AddressBook } from './AddressBook';
 import { Bill, money } from './Bill';
 import { PaymentRecovery } from './checkout/PaymentRecovery';
@@ -15,6 +16,7 @@ import {
   forgetAttempt,
   targetFor,
   coordinateCheckout,
+  coordinatePayment,
   type Attempt,
 } from './checkout/attempt';
 import { loadCheckout, openCheckout } from './checkout/razorpay';
@@ -66,12 +68,16 @@ export function Checkout() {
         else {
           const found = await commerceApi<{
             kind: 'order' | 'trip';
-            result: { id: string };
+            result: { id: string } | null;
+            abandoned?: boolean;
           } | null>(`/checkout/attempts/${saved.id}`);
-          if (found) {
+          if (found?.result) {
             const recovered = targetFor(found.kind, found.result.id);
             setTarget(recovered);
             saveAttempt({ ...saved, target: recovered });
+          } else if (found?.abandoned) {
+            forgetAttempt();
+            setAttempt(null);
           }
         }
       } else {
@@ -89,6 +95,20 @@ export function Checkout() {
     // Hydrate session state from the same-origin API.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void initialize();
+    const changed = () => {
+      void initialize();
+    };
+    const expired = () => {
+      setAccount(null);
+      setAddress(null);
+      setQuote(null);
+    };
+    window.addEventListener(SESSION_CHANGED, changed);
+    window.addEventListener(SESSION_EXPIRED, expired);
+    return () => {
+      window.removeEventListener(SESSION_CHANGED, changed);
+      window.removeEventListener(SESSION_EXPIRED, expired);
+    };
   }, [initialize]);
   useEffect(() => {
     const controller = new AbortController();
@@ -177,7 +197,10 @@ export function Checkout() {
       const id = target?.orderId ?? target?.tripId;
       router.push(`/orders${id ? `?${target?.tripId ? 'trip' : 'order'}=${id}` : ''}`);
     } else {
-      forgetAttempt();setTarget(null);setQuote(null);setRetry(n => n + 1);
+      forgetAttempt();
+      setTarget(null);
+      setQuote(null);
+      setRetry((n) => n + 1);
     }
   }
   async function pay(existing?: Target) {
@@ -186,94 +209,106 @@ export function Checkout() {
     setBusy(true);
     setError('');
     try {
-      if (method === 'online' || existing) {
-        if (!email.trim()) throw new Error('Add your email address for the payment receipt.');
-        await loadCheckout();
-        await commerceApi('/payments/contact', { method: 'PATCH', body: { email: email.trim() } });
-      }
-      let paymentTarget = existing;
-      if (!paymentTarget) {
-        if (
-          !account ||
-          !address ||
-          !quote ||
-          !freshQuote ||
-          quoting ||
-          !eligible ||
-          (quote.minimumOrder && quote.minimumOrder.shortfall > 0)
-        )
-          throw new Error('Review your address and bill before continuing.');
-        if (quote.expiresAt <= Date.now()) {
-          setRetry((n) => n + 1);
-          throw new Error('Your bill expired. Review the refreshed total before paying.');
+      await coordinatePayment(async () => {
+        if (method === 'online' || existing) {
+          if (!email.trim()) throw new Error('Add your email address for the payment receipt.');
+          await loadCheckout();
+          await commerceApi('/payments/contact', {
+            method: 'PATCH',
+            body: { email: email.trim() },
+          });
         }
-        const storeIds = [...new Set(quote.items.map((item) => item.store_id))];
-        const kind = storeIds.length === 1 ? 'order' : 'trip';
-        const active = await coordinateCheckout(async () => {
-          const stored = readAttempt(account.phone);
-          if (stored) {
-            setAttempt(stored);
-            if (JSON.stringify(stored.input.items) !== signature || stored.input.address_id !== address.id || stored.input.payment_method !== method || (stored.input.promo_code ?? '') !== appliedPromo)
-              throw new Error('Another checkout is already in progress. Recover or close it before starting a new order.');
-            return stored;
+        let paymentTarget = existing;
+        if (!paymentTarget) {
+          if (
+            !account ||
+            !address ||
+            !quote ||
+            !freshQuote ||
+            quoting ||
+            !eligible ||
+            (quote.minimumOrder && quote.minimumOrder.shortfall > 0)
+          )
+            throw new Error('Review your address and bill before continuing.');
+          if (quote.expiresAt <= Date.now()) {
+            setRetry((n) => n + 1);
+            throw new Error('Your bill expired. Review the refreshed total before paying.');
           }
-          let active: Attempt | null = null;
-          if (!active) {
-            const { id } = await commerceApi<{ id: string }>('/checkout/attempt-id', {
-              method: 'POST',
-              body: {},
-            });
-            active = {
-              id,
-              kind,
-              owner: account.phone,
-              input: {
-                attempt_id: id,
-                quote_token: quote.token,
-                address_id: address.id,
-                items: checkoutItems(cart.lines),
-                payment_method: method,
-                ...(appliedPromo ? { promo_code: appliedPromo } : {}),
-                ...(kind === 'order' ? { store_id: storeIds[0] } : {}),
-              },
-            };
-            saveAttempt(active);
+          const storeIds = [...new Set(quote.items.map((item) => item.store_id))];
+          const kind = storeIds.length === 1 ? 'order' : 'trip';
+          const active = await coordinateCheckout(async () => {
+            const stored = readAttempt(account.phone);
+            if (stored) {
+              setAttempt(stored);
+              if (
+                JSON.stringify(stored.input.items) !== signature ||
+                stored.input.address_id !== address.id ||
+                stored.input.payment_method !== method ||
+                (stored.input.promo_code ?? '') !== appliedPromo
+              )
+                throw new Error(
+                  'Another checkout is already in progress. Recover or close it before starting a new order.',
+                );
+              return stored;
+            }
+            let active: Attempt | null = null;
+            if (!active) {
+              const { id } = await commerceApi<{ id: string }>('/checkout/attempt-id', {
+                method: 'POST',
+                body: {},
+              });
+              active = {
+                id,
+                kind,
+                owner: account.phone,
+                input: {
+                  attempt_id: id,
+                  quote_token: quote.token,
+                  address_id: address.id,
+                  items: checkoutItems(cart.lines),
+                  payment_method: method,
+                  ...(appliedPromo ? { promo_code: appliedPromo } : {}),
+                  ...(kind === 'order' ? { store_id: storeIds[0] } : {}),
+                },
+              };
+              saveAttempt(active);
+              return active;
+            }
             return active;
-          }
-          return active;
-        });
-        setAttempt(active);
-        const created = await commerceApi<{ id: string }>(
-          active.kind === 'order' ? '/orders' : '/trips',
-          { method: 'POST', body: active.input },
-        );
-        paymentTarget = targetFor(active.kind, created.id);
-        saveAttempt({ ...active, target: paymentTarget });
-        setTarget(paymentTarget);
-        if (active.input.payment_method === 'cod') {
-          completeCart();
-          router.push(`/orders?${active.kind}=${created.id}`);
-          return;
-        }
-      }
-      const order = await commerceApi<PaymentOrder>('/payments/create-order', {
-        method: 'POST',
-        body: { ...paymentTarget, provider: 'razorpay' },
-      });
-      const result = await openCheckout(order, email, account?.phone ?? '');
-      if (result) {
-        const verified = await commerceApi<{ ok: boolean }>('/payments/verify', {
-          method: 'POST',
-          body: { ...paymentTarget, ...result },
-        });
-        if (verified.ok) {
-          completeCart();
-          router.push(
-            `/orders?${paymentTarget.tripId ? 'trip' : 'order'}=${paymentTarget.tripId ?? paymentTarget.orderId}`,
+          });
+          setAttempt(active);
+          const created = await commerceApi<{ id: string }>(
+            active.kind === 'order' ? '/orders' : '/trips',
+            { method: 'POST', body: active.input },
           );
-          return;
+          paymentTarget = targetFor(active.kind, created.id);
+          saveAttempt({ ...active, target: paymentTarget });
+          setTarget(paymentTarget);
+          if (active.input.payment_method === 'cod') {
+            completeCart();
+            router.push(`/orders?${active.kind}=${created.id}`);
+            return;
+          }
         }
-      }
+        const order = await commerceApi<PaymentOrder>('/payments/create-order', {
+          method: 'POST',
+          body: { ...paymentTarget, provider: 'razorpay' },
+        });
+        const result = await openCheckout(order, email, account?.phone ?? '');
+        if (result) {
+          const verified = await commerceApi<{ ok: boolean }>('/payments/verify', {
+            method: 'POST',
+            body: { ...paymentTarget, ...result },
+          });
+          if (verified.ok) {
+            completeCart();
+            router.push(
+              `/orders?${paymentTarget.tripId ? 'trip' : 'order'}=${paymentTarget.tripId ?? paymentTarget.orderId}`,
+            );
+            return;
+          }
+        }
+      });
     } catch (e) {
       setError(
         e instanceof Error
@@ -290,10 +325,12 @@ export function Checkout() {
     setBusy(true);
     setError('');
     try {
-      const found = await commerceApi<{ kind: 'order' | 'trip'; result: { id: string } } | null>(
-        `/checkout/attempts/${attempt.id}`,
-      );
-      if (found) {
+      const found = await commerceApi<{
+        kind: 'order' | 'trip';
+        result: { id: string } | null;
+        abandoned?: boolean;
+      } | null>(`/checkout/attempts/${attempt.id}`);
+      if (found?.result) {
         const recovered = targetFor(found.kind, found.result.id);
         setTarget(recovered);
         saveAttempt({ ...attempt, target: recovered });
@@ -301,6 +338,10 @@ export function Checkout() {
           completeCart();
           router.push(`/orders?${found.kind}=${found.result.id}`);
         }
+      } else if (found?.abandoned) {
+        forgetAttempt();
+        setAttempt(null);
+        setRetry((n) => n + 1);
       } else {
         const result = await commerceApi<{ id: string }>(
           attempt.kind === 'order' ? '/orders' : '/trips',
@@ -374,6 +415,7 @@ export function Checkout() {
           disabled={busy || Boolean(attempt) || Boolean(target)}
           onClick={async () => {
             await commerceApi('/session', { method: 'DELETE' });
+            notifySessionChanged();
             forgetAttempt();
             setAccount(null);
             setAddress(null);
@@ -385,6 +427,15 @@ export function Checkout() {
       </div>
       {target ? (
         <>
+          <label className="web-panel web-form">
+            Payment receipt email
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
           <PaymentRecovery
             key={target.orderId ?? target.tripId}
             target={target}

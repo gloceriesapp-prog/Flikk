@@ -40,7 +40,7 @@ export function NewOnGloceriesSection({ title = 'New on Gloceries', subtitle }: 
   }));
 
   return (
-    <View className="pt-8">
+    <View className="mb-4 pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5">

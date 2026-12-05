@@ -16,7 +16,7 @@ import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 // import { HomeHeaderNotice } from '../components/HomeReveal';
 import { HomeSearchSheet } from './HomeSearchSheet';
 import { HomeModeSwitch } from '../mode-switch/HomeModeSwitch';
-import { useHeaderTint } from '../header-theme/homeHeaderTheme';
+import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 
 export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: boolean }) {
@@ -33,6 +33,7 @@ export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: bool
   // On Home the header wears the browsing colour (header-theme/); the
   // search sheet starts in it and whitens on scroll.
   const tint = useHeaderTint();
+  const lightHeader=useHeaderIsLight();
   const headerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
 
   return (
@@ -46,6 +47,7 @@ export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: bool
         <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
+            light={lightHeader}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}

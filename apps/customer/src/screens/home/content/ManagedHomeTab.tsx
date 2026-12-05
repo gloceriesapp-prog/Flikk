@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
+import { SectionHeadingScope } from '../section-heading/SectionHeadingScope';
 import { SectionTitle } from '../components/SectionTitle';
 import { SeeAllProductsButton } from '../groceries/components/SeeAllProductsButton';
 import { GroceryStorePreviewCard } from '../groceries/shops-you-know/GroceryStorePreviewCard';
@@ -105,7 +106,7 @@ const ManagedSection = memo(function ManagedSection({
   // block collapses cleanly when there's nothing to show.
   if (section.kind === 'festival')
     return (
-      <View className="mt-8" style={{ backgroundColor: section.backgroundColor || undefined }}>
+      <View className="mb-4 mt-10" style={{ backgroundColor: section.backgroundColor || undefined }}>
         {section.imageUrl ? (
           <View className="mx-5 mb-1 overflow-hidden rounded-[28px]">
             <ContentImage section={section} />
@@ -116,7 +117,7 @@ const ManagedSection = memo(function ManagedSection({
     );
   const heading =
     section.title || section.subtitle ? (
-      <SectionTitle subtitle={section.subtitle}>{section.title}</SectionTitle>
+      <SectionTitle subtitle={section.subtitle} onSeeAll={hasItems && ['products', 'categories', 'stores'].includes(section.kind) ? () => openCollection() : undefined}>{section.title}</SectionTitle>
     ) : null;
   const state = (
     <ContentState
@@ -141,7 +142,7 @@ const ManagedSection = memo(function ManagedSection({
   ) : null;
   if (section.kind === 'banner')
     return (
-      <View className="mx-5 mt-8 items-center">
+      <View className="mx-5 mb-4 mt-10 items-center">
         <View
           className="w-full overflow-hidden rounded-t-[28px]"
           style={{ maxWidth: 420, backgroundColor: section.backgroundColor || '#FFFFFF' }}
@@ -162,19 +163,19 @@ const ManagedSection = memo(function ManagedSection({
   if (section.kind === 'hero')
     return (
       <View
-        className="relative mt-8 overflow-hidden pb-6"
+        className="relative mb-4 mt-10 overflow-hidden pb-6"
         style={{ backgroundColor: section.backgroundColor || '#FFFFFF' }}
       >
         {section.id === 'home-grown-nearby' && (
           <HomeGrownBackground color={section.backgroundColor || '#FFFFFF'} />
         )}
-        <ContentHeroHeader section={section} />
+        <ContentHeroHeader section={section} onSeeAll={products.length ? () => openCollection() : undefined} />
         {products.length ? <ContentProducts products={products} section={section} /> : state}
         {button}
       </View>
     );
   return (
-    <View className="pt-8" style={{ backgroundColor: section.backgroundColor || undefined }}>
+    <View className={section.kind === 'categories' ? 'pt-8' : 'mb-4 pt-10'} style={{ backgroundColor: section.backgroundColor || undefined }}>
       {heading}
       {section.kind === 'products' && (
         <>
@@ -259,7 +260,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
     const content = record.content;
     const row = (section: HomeContentSection): HomeBrowseItem => ({ key: section.id,
       getImageUrls: () => sectionPreviewImages(section, inventory.visibleProducts),
-      node: <ManagedSection tabKey={tabKey} section={section} inventory={inventory} /> });
+      node: <SectionHeadingScope scope={tabKey} id={section.id}><ManagedSection tabKey={tabKey} section={section} inventory={inventory} /></SectionHeadingScope> });
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);
       const selected = sections[freshMode];

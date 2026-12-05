@@ -39,3 +39,14 @@ export async function coordinateCheckout<T>(work: () => Promise<T>): Promise<T> 
     throw new Error('Use an up-to-date browser over HTTPS to check out securely.');
   return navigator.locks.request('gloceries.web.checkout', work);
 }
+
+export async function coordinatePayment<T>(work: () => Promise<T>): Promise<T> {
+  if (!navigator.locks) throw new Error('Use an up-to-date browser over HTTPS to pay securely.');
+  return navigator.locks.request('gloceries.web.payment', { ifAvailable: true }, (lock) => {
+    if (!lock)
+      throw new Error(
+        'A payment is already open in another tab. Finish or close it before trying again.',
+      );
+    return work();
+  });
+}

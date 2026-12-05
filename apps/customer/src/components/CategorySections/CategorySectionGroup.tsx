@@ -1,11 +1,13 @@
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
-import { SECTION_TITLE_TEXT_CLASS } from '../../screens/home/components/SectionTitle';
+import { SectionTitle, SECTION_TITLE_TEXT_CLASS } from '../../screens/home/components/SectionTitle';
 import { View } from 'react-native';
 import { CategoryTile } from './CategoryTile';
 import type { RemoteCategorySection } from './useCategorySections';
 
 interface Props {
   section: RemoteCategorySection;
+  homeOnly?: boolean;
+  onSeeAll?: () => void;
 }
 
 // Exactly 4 columns, guaranteed — each cell is a true 25% width (not
@@ -20,13 +22,13 @@ interface Props {
 // Tight gap and a narrower gutter so 4 tiles get as much width as possible.
 const GAP = 8;
 
-export function CategorySectionGroup({ section }: Props) {
+export function CategorySectionGroup({ section, homeOnly = false, onSeeAll }: Props) {
   return (
-    <View className="px-4 pt-8">
+    <View className={homeOnly ? "px-4" : "px-4 pt-8"}>
       {/* Same visual spec as home/components/SectionTitle, kept inline (no
           px-5) because this wrapper already owns the px-4 gutter the grid's
           negative-margin math bleeds into. */}
-      <Text accessibilityRole="header" className={`mb-4 px-1 ${SECTION_TITLE_TEXT_CLASS}`}>{section.name}</Text>
+      <View className={homeOnly ? "-mx-4" : undefined}>{homeOnly ? <SectionTitle onSeeAll={onSeeAll}>{section.name}</SectionTitle> : <Text accessibilityRole="header" className={`mb-4 px-1 ${SECTION_TITLE_TEXT_CLASS}`}>{section.name}</Text>}</View>
       <View className="flex-row flex-wrap" style={{ marginHorizontal: -GAP / 2 }}>
         {section.categories.map((item) => (
           <View key={item.id} style={{ width: '25%', paddingHorizontal: GAP / 2, paddingBottom: 20 }}>

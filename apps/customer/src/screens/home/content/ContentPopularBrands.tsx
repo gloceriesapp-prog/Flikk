@@ -31,9 +31,9 @@ export function ContentPopularBrands({ section, tabKey }: {
   if (!brands.length) return null;
 
   return (
-    <View className={isUdupi ? 'bg-white pt-8' : 'pt-8'}
+    <View className={isUdupi ? 'mb-4 bg-white pt-10' : 'mb-4 pt-10'}
       style={isUdupi ? undefined : { backgroundColor: section.backgroundColor || undefined }}>
-      <SectionTitle subtitle={section.subtitle}>{section.title || 'Popular Brands'}</SectionTitle>
+      <SectionTitle subtitle={section.subtitle} onSeeAll={() => navigation.navigate('AllBrands')}>{section.title || 'Popular Brands'}</SectionTitle>
       <PopularBrandTiles brands={brands} columns={isUdupi ? 4 : 5}
         onSelect={brand => navigation.navigate('BrandProducts', { brand })} />
       <HomeSectionButton label={translateUI("ui.6fac593fa3c3ac73", undefined, "Explore more")}
