@@ -3,8 +3,8 @@
 // assignment push it carries NO orderId/tripId and has no in-app screen to
 // route to: it is a fire-and-forget OS notification (no server feed row, no
 // per-device outbox), so the ONLY handling an app needs is to surface it —
-// foreground via this app's global setNotificationHandler (notifyIncomingOrder
-// .ts, registered at boot), background via the OS automatically.
+// foreground via this app's global setNotificationHandler (order-alert/notifyNewAssignment.ts,
+// registered at boot), background via the OS automatically.
 //
 // This module is the single, tested source of truth for the payload SHAPE the
 // backend sends (contract: data.type === 'admin_message'). Kept pure (no

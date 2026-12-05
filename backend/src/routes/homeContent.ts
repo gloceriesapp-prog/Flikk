@@ -93,7 +93,8 @@ export function startHomeContentSync() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'zones' }, () => { invalidateShortCache('/stores'); invalidateShortCache('/zones'); contentChanged('content'); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'inventory_signals' }, payload => inventoryChanged(payload.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'inventory_signals' }, payload => inventoryChanged(payload.new))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_settings' }, () => contentChanged('settings'));
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'delivery_settings' }, () => contentChanged('settings'))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'category_delivery_windows' }, () => contentChanged('settings'));
   // Admin Festival Greeting/Section, Seasonal Section and Home Sections
   // (migration 112 publishes them): drop their cached feeds, then tell apps.
   for (const table of HOME_SECTION_TABLES) {

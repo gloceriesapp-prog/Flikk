@@ -42,10 +42,12 @@ test('gallery list rejects bad input', () => {
 test('cut options are chicken-category only and carry a sane bulk threshold', async () => {
   const { toCutOptions } = await import('./productValidation');
   const meat = 'Chicken';
-  assert.equal(toCutOptions({ category: meat }), undefined);
+  assert.deepEqual(toCutOptions({ category: meat }), { cut_options_enabled: true, bulk_min_kg: null });
   assert.deepEqual(toCutOptions({ category: meat, cutOptionsEnabled: true, bulkMinKg: 5 }), { cut_options_enabled: true, bulk_min_kg: 5 });
   assert.deepEqual(toCutOptions({ category: meat, cutOptionsEnabled: true, bulkMinKg: null }), { cut_options_enabled: true, bulk_min_kg: null });
-  assert.deepEqual(toCutOptions({ category: meat, cutOptionsEnabled: false, bulkMinKg: 5 }), { cut_options_enabled: false, bulk_min_kg: null });
+  assert.deepEqual(toCutOptions({ category: meat, cutOptionsEnabled: false, bulkMinKg: 5 }), { cut_options_enabled: true, bulk_min_kg: 5 });
+  assert.deepEqual(toCutOptions({ category: 'Non Veg', name: 'Broiler Skinless Chicken', cutOptionsEnabled: false }), { cut_options_enabled: true, bulk_min_kg: null });
+  assert.deepEqual(toCutOptions({ category: 'Non Veg', name: 'Fish', cutOptionsEnabled: true }), { cut_options_enabled: false, bulk_min_kg: null });
   assert.deepEqual(toCutOptions({ category: 'Vegetables', cutOptionsEnabled: true, bulkMinKg: 5 }), { cut_options_enabled: false, bulk_min_kg: null });
   assert.throws(() => toCutOptions({ category: meat, cutOptionsEnabled: true, bulkMinKg: 0 }));
   assert.throws(() => toCutOptions({ category: meat, cutOptionsEnabled: true, bulkMinKg: 501 }));

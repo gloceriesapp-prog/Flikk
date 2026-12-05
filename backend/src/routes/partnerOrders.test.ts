@@ -39,7 +39,7 @@ it('loads a notification order directly without relying on the queue and can ret
   expect(error).toBeUndefined();
   expect(db.filters).toContainEqual(['eq', 'store_id', 'owned-store']);
   expect(db.filters).toContainEqual(['eq', 'id', 'order-1']);
-  expect(res.json).toHaveBeenCalledWith(db.row);
+  expect(res.json).toHaveBeenCalledWith({ ...db.row, users: null, addresses: null });
 });
 it('missing/foreign/unpaid notification details return unavailable, while outages remain errors', async () => {
   db.row = null;
@@ -51,7 +51,7 @@ it('accepts with server-scoped identity and returns the complete detail DTO', as
   const { res, error } = await request('post', '/orders/:id/accept');
   expect(error).toBeUndefined();
   expect(db.rpcs).toEqual([['partner_accept_order', { p_order: 'order-1', p_store: 'owned-store', p_user: 'owner' }]]);
-  expect(res.json).toHaveBeenCalledWith(db.row);
+  expect(res.json).toHaveBeenCalledWith({ ...db.row, users: null, addresses: null });
 });
 it('does not pretend acceptance succeeded when the transaction rejects an expired order', async () => {
   db.error = { code: 'P0409', message: 'ACCEPTANCE_EXPIRED' };

@@ -1,7 +1,10 @@
-import { requireCheckoutEligibilitySnapshot } from './checkoutEligibilityService.js';
+import { readWelcomeStatus, welcomeRolloutEnabled, DEFAULT_WELCOME_OFFER } from '../welcome-delivery/service.js';
+import type { WelcomeReservation } from '../welcome-delivery/policy.js';
+import { applyWelcomeDelivery } from '../welcome-delivery/policy.js';
+import { requireCheckoutEligibilitySnapshot, loadCheckoutPricingSnapshot } from './checkoutEligibilityService.js';
 import { AppError } from './errors.js';
 import { env } from '../config/env.js';
-import { loadCheckoutItems, readCheckoutCatalog } from './checkoutCatalog.js';
+import { loadCheckoutItems, loadCheckoutDisplayItems, readCheckoutCatalog } from './checkoutCatalog.js';
 import { deliveryDistanceKm, type EligibilityStore } from './checkoutEligibility.js';
 import { supabase } from '../db/supabase.js';
 import { parseCheckoutItems } from './checkoutItems.js';
@@ -17,19 +20,27 @@ function quoteInputItems(input: unknown) {
   return parseCheckoutItems(input).map((item) => ({ product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity, ...(item.cut_size ? { cut_size: item.cut_size } : {}), ...(item.option_id ? { option_id: item.option_id } : {}), ...(item.serving ? { serving: item.serving } : {}) }));
 }
 
-export async function buildCheckoutSnapshot(input: unknown, customerId: string, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0) {
+export async function buildCheckoutSnapshot(input: unknown, customerId: string, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string, purpose: 'checkout'|'display' = 'checkout') {
   // Quotes return changed prices for review instead of rejecting old prices.
   // Creation rechecks the signed snapshot and the database trigger checks
   // prices/pack labels again inside the order transaction.
   if (promoCode != null && typeof promoCode !== 'string') throw new AppError(400, 'INVALID_PROMO', 'Choose a valid promo code.');
   const inputItems = quoteInputItems(input);
-  const { address, products, deliveryDistanceKm } = await requireCheckoutEligibilitySnapshot(inputItems, customerId, addressId);
-  const items = await loadCheckoutItems(inputItems, storeId, products);
+  const context = await (purpose === 'display'
+    ? loadCheckoutPricingSnapshot(inputItems, customerId, addressId)
+    : requireCheckoutEligibilitySnapshot(inputItems, customerId, addressId));
+  const { address, products, deliveryDistanceKm } = context;
+  const items = purpose === 'display' ? await loadCheckoutDisplayItems(inputItems, products) : await loadCheckoutItems(inputItems, storeId, products);
   const itemTotal = calcItemTotal(items.map((item) => ({ unitPrice: item.unit_price_at_order, quantity: item.quantity })));
   const promo = promoCode ? await lookupPromoForCheckout(promoCode, customerId, itemTotal)
     : { promoCodeId: null, discountAmount: 0 };
-  const settings = await getDeliverySettings();
-  return { items, bill: calculateCheckoutBill(items, settings, promo.discountAmount, deliveryDistanceKm ?? null, tipAmount), promoCodeId: promo.promoCodeId, address };
+  const settings = context.settings ?? await getDeliverySettings();
+  const bill = calculateCheckoutBill(items, settings, promo.discountAmount, deliveryDistanceKm ?? null, tipAmount);
+  if (!welcomeRolloutEnabled()) return { items, bill, promoCodeId: promo.promoCodeId, address: address ?? undefined, welcomeReservation: undefined as WelcomeReservation | undefined };
+  const welcome = await readWelcomeStatus(customerId, deviceSession);
+  const applied = applyWelcomeDelivery(bill, settings.welcomeOffer ?? { ...DEFAULT_WELCOME_OFFER }, welcome, deliveryDistanceKm ?? null, settings);
+  return { items, bill: applied.bill, promoCodeId: promo.promoCodeId, address: address ?? undefined, welcome,
+    ...(applied.reservation ? { welcomeReservation: applied.reservation } : {}) };
 }
 // Platform-wide minimum order (admin Checkout settings, migration 117) on the
 // item subtotal before coupon discount. Outside the signed snapshot: the quote
@@ -43,14 +54,14 @@ export function assertMinimumOrder(itemTotal: number, minOrderValue: number) {
     throw new AppError(409, 'BELOW_MINIMUM_ORDER', `The minimum order is ₹${value}. Add items worth ₹${shortfall} more to place this order.`);
   }
 }
-export async function createCheckoutQuote(input: unknown, customerId: string, promoCode?: string, addressId?: string, tipAmount = 0) {
-  const [snapshot, controls] = await Promise.all([buildCheckoutSnapshot(input, customerId, promoCode, undefined, addressId, tipAmount), getCheckoutControls()]);
+export async function createCheckoutQuote(input: unknown, customerId: string, promoCode?: string, addressId?: string, tipAmount = 0, deviceSession?: string) {
+  const [snapshot, controls] = await Promise.all([buildCheckoutSnapshot(input, customerId, promoCode, undefined, addressId, tipAmount, deviceSession, 'display'), getCheckoutControls()]);
   // Slots the cart could be booked into instead of quick delivery.
   const morningSlots = isMorningCart(snapshot.items) ? await activeMorningSlots() : [];
   return { ...issueQuote(snapshot, customerId, env.supabaseServiceRoleKey), minimumOrder: minimumOrder(snapshot.bill.itemTotal, controls.minOrderValue), morningSlots };
 }
-export async function confirmCheckoutQuote(input: unknown, customerId: string, token: unknown, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0) {
-  const snapshot = await buildCheckoutSnapshot(input, customerId, promoCode, storeId, addressId, tipAmount);
+export async function confirmCheckoutQuote(input: unknown, customerId: string, token: unknown, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string) {
+  const snapshot = await buildCheckoutSnapshot(input, customerId, promoCode, storeId, addressId, tipAmount, deviceSession);
   requireConfirmedQuote(token, snapshot, customerId, env.supabaseServiceRoleKey);
   assertMinimumOrder(snapshot.bill.itemTotal, (await getCheckoutControls()).minOrderValue);
   return snapshot;
@@ -63,7 +74,7 @@ export async function confirmCheckoutQuote(input: unknown, customerId: string, t
 export async function createGuestEstimate(input: unknown, pin: { latitude: number; longitude: number }) {
   const inputItems = quoteInputItems(input);
   const products = await readCheckoutCatalog(inputItems);
-  const items = await loadCheckoutItems(inputItems, undefined, products);
+  const items = await loadCheckoutDisplayItems(inputItems, products);
   const storeIds = [...new Set(items.map((item) => item.store_id))];
   const [stores, settings, controls] = await Promise.all([
     supabase.from('stores').select('id, lat, lng').in('id', storeIds), getDeliverySettings(), getCheckoutControls()]);

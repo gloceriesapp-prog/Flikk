@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { refundPresentation } from '../../../features/customer-care/refundPresentation';
 
 import { useMemo, useState } from 'react';
@@ -7,7 +9,7 @@ import {
   CheckmarkCircle02Icon,
   InformationCircleIcon,
 } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { riderDeliveryFailureReasonLabel } from '@gloceries/shared';
 import type { ApiOrder } from '../../../api/orders';
 import { AppIcon } from '../../../components/AppIcon';
@@ -44,6 +46,7 @@ export function OrderInfoCard({
   order,
   hideRefund = false,
 }: Props) {
+  useLanguageRender();
   const isCancelled = order.status === 'cancelled';
   const isFailed = order.status === 'failed';
   const isDelivered = order.status === 'delivered';
@@ -162,7 +165,7 @@ export function OrderInfoCard({
               onPress={() => setIsReasonOpen((open) => !open)}
               hitSlop={10}
               accessibilityRole="button"
-              accessibilityLabel="Order status details"
+              accessibilityLabel={translateUI("ui.2b58e769257cdf09", undefined, "Order status details")}
               accessibilityState={{ expanded: isReasonOpen }}
               className="h-6 w-6 items-center justify-center"
             >

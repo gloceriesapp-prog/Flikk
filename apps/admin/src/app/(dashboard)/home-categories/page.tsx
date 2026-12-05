@@ -14,6 +14,9 @@ import Link from 'next/link';
 // for, not a single flat list mixing tabs and tiles together.
 
 import { useCallback, useEffect, useState } from 'react';
+import { tabKeyForName } from '@/lib/homeContent';
+import { FestivalQuickCategorySettings } from '@/features/festival/FestivalQuickCategorySettings';
+import { QuickCategoriesVisibility } from '@/components/home/QuickCategoriesVisibility';
 import { QuickCategorySettings } from '@/components/home/QuickCategorySettings';
 import { Check, ChevronDown, Pencil, Plus, Trash2 } from '@/components/icons';
 import type { HomeTab, HomeTabBanner, HomeTabTile, HomeTabTileLinkType } from '@/lib/types';
@@ -455,6 +458,8 @@ export default function HomeCategoriesPage() {
         </p>
       </div>
 
+      <QuickCategoriesVisibility />
+
       {loadError && (
         <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-danger">
           {loadError} —{' '}
@@ -609,6 +614,7 @@ export default function HomeCategoriesPage() {
               <Plus size={14} />
               Add Home category
             </button>
+            <Link href="/home-content?tab=festivals" className="rounded-xl border border-border bg-card px-3 py-2 text-center text-sm font-semibold text-ink">Edit Christmas sections &amp; header</Link>
           </div>
         </div>
 
@@ -618,7 +624,7 @@ export default function HomeCategoriesPage() {
             <p className="py-10 text-center text-sm text-muted">Pick a tab on the left, or add one.</p>
           ) : (
             <>
-              <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border p-4">
+              {tabKeyForName(selectedTab.name) === 'festivals' ? <FestivalQuickCategorySettings key={selectedTab.id} /> : <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border p-4">
                 <ProductImageUpload
                   key={selectedTab.id}
                   imageUrl={selectedTab.imageUrl}
@@ -641,7 +647,7 @@ export default function HomeCategoriesPage() {
                     </button>
                   )}
                 </div>
-              </div>
+              </div>}
 
               <div className="mb-5 rounded-2xl border border-border bg-card p-4">
                 <p className="text-sm font-semibold text-ink">Sections and image ads</p>

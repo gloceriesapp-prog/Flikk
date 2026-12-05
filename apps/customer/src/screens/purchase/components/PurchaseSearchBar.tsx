@@ -1,9 +1,11 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Searches Purchase History by item or store name. A stable hint decorates
 // the empty input; the Filter action opens the order status/time sheet.
 
 import { FilterIcon, Search01Icon } from '@hugeicons/core-free-icons';
 import { useState, type Ref } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 import { PurchaseSearchHint } from './PurchaseSearchHint';
@@ -17,6 +19,7 @@ interface Props {
 }
 
 export function PurchaseSearchBar({ value, onChangeText, onOpenFilter, isFilterActive, inputRef }: Props) {
+  useLanguageRender();
   const [isInputFocused, setIsInputFocused] = useState(false);
 
   return (
@@ -29,7 +32,7 @@ export function PurchaseSearchBar({ value, onChangeText, onOpenFilter, isFilterA
           onChangeText={onChangeText}
           onFocus={() => setIsInputFocused(true)}
           onBlur={() => setIsInputFocused(false)}
-          accessibilityLabel="Search your grocery orders"
+          accessibilityLabel={translateUI("ui.bcd7c5d2fd6e4036", undefined, "Search your grocery orders")}
           returnKeyType="search"
           maxLength={100}
           className="h-full w-full text-[15px] text-ink"
@@ -43,15 +46,14 @@ export function PurchaseSearchBar({ value, onChangeText, onOpenFilter, isFilterA
       <Pressable
         onPress={onOpenFilter}
         accessibilityRole="button"
-        accessibilityLabel="Filter orders"
+        accessibilityLabel={translateUI("ui.7e74a045d45ea8e9", undefined, "Filter orders")}
         accessibilityState={{ selected: isFilterActive }}
         hitSlop={8}
         className={`-mr-1.5 h-9 shrink-0 flex-row items-center gap-1.5 rounded-full border bg-white px-3 ${isFilterActive ? 'border-ink/25' : 'border-transparent'}`}
       >
         <AppIcon icon={FilterIcon} size={17} color={colors.ink} strokeWidth={1.8} />
         <Text className="text-[13.5px] font-semibold text-ink">
-          Filter
-        </Text>
+          {translateUI("ui.638e249f4a15ebb8", undefined, "Filter")}</Text>
       </Pressable>
     </View>
   );

@@ -1,3 +1,4 @@
+import { copyDefault } from '../../../../../packages/home-content/copyKeys.js';
 // Legal-entity facts every policy page, the Contact page and the footer read
 // from. One source so the business name or a support address can never drift
 // between pages that payment gateways and app stores review side by side.
@@ -13,7 +14,7 @@ import { SITE } from "@/lib/seo/config";
 
 const env = (value: string | undefined) => value?.trim() || null;
 
-const DEFAULT_SUPPORT_EMAIL = "hello@gloceries.com";
+const DEFAULT_SUPPORT_EMAIL = copyDefault("legal.grievanceOfficer.email");
 
 export const COMPANY = {
   brand: SITE.name,
@@ -31,7 +32,7 @@ export const COMPANY = {
   gstin: env(process.env.NEXT_PUBLIC_COMPANY_GSTIN),
   // Information Technology Rules, 2021 require a named grievance officer.
   grievanceOfficer: {
-    name: env(process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME),
+    name: env(process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_NAME) ?? copyDefault("legal.grievanceOfficer.name"),
     email: env(process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER_EMAIL) ?? env(process.env.NEXT_PUBLIC_SUPPORT_EMAIL) ?? DEFAULT_SUPPORT_EMAIL,
   },
   supportHours: env(process.env.NEXT_PUBLIC_SUPPORT_HOURS),

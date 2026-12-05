@@ -76,6 +76,7 @@ export interface OrderDeliveryAddress {
 }
 
 export interface ApiOrder {
+  seller_snapshot?: { name: string; address?: string | null; fssaiNumber?: string | null; gstin?: string | null } | null;
   live_revision?: number;
   rider_id?: string | null;
   estimated_delivery_minutes?: number | null;
@@ -187,8 +188,10 @@ export function fetchOrder(orderId: string): Promise<ApiOrder> {
 // The backend rejects this outright once the order has moved past
 // 'packed' (rider has picked it up) — see that file's own
 // isValidTransition, not re-checked here so the two can never disagree.
-export function cancelOrder(orderId: string, reason: string): Promise<ApiOrder> {
-  return apiRequest(`/orders/${orderId}/status`, { method: 'PATCH', body: { status: 'cancelled', reason } });
+export async function cancelOrder(orderId: string, reason: string): Promise<ApiOrder> {
+  const result = await apiRequest<ApiOrder>(`/orders/${orderId}/status`, { method: 'PATCH', body: { status: 'cancelled', reason } });
+  invalidatePurchaseHistory();
+  return result;
 }
 
 // GET /orders/buy-it-again — real repeat-purchase products (every product

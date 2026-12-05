@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -23,6 +25,7 @@ export function PopularStorePanel({
   storeId,
   storeName,
 }: Props) {
+  useLanguageRender();
   const navigation =
     useNavigation<
       NativeStackNavigationProp<AppStackParamList>
@@ -92,8 +95,7 @@ export function PopularStorePanel({
                 text-[#155DFC]
               "
             >
-              Popular
-            </Text>
+              {translateUI("ui.76327dec9ae3a06a", undefined, "Popular")}</Text>
           </View>
 
           <View
@@ -136,8 +138,7 @@ export function PopularStorePanel({
             text-black/45
           "
         >
-          Discounted picks from this store
-        </Text>
+          {translateUI("ui.960937fcfb681a88", undefined, "Discounted picks from this store")}</Text>
       </Pressable>
 
       {/* PRODUCT AREA */}

@@ -123,7 +123,7 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
   // Retain local page position for compatibility with development fixtures.
   // This is not a repeat-customer signal and is not shown in the UI.
   const sameCustomerOrdered = allOrders
-    .filter((o) => o.users?.phone === order.users?.phone)
+    .filter((o) => Boolean(order.users?.phone) && o.users?.phone === order.users?.phone)
     .sort((a, b) => new Date(a.placed_at).getTime() - new Date(b.placed_at).getTime());
   const orderCount = sameCustomerOrdered.findIndex((o) => o.id === order.id) + 1;
 
@@ -172,7 +172,7 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
         : order.provider_payment_id
           ? 'paid_online'
           : 'awaiting_payment',
-    deliveryAddress: [order.addresses?.line1 ?? 'Address unavailable', order.addresses?.landmark ?? ''],
+    deliveryAddress: [order.addresses?.line1 ?? 'Delivery managed by Gloceries', order.addresses?.landmark ?? ''],
     customerPhone: order.users?.phone ?? '',
     placedAtTimestamp: new Date(order.placed_at).getTime(),
     acceptedAtTimestamp: order.accepted_at ? Date.parse(order.accepted_at) : undefined,

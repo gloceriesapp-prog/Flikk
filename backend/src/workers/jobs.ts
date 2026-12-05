@@ -1,3 +1,4 @@
+import { runPaymentReconciliation } from '../payments/ledgerReconciliation.js';
 import { runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
 import { syncStoreAvailability } from '../stores/availability.js';
 import { runPromotions } from '../promotions/worker.js';
@@ -17,6 +18,7 @@ import { runCustomerNotifications } from '../notifications/worker.js';
 import { runStoreNoResponse } from '../jobs/storeNoResponse.js';
 import { runStuckStateAlerts } from '../jobs/stuckStateAlerts.js';
 export const jobs: Jobs = {
+  paymentReconciliation: runPaymentReconciliation,
   weeklyPayouts: (date, guard) => runWeeklyPayoutJob(date, guard),
   weeklyRiderPayouts: (date, guard) => runWeeklyRiderPayoutJob(date, guard),
   riderDispatch: (_date, guard) => expandDispatchOrRebroadcast(new Date(), guard),

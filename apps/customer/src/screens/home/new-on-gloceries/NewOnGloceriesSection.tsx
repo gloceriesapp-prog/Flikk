@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // "New on Gloceries" — Home's "All" tab, near the end (discovery-only, least
 // urgent, per the agreed Home section order). Reuses StoreTileCard
 // (home/components/, shared with NearbyStoresSection/
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function NewOnGloceriesSection({ title = 'New on Gloceries', subtitle }: Props) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { data: stores = [] } = useNewOnGloceries();
 
@@ -51,7 +53,7 @@ export function NewOnGloceriesSection({ title = 'New on Gloceries', subtitle }: 
         ))}
       </ScrollView>
       <HomeSectionButton
-        label="See all new stores"
+        label={translateUI("ui.a785940e37888699", undefined, "See all new stores")}
         items={collection.slice(0, 3).map((store) => ({ id: store.id, imageUrl: store.photoUrl }))}
         onPress={() => navigation.navigate('HomeSectionCollection', { title, stores: collection })}
       />

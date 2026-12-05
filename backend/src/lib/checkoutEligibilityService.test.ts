@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({ from: vi.fn(), catalogue: vi.fn(), address: nu
 vi.mock('../db/supabase.js', () => ({ supabase: { from: mocks.from } }));
 vi.mock('./checkoutCatalog.js', () => ({ readCheckoutCatalog: mocks.catalogue }));
 vi.mock('./deliverySettings.js', () => ({ getDeliverySettings: async () => ({ defaultDeliveryRadiusKm: 12, roadDistanceFactor: 1.4, maxStoreSpreadKm: 2 }) }));
-import { loadCheckoutAvailability, requireCheckoutEligibility } from './checkoutEligibilityService.js';
+import { loadCheckoutAvailability, loadCheckoutPricingSnapshot, requireCheckoutEligibility } from './checkoutEligibilityService.js';
 const customer = 'customer'; const id = '00000000-0000-4000-8000-000000000001';
 const input = [{ product_id: id, quantity: 1 }];
 beforeEach(() => {
@@ -39,4 +39,11 @@ it('returns all unavailable lines for the cart and blocks order eligibility', as
 it('rejects malformed address IDs without accessing the database', async () => {
   await expect(loadCheckoutAvailability(input, customer, 'bad')).rejects.toMatchObject({ status: 400 });
   expect(mocks.from).not.toHaveBeenCalled();
+});
+
+it('reads the owned-address pricing context without depending on service-zone availability', async () => {
+  const pricing = await loadCheckoutPricingSnapshot(input, customer, id);
+  expect(pricing.address?.id).toBe(id);
+  expect(pricing.products).toHaveLength(1);
+  expect(mocks.from.mock.calls.some(([table]) => table === 'zones')).toBe(false);
 });

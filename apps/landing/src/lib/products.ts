@@ -76,21 +76,6 @@ function formatQuantity(variant: ProductVariantRow | undefined): string {
   return `${variant.quantity} ${UNIT_LABEL[variant.unit_type] ?? variant.unit_type}`;
 }
 
-// Stable pseudo-random from the product id — same product always gets the
-// same rating/count, and the value is identical on server and client (a live
-// Math.random() would hydration-mismatch and change every reload). rating in
-// 4.0–4.9, ratingCount in 40–999. Not real data yet; deterministic so it
-// reads as consistent social proof rather than obvious noise.
-function deriveSocialProof(id: string): { rating: number; ratingCount: number } {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
-  h = Math.abs(h);
-  return {
-    rating: Math.round((4 + (h % 10) / 10) * 10) / 10, // 4.0–4.9
-    ratingCount: 40 + (h % 960), // 40–999
-  };
-}
-
 function mapRow(row: ProductRow): LandingProduct {
   // The price a customer pays: the default pack at its customer price.
   const variant = defaultVariant(row.product_variants ?? []);
@@ -111,7 +96,8 @@ function mapRow(row: ProductRow): LandingProduct {
     discount: discountPercent && discountPercent > 0 ? `${discountPercent}% OFF` : undefined,
     image: row.image_url || DEFAULT_PRODUCT_IMAGE,
     saved,
-    ...deriveSocialProof(row.id),
+    rating: 0,
+    ratingCount: 0,
   };
 }
 

@@ -1,12 +1,26 @@
 # Checkout pricing contract
 
-POST /checkout/quote requires an authenticated customer and `{ items, address_id, promo_code? }`.
+POST /checkout/quote requires an authenticated customer and `{ items, address_id?, promo_code? }`. A saved address is required for order confirmation; display pricing may be read before one is selected.
 Items contain actual `product_id`, optional `variant_id`, quantity, and optional
 expected unit price. The quote returns current database pack prices and MRP,
 pack labels, quantities, store count, item total, base delivery fee, additional
 shop pickup fee, combined delivery fee, handling fee, coupon discount and total.
 The ₹15 fee applies once per additional shop. Existing free-delivery eligibility
 waives the whole delivery fee, including pickups; handling remains payable.
+
+Handling uses the final combined delivery fee: `free_delivery_handling_fee`
+when delivery is zero, otherwise `handling_fee`. The conditional-handling
+migration seeds ₹9 and ₹6.70 respectively. Admin → Settings → Checkout fees
+edits both rates. Welcome waivers reprice handling before signing the quote;
+only delivery is counted against the allowance. Older rows without the new
+column retain the single handling fee. Historical orders and successful
+idempotent attempts retain their stored bills.
+
+Rollout order: deploy the compatible backend first, then apply
+`20261204090000_conditional_handling_fee.sql`, then refresh Admin and the cart.
+The migration requires the existing delivery-only welcome guard and changes
+its commit-time validation to the free-delivery handling rate. Do not apply it
+against an older backend that still submits the normal handling rate.
 
 The shared service calculates quotes and both single-shop and multi-shop order
 creation. A five-minute HMAC token binds the customer to the exact bill, coupon
@@ -28,7 +42,7 @@ existing payment intents, receipts and historical order summaries.
 Deploy migrations 062 and 063, then this backend and the matching
 customer build together. Older customer builds cannot order without a quote.
 Migrations 062 and 063 remain pending approval in the current workspace; its readiness
-guard intentionally blocks quotes/placement until snapshots and transactional eligibility are available.
+guard intentionally blocks placement until snapshots and transactional eligibility are available. Display pricing remains readable.
 See CHECKOUT_ELIGIBILITY.md for the stock and eligibility contract.
 
 Customer query keys include the account session, cart packs/quantities and
@@ -57,3 +71,11 @@ Validation: `npm test` and `npx tsc --noEmit` in backend; customer TypeScript an
 focused lint. Quote tests cover extra shops, two variants at one shop, free
 shipping, decimal prices, stale/tampered/expired/customer-bound tokens, fee,
 price, pack and coupon changes, pack presentation and the API request body.
+
+## Bill visibility when ordering is unavailable
+
+Quote display uses `loadCheckoutPricingSnapshot` and `loadCheckoutDisplayItems`: current catalogue prices and address-based fees are readable even while shops/platform are closed or items are out of stock. No service-zone availability check or order-schema readiness check is needed just to view prices. Structural invalidity (deleted pack/flavour), invalid price or owned-address failure still rejects pricing.
+
+`confirmCheckoutQuote` continues through the strict checkout snapshot before order creation: full availability, stock, pack and preorder checks plus signed-quote confirmation. The display path does not grant permission to order or reserve stock. Database transaction checks remain unchanged.
+
+The app retains the matching bill during availability failures; if a current quote is unavailable it shows an explicitly estimated bill from cached prices/settings (or unconfirmed fee labels). This estimate has no payment token and never sets the charged total. The updated backend display path requires deployment; the client fallback works with older backends too.

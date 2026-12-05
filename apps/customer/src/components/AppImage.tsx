@@ -28,10 +28,12 @@
 
 import { Image as ExpoImage, type ImageProps as ExpoImageProps, type ImageContentFit } from 'expo-image';
 import { cssInterop } from 'nativewind';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { AppState } from 'react-native';
 import { API_BASE_URL } from '../api/baseUrl';
+import { ImageRequestPriorityContext } from './media/ImageRequestPriority';
 import { publicImageFallback } from './media/publicImageFallback';
+import { imageDiagnosticsEnabled, recordImageCache } from './media/browseDiagnostics';
 
 cssInterop(ExpoImage, { className: 'style' });
 
@@ -67,7 +69,8 @@ interface Props extends Omit<ExpoImageProps, 'contentFit'> {
 // view-sized thumbnail (cached under its own size key). On by default because
 // nearly every image is a small tile; pass false for a view that animates its
 // size, where an early-resized bitmap would look soft once it grows.
-export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy = 'memory-disk', recyclingKey, enforceEarlyResizing = true, onError, ...props }: Props) {
+export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy = 'memory-disk', recyclingKey, enforceEarlyResizing = true, priority, onError, onLoad, ...props }: Props) {
+  const inheritedPriority = useContext(ImageRequestPriorityContext);
   const source = props.source;
   const uri = typeof source === 'string' ? source : source && typeof source === 'object' && !Array.isArray(source) && 'uri' in source ? source.uri : undefined;
   const [failedUri, setFailedUri] = useState<string>();
@@ -81,10 +84,12 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
     <ExpoImage
       contentFit={contentFit ?? (resizeMode ? RESIZE_MODE_TO_CONTENT_FIT[resizeMode] : 'cover')}
       transition={transition}
+      priority={priority ?? inheritedPriority}
       cachePolicy={cachePolicy}
       recyclingKey={recyclingKey ?? displayedUri}
       enforceEarlyResizing={enforceEarlyResizing}
       {...props}
+      onLoad={imageDiagnosticsEnabled() ? event => { recordImageCache(event.cacheType); onLoad?.(event); } : onLoad}
       source={recovering ? { uri: fallback } : source}
       // R2 uploads are WebP. Use expo-image's libwebp decoder consistently
       // instead of depending on the iOS system codec's format support.

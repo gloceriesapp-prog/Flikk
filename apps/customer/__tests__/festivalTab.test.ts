@@ -51,3 +51,26 @@ test('unifying festival tabs preserves existing seasonal tiles and banners', () 
   expect(result[0]!.tiles.map(tile => tile.id)).toEqual(['managed-tile', 'legacy-tile']);
   expect(result[0]!.banners).toEqual(legacy.banners);
 });
+
+
+test('Christmas uses the existing festival page after All and replaces stale tab art with the uploaded logo', () => {
+  const config = mapFestivalTabConfig({ enabled: true, title: 'Christmas', headerImageUrl: 'https://images.gloceries.com/christmas-logo.webp' });
+  const managed = { ...tab('managed', 'Festivals'), contentKey: 'festivals' as const, imageUrl: 'https://images.gloceries.com/old.webp' };
+  const result = withFestivalHomeTab([tab('g', 'Groceries'), managed], config);
+  expect(result.map(item => item.id)).toEqual(['managed', 'g']);
+  expect(result[0]).toMatchObject({ label: 'Christmas', contentKey: 'festivals', imageUrl: config.headerImageUri });
+});
+
+// Reproduce the live legacy name plus separately published Festivals layout.
+test('the existing Festivalss/Christmas category owns one managed page and keeps its ID and tiles', () => {
+  const { mergeManagedTabs } = jest.requireActual('../src/screens/home/content/mergeTabs') as typeof import('../src/screens/home/content/mergeTabs');
+  const { DEFAULT_CONTENT } = jest.requireActual('../src/screens/home/content/contracts') as typeof import('../src/screens/home/content/contracts');
+  const content = [{ tabKey: 'festivals' as const, homeTabId: null, revision: 1, updatedAt: '2026-12-02T00:00:00Z', content: { ...DEFAULT_CONTENT.festivals, enabled: true } }];
+  const config = mapFestivalTabConfig({ enabled: true, title: 'Christmas', headerColor: '#76090F' });
+  for (const name of ['Festivalss', 'Christmas', 'Festivals']) {
+    const existing = { ...tab('existing-christmas', name), tiles: [{ id: 'tile', name: 'Christmas picks' }] };
+    const result = withFestivalHomeTab(mergeManagedTabs([tab('g', 'Grocery'), existing], content), config);
+    expect(result.map(item => item.id)).toEqual(['existing-christmas', 'g']);
+    expect(result[0]).toMatchObject({ contentKey: 'festivals', label: 'Christmas', tiles: existing.tiles, festival: config });
+  }
+});

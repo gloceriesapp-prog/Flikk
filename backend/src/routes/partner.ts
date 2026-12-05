@@ -460,6 +460,7 @@ partnerRouter.get('/stats/today', async (req: AuthedRequest, res, next) => {
       .from('orders')
       .select('status')
       .eq('store_id', storeId)
+      .or(actionablePartnerOrders).eq('checkout_payment_rejected', false)
       .gte('placed_at', start.toISOString())
       .lt('placed_at', end.toISOString());
     if (placedErr) throw placedErr;

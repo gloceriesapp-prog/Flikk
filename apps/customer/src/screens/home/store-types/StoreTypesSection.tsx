@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // "Shop by Store Type" — Home's "All" tab, second section (after
 // NearbyStoresSection). Every distinct category among real active stores
 // (useStoreTypes.ts -> GET /stores), grouped client-side — not the product-
@@ -20,7 +22,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Bookmark01Icon } from '@hugeicons/core-free-icons';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 import { useStoreTypes } from './useStoreTypes';
@@ -28,6 +30,7 @@ import { StoreTypeCard } from './StoreTypeCard';
 import type { AppStackParamList } from '../../../navigation/types';
 
 export function StoreTypesSection() {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { data: storeTypes = [] } = useStoreTypes();
 
@@ -35,14 +38,13 @@ export function StoreTypesSection() {
 
   return (
     <View className="pt-6">
-      <Text className="mb-4 px-5 text-[17px] font-bold text-ink/90">Shop by Store Type</Text>
+      <Text className="mb-4 px-5 text-[17px] font-bold text-ink/90">{translateUI("ui.0c3b570b6aaf9040", undefined, "Shop by Store Type")}</Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-4 px-5">
         <Pressable className="flex-row items-center gap-2 rounded-full bg-primary/10 px-4 py-2.5">
           <AppIcon icon={Bookmark01Icon} size={18} color={colors.primary} fill={colors.primary} />
           <Text className="text-[13px] font-semibold text-ink" numberOfLines={1}>
-            Wishlist
-          </Text>
+            {translateUI("ui.edc279c643e5b7bb", undefined, "Wishlist")}</Text>
         </Pressable>
 
         {storeTypes.map((storeType) => (

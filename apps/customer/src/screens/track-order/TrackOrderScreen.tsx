@@ -1,9 +1,11 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useEffect, useState } from 'react';
 import { Cancel01Icon, CustomerService01Icon, EllipsisVerticalIcon } from '@hugeicons/core-free-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +41,7 @@ function isCancellable(status: string): boolean {
 }
 
 function TrackingDetails({ navigation, route }: Props) {
+  useLanguageRender();
   const customerId = useAuthStore(state => state.customerId);
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -116,11 +119,11 @@ function TrackingDetails({ navigation, route }: Props) {
           iOS-only. */}
       {isFocused && <StatusBar style="dark" />}
       <View className="flex-row items-center bg-[#F1F2F4] px-4 pb-2 pt-safe-offset-2">
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")} onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
           <IconlyArrowLeft size={22} color={colors.ink} />
         </Pressable>
-        <Text className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>Track Order</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Order options" onPress={() => setMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
+        <Text className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>{translateUI("ui.73a75653065cfd73", undefined, "Track Order")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.36bc7f9b965c8fd3", undefined, "Order options")} onPress={() => setMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
           <AppIcon icon={EllipsisVerticalIcon} size={22} color={colors.ink} />
         </Pressable>
       </View>
@@ -147,8 +150,8 @@ function TrackingDetails({ navigation, route }: Props) {
 
               {legs.every((l) => l.status === 'delivered') ? <ThanksNote /> : <Text className="mt-4 text-center text-sm font-medium text-gray-500">
                 {legs.some((l) => l.status === 'failed')
-                    ? "Part of this trip couldn't be delivered — see the details above."
-                    : "We'll keep this updated as your trip moves along."}
+                    ? translateUI("ui.8acf3c5b8c01c262", undefined, "Part of this trip couldn't be delivered — see the details above.")
+                    : translateUI("ui.8d2c08a4b0b11652", undefined, "We'll keep this updated as your trip moves along.")}
               </Text>}
             </ScrollView>
           );
@@ -175,8 +178,8 @@ function TrackingDetails({ navigation, route }: Props) {
 
           {order!.status === 'delivered' ? <ThanksNote /> : <Text className="mt-4 text-center text-[13.5px] font-medium text-gray-500">
             {order!.status === 'failed'
-                ? "This order couldn't be delivered — see the details above."
-                : "We'll keep this updated as your order moves along."}
+                ? translateUI("ui.5c11bd661c8f400a", undefined, "This order couldn't be delivered — see the details above.")
+                : translateUI("ui.efaac6b6d7534e4d", undefined, "We'll keep this updated as your order moves along.")}
           </Text>}
         </ScrollView>
       )}
@@ -192,12 +195,12 @@ function TrackingDetails({ navigation, route }: Props) {
             {canCancel ? (
               <Pressable onPress={() => { setMenuOpen(false); setIsCancelModalOpen(true); }} className="flex-row items-center gap-3 px-4 py-3 active:bg-gray-50">
                 <AppIcon icon={Cancel01Icon} size={18} color={colors.danger} />
-                <Text className="text-[15px] font-semibold text-danger">Cancel order</Text>
+                <Text className="text-[15px] font-semibold text-danger">{translateUI("ui.90af6b9ebcc2b209", undefined, "Cancel order")}</Text>
               </Pressable>
             ) : null}
             <Pressable onPress={() => { setMenuOpen(false); navigation.navigate('Support', { target: { orderId, isTrip }, category: 'delivery' }); }} className="flex-row items-center gap-3 px-4 py-3 active:bg-gray-50">
               <AppIcon icon={CustomerService01Icon} size={18} color={colors.ink} />
-              <Text className="text-[15px] font-semibold text-ink">Support</Text>
+              <Text className="text-[15px] font-semibold text-ink">{translateUI("ui.be91940b79f46910", undefined, "Support")}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -216,6 +219,7 @@ function TrackingDetails({ navigation, route }: Props) {
 }
 
 export function TrackOrderScreen(props: Props) {
+  useLanguageRender();
   // The first order is when status alerts start to matter, so ask for push
   // permission here. iOS only shows its prompt once; later visits are no-ops.
   useEffect(() => { void registerNotifications(true).catch(() => { }); }, []);

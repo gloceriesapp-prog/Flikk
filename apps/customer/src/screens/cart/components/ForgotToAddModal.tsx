@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Full-screen "You might also like" grid — opened by ForgotToAddSection's
 // own "See all" bar. Same real catalog feed and cart-exclusion rule that
 // section already uses (useEverydayEssentials, filtered against
@@ -23,7 +25,7 @@
 
 import { BlurView } from 'expo-blur';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/AppIcon';
 import { ProductCard } from '../../home/products/ProductCard';
@@ -52,6 +54,7 @@ function dedupeById(products: Product[]): Product[] {
 }
 
 export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
+  useLanguageRender();
   const { data: catalog = [] } = useEverydayEssentials();
   const candidates = dedupeById(catalog.filter((product) => !cartItemIds.includes(product.id))).slice(0, GRID_SIZE);
   const insets = useSafeAreaInsets();
@@ -66,7 +69,7 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
         </View>
 
         <View style={{ height: topStripHeight }} className="items-center justify-end pb-3">
-          <Pressable accessibilityRole="button" accessibilityLabel="Close"
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.7d9eb7acb13e2462", undefined, "Close")}
             onPress={onClose}
             hitSlop={10}
             className="h-11 w-11 items-center justify-center rounded-full bg-black/70"
@@ -77,7 +80,7 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
 
         <View className="flex-1 bg-white">
           <ScrollView contentContainerClassName="px-5 pb-10 pt-5">
-            <Text className="mb-4 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>You might also need</Text>
+            <Text className="mb-4 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{translateUI("ui.9cc88a845ccc9ea5", undefined, "You might also need")}</Text>
 
             <View className="flex-row flex-wrap gap-x-2.5 gap-y-5">
               {candidates.map((product) => (

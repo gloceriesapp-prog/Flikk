@@ -106,3 +106,7 @@ export function createFestivalSections(): HomeContentSection[];
 export function addMissingFestivalSections(content: HomeContentDocument): HomeContentDocument;
 
 export function hasContentSelection(rule: ContentSelection): boolean;
+
+export const CHRISTMAS_CARDS_ID: 'christmas-featured-cards';
+export function createChristmasCardsSection(): HomeContentSection;
+export function withChristmasCards(sections: HomeContentSection[]): HomeContentSection[];

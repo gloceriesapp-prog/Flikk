@@ -35,8 +35,10 @@ export interface TripCancellation {
  shops: {order_id:string;store_name:string;status:string;outcome:'cancelled'|'blocked'|'not_cancelled';refund_status?:string}[];
  refund: TripRefund | null;
 }
-export function cancelTrip(tripId:string,reason:string):Promise<TripCancellation> {
- return apiRequest(`/trips/${tripId}/cancel`,{method:'POST',body:{reason}});
+export async function cancelTrip(tripId:string,reason:string):Promise<TripCancellation> {
+ const result = await apiRequest<TripCancellation>(`/trips/${tripId}/cancel`,{method:'POST',body:{reason}});
+ invalidatePurchaseHistory();
+ return result;
 }
 
 export interface ApiTrip {

@@ -1,3 +1,4 @@
+import { isDeliveryBrowseQuery, sameDeliveryCoordinates } from '../location/browseScope';
 import { accountQueryClient } from '../features/account-session/accountCache';
 // Delivery-location state for the current session. Persisted in SecureStore so
 // a returning user doesn't have to re-pick their address every cold start —
@@ -46,7 +47,7 @@ function persist(action: () => Promise<void>) {
   return work;
 }
 
-export const useLocationStore = create<LocationState>((set) => ({
+export const useLocationStore = create<LocationState>((set, get) => ({
   location: null,
   recipientName: null,
   isHydrated: false,
@@ -77,10 +78,11 @@ export const useLocationStore = create<LocationState>((set) => ({
 
   setLocation: async (location) => {
     location = { ...location, source: location.source ?? 'manual' };
+    const moved = !sameDeliveryCoordinates(get().location, location);
     set({ location });
     // Reset public assortment queries on address change; in-flight responses
     // are also fenced by apiRequest's captured delivery pin.
-    void accountQueryClient().resetQueries({ predicate: query => ['home', 'category-detail', 'search', 'store-list'].includes(String(query.queryKey[0])) });
+    if (moved) void accountQueryClient().resetQueries({ predicate: query => isDeliveryBrowseQuery(query.queryKey) });
     await persist(() => SecureStore.setItemAsync(LOCATION_KEY, JSON.stringify(location)));
   },
 

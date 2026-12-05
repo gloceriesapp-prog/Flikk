@@ -69,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Catalogue',
     items: [
+      { href: '/translations', label: 'Translations', icon: FileText },
       { href: '/inventory', label: 'Products', icon: Boxes },
       { href: '/catalogue-items', label: 'Pending items', icon: FileText },
       { href: '/inventory-pack-stock', label: 'Pack stock', icon: Package },

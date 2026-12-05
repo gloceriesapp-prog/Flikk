@@ -1,10 +1,12 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Not a real text input — tapping it navigates to the dedicated Search
 // screen (screens/search/SearchScreen.tsx), which owns the actual typing.
 // A persistent border keeps the white surface visible over the scrolling blur.
 // Only the product hint rolls; the word Search remains fixed.
 
 import { Search01Icon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useCopy } from '../../../api/appConfig';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
@@ -20,6 +22,7 @@ interface Props {
 }
 
 export function HomeSearchBar({ onPress, borderClassName = 'border-[0.7px] border-[#B9C3CC]', surfaceClassName = 'bg-white' }: Props) {
+  useLanguageRender();
   // Admin App content: home.search.placeholder replaces the rolling hints.
   const placeholder = useCopy('home.search.placeholder');
   return (
@@ -27,7 +30,7 @@ export function HomeSearchBar({ onPress, borderClassName = 'border-[0.7px] borde
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel="Search products"
+        accessibilityLabel={translateUI("ui.c65cb6b210b9b6fc", undefined, "Search products")}
         className={`h-[52px] w-full flex-row items-center rounded-[17px] ${borderClassName} ${surfaceClassName} px-4 active:opacity-80`}
       >
         <View className="pr-2">

@@ -1,46 +1,62 @@
-// The shared Home/Store header: blue top with location + profile (folds on
-// scroll), then a white sheet with rounded top holding search and the NEW for you tile.
-// Rendered once by HomeNavigationShell, so switching tabs never rebuilds it.
+/** @jsxImportSource react */
+// Shared mode and delivery/location header. Home and Store pin their search
+// sheets separately; only Home includes quick categories.
 
 import { useContext } from 'react';
-import { View } from 'react-native';
-import { useSharedValue } from 'react-native-reanimated';
-import { useNavigation } from '@react-navigation/native';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AppStackParamList } from '../../../navigation/types';
 import { useIsOutsideOperatingHours } from '../../../utils/useOperatingHours';
 import { CollapsibleHeaderTop } from '../components/CollapsibleHeaderTop';
 import { HeaderBackgroundGradient } from '../components/HeaderBackgroundGradient';
-import { HomeSearchBar } from '../components/HomeSearchBar';
 import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
-import { NewForYouTile } from './NewForYouTile';
+// import { HomeHeaderNotice } from '../components/HomeReveal';
+import { HomeSearchSheet } from './HomeSearchSheet';
+import { HomeModeSwitch } from '../mode-switch/HomeModeSwitch';
+import { useHeaderTint } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 
-export function AppTopHeader() {
+export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const insets = useSafeAreaInsets();
   const fallbackScroll = useSharedValue(0);
-  const scrollY = useContext(TopHeaderScrollContext) ?? fallbackScroll;
+  const publishedScroll = useContext(TopHeaderScrollContext);
+  const scrollY = scrollWithPage ? fallbackScroll : publishedScroll ?? fallbackScroll;
   const isClosed = useIsOutsideOperatingHours();
   const gradient = useActiveHeaderGradient('all', false);
+  // Both entry points use the same mode store, so selection stays in sync.
+  const routeName = useRoute().name;
+  const showModeSwitch = routeName === 'Home' || routeName === 'Store';
+  // On Home the header wears the browsing colour (header-theme/); the
+  // search sheet starts in it and whitens on scroll.
+  const tint = useHeaderTint();
+  const headerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
 
   return (
-    <View className="overflow-hidden">
-      <HeaderBackgroundGradient colors={gradient.colors} />
-      <View className="pt-safe">
-        <View className="px-6">
+    <Animated.View style={[styles.container, showModeSwitch || scrollWithPage ? headerStyle : undefined]}>
+      {showModeSwitch && <HomeModeSwitch scrollY={scrollY} includeSafeArea={!scrollWithPage} />}
+      <View style={showModeSwitch || scrollWithPage ? undefined : { paddingTop: insets.top }}>
+        {!showModeSwitch && !scrollWithPage && <HeaderBackgroundGradient colors={gradient.colors} />}
+        {/* Paused for now: notice above the delivery estimate.
+        <HomeHeaderNotice isClosed={isClosed} />
+        */}
+        <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
+            showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}
           />
         </View>
-        <View className="mt-3 flex-row items-end gap-2 rounded-t-[28px] bg-white px-4 pb-2 pt-3">
-          <View className="flex-1">
-            <HomeSearchBar onPress={() => navigation.navigate('Search')} borderClassName="" surfaceClassName="bg-[#F1F2F4]" />
-          </View>
-          <NewForYouTile />
-        </View>
+        {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={showModeSwitch} />}
       </View>
-    </View>
+    </Animated.View>
   );
 }
+
+// Paint the actual header surface, rather than a flattened absolute child.
+// Android must invalidate the delivery row's background on every tint change.
+const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: 24 } });

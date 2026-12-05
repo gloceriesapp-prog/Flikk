@@ -1,10 +1,17 @@
-// Chicken piece size (Product.cutOptions products only). Same price.
+import { isChickenProduct } from '../../../../packages/product-options/chicken.cjs';
+
+// Check at interaction time too: persisted catalogue cards may predate the
+// mapper that adds cutOptions to chicken categories.
+export const requiresChickenCut = (product: { name?: string; cutOptions?: boolean; categoryLabel?: string }): boolean =>
+  isChickenProduct({ name: product.name, category: product.categoryLabel, cutOptionsEnabled: product.cutOptions });
+
+// Chicken piece size. Same price.
 export type CutSize = 'small' | 'medium' | 'large';
 export const CUT_SIZES: readonly CutSize[] = ['small', 'medium', 'large'];
 export const CUT_SIZE_LABEL: Record<CutSize, string> = { small: 'Small pieces', medium: 'Medium pieces', large: 'Large pieces' };
-// Quick-add buttons on cards add this cut; the detail sheet offers all three.
-export const DEFAULT_CUT: CutSize = 'medium';
-export const quickAddCut = (product: { cutOptions?: boolean }): CutSize | undefined => (product.cutOptions ? DEFAULT_CUT : undefined);
+// Retained for card callers: a cut must come from the customer's explicit
+// picker selection, never an implicit default on a quick-add button.
+export const quickAddCut = (_product: { cutOptions?: boolean }): CutSize | undefined => undefined;
 
 // Drinks: chilled or room temperature (Product.servingOptions). Same price.
 export type Serving = 'chilled' | 'room_temperature';
@@ -12,8 +19,8 @@ export const SERVINGS: readonly Serving[] = ['chilled', 'room_temperature'];
 export const SERVING_LABEL: Record<Serving, string> = { chilled: 'Chilled', room_temperature: 'Room temperature' };
 // Add opens the compact picker whenever a real purchase choice is required.
 // The product body keeps its separate detail-page action.
-export const requiresProductSelection = (product: { options?: unknown[]; variants?: { id: string }[]; sizeOptions?: string[]; servingOptions?: Serving[]; preorder?: unknown }): boolean =>
-  (product.options?.length ?? 0) > 0 || new Set(product.variants?.map(variant => variant.id)).size > 1 ||
+export const requiresProductSelection = (product: { name?: string; cutOptions?: boolean; categoryLabel?: string; options?: unknown[]; variants?: { id: string }[]; sizeOptions?: string[]; servingOptions?: Serving[]; preorder?: unknown }): boolean =>
+  requiresChickenCut(product) || (product.options?.length ?? 0) > 0 || new Set(product.variants?.map(variant => variant.id)).size > 1 ||
   new Set(product.sizeOptions?.map(label => label.trim().toLowerCase()).filter(Boolean)).size > 1 ||
   (product.servingOptions?.length ?? 0) > 1 || product.preorder != null;
 // Compatibility for callers outside the shared card flow.

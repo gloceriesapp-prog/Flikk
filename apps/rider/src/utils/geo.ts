@@ -2,7 +2,7 @@
 // used for the distance shown on order cards/detail (api/orders.ts's own
 // mapper). Real coordinates in, but this is a straight line, not a routed
 // distance — no Directions-API integration exists yet (same "ponytail"
-// note DeliveryMapView.tsx/OrderDetailScreen.tsx already carry on ETA).
+// note DeliveryMapView.tsx already carries on ETA).
 // Close enough for "roughly how far," not meant to match what a map app
 // would show turn-by-turn.
 

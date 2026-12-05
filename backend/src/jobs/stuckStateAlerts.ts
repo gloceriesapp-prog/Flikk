@@ -72,6 +72,18 @@ export async function runStuckStateAlerts(
   await guard();
   const now = Date.now();
   const [refundRows, dispatchExhausted] = await Promise.all([fetchRefundRows(), countExhaustedDispatch(now)]);
+  const [captures, unconfirmed, advancedUnpaid] = await Promise.all([
+    supabase.from('payment_capture_inbox').select('payment_id', { count: 'exact', head: true }).in('state', ['unmatched', 'review']),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('payment_method', 'online').is('provider_payment_id', null).eq('status', 'placed').lt('reservation_expires_at', new Date(now - 15 * 60000).toISOString()),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('payment_method', 'online').is('provider_payment_id', null).in('status', ['packed', 'out_for_delivery', 'delivered']),
+  ]);
+  for (const result of [captures, unconfirmed, advancedUnpaid]) if (result.error) throw result.error;
+  metrics.gauge('flikk_payment_captures_needing_review', captures.count ?? 0);
+  metrics.gauge('flikk_payment_pending_overdue', unconfirmed.count ?? 0);
+  metrics.gauge('flikk_payment_unpaid_fulfilment', advancedUnpaid.count ?? 0);
+  if ((captures.count ?? 0) + (unconfirmed.count ?? 0) + (advancedUnpaid.count ?? 0) > 0) logger.error({
+    unmatchedCaptures: captures.count, overduePayments: unconfirmed.count, unpaidFulfilment: advancedUnpaid.count,
+  }, 'Payment reconciliation requires operator review');
   const refunds = summarizeStuckRefunds(refundRows, now, STUCK_REFUND_MINUTES * 60_000);
 
   metrics.gauge('flikk_stuck_refunds_processing', refunds.processingStuck);

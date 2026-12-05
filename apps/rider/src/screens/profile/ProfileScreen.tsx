@@ -227,7 +227,7 @@ export function ProfileScreen() {
 
           {/* Menu list — every row is a real wired action. */}
           <View>
-            <MenuRow icon={Clock01Icon} label="Working hours" onPress={() => navigation.navigate('Availability')} />
+            <MenuRow icon={Clock01Icon} label="Working hours" onPress={() => navigation.navigate('Slots')} />
             <MenuRow icon={CustomerService01Icon} label="Help & support" onPress={openSupport} />
             <MenuRow icon={Alert02Icon} label="Emergency SOS" danger onPress={emergencySos} />
             <MenuRow icon={Wallet01Icon} label="Wallet & payouts" onPress={() => navigation.navigate('Earnings')} />

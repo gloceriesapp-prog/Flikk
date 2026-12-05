@@ -1,5 +1,6 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { CUT_SIZE_LABEL, SERVING_LABEL } from '../../../store/cartIdentity';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { AppImage } from '../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import type { SummaryItem } from '../data';

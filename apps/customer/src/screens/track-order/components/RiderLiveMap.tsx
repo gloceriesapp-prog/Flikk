@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Show the pickup and delivery pins while the order is being prepared.
 // Once the rider has picked up, the map is rider -> customer: the scooter,
 // the delivery pin and a line between them. On a Google map that line is
@@ -9,7 +11,7 @@
 // otherwise. react-native-maps isn't in Expo Go and a native map failure
 // shouldn't take down the tracker, so both fall back to the caption alone.
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -45,13 +47,14 @@ const PIN_ANCHOR_Y = PIN_CIRCLE + PIN_STEM + PIN_DOT / 2;
 const PIN_LABEL_HEIGHT = 20;
 
 function DeliveryEndpoint({ coordinate, isPickup = false }: { coordinate: MapCoordinates; isPickup?: boolean }) {
+  useLanguageRender();
   const height = PIN_CIRCLE + PIN_STEM + PIN_DOT + (isPickup ? PIN_LABEL_HEIGHT : 0);
   return (
     <Marker
       coordinate={toLatLng(coordinate)}
       anchor={{ x: 0.5, y: PIN_ANCHOR_Y / height }}
       centerOffset={{ x: 0, y: height / 2 - PIN_ANCHOR_Y }}
-      title={isPickup ? 'Gloceries' : 'Delivery address'}
+      title={isPickup ? translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries") : translateUI("ui.eb4c6f5640860965", undefined, "Delivery address")}
       zIndex={1}
     >
       <View collapsable={false} style={[styles.endpoint, { height }]}>
@@ -60,7 +63,7 @@ function DeliveryEndpoint({ coordinate, isPickup = false }: { coordinate: MapCoo
         </View>
         <View style={styles.endpointStem} />
         <View style={styles.endpointDot} />
-        {isPickup ? <Text numberOfLines={1} style={styles.endpointLabel}>Gloceries</Text> : null}
+        {isPickup ? <Text numberOfLines={1} style={styles.endpointLabel}>{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text> : null}
       </View>
     </Marker>
   );
@@ -107,6 +110,7 @@ interface Props {
 }
 
 export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOffRoute }: Props) {
+  useLanguageRender();
   const [now, setNow] = useState(() => Date.now());
   const [mapFailed, setMapFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
@@ -257,7 +261,7 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
               toolbarEnabled={false}
               rotateEnabled={false}
               pitchEnabled={false}
-              accessibilityLabel={`Map. ${caption}`}
+              accessibilityLabel={translateUI("ui.32c9abddac557750", {value1: caption}, "Map. {value1}")}
             >
               {riderDashes.map((coordinates, index) => (
                 <Polyline key={`rider-${index}`} coordinates={coordinates} strokeWidth={3} strokeColor={colors.primary} />
@@ -275,9 +279,9 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
             </MapView>
           </MapBoundary>
           {userMoved ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Recenter map" onPress={recenter} hitSlop={8}
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.57d2afaba25115e0", undefined, "Recenter map")} onPress={recenter} hitSlop={8}
               className="absolute right-3 top-3 rounded-full bg-white px-3 py-1.5 shadow shadow-black/20">
-              <Text className="text-[12.5px] font-semibold text-ink">Recenter</Text>
+              <Text className="text-[12.5px] font-semibold text-ink">{translateUI("ui.8445e797af7f95ad", undefined, "Recenter")}</Text>
             </Pressable>
           ) : null}
         </View>

@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
 // Reached from HomeHeader's heart icon. Shows every product a customer has
 // hearted (useWishlistStore, real account-backed sync via GET /wishlist —
 // see that store's own note). Same 3-column ProductCard grid
@@ -12,7 +13,7 @@
 // smooth as the list grows instead of degrading linearly with item count.
 
 import { HeartIcon } from '@hugeicons/core-free-icons';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';

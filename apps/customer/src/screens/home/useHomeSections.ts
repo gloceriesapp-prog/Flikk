@@ -1,3 +1,4 @@
+import { useTranslatedSections } from '../../features/language/content/useTranslatedSections';
 // GET /home/sections (public) — admin-driven Home layout: per-section enabled
 // flag, order (sortIndex), title/subtitle overrides, and an optional bg color.
 // Same apiRequest + react-query convention as useFestivalGreeting.
@@ -28,7 +29,7 @@ export interface HomeSectionConfig {
 }
 
 export function useHomeSections() {
-  return useQuery({
+  const query = useQuery({
     staleTime: 300_000,
     gcTime: 30 * 60_000,
     queryKey: ['home', 'sections'],
@@ -36,4 +37,6 @@ export function useHomeSections() {
     select: parseHomeSections, // Validate restored snapshots as well as network responses.
     refetchOnReconnect: 'always',
   });
+  const data = useTranslatedSections(query.data);
+  return { ...query, data };
 }

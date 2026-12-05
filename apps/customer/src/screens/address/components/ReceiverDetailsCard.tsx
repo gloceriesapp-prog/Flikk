@@ -1,3 +1,5 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Who the rider actually hands the order to — required, see
 // AddressFormScreen's own note on why every real quick-commerce app
 // collects this. No "Use mine" shortcut here anymore — AddressFormScreen's
@@ -14,7 +16,7 @@
 // is always stored/passed around as the full "+91XXXXXXXXXX" string; this
 // component only ever lets someone type the 10 digits after it.
 
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
 const COUNTRY_CODE = '+91';
 
@@ -26,6 +28,7 @@ interface Props {
 }
 
 export function ReceiverDetailsCard({ name, phone, onChangeName, onChangePhone }: Props) {
+  useLanguageRender();
   const digits = phone.replace(/^\+91/, '');
 
   function handleChangeDigits(next: string) {
@@ -36,18 +39,18 @@ export function ReceiverDetailsCard({ name, phone, onChangeName, onChangePhone }
   return (
     <View className="gap-3 rounded-2xl bg-white p-4">
       <Text accessibilityRole="header" className="text-[16px] font-semibold text-black">
-        Who should we hand this to? <Text className="text-danger">*</Text>
+        {translateUI("ui.863746cb597ff290", undefined, "Who should we hand this to? ")}<Text className="text-danger">*</Text>
       </Text>
       <View
         className="h-[52px] flex-row items-center rounded-xl px-4"
         style={{ backgroundColor: '#FAFAFA' }}
       >
         <TextInput
-          accessibilityLabel="Receiver name"
+          accessibilityLabel={translateUI("ui.69083b7fe01a055c", undefined, "Receiver name")}
           maxLength={100}
           value={name}
           onChangeText={onChangeName}
-          placeholder="Receiver's name"
+          placeholder={translateUI("ui.de530ad02c9e9dc8", undefined, "Receiver's name")}
           placeholderTextColor="#9AA5A3"
           textAlignVertical="center"
           className="h-full flex-1 py-0 text-base leading-tight text-ink font-medium"
@@ -62,10 +65,10 @@ export function ReceiverDetailsCard({ name, phone, onChangeName, onChangePhone }
         <Text className="ml-2 text-base text-ink font-medium">{COUNTRY_CODE}</Text>
         <View className="mx-3 h-6 w-px bg-gray-300" />
         <TextInput
-          accessibilityLabel="Receiver mobile number"
+          accessibilityLabel={translateUI("ui.f2174323169176c7", undefined, "Receiver mobile number")}
           value={digits}
           onChangeText={handleChangeDigits}
-          placeholder="10-digit mobile number"
+          placeholder={translateUI("ui.77290962379cac02", undefined, "10-digit mobile number")}
           placeholderTextColor="#9AA5A3"
           keyboardType="phone-pad"
           maxLength={10}

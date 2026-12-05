@@ -1,10 +1,13 @@
+import { ContentText } from "../../features/language/content/ContentText";
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // Full-screen product details, same layout on iOS and Android: a navigation
 // header fades in (with the product title) as the title scrolls up to it.
 // Only the backing differs: frosted blur on iOS, near-solid white on Android,
 // where expo-blur has no live blur and the content would show through.
 import { StarIcon } from '@hugeicons/core-free-icons';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
@@ -24,18 +27,20 @@ import { shareProduct } from '../../utils/shareProduct';
 import { ProductDetailInfo } from './ProductDetailInfo';
 import { initialFlavourChoice, flavourPhotos } from './flavourSelection';
 import { ProductDetailFooter } from './ProductDetailFooter';
-import type { CutSize, Serving } from '../../store/cartIdentity';
+import { requiresChickenCut, type CutSize, type Serving } from '../../store/cartIdentity';
 import type { CartPreorder } from '../../store/preorder';
 import type { Product } from '../../screens/home/products/types';
 
 interface Props { product: Product; visible: boolean; onClose: () => void }
 
 export function ProductDetailSheet(props: Props) {
+  useLanguageRender();
   if (!props.visible) return null;
   return <ProductDetailContent key={props.product.id} {...props} />;
 }
 
 function ProductDetailContent({ product, visible, onClose }: Props) {
+  useLanguageRender();
   // Tapping a similar product opens it in this same page; back steps through
   // the products opened here before closing the page.
   const [stack, setStack] = useState([product]);
@@ -61,6 +66,7 @@ interface CardProps extends Pick<Props, 'product' | 'onClose'> {
 }
 
 function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProps) {
+  useLanguageRender();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isIOS = Platform.OS === 'ios';
@@ -108,7 +114,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
   // "if there is no options" fallback signal both children already read.
   const [selectedVariantId, setSelectedVariantId] = useState(product.defaultVariantId ?? product.variants?.[0]?.id);
   const selectedVariant = product.variants?.find((v) => v.id === selectedVariantId);
-  const [selectedCut, setSelectedCut] = useState<CutSize>('medium');
+  const [selectedCut, setSelectedCut] = useState<CutSize>();
   // Start with the original product, or the exact flavour matched by search.
   const [selectedOptionId, setSelectedOptionId] = useState(() => initialFlavourChoice(product));
   const selectedOption = product.options?.find((o) => o.id === selectedOptionId);
@@ -152,7 +158,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
             <ProductDetailInfo
               product={product}
               selectedVariantId={selectedVariantId}
-              selectedCut={product.cutOptions ? selectedCut : undefined}
+              selectedCut={requiresChickenCut(product) ? selectedCut : undefined}
               onSelectCut={setSelectedCut}
               selectedOptionId={selectedOptionId}
               onSelectOption={setSelectedOptionId}
@@ -188,28 +194,28 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
           <View style={[StyleSheet.absoluteFill, { backgroundColor: isIOS ? 'rgba(255,255,255,0.55)' : '#FFFFFF' }]} />
         </Animated.View>
         <View style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={onBack} hitSlop={10}
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")} onPress={onBack} hitSlop={10}
             className="h-10 w-10 items-center justify-center rounded-full bg-white" style={styles.control}>
             <IconlyArrowLeft size={22} color={colors.ink} />
           </Pressable>
           <Animated.View style={[{ flex: 1 }, titleStyle]} pointerEvents="none">
-            <Text numberOfLines={1} className="text-[17px] font-semibold text-ink">{product.name}</Text>
+            <Text numberOfLines={1} className="text-[17px] font-semibold text-ink"><ContentText entity="product" entityId={product.id} field="name" source={product.name} /></Text>
           </Animated.View>
           <Pressable accessibilityRole="button"
-            accessibilityLabel={isSaved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+            accessibilityLabel={isSaved ? translateUI("ui.f41ed41a5e0820eb", {value1: product.name}, "Remove {value1} from wishlist") : translateUI("ui.d862835b74883837", {value1: product.name}, "Save {value1} to wishlist")}
             accessibilityState={{ selected: isSaved }}
             onPress={() => toggleWishlist(product)} hitSlop={6}
             className="h-10 w-10 items-center justify-center rounded-full bg-white" style={styles.control}>
             {isSaved ? <IconlyBookmarkFilled size={21} color={colors.danger} />
               : <IconlyBookmark size={21} color={colors.ink} />}
           </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Search products"
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.c65cb6b210b9b6fc", undefined, "Search products")}
             onPress={openSearch} hitSlop={6}
             className="h-10 w-10 items-center justify-center rounded-full bg-white" style={styles.control}>
             <IconlySearch size={20} color={colors.ink} />
           </Pressable>
           <Pressable accessibilityRole="button"
-            accessibilityLabel={`Share ${product.name}`}
+            accessibilityLabel={translateUI("ui.6dc3b9a9604ef3e8", {value1: product.name}, "Share {value1}")}
             onPress={() => shareProduct(product)} hitSlop={6}
             className="h-10 w-10 items-center justify-center rounded-full bg-white" style={styles.control}>
             <IconlyUpload size={20} color={colors.ink} />
@@ -219,7 +225,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
 
       <View style={{ paddingBottom: Math.max(insets.bottom - 6, 6),
         borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E5E7EB' }}>
-        <ProductDetailFooter product={product} selectedVariant={selectedVariant} cutSize={product.cutOptions ? selectedCut : undefined} option={selectedOption} serving={lineServing} preorder={preorder} />
+        <ProductDetailFooter product={product} selectedVariant={selectedVariant} cutSize={requiresChickenCut(product) ? selectedCut : undefined} option={selectedOption} serving={lineServing} preorder={preorder} />
       </View>
     </View>
   );

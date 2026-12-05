@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../features/language/translate";
 // Phone-OTP login — shared auth mechanism across all 4 apps, see
 // specs/00-foundation/auth-and-roles.md. This screen only requests the OTP;
 // verification happens on the next screen.
@@ -26,7 +28,7 @@
 // button.
 
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AppImage as Image } from '../components/AppImage';
 import { ScreenStatusBar as StatusBar } from '../components/ScreenStatusBar';
@@ -44,9 +46,10 @@ import { storageUrl } from '../utils/storageUrl';
 // Inline legal link: underlined + tappable only when admin has set a URL,
 // plain text otherwise (no dead-looking link).
 function LegalLink({ label, url }: { label: string; url: string | null }) {
+  useLanguageRender();
   if (!url) return <Text className="font-medium text-ink/75">{label}</Text>;
   return (
-    <Text accessibilityRole="link" accessibilityLabel={`Open ${label}`} onPress={() => openLink(url)} suppressHighlighting className="font-semibold text-ink underline">
+    <Text accessibilityRole="link" accessibilityLabel={translateUI("ui.f5cc17a5ad18b0e9", {value1: label}, "Open {value1}")} onPress={() => openLink(url)} suppressHighlighting className="font-semibold text-ink underline">
       {label}
     </Text>
   );
@@ -64,6 +67,7 @@ const HERO_IMAGE_URI = storageUrl('app-images/app-cust.png');
 const HERO_FALLBACK_RATIO = 1; // width:height, replaced once the image loads
 
 export function LoginScreen({ navigation }: Props) {
+  useLanguageRender();
   const continueAsGuest = useAuthStore((s) => s.continueAsGuest);
   const { legal } = useAppConfig();
   const [phone, setPhone] = useState('');
@@ -135,8 +139,8 @@ export function LoginScreen({ navigation }: Props) {
 
         {/* Skip — floats over the image, top-right. continueAsGuest() flips
               RootNavigator to the app shell without a session. */}
-        <Pressable onPress={continueAsGuest} accessibilityRole="button" accessibilityLabel="Skip login and browse as guest" className="absolute right-5 top-safe-offset-4 rounded-full bg-[#FFFFFF] px-5 py-2.5">
-          <Text className="text-[15px] font-medium text-black">Skip</Text>
+        <Pressable onPress={continueAsGuest} accessibilityRole="button" accessibilityLabel={translateUI("ui.7ee6f214e9e526bd", undefined, "Skip login and browse as guest")} className="absolute right-5 top-safe-offset-4 rounded-full bg-[#FFFFFF] px-5 py-2.5">
+          <Text className="text-[15px] font-medium text-black">{translateUI("ui.28d03596d24eeb4e", undefined, "Skip")}</Text>
         </Pressable>
       </View>
 
@@ -167,25 +171,25 @@ export function LoginScreen({ navigation }: Props) {
           {/* Left-aligned headline — no lime accent word anymore, per an
                 explicit ask to drop green from this screen entirely; the
                 whole line is just bold black now. */}
-          <Text className="text-[26px] font-semibold leading-8 text-ink">From local shops, to you</Text>
+          <Text className="text-[26px] font-semibold leading-8 text-ink">{translateUI("ui.255f3cf97c42f0e7", undefined, "From local shops, to you")}</Text>
 
           {/* Subtitle right under the title, above the phone field — one
                 field serves both cases (new number signs up, known number logs
                 in), so "Log in or sign up" is honest, not two separate flows. */}
-          <Text className="-mt-4 text-[15px] font-medium text-ink/50">Log in or sign up</Text>
+          <Text className="-mt-4 text-[15px] font-medium text-ink/50">{translateUI("ui.38f519b7da68e9b9", undefined, "Log in or sign up")}</Text>
 
           <PhoneInput value={phone} onChangeText={setPhone} autoFocus />
           {error && <Text className="text-center text-[13px] text-danger">{error}</Text>}
 
-          <PrimaryButton label="Continue" onPress={handleContinue} disabled={!canContinue} loading={loading} variant="blue" />
+          <PrimaryButton label={translateUI("ui.31fbef162594de01", undefined, "Continue")} onPress={handleContinue} disabled={!canContinue} loading={loading} variant="blue" />
 
           {/* Terms line BELOW the button — this wireframe's own order,
                 flipped from an earlier pass that had it above. */}
           <Text className="text-center text-[11px] leading-5 text-ink/45 font-medium">
-            By continuing, you acknowledge our{' '}
-            <LegalLink label="Terms" url={legal.termsUrl} />{' '}
-            and{' '}
-            <LegalLink label="Privacy Policy" url={legal.privacyUrl} />
+            {translateUI("ui.e0c884e7e8deff46", undefined, "By continuing, you acknowledge our")}{' '}
+            <LegalLink label={translateUI("ui.ede5489964834a51", undefined, "Terms")} url={legal.termsUrl} />{' '}
+            {translateUI("ui.6201111b83a0cb5b", undefined, "and")}{' '}
+            <LegalLink label={translateUI("ui.506ff394621596dd", undefined, "Privacy Policy")} url={legal.privacyUrl} />
           </Text>
         </View>
       </KeyboardAvoidingView>

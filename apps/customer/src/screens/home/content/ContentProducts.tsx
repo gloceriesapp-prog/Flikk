@@ -1,5 +1,8 @@
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../products/horizontalProductLayout';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { useCallback } from 'react';
+import { View, useWindowDimensions } from 'react-native';
+import { horizontalProductCardWidth } from '../products/horizontalProductLayout';
+import { HorizontalProductRail } from '../products/HorizontalProductRail';
 import type { Product } from '../products/types';
 import { GroceryProductTile } from '../groceries/components/GroceryProductTile';
 import type { HomeContentSection } from './contracts';
@@ -13,7 +16,7 @@ export function ContentProducts({
 }) {
   const { width } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(width);
-  const productCard = (product: Product) => (
+  const productCard = useCallback((product: Product) => (
     <>
       <GroceryProductTile product={product} showImage={section.showProductImages !== false} />
       {section.id === 'something-new' && product.description && (
@@ -22,7 +25,7 @@ export function ContentProducts({
         </Text>
       )}
     </>
-  );
+  ), [section.showProductImages, section.id]);
   if (section.layout === 'grid')
     return (
       <View className="px-4">
@@ -35,21 +38,5 @@ export function ContentProducts({
         </View>
       </View>
     );
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerClassName="items-start px-4"
-      contentContainerStyle={{ gap: HORIZONTAL_PRODUCT_CARD_GAP }}
-      snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP}
-      snapToAlignment="start"
-      decelerationRate="fast"
-    >
-      {products.map((product) => (
-        <View key={product.id} style={{ width: cardWidth }}>
-          {productCard(product)}
-        </View>
-      ))}
-    </ScrollView>
-  );
+  return <HorizontalProductRail products={products} cardWidth={cardWidth} renderProduct={productCard} />;
 }

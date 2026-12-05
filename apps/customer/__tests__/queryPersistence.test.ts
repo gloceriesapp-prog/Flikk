@@ -56,6 +56,7 @@ describe('query cache persistence', () => {
       client.setQueryData(['home', 'nearest-store', 1, 2], { id: 's1' });
       client.setQueryData(['addresses', 'customer-a'], ['home address']);
       client.setQueryData(['checkout-quote', 'customer-a'], { total: 100 });
+      client.setQueryData(['customer-onboarding', 'customer-a'], { name: 'Private name', age: 25 });
     });
     const restored = new QueryClient();
     await createQueryPersistence(storage, '1.0.4', () => 2000).attach(restored);
@@ -63,6 +64,7 @@ describe('query cache persistence', () => {
     expect(restored.getQueryData(['home', 'nearest-store', 1, 2])).toEqual({ id: 's1' });
     expect(restored.getQueryData(['addresses', 'customer-a'])).toBeUndefined();
     expect(restored.getQueryData(['checkout-quote', 'customer-a'])).toBeUndefined();
+    expect(restored.getQueryData(['customer-onboarding', 'customer-a'])).toBeUndefined();
   });
 
   it('ignores a snapshot from another app version or older than 24h', async () => {

@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Before typing, show real nearby product recommendations only.
 // Category and store-type shortcuts are intentionally excluded from search.
 import { View } from 'react-native';
@@ -11,6 +12,7 @@ const GRID_LIMIT = 9;
 const GRID_CARD_WIDTH = 'w-[31%]';
 
 export function SearchSuggestions() {
+  useLanguageRender();
   const { data: products = [] } = useEverydayEssentials();
 
   const recommended = products.slice(0, RECOMMENDED_LIMIT);
@@ -26,7 +28,7 @@ export function SearchSuggestions() {
 
       {gridProducts.length > 0 && (
         <View className="pt-8">
-          <SectionTitle>More to explore</SectionTitle>
+          <SectionTitle>{translateUI("ui.b6014b3736f8e355", undefined, "More to explore")}</SectionTitle>
           <View className="flex-row flex-wrap gap-x-2.5 gap-y-5 px-5">
             {gridProducts.map((product) => (
               <ProductCard key={product.id} product={product} widthClassName={GRID_CARD_WIDTH} showDiscountBadge />

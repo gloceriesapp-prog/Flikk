@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Lets a customer back out of an order before the rider has picked it up
 // from the store (TrackOrderScreen.tsx's own cancel-eligibility check,
 // mirroring backend/src/lib/orderStateMachine.ts's real isValidTransition
@@ -8,7 +10,7 @@
 // than to type.
 
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 
 const CANCEL_REASONS = ['Ordered by mistake', 'Changed my mind', 'Taking too long', 'Found it cheaper elsewhere', 'Other'];
@@ -21,6 +23,7 @@ interface Props {
 }
 
 export function CancelOrderModal({ visible, onDismiss, onConfirm, confirming }: Props) {
+  useLanguageRender();
   const [reason, setReason] = useState<string | null>(null);
 
   function handleConfirm() {
@@ -34,10 +37,9 @@ export function CancelOrderModal({ visible, onDismiss, onConfirm, confirming }: 
         <View className="gap-5 rounded-t-3xl bg-white px-6 pb-safe-offset-6 pt-6">
           <View className="h-1.5 w-12 self-center rounded-full bg-gray-200" />
           <View className="gap-1">
-            <Text className="text-xl font-semibold text-ink">Cancel this order?</Text>
+            <Text className="text-xl font-semibold text-ink">{translateUI("ui.f9c78a23cb43e1ef", undefined, "Cancel this order?")}</Text>
             <Text className="text-[14px] font-medium text-ink/55">
-              If you already paid online, your refund will be queued after cancellation is confirmed.
-            </Text>
+              {translateUI("ui.e11930497fb3472d", undefined, "If you already paid online, your refund will be queued after cancellation is confirmed.")}</Text>
           </View>
 
           <View className="gap-2">
@@ -54,9 +56,9 @@ export function CancelOrderModal({ visible, onDismiss, onConfirm, confirming }: 
           </View>
 
           <View className="gap-3">
-            <PrimaryButton label="Confirm cancellation" onPress={handleConfirm} disabled={!reason} loading={confirming} variant="blue" />
+            <PrimaryButton label={translateUI("ui.040f7f9e4c206c6d", undefined, "Confirm cancellation")} onPress={handleConfirm} disabled={!reason} loading={confirming} variant="blue" />
             <Pressable onPress={onDismiss} disabled={confirming} className="items-center py-2">
-              <Text className="text-[14px] font-semibold text-ink/50">Never mind, keep this order</Text>
+              <Text className="text-[14px] font-semibold text-ink/50">{translateUI("ui.0c31118c04688fac", undefined, "Never mind, keep this order")}</Text>
             </Pressable>
           </View>
         </View>

@@ -7,7 +7,7 @@ import { useCopy, useCopyImage } from '../../../api/appConfig';
 // Your Shops artwork is the default; admin can still override it from App
 // content (that override read is also what keeps home.welcome.imageUrl a
 // consumed copy key — see backend copyKeys.test.ts).
-const WELCOME_ARTWORK_URI = 'https://images.gloceries.com/appsui/Your%20Shops.png';
+export const WELCOME_ARTWORK_URI = 'https://images.gloceries.com/appsui/Your%20Shops.png';
 
 // The banner keeps the full width and takes its height from the artwork's
 // own shape (546x180 → about 3:1; 1920x1080 → 16:9), so nothing is cropped

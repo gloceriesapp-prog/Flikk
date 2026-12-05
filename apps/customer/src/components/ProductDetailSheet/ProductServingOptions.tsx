@@ -1,8 +1,10 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // Chilled / room temperature (Product.servingOptions). Same price either
 // way. Two offered: a two-button choice that becomes part of the cart line
 // and reaches the store on order_items.serving. One offered: just says so.
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SERVING_LABEL, type Serving } from '../../store/cartIdentity';
 
 interface Props {
@@ -12,12 +14,13 @@ interface Props {
 }
 
 export function ProductServingOptions({ options, selected, onSelect }: Props) {
+  useLanguageRender();
   if (options.length === 1) {
-    return <Text className="text-[13px] font-medium text-ink/60">Served {SERVING_LABEL[options[0]!].toLowerCase()}</Text>;
+    return <Text className="text-[13px] font-medium text-ink/60">{translateUI("ui.dc801ec0867f2c84", undefined, "Served ")}{SERVING_LABEL[options[0]!].toLowerCase()}</Text>;
   }
   return (
     <View className="gap-2.5">
-      <Text className="text-[13px] font-semibold text-ink/60">Serve it</Text>
+      <Text className="text-[13px] font-semibold text-ink/60">{translateUI("ui.d85b1f4006b0cfca", undefined, "Serve it")}</Text>
       <View className="flex-row gap-2">
         {options.map((serving) => {
           const isSelected = serving === selected;

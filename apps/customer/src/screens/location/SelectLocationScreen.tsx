@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { savedMapAddress, mapAddressLabel } from '../../features/delivery-address/mapAddress';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -18,7 +20,7 @@ import {
   GpsSignal01Icon,
 } from '@hugeicons/core-free-icons';
 import { useQuery } from '@tanstack/react-query';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';
@@ -49,6 +51,7 @@ const MIN_QUERY_LENGTH = 3;
 const SEARCH_DEBOUNCE_MS = 350;
 
 export function SelectLocationScreen({ navigation }: Props) {
+  useLanguageRender();
   const customerId = useAuthStore(state => state.customerId);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -175,14 +178,14 @@ export function SelectLocationScreen({ navigation }: Props) {
       <StatusBar style="dark" />
 
       <View className="flex-row items-center gap-3 px-5 py-3">
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back"
+        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")}
           onPress={() => navigation.goBack()}
           hitSlop={12}
           className="h-10 w-10 items-center justify-center rounded-full bg-white"
         >
           <IconlyArrowLeft size={20} color={colors.ink} />
         </Pressable>
-        <Text className={`${PAGE_TITLE_CLASS_NAME} text-ink`}>Select your location</Text>
+        <Text className={`${PAGE_TITLE_CLASS_NAME} text-ink`}>{translateUI("ui.90109993b87bd916", undefined, "Select your location")}</Text>
       </View>
 
       <View className="px-5 pb-4 pt-1">
@@ -216,10 +219,9 @@ export function SelectLocationScreen({ navigation }: Props) {
             </View>
           ) : (
             <View className="items-center gap-1.5 rounded-3xl bg-white px-6 py-12 shadow-sm shadow-black/5">
-              <Text className="text-[15px] font-bold text-ink">No results found</Text>
+              <Text className="text-[15px] font-bold text-ink">{translateUI("ui.7d7e360586090927", undefined, "No results found")}</Text>
               <Text className="text-center text-[13px] text-ink/50">
-                Try a different spelling, or search a nearby landmark instead.
-              </Text>
+                {translateUI("ui.6eb5da99692804b5", undefined, "Try a different spelling, or search a nearby landmark instead.")}</Text>
             </View>
           )}
         </ScrollView>
@@ -236,13 +238,12 @@ export function SelectLocationScreen({ navigation }: Props) {
             <AppIcon icon={GpsSignal01Icon} size={17} color={BUTTON_ACCENT} />
           )}
           <Text className="text-[14px] font-semibold" style={{ color: BUTTON_ACCENT }} numberOfLines={1}>
-            Use your Current Location
-          </Text>
+            {translateUI("ui.e30ff077a95c99ae", undefined, "Use your Current Location")}</Text>
         </Pressable>
 
         <View className="gap-3">
           <View className="flex-row items-center justify-between px-1">
-            <Text className="text-[12px] font-semibold tracking-wider text-ink/35">SAVED ADDRESSES</Text>
+            <Text className="text-[12px] font-semibold tracking-wider text-ink/35">{translateUI("ui.d74760ec7e665b24", undefined, "SAVED ADDRESSES")}</Text>
             <Pressable
               onPress={() => navigation.navigate('LocationSearch', { intent: 'address-book' })}
               hitSlop={8}
@@ -250,8 +251,7 @@ export function SelectLocationScreen({ navigation }: Props) {
             >
               <AppIcon icon={Add01Icon} size={13} color={BUTTON_ACCENT} />
               <Text className="text-[12px] font-semibold" style={{ color: BUTTON_ACCENT }}>
-                ADD NEW ADDRESS
-              </Text>
+                {translateUI("ui.e8fb9d05490028d6", undefined, "ADD NEW ADDRESS")}</Text>
             </Pressable>
           </View>
 
@@ -299,7 +299,7 @@ export function SelectLocationScreen({ navigation }: Props) {
 
         {recentSearches.length > 0 ? (
           <View className="gap-3">
-            <Text className="px-1 text-[12px] font-bold tracking-wider text-ink/35">RECENTLY SEARCHED</Text>
+            <Text className="px-1 text-[12px] font-bold tracking-wider text-ink/35">{translateUI("ui.d1de3cf98ea16c48", undefined, "RECENTLY SEARCHED")}</Text>
             <View className="overflow-hidden rounded-3xl bg-white shadow-sm shadow-black/5">
               {recentSearches.map((entry, i) => {
                 // entry.label is the one real string this store keeps (its

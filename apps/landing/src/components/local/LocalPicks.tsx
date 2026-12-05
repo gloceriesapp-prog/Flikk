@@ -2,7 +2,6 @@ import Image from "next/image";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import type { LandingProduct } from "@/lib/products";
-import { APP_DOWNLOAD_HREF } from "@/lib/links";
 
 // Feature photo + scrollable shelf of real products from nearby stores.
 export default function LocalPicks({ products }: { products: LandingProduct[] }) {
@@ -12,7 +11,7 @@ export default function LocalPicks({ products }: { products: LandingProduct[] })
     <section className="bg-white pb-14 pt-4" aria-labelledby="local-picks-heading">
       <div className="mx-auto flex max-w-[1440px] gap-4 px-4 sm:px-6">
         <a
-          href={APP_DOWNLOAD_HREF}
+          href="/shop"
           className="group relative hidden h-[360px] w-[420px] shrink-0 overflow-hidden rounded-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC] md:block lg:w-[520px]"
         >
           <Image
@@ -33,7 +32,7 @@ export default function LocalPicks({ products }: { products: LandingProduct[] })
         <ul className="flex min-w-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {products.map((p) => (
             <li key={p.id} className="w-[44%] shrink-0 snap-start sm:w-[184px]">
-              <a href={APP_DOWNLOAD_HREF} className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]">
+              <a href={`/shop?product=${encodeURIComponent(p.id)}`} className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]">
                 <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#F3F5F9]">
                   <Image src={p.image} alt={p.name} fill sizes="184px" className="object-contain p-4 transition-transform duration-500 group-hover:scale-[1.04]" />
                   {p.discount && (

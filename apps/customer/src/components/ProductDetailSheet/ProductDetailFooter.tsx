@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { useProductAvailability } from '../../screens/home/products/useProductAvailability';
 
 import {
@@ -6,7 +8,7 @@ import {
 } from '@hugeicons/core-free-icons';
 
 import { HugeiconsIcon } from '@hugeicons/react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useState } from 'react';
 import { PreorderQuantitySelector } from './PreorderQuantitySelector';
 
@@ -17,7 +19,7 @@ import { AppIcon } from '../AppIcon';
 
 import { useCartStore } from '../../store/useCartStore';
 import { addToCart } from '../../store/addToCart';
-import { CUT_SIZE_LABEL, SERVING_LABEL, cartLineId, type CutSize, type Serving } from '../../store/cartIdentity';
+import { requiresChickenCut, CUT_SIZE_LABEL, SERVING_LABEL, cartLineId, type CutSize, type Serving } from '../../store/cartIdentity';
 import type { CartPreorder } from '../../store/preorder';
 import { preorderMinimumLabel } from '../../store/preorderQuantity';
 
@@ -57,6 +59,7 @@ export function ProductDetailFooter({
   serving,
   preorder,
 }: Props) {
+  useLanguageRender();
   const availability = useProductAvailability(product);
 
   const {
@@ -72,6 +75,7 @@ export function ProductDetailFooter({
   const id = cartLineId(product.id, variantId, cutSize, option?.id, serving);
   // No added option means the original product. Real flavours must be in stock.
   const needsFlavour = option?.isAvailable === false;
+  const needsCut = !!requiresChickenCut(product) && !cutSize;
 
   const weight =
     selectedVariant?.label ?? product.weight;
@@ -91,7 +95,7 @@ export function ProductDetailFooter({
   const count = selection.id === id ? Math.max(minimum, selection.count) : minimum;
   const stockPack = { id: variantId, availableQuantity: selectedVariant?.availableQuantity ?? product.availableQuantity };
   const needed = quantity === 0 && product.preorder ? count : 1;
-  const canAdd = useCartStore(state => quantity + needed <= 999 && canAddFlavourPack(product, option, stockPack, state.items, needed));
+  const canAdd = useCartStore(state => !needsCut && quantity + needed <= 999 && canAddFlavourPack(product, option, stockPack, state.items, needed));
   const canIncrease = useCartStore(state => count < 999 && canAddFlavourPack(product, option, stockPack, state.items, count + 1));
   const multiplier = product.preorder ? (quantity || count) : 1;
   const totalPrice = Math.round(price * multiplier * 100) / 100;
@@ -120,17 +124,21 @@ export function ProductDetailFooter({
         <ProductPriceRow price={totalPrice} originalPrice={totalOriginalPrice} size={18} />
 
         <Text className="mt-0.5 text-[11px] font-medium text-ink/50">
-          {product.preorder ? `Total for ${quantity || count} × ${weight} · incl. taxes` : 'Inclusive of all taxes'}
+          {product.preorder ? translateUI("ui.8c50ad8af5c73881", {value1: quantity || count, value2: weight}, "Total for {value1} × {value2} · incl. taxes") : translateUI("ui.9cbfb67dc3fc0918", undefined, "Inclusive of all taxes")}
         </Text>
       </View>
 
       {/* RIGHT */}
       {unavailableLabel ? (
         <Text className="text-right text-[14px] font-semibold text-[#B42318]">{unavailableLabel}</Text>
+      ) : needsCut ? (
+        <View accessibilityLabel="Choose a cut size to add chicken" className="h-[42px] min-w-[128px] items-center justify-center rounded-xl bg-[#E5E7EB] px-5">
+          <Text className="text-[13px] font-semibold text-ink/50">Choose cut size</Text>
+        </View>
       ) : quantity === 0 && product.preorder && !preorder ? (
         /* PRE-ORDER: day + slot first */
         <View className="h-[42px] min-w-[128px] items-center justify-center rounded-xl bg-[#E5E7EB] px-5">
-          <Text className="text-[13px] font-semibold text-ink/50">Pick day & slot</Text>
+          <Text className="text-[13px] font-semibold text-ink/50">{translateUI("ui.a6a7b59055fca103", undefined, "Pick day & slot")}</Text>
         </View>
       ) : quantity === 0 ? (
         /* ADD TO CART */
@@ -139,7 +147,7 @@ export function ProductDetailFooter({
             addToCart({
               isAvailable: availability.isAvailable,
               id,
-              productId: product.id,
+              productId: product.id, category: product.categoryLabel,
               variantId,
               cutSize,
               optionId: option?.id,
@@ -169,7 +177,7 @@ export function ProductDetailFooter({
           }}
         >
           <Text className="text-[14px] font-semibold text-white">
-            {product.preorder ? 'Add pre-order' : 'Add to Cart'}
+            {product.preorder ? translateUI("ui.6980662cc1bc6ef8", undefined, "Add pre-order") : translateUI("ui.cd77718c9af3a1ea", undefined, "Add to Cart")}
           </Text>
         </Pressable>
       ) : (
@@ -201,7 +209,7 @@ export function ProductDetailFooter({
           }}
         >
           {/* MINUS */}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${name}`}
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: name}, "Decrease quantity of {value1}")}
             onPress={() => decrementItem(id)}
             hitSlop={12}
             className="h-8 w-8 items-center justify-center"
@@ -229,7 +237,7 @@ export function ProductDetailFooter({
           </Text>
 
           {/* PLUS */}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${name}`}
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: name}, "Increase quantity of {value1}")}
             disabled={!canAdd} onPress={() => incrementItem(id)}
             hitSlop={12}
             className="h-8 w-8 items-center justify-center"

@@ -1,5 +1,5 @@
 // Providers every screen needs (safe area, query client) + RootNavigator
-// + the global incoming-order alert, which is deliberately gated to only
+// + the global order alert (features/order-alert), which is deliberately gated to only
 // mount once there's a real session — a rider on the Welcome/Login/OTP
 // screens has no orders to be alerted about.
 
@@ -16,8 +16,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { useAuthStore } from './src/store/useAuthStore';
 import { useRiderOrdersStore } from './src/store/useRiderOrdersStore';
-import { IncomingOrderAlert } from './src/features/incoming-order-alert/IncomingOrderAlert';
-import { OfferPopup } from './src/features/offer-popup/OfferPopup';
+import { OrderAlert } from './src/features/order-alert/OrderAlert';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import { AEONIK_FONT_FILES } from './src/theme/fonts';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -79,8 +78,7 @@ function App() {
               whole app (features/app-release/ReleaseGate.tsx). */}
           <ReleaseGate>
             <RootNavigator />
-            {hasSession ? <IncomingOrderAlert /> : null}
-            {hasSession ? <OfferPopup /> : null}
+            {hasSession ? <OrderAlert /> : null}
           </ReleaseGate>
         </ErrorBoundary>
         <OfflineBanner />

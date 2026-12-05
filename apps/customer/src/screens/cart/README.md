@@ -79,7 +79,7 @@ No card details, UPI ID, payment credentials or app icons are stored remotely.
 
 An immediate ref lock prevents repeated Place order taps while React updates
 the loading state. `quote/useCheckoutQuote.ts` loads the server bill; every
-payable display uses it, including additional-shop pickups. Order creation
+payable display uses it, including additional-shop pickups. Bill visibility is independent of availability: `CartBillPreview` keeps a matching quote visible during errors/closed shops, or shows a clearly labelled display-only estimate from cached cart prices and actual cached fee settings. Missing fee settings show “To be confirmed”, never invented charges. Estimates never enter the payment flow. Order creation
 requires a signed quote and a fresh server check. Price/pack/fee changes require
 explicit confirmation. Quote errors disable ordering, with a retry action.
 Receipts and payment processing use the saved order/trip total, tip included.
@@ -170,3 +170,7 @@ The optional-email capability was verified against the live Android S2S path.
 The iOS implementation now honors the same switch, but its native Custom UI
 SDK acceptance and external-app cancellation/return must still be verified on
 the replacement TestFlight build; Android success does not establish that result.
+
+### Cart pricing versus permission to order
+
+The backend quote display path prices existing packs without requiring an open store/platform, stock availability or order-schema readiness. Order confirmation independently re-runs strict eligibility and stock checks, then the database checks again at commit. Invalid/deleted packs or an unreachable server can still prevent a current quote; the local display estimate keeps Bill details visible. Availability errors retain their retry action and block payment. No failed availability check is treated as eligible.

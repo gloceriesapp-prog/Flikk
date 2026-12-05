@@ -67,8 +67,7 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
   const carousel = facts.type === 'hero' && heroUsesCarousel(draft);
   const previewPhotos = !carousel && draft.imageUrl ? [draft.imageUrl] : customPicks.map((p) => customPhotos[p.id]!);
   const firstPrices = carousel && customPicks[0] ? heroProductPrices(customPicks[0]) : null;
-  const overrides = draft.images.mode === 'picked' && customPicks[0] ? draft.images.displayPrices?.[customPicks[0].id] : undefined;
-  const previewPrice = firstPrices ? { amount: overrides?.price ?? firstPrices.price, mrp: overrides?.mrp ?? firstPrices.discountMrp } : undefined;
+  const previewPrice = firstPrices ? { amount: firstPrices.price, mrp: firstPrices.discountMrp } : undefined;
 
 
   return createPortal(
@@ -164,7 +163,7 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
                   <option value="image">Static image</option>
                   <option value="products">Product carousel · up to 4 slides</option>
                 </select>
-                <span className="text-[11px] text-muted">Your static artwork is kept when switching to a carousel. Each slide can have its own display selling price and MRP. These settings do not change checkout prices.</span>
+                <span className="text-[11px] text-muted">Your static artwork is kept when switching to a carousel. Each slide uses its current catalogue selling price and MRP so the advertised amount matches checkout. Change prices in Products.</span>
                 <FieldErrors errors={errorFor('heroContent')} />
               </label>
               {carousel && <>

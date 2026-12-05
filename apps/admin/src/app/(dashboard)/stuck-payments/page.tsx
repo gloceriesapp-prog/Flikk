@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PaymentCaptureReview } from '@/features/payments/PaymentCaptureReview';
 import { formatCurrency } from '@/lib/format';
 import { RAZORPAY_DASHBOARD_URL } from '@/lib/types';
 
@@ -113,6 +114,7 @@ export default function StuckPaymentsPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <PaymentCaptureReview />
       <div>
         <h1 className="page-title">Stuck checkouts and payments</h1>
         <p className="text-sm text-muted">

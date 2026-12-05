@@ -27,3 +27,11 @@ it('continues to open selection for products with choices instead of editing a d
   await fireEvent.press(view.getByRole('button', { name: 'Add Milk to cart' }), { stopPropagation: jest.fn() });
   expect(onAdd).toHaveBeenCalledTimes(1);
 });
+
+it.each([1, 5])('keeps quantity %s centered without Android font padding', async quantity => {
+  const view = await render(<ProductCardCartControl name="Milk" compact={false} quantity={quantity} chooseOptions={false}
+    onAdd={jest.fn()} onIncrement={jest.fn()} onDecrement={jest.fn()} />);
+  expect(view.getByText(String(quantity))).toHaveStyle({ includeFontPadding: false, lineHeight: 18 });
+  await fireEvent(view.getByRole('button', { name: 'Increase quantity of Milk' }), 'pressIn');
+  await fireEvent(view.getByRole('button', { name: 'Increase quantity of Milk' }), 'pressOut');
+});

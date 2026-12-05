@@ -7,6 +7,8 @@ vi.mock('../middleware/shortCache.js', () => ({ invalidateShortCache: cache, inv
 import { HOME_SECTION_TABLES, homeSectionsChanged } from '../routes/homeContent.js';
 it('invalidates both layout and location-scoped picks when a Home selection changes', () => {
   expect(HOME_SECTION_TABLES).toContain('home_section_products');
+  expect(HOME_SECTION_TABLES).toContain('today_grid_state');
+  expect(HOME_SECTION_TABLES).not.toContain('today_grid_versions');
   cache.mockClear();
   homeSectionsChanged();
   expect(cache).toHaveBeenCalledWith('/home/sections');

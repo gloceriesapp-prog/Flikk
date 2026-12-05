@@ -1,7 +1,9 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
 import type { AppStackParamList } from '../../../navigation/types';
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export function HomeSectionButton({ label, items = [], onPress, plain = false }: Props) {
+  useLanguageRender();
   return (
     <View className={plain ? "px-3 pt-3" : "px-4 pb-3 pt-5"}>
       <Pressable
@@ -59,6 +62,7 @@ export function HomeProductCollectionButton({
   showDiscountBadge?: boolean;
   plain?: boolean;
 }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   if (!products.length) return null;
 
@@ -81,7 +85,8 @@ export function HomeCategoryButton({ title, categoryId, preview }: {
   categoryId: string;
   preview: Product[];
 }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  return <HomeSectionButton label={`See all ${title}`} items={preview}
+  return <HomeSectionButton label={translateUI("ui.bc9f6e64fddd13f2", {value1: title}, "See all {value1}")} items={preview}
     onPress={() => navigation.navigate('CategoryDetail', { categoryId, label: title })} />;
 }

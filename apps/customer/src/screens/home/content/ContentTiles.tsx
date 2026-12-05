@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { Pressable, ScrollView, View } from 'react-native';
 import { ShoppingBasket01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
@@ -26,15 +28,18 @@ export function ContentTiles({
   freshCategories?: boolean;
   fullImageCategories?: boolean;
 }) {
+  useLanguageRender();
   const items = section.items.filter((item) => item.enabled).slice(0, section.limit);
   const imageForItem = (item: HomeContentItem) =>
     item.imageUrl ||
     (hasContentSelection(item.selection) ? selectContentProducts(products, item.selection) : []).find((product) => product.image_url)?.image_url || undefined;
+  // Grocery always follows the four-column Categories page layout, including
+  // sections saved with older column counts or photo/horizontal presentation.
+  if (section.kind === 'categories' && (tabKey === 'grocery' || featuredCategories)) {
+    return <GroceryCategoryGrid items={items} imageForItem={imageForItem} onOpen={onOpen} />;
+  }
   if (section.kind === 'categories' && categoryCardStyle(section, tabKey) === 'photo') {
     return <PhotoCategoryRail items={items} imageForItem={imageForItem} onOpen={onOpen} />;
-  }
-  if (featuredCategories) {
-    return <GroceryCategoryGrid items={items} imageForItem={imageForItem} onOpen={onOpen} columns={section.columns} layout={section.layout} />;
   }
   const tile = (item: HomeContentItem) => {
     const image = imageForItem(item);
@@ -42,7 +47,7 @@ export function ContentTiles({
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Shop ${item.title}`}
+        accessibilityLabel={translateUI("ui.534dd7d583096a14", {value1: item.title}, "Shop {value1}")}
         onPress={() => onOpen(item)}
         className="items-center gap-2.5 active:opacity-80"
       >

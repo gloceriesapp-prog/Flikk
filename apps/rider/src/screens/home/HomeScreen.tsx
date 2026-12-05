@@ -22,7 +22,7 @@ import { colors } from '../../theme/tokens';
 import { useRiderOrdersStore } from '../../store/useRiderOrdersStore';
 import { ActiveDeliveryCard } from './components/ActiveDeliveryCard';
 import { DeliveryHistoryRow } from './components/DeliveryHistoryRow';
-import { DispatchOfferCard } from './components/DispatchOffer';
+import { NearbyOfferRow } from './components/NearbyOfferRow';
 import { FilterChipRow, type DeliveryFilter } from './components/FilterChipRow';
 import { RiderHomeHeader } from './components/RiderHomeHeader';
 import { SearchingForOrders } from './components/SearchingForOrders';
@@ -50,7 +50,6 @@ export function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const isOnline = useRiderOrdersStore((s) => s.isOnline);
   const nearbyOffers = useRiderOrdersStore((s) => s.nearbyOffers);
-  const acceptOffer = useRiderOrdersStore((s) => s.acceptOffer);
   const activeOrders = useRiderOrdersStore((s) => s.activeOrders);
   const completedOrders = useRiderOrdersStore((s) => s.completedOrders);
   const cancelledOrders = useRiderOrdersStore((s) => s.cancelledOrders);
@@ -72,15 +71,17 @@ export function HomeScreen() {
   if (!isOnline) return <OfflineHomeScreen />;
 
   return (
+    <View className="flex-1" style={{ backgroundColor: PAGE_BG }}>
+    {/* Same header as the offline home, pinned above the scroll — only the
+        toggle flips to "Online" (→ goOffline). */}
+    <View className="px-5 pb-3 pt-safe-offset-3">
+      <RiderHomeHeader isOnline={isOnline} />
+    </View>
     <ScrollView
       className="flex-1"
-      style={{ backgroundColor: PAGE_BG }}
-      contentContainerClassName="gap-4 px-5 pb-28 pt-safe-offset-4"
+      contentContainerClassName="gap-4 px-5 pb-28 pt-1"
       showsVerticalScrollIndicator={false}
     >
-      {/* Same header as the offline home — only the pill flips to "Online"
-          (→ goOffline). */}
-      <RiderHomeHeader isOnline={isOnline} />
 
       {/* Today's earnings hero — identical card to the offline home. Tap →
           Earnings tab. */}
@@ -105,11 +106,11 @@ export function HomeScreen() {
         <View className="flex-row border-t" style={{ borderColor: CARD_BORDER }}>
           <View className="flex-1 border-r px-4 py-4" style={{ borderColor: CARD_BORDER }}>
             <Text className="text-[22px] font-bold text-ink tabular-nums">{today.deliveries}</Text>
-            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Delivered</Text>
+            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Orders</Text>
           </View>
           <View className="flex-1 px-4 py-4">
             <Text className="text-[22px] font-bold text-ink tabular-nums">{formatDurationShort(activeMs)}</Text>
-            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Active time</Text>
+            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Login hours</Text>
           </View>
         </View>
       </View>
@@ -122,7 +123,7 @@ export function HomeScreen() {
         <View className="gap-2">
           <Text className="px-1 text-xs font-bold uppercase tracking-wide text-ink/40">Pickups near you</Text>
           {nearbyOffers.map((offer) => (
-            <DispatchOfferCard key={offer.orderId} offer={offer} onAccept={acceptOffer} />
+            <NearbyOfferRow key={offer.orderId} offer={offer} />
           ))}
         </View>
       ) : null}
@@ -167,25 +168,8 @@ export function HomeScreen() {
                   <ActiveDeliveryCard
                     key={order.id}
                     order={order}
-                    onPress={() => {
-                      // 'assigned' → full-screen store-pickup nav (pickup leg).
-                      // 'picked_up' with the whole trip picked up → the drop
-                      // nav (customer map + maps hand-off). A picked_up leg
-                      // that still has siblings awaiting pickup, or the OTP
-                      // leg (arrived_at_customer), → OrderDetail.
-                      if (order.status === 'assigned') {
-                        navigation.navigate('PickupNavigation', { orderId: order.id });
-                        return;
-                      }
-                      const hasUnpickedSibling =
-                        !!order.tripId &&
-                        activeOrders.some((o) => o.tripId === order.tripId && o.id !== order.id && o.status === 'assigned');
-                      if (order.status === 'picked_up' && !hasUnpickedSibling) {
-                        navigation.navigate('DeliveryNavigation', { orderId: order.id });
-                      } else {
-                        navigation.navigate('OrderDetail', { orderId: order.id });
-                      }
-                    }}
+                    // Every step of the delivery lives on the one trip screen.
+                    onPress={() => navigation.navigate('Trip', { orderId: order.id })}
                   />
                 ))}
               </View>
@@ -213,5 +197,6 @@ export function HomeScreen() {
       </View>
 
     </ScrollView>
+    </View>
   );
 }

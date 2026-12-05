@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { View } from 'react-native';
 import { AppImage } from '../AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../theme/placeholderImage';
 

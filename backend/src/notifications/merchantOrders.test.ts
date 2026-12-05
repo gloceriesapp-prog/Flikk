@@ -20,7 +20,7 @@ describe('merchant alert outbox', () => {
     preorders.mockResolvedValue(result([{ id: 'order-1', deliver_from: '2026-11-07T01:30:00Z', deliver_until: '2026-11-07T03:30:00Z' }]));
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] })));
     await runMerchantOrderNotifications();
-    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ title: 'New pre-order', body: expect.stringMatching(/Sat.*7:00.*₹14.5/) });
+    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ title: 'New pre-order', body: 'A pre-order is ready for your review. Open Gloceries Partner for details.' });
     rpc.mockReset().mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));
     preorders.mockRejectedValue(new Error('db down'));
     await runMerchantOrderNotifications();

@@ -1,3 +1,6 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
+import { LanguageSettingsCard } from '../../features/language/LanguageSettingsCard';
 import {
   useEffect,
   useState,
@@ -8,13 +11,7 @@ import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 
-import {
-  Pressable,
-  ScrollView,
-  Share,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -76,6 +73,7 @@ function MenuRow({
   showChevron = true,
   showDivider = true,
 }: MenuRowProps) {
+  useLanguageRender();
   return (
     <>
       <Pressable
@@ -189,6 +187,7 @@ function SectionCard({
   title: string;
   children: React.ReactNode;
 }) {
+  useLanguageRender();
   return (
     <View
       className="
@@ -228,6 +227,7 @@ function SectionCard({
 export function ProfileScreen({
   navigation,
 }: Props) {
+  useLanguageRender();
   const accessToken =
     useAuthStore(
       (state) => state.accessToken,
@@ -267,8 +267,7 @@ export function ProfileScreen({
 
   function handleShare() {
     Share.share({
-      message:
-        'Ordering from local stores near you, delivered fast — check out Gloceries.',
+      get message() { return translateUI("ui.f169e6a53063b29a", undefined, "Ordering from local stores near you, delivered fast — check out Gloceries."); },
     });
   }
 
@@ -295,7 +294,7 @@ export function ProfileScreen({
     >
       <StatusBar style="dark" />
 
-      <AccountPageHeader title="My Account" onBack={() => navigation.goBack()} />
+      <AccountPageHeader title={translateUI("ui.ad0187add790ff17", undefined, "My Account")} onBack={() => navigation.goBack()} />
 
       <ScrollView
         className="flex-1"
@@ -339,10 +338,11 @@ export function ProfileScreen({
         />
 
         {/* PREFERENCES */}
-        <SectionCard title="Preferences">
+        <LanguageSettingsCard />
+        <SectionCard title={translateUI("ui.66962f72a0888373", undefined, "Preferences")}>
           <MenuRow
             icon={IconlyPinMap}
-            label="Address Book"
+            label={translateUI("ui.27db4020e357c76e", undefined, "Address Book")}
             onPress={() =>
               navigation.navigate(
                 'AddressList',
@@ -352,29 +352,29 @@ export function ProfileScreen({
 
           <MenuRow
             icon={IconlyWallet}
-            label="Payment Methods"
+            label={translateUI("ui.9f4e2cbe3be2681b", undefined, "Payment Methods")}
             onPress={() => navigation.navigate('PaymentMethod', { selectedMethod: null, source: 'profile' })}
           />
 
           <MenuRow
             icon={IconlyNotification}
-            label="Notifications"
+            label={translateUI("ui.788011833a5a0f22", undefined, "Notifications")}
             showDivider={false}
             onPress={() => navigation.navigate('Notifications')}
           />
         </SectionCard>
 
         {/* GLOCERIES + SUPPORT */}
-        <SectionCard title="Gloceries & support">
+        <SectionCard title={translateUI("ui.190619f042e282ae", undefined, "Gloceries & support")}>
           <MenuRow
             icon={IconlySend}
-            label="Share Gloceries"
+            label={translateUI("ui.2c4722b6ede3fc3b", undefined, "Share Gloceries")}
             onPress={handleShare}
           />
 
           <MenuRow
             icon={IconlyAddUser}
-            label="Invite Friends"
+            label={translateUI("ui.30461cbde12ae2de", undefined, "Invite Friends")}
             onPress={() =>
               navigation.navigate(
                 'Referral',
@@ -384,7 +384,7 @@ export function ProfileScreen({
 
           <MenuRow
             icon={IconlyStar}
-            label="Rate Gloceries"
+            label={translateUI("ui.815e6d9568c34f99", undefined, "Rate Gloceries")}
             onPress={() =>
               setIsRateModalOpen(
                 true,
@@ -394,19 +394,19 @@ export function ProfileScreen({
 
           <MenuRow
             icon={IconlyHeadphone}
-            label="Help & Support"
+            label={translateUI("ui.1f8ecc2426e4040e", undefined, "Help & Support")}
             onPress={() => navigation.navigate('Support')}
           />
 
           <MenuRow
             icon={IconlyIncognito}
-            label="Account Privacy"
+            label={translateUI("ui.58a75c5df33fe436", undefined, "Account Privacy")}
             onPress={() => navigation.navigate('AccountPrivacy')}
           />
 
           <MenuRow
             icon={IconlyInfoSquare}
-            label="About Gloceries"
+            label={translateUI("ui.c8da5e52e44530f2", undefined, "About Gloceries")}
             onPress={() => navigation.navigate('AboutGloceries')}
           />
 
@@ -415,8 +415,8 @@ export function ProfileScreen({
             icon={IconlyLogout}
             label={
               isLoggingOut
-                ? 'Logging out…'
-                : 'Log out'
+                ? translateUI("ui.5a79edda3e34d40e", undefined, "Logging out…")
+                : translateUI("ui.49616145514e9abf", undefined, "Log out")
             }
             onPress={handleLogout}
             disabled={isLoggingOut}

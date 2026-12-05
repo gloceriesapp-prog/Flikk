@@ -1,3 +1,4 @@
+import { withNewForYouSection } from '../../../../../../packages/home-content/newForYouSection.js';
 // Server-side read/write for the home_sections layout config (migration 058)
 // — the customer Home "All" tab's admin-controllable sections. Service-role
 // client, auto-auth via middleware. GET lists every section ordered by
@@ -70,7 +71,13 @@ async function listSections() {
   if (error || pinsError) throw error ?? pinsError;
   const byKey = new Map<string, string[]>();
   for (const pin of pins ?? []) byKey.set(pin.section_key, [...(byKey.get(pin.section_key) ?? []), pin.product_id]);
-  return (data ?? []).map((row) => ({ ...row, product_ids: byKey.get(row.key) ?? [] }));
+  const rows = (data ?? []).map((row) => ({ ...row, product_ids: byKey.get(row.key) ?? [] }));
+  return withNewForYouSection(rows, () => ({
+    key: 'new-for-you', title: 'New for you', subtitle: 'Fresh finds, just added.',
+    enabled: true, sort_index: 0, bg_color: null, is_custom: false,
+    pinned_only: false, use_premium_images: false, starts_at: null, ends_at: null,
+    display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
+  })).map((row, index) => ({ ...row, sort_index: index * 10 }));
 }
 
 export async function GET() {

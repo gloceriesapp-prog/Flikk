@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../features/language/translate";
 // Splits the app in two: AuthNavigator while logged out, AppNavigator once a
 // session token exists — OR once the person has explicitly chosen to browse
 // as a guest (LoginScreen.tsx's own Skip button, useAuthStore's own isGuest
@@ -12,8 +14,8 @@
 // store synchronously on mount, so it needs to already be hydrated by then.
 
 import { useDeliverySettingsSync } from '../api/deliverySettings';
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
 import { onAccountBlocked } from '../api/accountBlocked';
 import { NavigationContainer } from '@react-navigation/native';
 import { useAuthStore } from '../store/useAuthStore';
@@ -25,13 +27,22 @@ import { StartupWelcome } from '../components/StartupWelcome';
 import { AppNavigator } from './AppNavigator';
 import { linking } from './linking';
 import { useNotifications } from '../features/notifications/useNotifications';
-import { notificationNavigation, flushOrderNotification } from '../features/notifications/navigation';
+import { notificationNavigation, flushOrderNotification, setNotificationNavigationAllowed } from '../features/notifications/navigation';
+import { useCustomerOnboarding } from '../features/customer-onboarding/useCustomerOnboarding';
+import { CustomerAccountGate } from '../features/customer-onboarding/CustomerAccountGate';
 import { navigationIntegration } from '../observability/crashReporting';
 
 export function RootNavigator() {
+  useLanguageRender();
   useDeliverySettingsSync();
   useNotifications();
   const { accessToken, customerId, isGuest, isHydrated: authHydrated, hydrationError: authError, hydrate: hydrateAuth } = useAuthStore();
+  const onboarding = useCustomerOnboarding();
+  const canEnterApp = !!accessToken ? onboarding.data?.required === false : isGuest;
+  useLayoutEffect(() => {
+    setNotificationNavigationAllowed(canEnterApp);
+    return () => setNotificationNavigationAllowed(false);
+  }, [canEnterApp]);
   const { isHydrated: locationHydrated, hydrationError: locationError, hydrate: hydrateLocation } = useLocationStore();
   const [welcomeFinished, setWelcomeFinished] = useState(false);
   const finishWelcome = useCallback(() => setWelcomeFinished(true), []);
@@ -80,10 +91,10 @@ export function RootNavigator() {
 
   if (authError || locationError || cartError) {
     return <View className="flex-1 items-center justify-center gap-5 bg-white px-8">
-      <Text className="text-center text-xl font-bold text-ink">Let’s try that again</Text>
+      <Text className="text-center text-xl font-bold text-ink">{translateUI("ui.e618b8c7ec815ef6", undefined, "Let’s try that again")}</Text>
       <Text className="text-center text-base text-ink/60">{authError || locationError || 'Couldn’t restore your saved cart. Please retry.'}</Text>
       <Pressable accessibilityRole="button" onPress={() => { void hydrateAuth(); void hydrateLocation(); setCartReady(false); setCartError(false); setCartRetry(v => v + 1); }} className="rounded-xl bg-primary px-7 py-3">
-        <Text className="font-bold text-white">Retry startup</Text>
+        <Text className="font-bold text-white">{translateUI("ui.6cee182b14945eec", undefined, "Retry startup")}</Text>
       </Pressable>
     </View>;
   }
@@ -98,10 +109,12 @@ export function RootNavigator() {
         // onReady re-fires when the container remounts on login/logout (the
         // `key` change), which re-registers against the new container — safe.
         navigationIntegration.registerNavigationContainer(notificationNavigation);
-        void flushOrderNotification();
+        if (canEnterApp) void flushOrderNotification();
       }}
     >
-      {accessToken || isGuest ? <AppNavigator /> : <AuthNavigator />}
+      {accessToken
+        ? <CustomerAccountGate state={onboarding.data} failed={onboarding.isError} onRetry={() => { void onboarding.refetch(); }}><AppNavigator /></CustomerAccountGate>
+        : isGuest ? <AppNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );
 }

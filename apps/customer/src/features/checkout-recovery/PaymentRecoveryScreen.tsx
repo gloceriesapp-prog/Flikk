@@ -1,5 +1,8 @@
+import { CONSUMER_POLICY } from '../../../../../packages/home-content/consumerPolicy.js';
+import { LocalizedText as Text } from "../language/LocalizedText";
+import { translateUI, useLanguageRender } from "../language/translate";
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
@@ -15,6 +18,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'PaymentRecovery'>;
 // Recovery is a reconciliation gate, not a second checkout page. Never launch
 // a payment on mount: the customer chooses a method on the normal payment UI.
 export function PaymentRecoveryScreen({ route, navigation }: Props) {
+  useLanguageRender();
   const customerId = useAuthStore(state => state.customerId);
   const [ownerEpoch] = useState(() => useAuthStore.getState().sessionEpoch);
   const { target } = route.params;
@@ -85,18 +89,18 @@ export function PaymentRecoveryScreen({ route, navigation }: Props) {
   const failed = query.isError || transitionError;
   return <View className="flex-1 items-center justify-center gap-4 bg-white px-8">
     <Text accessibilityLiveRegion="polite" className="text-lg font-semibold text-ink">
-      {failed ? 'Couldn’t check your payment' : 'Checking your payment'}
+      {failed ? translateUI("ui.573cc7163e9813d7", undefined, "Couldn’t check your payment") : translateUI("ui.ef39ca2e4dc0fa95", undefined, "Checking your payment")}
     </Text>
     <Text className="text-center text-sm text-ink/60">
-      {failed ? 'Reconnect and try again. We’ll keep the same order.' : 'Confirming the result securely…'}
+      {failed ? translateUI("ui.1d7520311667ae34", undefined, "Reconnect and try again. We’ll keep the same order.") : translateUI("policy.paymentPending", undefined, CONSUMER_POLICY.pending)}
     </Text>
     {(failed || query.data?.state === 'pending' || query.data?.state === 'reconciling') &&
       <Pressable accessibilityRole="button" disabled={query.isFetching} className="rounded-2xl bg-primary px-6 py-4"
         onPress={() => { setTransitionError(false); void query.refetch(); }}>
-        <Text className="font-semibold text-white">Check payment status</Text>
+        <Text className="font-semibold text-white">{translateUI("ui.ae1b6f51f5f5da9f", undefined, "Check payment status")}</Text>
       </Pressable>}
     <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Home')} className="px-6 py-3">
-      <Text className="font-semibold text-ink/65">Back to home</Text>
+      <Text className="font-semibold text-ink/65">{translateUI("ui.76c5505ff2e27ef4", undefined, "Back to home")}</Text>
     </Pressable>
   </View>;
 }

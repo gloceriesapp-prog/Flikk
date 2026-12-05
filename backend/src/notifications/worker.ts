@@ -1,3 +1,4 @@
+import { notificationLanguages, notificationText } from '../localization/notificationText.js';
 import { logger } from '../lib/logger.js';
 import { supabase } from '../db/supabase.js';
 // Database leases allow multiple backend instances to drain the same outbox.
@@ -51,6 +52,7 @@ export async function runCustomerNotifications() {
         for (const r of (receipts ?? []) as { notification_id: string; installation_id: string }[])
             delivered.add(`${r.notification_id}:${r.installation_id}`);
     }
+    const language = await notificationLanguages(rows.map((row: NotificationJob) => row.customer_id));
     // Five bounded requests at once; no unbounded fan-out per active customer.
     for (let start = 0; start < rows.length; start += 5)
         await Promise.all(rows.slice(start, start + 5).map(async (row: NotificationJob) => {
@@ -66,7 +68,7 @@ export async function runCustomerNotifications() {
                 const batch = tokens.slice(i, i + 100);
                 try {
                     const response = await fetch('https://exp.host/--/api/v2/push/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
-                        body: JSON.stringify(batch.map(d => ({ to: d.token, title: row.title, body: row.body, sound: 'default', data: pushData(row) }))) });
+                        body: JSON.stringify(batch.map(d => ({ to: d.token, ...notificationText(row, language.locales.get(row.customer_id) ?? 'en', language.published), sound: 'default', data: pushData(row) }))) });
                     if (!response.ok)
                         throw new Error('Push provider unavailable');
                     const result = await response.json() as {

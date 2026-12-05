@@ -1,4 +1,10 @@
+import { useLanguageStore } from '../features/language/store';
+import { onlineManager } from '@tanstack/react-query';
+import { onlineStore } from '../network/online';
+import { welcomeDeviceSession } from '../features/welcome-delivery/session';
+import { sameDeliveryCoordinates } from '../location/browseScope';
 import { useLocationStore } from '../store/useLocationStore';
+import { trackBrowseRequest } from '../components/media/browseDiagnostics';
 // Thin instantiation of @gloceries/shared's createApiClient — the actual
 // fetch/error-shaping/401-refresh/network-error logic now lives in one place
 // (packages/shared/src/auth/client.ts) instead of being hand-copied per app
@@ -88,11 +94,14 @@ function refreshAccessToken(epoch: number): Promise<string | null> {
 // the new account. Fetch connections are still shared by the native runtime.
 export async function apiRequest<T>(path: string, options?: ApiRequestOptions): Promise<T> {
   const snapshot = useAuthStore.getState();
+  const requestLocale = useLanguageStore.getState().locale;
+  const device = welcomeDeviceSession(snapshot.sessionEpoch);
   const pin = useLocationStore.getState().location;
-  const scoped = /^\/(?:browse\/|stores(?:\?|$)|stores\/products\/|categories\/.+\/products|orders\/(?:buy-it-again|reorder-items)|home\/namma-brands)/.test(path);
+  const scoped = /^\/(?:browse\/|stores(?:\?|$)|stores\/products\/|categories\/.+\/products|orders\/(?:buy-it-again|reorder-items)|home\/today-grid)/.test(path);
   if (scoped && pin) path += `${path.includes('?') ? '&' : '?'}lat=${pin.latitude}&lng=${pin.longitude}`;
   const client = createApiClient({
     baseUrl: API_BASE_URL,
+    getRequestHeaders: (requestPath): Record<string, string> => snapshot.accessToken && options?.auth !== false && device && /^\/(?:checkout|orders|trips)(?:\/|$)/.test(requestPath) ? { 'X-Welcome-Device': device, 'Accept-Language': requestLocale } : { 'Accept-Language': requestLocale },
     getAccessToken: () => snapshot.accessToken,
     refresh: () => refreshAccessToken(snapshot.sessionEpoch),
     onSessionExpired: () => {
@@ -109,6 +118,7 @@ export async function apiRequest<T>(path: string, options?: ApiRequestOptions): 
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; deadline.abort(); }, options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
   let result: T;
+  const finishMeasurement = options?.auth === false && (!options.method || options.method === 'GET') ? trackBrowseRequest(path) : undefined;
   try {
     result = await client.apiRequest<T>(path, { ...options, signal: deadline.signal });
   } catch (error) {
@@ -116,12 +126,19 @@ export async function apiRequest<T>(path: string, options?: ApiRequestOptions): 
     if (error instanceof ApiError && error.code === 'ACCOUNT_BLOCKED' && snapshot.accessToken) void signOutBlocked(snapshot.sessionEpoch, error.message);
     throw error;
   } finally {
+    finishMeasurement?.();
     clearTimeout(timer);
     callerSignal?.removeEventListener('abort', cancel);
   }
   if (options?.auth !== false && useAuthStore.getState().sessionEpoch !== snapshot.sessionEpoch) {
     throw new ApiError(409, 'SESSION_CHANGED', 'Your account changed. Please retry.');
   }
-  if (scoped && useLocationStore.getState().location !== pin) throw new ApiError(409, 'LOCATION_CHANGED', 'Your delivery location changed. Please retry.');
+  if (scoped && !sameDeliveryCoordinates(useLocationStore.getState().location, pin)) throw new ApiError(409, 'LOCATION_CHANGED', 'Your delivery location changed. Please retry.');
+  // A real API response is stronger evidence than a stale native reachability
+  // probe. Unpause account/Home queries after a successful OTP or profile read.
+  if (!onlineManager.isOnline()) {
+    onlineManager.setOnline(true);
+    onlineStore.setOnline(true);
+  }
   return result;
 }

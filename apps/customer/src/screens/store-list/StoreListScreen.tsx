@@ -9,43 +9,37 @@
 // useFeaturedStore.ts hook this banner used to, so that hook stays — only
 // the banner component/its render here were removed).
 
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { View } from 'react-native';
-import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { moveNavBar } from '../home/category-page/useHomeBrowseScroll';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useIsFocused } from '@react-navigation/native';
+import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { BottomNavBar } from '../../components/BottomNavBar/BottomNavBar';
 import { PopularBrands } from '../../components/PopularBrands/PopularBrands';
-import { prefetchImages } from '../../components/AppImage';
 import { AllStoresSection } from './all-stores/AllStoresSection';
 import { useAllStores } from './all-stores/useAllStores';
 import { StoreFilterBar } from './components/StoreFilterBar';
 import { StoreFilterSheet, type MinRating, type StoreSort } from './components/StoreFilterSheet';
 import { usePublishHeaderScroll } from '../home/top-header/topHeaderScroll';
+import { HomeHeaderHeightContext, homeHeaderTranslation } from '../home/top-header/homeHeaderLayout';
+import { HomeSearchSheet } from '../home/top-header/HomeSearchSheet';
+import { useHeaderTint } from '../home/header-theme/homeHeaderTheme';
 import { StorePromoBanner } from './components/StorePromoBanner';
 import { RequestProductFooter } from './components/RequestProductFooter';
 import { NearestToYouSection } from './nearest/NearestToYouSection';
 import { PopularThisWeekSection } from './popular/PopularThisWeekSection';
-import { PLACEHOLDER_IMAGE_URI } from '../../theme/placeholderImage';
 import { useLikedStoresStore } from '../../store/useLikedStoresStore';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Store'>;
 
 export function StoreListScreen({ navigation }: Props) {
+  const isFocused = useIsFocused();
   const { data: allStores = [], isError, isRefetching, refetch } = useAllStores();
 
-  // Each StoreCard renders exactly one image — store.photoUrl, or the local
-  // placeholder when a store has no photo yet. Prefetch that one URI per store
-  // the moment the list resolves so tiles are warm by the time they scroll
-  // into view, overlapping the fetch with the rest of the screen's work (same
-  // pattern AppImage.tsx's own prefetchImages documents for ProductCard). No
-  // third-party picsum images here anymore — only real/placeholder photos.
-  useEffect(() => {
-    const uris = allStores.map((store) => store.photoUrl || PLACEHOLDER_IMAGE_URI);
-    prefetchImages(uris);
-  }, [allStores]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sort, setSort] = useState<StoreSort>('relevance');
   const [minRating, setMinRating] = useState<MinRating>(0);
@@ -92,6 +86,13 @@ export function StoreListScreen({ navigation }: Props) {
   // intentional here too, not just on Home.
   const scrollY = useSharedValue(0);
   usePublishHeaderScroll(scrollY);
+  const headerHeight = useContext(HomeHeaderHeightContext);
+  const [searchHeight, setSearchHeight] = useState(0);
+  const headerTint = useHeaderTint();
+  const searchPosition = useAnimatedStyle(() => ({
+    backgroundColor: headerTint.value,
+    transform: [{ translateY: headerHeight + homeHeaderTranslation(scrollY.value, headerHeight) }],
+  }));
   const prevScrollY = useSharedValue(0);
   const navTarget = useSharedValue(0);
   const navHidden = useSharedValue(0);
@@ -111,13 +112,21 @@ export function StoreListScreen({ navigation }: Props) {
     <View className="flex-1 bg-white">
       <StatusBar style="light" />
 
-      {/* The blue header + search is the shared shell header
-          (HomeNavigationShell → AppTopHeader), kept mounted across the
-          Home/Store switch; this list's scroll folds it. */}
+      {/* Delivery scrolls away with the shared header; the same curved search
+          sheet stays below the status bar. Store has no quick-category row. */}
+      <Animated.View testID="store-sticky-search" collapsable={false}
+        style={[{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 }, searchPosition]}
+        onLayout={event => {
+          const height = Math.ceil(event.nativeEvent.layout.height);
+          if (height > 0) setSearchHeight(previous => previous === height ? previous : height);
+        }}>
+        <HomeSearchSheet scrollY={scrollY} />
+      </Animated.View>
 
       {/* The whole screen below the header is now one FlashList (M3): promo +
           filter + Nearest + Popular ride along as its header, BrandFooter as
           its footer, and only the store cards virtualize. */}
+      <ImageRequestPriorityBoundary priority={isFocused ? 'normal' : 'low'}>
       <AllStoresSection
         stores={filteredStores}
         onScroll={scrollHandler}
@@ -127,6 +136,7 @@ export function StoreListScreen({ navigation }: Props) {
         footer={<RequestProductFooter />}
         header={
           <>
+            <View style={{ height: headerHeight + searchHeight }} />
             <StorePromoBanner />
             <StoreFilterBar
               sort={sort}
@@ -146,6 +156,7 @@ export function StoreListScreen({ navigation }: Props) {
           </>
         }
       />
+      </ImageRequestPriorityBoundary>
 
       <BottomNavBar hidden={navHidden} />
 

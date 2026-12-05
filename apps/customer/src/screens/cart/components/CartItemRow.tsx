@@ -1,9 +1,12 @@
+import { ContentText } from "../../../features/language/content/ContentText";
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import {
   Add01Icon,
   Bookmark02Icon,
   MinusSignIcon,
 } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { RupeePrice } from '../../../components/RupeePrice';
 
 import { AppImage as Image } from '../../../components/AppImage';
@@ -25,6 +28,7 @@ function cartItemToProduct(item: CartItem): Product {
   return {
     id: cartIdentity(item).productId,
     name: item.name,
+    categoryLabel: item.category,
     localName: '',
     weight: item.weight,
     price: item.price,
@@ -44,6 +48,7 @@ interface Props {
 }
 
 export function CartItemRow({ item, availability }: Props) {
+  useLanguageRender();
   const removeItem = useCartStore((state) => state.removeItem);
   const unavailable = availability != null && !availability.eligible;
   const productId = cartIdentity(item).productId;
@@ -117,12 +122,12 @@ export function CartItemRow({ item, availability }: Props) {
       <View className="min-w-0 flex-1 gap-1 pr-1">
 
         {!unavailable && availability?.availableQuantity != null && availability.availableQuantity <= 10 && (
-          <Text className="mb-1 self-start rounded-md bg-[#FFF7E6] px-2 py-1 text-[11px] font-semibold text-[#946B14]">Only {availability.availableQuantity} left</Text>
+          <Text className="mb-1 self-start rounded-md bg-[#FFF7E6] px-2 py-1 text-[11px] font-semibold text-[#946B14]">{translateUI("ui.c42d075a71e6222c", undefined, "Only ")}{availability.availableQuantity} {translateUI("ui.bce319cfa7b7782f", undefined, " left")}</Text>
         )}
         {unavailable && !shopClosed && (
           <View className="mb-1 gap-1.5">
             <Text className="self-start rounded-md bg-[#FFF0EE] px-2 py-1 text-[11px] font-bold text-[#B42318]">{availability.message ?? 'Unavailable'}</Text>
-            <Pressable onPress={() => removeItem(item.id)} accessibilityRole="button"><Text className="text-[12px] font-semibold text-[#155DFC]">Remove item</Text></Pressable>
+            <Pressable onPress={() => removeItem(item.id)} accessibilityRole="button"><Text className="text-[12px] font-semibold text-[#155DFC]">{translateUI("ui.5a89edf2867d98dd", undefined, "Remove item")}</Text></Pressable>
           </View>
         )}
         <Text
@@ -134,7 +139,7 @@ export function CartItemRow({ item, availability }: Props) {
             text-ink
           "
         >
-          {item.name}
+          <ContentText entity="product" entityId={productId} field="name" source={item.name} />
         </Text>
 
         <Text
@@ -181,8 +186,8 @@ export function CartItemRow({ item, availability }: Props) {
 
           <Text className="text-[12px] font-semibold text-[#155DFC]">
             {isSaved
-              ? 'Saved for later'
-              : 'Save for later'}
+              ? translateUI("ui.b8e147563157a987", undefined, "Saved for later")
+              : translateUI("ui.ce3cf1fbf050b524", undefined, "Save for later")}
           </Text>
         </Pressable>
       </View>
@@ -195,7 +200,7 @@ export function CartItemRow({ item, availability }: Props) {
         <View style={{ width: 80, height: 32, borderRadius: 10, backgroundColor: actionColors.deep, paddingRight: 2, paddingBottom: 2 }}>
           <View className="flex-1 flex-row items-center overflow-hidden"
             style={{ borderRadius: 9, borderWidth: 1.5, borderColor: actionColors.fill, backgroundColor: actionColors.soft }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${item.name}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: item.name}, "Decrease quantity of {value1}")}
               onPress={() => decrementItem(item.id)} hitSlop={{ top: 8, bottom: 8 }}
               className="h-full flex-1 items-center justify-center active:bg-[#D9E6FF]">
               <AppIcon icon={MinusSignIcon} size={15} color={actionColors.fill} />
@@ -203,7 +208,7 @@ export function CartItemRow({ item, availability }: Props) {
             <Text className="min-w-[22px] text-center text-[12px] font-semibold text-[#155DFC]">
               {item.quantity}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${item.name}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: item.name}, "Increase quantity of {value1}")}
               disabled={cannotIncrease} accessibilityState={{ disabled: cannotIncrease }}
               onPress={() => incrementItem(item.id)} hitSlop={{ top: 8, bottom: 8 }}
               className="h-full flex-1 items-center justify-center active:bg-[#D9E6FF]"
@@ -224,8 +229,7 @@ export function CartItemRow({ item, availability }: Props) {
           {originalLineTotal != null && (
             <View className="mt-0.5 flex-row items-center gap-1">
               <Text className="text-[11px] font-semibold text-ink/40">
-                MRP
-              </Text>
+                {translateUI("ui.442f17856787a27b", undefined, "MRP")}</Text>
 
               <RupeePrice amount={originalLineTotal} size={12} strike color="#101C1066" />
             </View>
