@@ -928,6 +928,10 @@
     {
       "file": "20261205100000_store_money_ledger.sql",
       "sha256": "6f3af2d1eb6de211f273889d96e7778a9fbcb2533be8327de0625ac2cb706e0f"
+    },
+    {
+      "file": "20261205110000_store_money_alerts.sql",
+      "sha256": "221c14332a18f81fe4af7d1a27b75dbac31798758647ee514b25245592f43324"
     }
   ]
 }

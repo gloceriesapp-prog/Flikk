@@ -97,6 +97,9 @@ DO $$ DECLARE l record; sum_paise bigint; s record; r jsonb; BEGIN
  SELECT * INTO s FROM store_money_summary('00000000-0000-4000-8000-000000001f01');
  IF s.earned_paise<>47731 OR s.payable_paise<>47731 OR s.pending_paise<>0 OR s.balance_paise<>47731 THEN
   RAISE EXCEPTION 'Summary wrong: %', to_jsonb(s); END IF;
+ -- Payable since 1 Dec 22:00, due 23:30: overdue now.
+ IF (store_money_alerts()->>'overdue_payouts')::int<>1 OR (store_money_alerts()->>'overdue_paise')::bigint<>47731
+ OR (store_money_alerts()->>'earning_mismatches')::int<>0 THEN RAISE EXCEPTION 'Overdue alert wrong: %', store_money_alerts(); END IF;
 END $$;
 
 -- Payouts.
@@ -126,6 +129,7 @@ DO $$ DECLARE s record; BEGIN
  UPDATE orders SET refund_status='completed' WHERE id='00000000-0000-4000-8000-000000001101';
  SELECT * INTO s FROM store_money_summary('00000000-0000-4000-8000-000000001f01');
  IF s.balance_paise<>-47435 OR (SELECT count(*) FROM store_ledger_entries WHERE type='REFUND_REVERSAL')<>1 THEN RAISE EXCEPTION 'Reversal wrong: %', to_jsonb(s); END IF;
+ IF (store_money_alerts()->>'negative_balances')::int<>1 OR (store_money_alerts()->>'overdue_payouts')::int<>0 THEN RAISE EXCEPTION 'Balance alerts wrong: %', store_money_alerts(); END IF;
 
  -- Adjustments need a reason and are idempotent.
  BEGIN PERFORM post_store_adjustment('00000000-0000-4000-8000-000000001f01',500,'short',NULL,'test@gloceries.com','adj-1');
