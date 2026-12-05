@@ -25,7 +25,7 @@ it('batches hundreds of visible product requests, deduplicates, caches and falls
  requestContent('kn',[{entity:'product',entityId:'batch-1'}]);await jest.advanceTimersByTimeAsync(30);expect(fetcher).toHaveBeenCalledTimes(3);unsubscribe();cleanup();
 });
 it('prefetches cached catalogue pages with bounded traversal and stable product IDs',()=>{
- const {catalogueTargets}=require('../src/features/language/content/cataloguePrefetch');
+ const {catalogueTargets}=jest.requireActual('../src/features/language/content/cataloguePrefetch');
  const product={id:'p1',name:'Fish',price:42,storeId:'store',options:[{id:'flavour-1'}]};
  expect(catalogueTargets({pages:[{products:[product,product]}]})).toEqual([{entity:'product',entityId:'p1'},{entity:'product_option',entityId:'flavour-1'}]);
  expect(catalogueTargets({pages:[{products:Array.from({length:2000},(_,i)=>({...product,id:`p${i}`}))}]}).length).toBeLessThanOrEqual(600);

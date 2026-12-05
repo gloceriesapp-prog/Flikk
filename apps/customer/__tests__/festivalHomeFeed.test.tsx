@@ -2,10 +2,10 @@ import { render } from '@testing-library/react-native';
 import { View } from 'react-native';
 import { HomeBrowseFeed } from '../src/screens/home/browse/HomeBrowseFeed';
 
-jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View, FlatList: ({ data, renderItem }: { data: unknown[]; renderItem: (row: unknown) => unknown }) => require('react').createElement(require('react-native').View, null, data.map((item, index) => require('react').createElement(require('react').Fragment, { key: index }, renderItem({ item, index })))) }, useAnimatedStyle: (factory: () => unknown) => factory() }));
+jest.mock('react-native-reanimated', () => ({ __esModule: true, default: { View: jest.requireActual('react-native').View, FlatList: ({ data, renderItem }: { data: unknown[]; renderItem: (row: unknown) => unknown }) => jest.requireActual('react').createElement(jest.requireActual('react-native').View, null, data.map((item, index) => jest.requireActual('react').createElement(jest.requireActual('react').Fragment, { key: index }, renderItem({ item, index })))) }, useAnimatedStyle: (factory: () => unknown) => factory() }));
 jest.mock('../src/screens/home/category-page/HomeCategoryContent', () => ({ HomeCategoryContent: () => null, homeCategoryKind: () => 'festival' }));
 jest.mock('../src/screens/home/category-page/components/CategoryDeliveryNote', () => ({ CategoryDeliveryNote: () => null, MEAT_CATEGORIES: [] }));
-jest.mock('../src/screens/home/content/ManagedHomeTab', () => ({ useManagedHomeSectionItems: () => [{ key: 'christmas-featured-cards', node: require('react').createElement(require('react-native').Text, null, 'Christmas Favourites') }] }));
+jest.mock('../src/screens/home/content/ManagedHomeTab', () => ({ useManagedHomeSectionItems: () => [{ key: 'christmas-featured-cards', node: jest.requireActual('react').createElement(jest.requireActual('react-native').Text, null, 'Christmas Favourites') }] }));
 jest.mock('../src/screens/home/hometab/HomeTabTileGrid', () => ({ HomeTabExtras: () => null, HomeTabTileGrid: () => null }));
 jest.mock('../src/screens/home/festival/greeting/FestivalGreetingPanel', () => ({ FestivalGreetingPanel: () => null }));
 jest.mock('../src/screens/home/regional/components/UdupiWelcomeBanner', () => ({ UdupiWelcomeBanner: () => null }));
