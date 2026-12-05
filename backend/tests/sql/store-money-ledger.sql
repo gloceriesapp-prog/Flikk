@@ -15,6 +15,9 @@ DO $$ DECLARE t text; BEGIN
  OR has_function_privilege('authenticated','store_money_summary(uuid)','EXECUTE')
  OR NOT has_function_privilege('service_role','record_store_payout(uuid,bigint,text,text,timestamptz,text,text,text,text)','EXECUTE')
  THEN RAISE EXCEPTION 'Money functions exposed or unusable'; END IF;
+ -- The worker refuses to boot unless this holds (workers/index.ts); a
+ -- retired schedule must never take it down again.
+ IF NOT background_worker_ready() THEN RAISE EXCEPTION 'Worker readiness broken by migrations'; END IF;
  -- Rounding: half up on paise, symmetric for negatives.
  IF money_bps(1120,1800)<>202 OR money_bps(1119,1800)<>201 OR money_bps(28000,50)<>140 OR money_bps(5,1000)<>1
  OR money_bps(4,1000)<>0 OR money_bps(-1120,1800)<>-202 OR money_bps(0,1800)<>0 THEN RAISE EXCEPTION 'money_bps rounding wrong'; END IF;

@@ -932,6 +932,10 @@
     {
       "file": "20261205110000_store_money_alerts.sql",
       "sha256": "221c14332a18f81fe4af7d1a27b75dbac31798758647ee514b25245592f43324"
+    },
+    {
+      "file": "20261205120000_worker_ready_without_weekly_store_payouts.sql",
+      "sha256": "8aee08dd345c900e8737fa6ed6d0c2bd97a4dd0bdf7c16415f1365d16108a73c"
     }
   ]
 }
