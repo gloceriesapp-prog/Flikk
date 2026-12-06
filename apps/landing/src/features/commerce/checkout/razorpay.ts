@@ -71,7 +71,6 @@ export async function openCheckout(
       handler: (result: PaymentResult) => finish(result),
       modal: { ondismiss: () => finish(null) },
     });
-    checkout.on('payment.failed', () => finish(null));
     checkout.open();
   });
 }

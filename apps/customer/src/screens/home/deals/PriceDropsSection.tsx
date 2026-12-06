@@ -19,7 +19,7 @@ export function PriceDropsSection({ products, title, subtitle }: Props) {
   const offers = products.slice(0, MAX_OFFERS);
   if (offers.length === 0) return null;
   return (
-    <View className="bg-white pt-8">
+    <View className="mb-4 bg-white pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: HORIZONTAL_PRODUCT_CARD_GAP }}
         snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP} snapToAlignment="start" decelerationRate="fast">

@@ -3,6 +3,7 @@
 // readable 400 instead of a raw constraint violation. The customer app reads
 // this through the backend's GET /app-config.
 
+import { isSectionHeadingImageKey } from '../../../../packages/home-content/sectionHeadings.js';
 import { COPY_KEYS } from '../../../../packages/home-content/copyKeys.js';
 
 export interface AppContent {
@@ -93,7 +94,7 @@ export function validateAppContentInput(body: unknown) {
     if (typeof value !== 'string') throw new Error(`Value for "${key}" must be text.`);
     if (value.length > COPY_VALUE_MAX) throw new Error(`Value for "${key}" must be ${COPY_VALUE_MAX} characters or fewer.`);
     // Bento artwork has its own editor instead of a generic App content field.
-    const image = COPY_KEYS[key]?.kind === 'image' || key === 'home.todayGrid.headerImageUrl';
+    const image = COPY_KEYS[key]?.kind === 'image' || key === 'home.todayGrid.headerImageUrl' || isSectionHeadingImageKey(key);
     if (image && value.trim() && !HTTPS_URL.test(value.trim())) throw new Error(`"${key}" must be an https:// image link.`);
     if (COPY_KEYS[key]?.kind === 'toggle' && !['', 'true', 'false'].includes(value)) throw new Error(`"${key}" must be true or false.`);
     const choices = COPY_KEYS[key]?.options;

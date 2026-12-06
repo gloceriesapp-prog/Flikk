@@ -66,7 +66,8 @@ export function Orders() {
   const readable = (status: string) =>
     status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
   const record = (order: Order) => {
-    const pending = order.payment_method !== 'cod' && !order.provider_payment_id;
+    const confirmed = Boolean(order.provider_payment_id) || order.payment_method === 'cod' || Boolean(order.orders?.length && order.orders.every(leg => leg.payment_method === 'cod' || leg.provider_payment_id));
+    const pending = !confirmed && !['cancelled','failed'].includes(order.status);
     return (
       <article className="web-panel" key={order.id}>
         <div className="web-section-heading">

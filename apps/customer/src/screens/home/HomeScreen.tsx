@@ -28,7 +28,7 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, useHeaderTint, useHomeHeaderThemeStore } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHeaderTint, useHomeHeaderThemeStore,useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { UdupiModeTip } from '../../features/onboarding-tips/UdupiModeTip';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
@@ -83,7 +83,7 @@ export function HomeScreen({ navigation }: Props) {
 
   const { scrollY, scrollHandler } = useHomeBrowseScroll();
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name, tabHeaderColor: activeTab?.festival?.headerColor });
+  const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
   useLayoutEffect(() => { if (isFocused) setHeaderColor(headerColor); }, [isFocused, headerColor, setHeaderColor]);
@@ -97,13 +97,14 @@ export function HomeScreen({ navigation }: Props) {
   const selectCategory = useCallback((id: string) => {
     if (id === activeTabId) return;
     const selected = realTabs.find(tab => tab.id === id);
-    setHeaderColor(headerColorFor({ udupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name, tabHeaderColor: selected?.festival?.headerColor }));
+    setHeaderColor(headerColorFor({ udupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }));
     setSelection({ id, enabled: quickCategoriesEnabled });
   }, [activeTabId, realTabs, setHeaderColor, udupi, quickCategoriesEnabled]);
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
   const tint = useHeaderTint();
+  const isLightHeader=useHeaderIsLight();
   const stickyBackground = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
 
   const categoryHeader = useMemo(() => (
@@ -132,9 +133,9 @@ export function HomeScreen({ navigation }: Props) {
   return (
     // BottomNavBar lives in HomeNavigationShell, outside the screen surface,
     // so it stays in place while Home/category pages transition underneath.
-    <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      {/* The header stays blue while scrolling, so icons stay white. */}
-      {isFocused && <StatusBar style="light" />}
+    <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1,backgroundColor:'#FFFFFF' }}>
+      {/* System icons follow the active palette contrast. */}
+      {isFocused && <StatusBar style={isLightHeader?"dark":"light"} />}
       <ImageRequestPriorityBoundary priority={isFocused ? 'normal' : 'low'}>
       <HomeBrowseFeed
         onSelectCategory={openCategory}

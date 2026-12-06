@@ -10,6 +10,8 @@ import type { AppStackParamList } from '../../../navigation/types';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import type { Product } from '../products/types';
 
+import { useActionInSectionHeading } from '../section-heading/SectionHeadingScope';
+
 interface Props {
   label: string;
   items?: { id: string; imageUrl?: string }[];
@@ -19,6 +21,8 @@ interface Props {
 
 export function HomeSectionButton({ label, items = [], onPress, plain = false }: Props) {
   useLanguageRender();
+  const inHeading = useActionInSectionHeading(onPress);
+  if (inHeading) return null;
   return (
     <View className={plain ? "px-3 pt-3" : "px-4 pb-3 pt-5"}>
       <Pressable

@@ -1,3 +1,4 @@
+import {isLightHeaderColor} from '../header-theme/homeHeaderPalette';
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Top-of-Home block: ETA, location, avatar, search. Everything below this is
 // the future browse/discovery surface (PRD C3/C4) — not built yet.
@@ -116,7 +117,7 @@ export function HomeHeader({
 
   // Primary header copy and controls use white. Search and category cards
   // keep dark text on their own white surfaces via their existing styles.
-  const isLightHeader = false;
+  const isLightHeader = isLightHeaderColor(gradient.bottomColor);
 
   // Same [0, COLLAPSE_DISTANCE] scroll window CollapsibleHeaderTop already
   // uses for its own fold — the frosted state and the folded-away ETA row

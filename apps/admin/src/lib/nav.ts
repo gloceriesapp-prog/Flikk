@@ -99,6 +99,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Customer home',
     items: [
       { href: '/home-categories', label: 'Quick categories & tabs', icon: Home },
+      { href: '/section-headings', label: 'Section headers', icon: LayoutGrid },
       { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
       { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
       { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },

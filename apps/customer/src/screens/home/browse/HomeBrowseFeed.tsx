@@ -44,7 +44,7 @@ function HomeBrowseList({ items, header, onScroll, onResetScroll }: ListProps & 
   const tint = useHeaderTint();
   const spacerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
   const spacer = useMemo(() => <Animated.View style={[{ height: headerHeight }, spacerStyle]} />, [headerHeight, spacerStyle]);
-  return <Animated.FlatList style={{ flex: 1 }} data={rows} keyExtractor={sectionKey} renderItem={renderSection}
+  return <Animated.FlatList style={{ flex: 1,backgroundColor:'#FFFFFF' }} data={rows} keyExtractor={sectionKey} renderItem={renderSection}
     onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={viewabilityConfig}
     initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50}
     removeClippedSubviews={false} ListFooterComponent={FOOTER} ListHeaderComponent={spacer}

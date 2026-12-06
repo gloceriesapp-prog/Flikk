@@ -2,10 +2,12 @@
 const uuid = '[0-9a-fA-F-]{36}';
 const routes: [RegExp, string[]][] = [
   [/^auth\/otp\/(request|verify)$/, ['POST']],
-  [/^auth\/(me|customer-onboarding)$/, ['GET', 'PATCH']],
+  [/^auth\/me$/, ['GET']],
+  [/^auth\/customer-onboarding$/, ['GET', 'PATCH']],
   [/^session$/, ['DELETE']],
   [/^addresses$/, ['GET', 'POST']],
   [/^categories$/, ['GET']],
+  [/^delivery-settings$/, ['GET']],
   [/^stores\/(serviceability|products\/catalog)$/, ['GET']],
   [/^browse\/(search|category|catalog)$/, ['GET']],
   [new RegExp(`^browse/product/${uuid}$`), ['GET']],
@@ -23,7 +25,7 @@ export function allowedRoute(path: string, method: string) {
   return routes.some(([pattern, methods]) => pattern.test(path) && methods.includes(method));
 }
 export function publicRoute(path: string) {
-  return /^(auth\/otp\/|browse\/|categories$|stores\/|payments\/availability$|checkout\/estimate$)/.test(
+  return /^(auth\/otp\/|browse\/|categories$|delivery-settings$|stores\/|payments\/availability$|checkout\/estimate$)/.test(
     path,
   );
 }

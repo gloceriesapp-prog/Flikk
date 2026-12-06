@@ -19,7 +19,7 @@ export function SeasonalSection({ title, subtitle }: Props) {
   const { data } = useSeasonalSection();
   if (!data || (!data.bannerImageUrl && data.tiles.length === 0)) return null;
   return (
-    <View className="pt-8">
+    <View className="mb-4 pt-10">
       {title?.trim() ? <SectionTitle subtitle={subtitle}>{title}</SectionTitle> : null}
       {data.bannerImageUrl && (
         <View className="px-5">

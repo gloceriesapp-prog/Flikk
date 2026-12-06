@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
+import { compatibleCatalogue } from '@/features/commerce/server/catalogueCompatibility';
 import {
   allowedRoute,
   publicRoute,
@@ -61,8 +62,27 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       return json({ error: 'JSON required.' }, 415);
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES)
       return json({ error: 'Request too large.' }, 413);
-    body = await request.text();
-    if (Buffer.byteLength(body) > MAX_BODY_BYTES) return json({ error: 'Request too large.' }, 413);
+    const reader = request.body?.getReader();
+    if (!reader) return json({ error: 'JSON required.' }, 400);
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    try {
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        length += chunk.value.byteLength;
+        if (length > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return json({ error: 'Request too large.' }, 413);
+        }
+        chunks.push(chunk.value);
+      }
+      body = new TextDecoder().decode(Buffer.concat(chunks));
+    } catch {
+      return json({ error: 'Could not read this request.' }, 400);
+    } finally {
+      reader.releaseLock();
+    }
     try {
       const parsed = JSON.parse(body);
       if (path.startsWith('auth/otp/')) body = JSON.stringify({ ...parsed, app: 'customer' });
@@ -86,12 +106,16 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
         signal: AbortSignal.timeout(15000),
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent': 'GloceriesWeb/1.0',
           'Accept-Language': 'en',
           ...(token && !publicRoute(path) ? { Authorization: `Bearer ${token}` } : {}),
         },
         body,
       });
     let upstream = await send(access);
+    if (path === 'browse/catalog' && upstream.status === 404)
+      return json(await compatibleCatalogue(base, request.nextUrl.searchParams));
     let renewed: Session | null = null;
     if (upstream.status === 401 && refresh && !publicRoute(path)) {
       const hash = createHash('sha256').update(refresh).digest('hex');

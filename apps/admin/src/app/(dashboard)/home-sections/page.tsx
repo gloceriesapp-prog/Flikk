@@ -11,6 +11,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
+import type { AppContent } from '@/lib/appContentValidation';
+import { HomeSectionHeadingFields } from '@/features/section-headings/HomeSectionHeadingFields';
+import { saveHeadingChanges } from '@/features/section-headings/saveHeadingChanges';
+import { homeSectionHeadingDraft, headingChangesForPatch } from '@/features/section-headings/homeSectionHeadingDraft';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from '@/components/icons';
 import { ProductPinPicker } from '@/components/home/ProductPinPicker';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
@@ -21,6 +25,8 @@ import type { Category, Product } from '@/lib/types';
 import { defaultHomeBanner, supportsHomeBanner, homeProductLayout, isHomeProductLayout, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
 interface HomeSection {
+  heading_image_url?: string;
+  heading_see_all?: boolean;
   key: string;
   title: string | null;
   subtitle: string | null;
@@ -69,9 +75,11 @@ function labelFor(section: HomeSection) {
   return SECTION_META[section.key]?.label ?? section.key;
 }
 
-const fromServer = (rows: HomeSection[]) => rows.map((row) => ({
-  ...row, starts_at: isoToScheduleInput(row.starts_at), ends_at: isoToScheduleInput(row.ends_at),
-}));
+const fromServer = (rows: HomeSection[], copy: Record<string, string> = {}) => rows.map((row) => {
+  return { ...homeSectionHeadingDraft(row, copy),
+    starts_at: isoToScheduleInput(row.starts_at), ends_at: isoToScheduleInput(row.ends_at) };
+});
+const supportsHeading = (key: string) => !['welcome-banner', 'namma-brands', 'today-grid', 'festival-greeting', 'brand-footer', 'category-sections', 'deals-section'].includes(key);
 
 const LAYOUT_OPTIONS = [
   { value: 'horizontal', label: 'Horizontal scroll · 7 cards' },
@@ -92,18 +100,24 @@ export default function HomeSectionsPage() {
   const [newTitle, setNewTitle] = useState('');
   const [newLayout, setNewLayout] = useState<HomeProductLayout>('grid');
   const [creating, setCreating] = useState(false);
+  const [headingChanges, setHeadingChanges] = useState<Record<string, string>>({});
+  const [headingUploads, setHeadingUploads] = useState<Record<string, boolean>>({});
+  const uploadingHeading = Object.values(headingUploads).some(Boolean);
 
-  const applyServer = useCallback((rows: HomeSection[]) => {
-    setSections(fromServer(rows));
+  const applyServer = useCallback((rows: HomeSection[], copy: Record<string, string>) => {
+    setSections(fromServer(rows, copy));
+    setHeadingChanges({});
     setSavedPins(Object.fromEntries(rows.map((row) => [row.key, row.product_ids])));
   }, []);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [sectionsRes, productsRes] = await Promise.all([fetch('/api/home-sections'), fetch('/api/products')]);
+      const [sectionsRes, productsRes, headingRes] = await Promise.all([fetch('/api/home-sections'), fetch('/api/products'), fetch('/api/app-content', { cache: 'no-store' })]);
       if (!sectionsRes.ok) throw new Error((await sectionsRes.json()).error ?? 'Could not load the home sections.');
-      applyServer(await sectionsRes.json());
+      if (!headingRes.ok) throw new Error('Could not load section heading settings. Reload this page before editing.');
+      const headingContent = await headingRes.json() as AppContent;
+      applyServer(await sectionsRes.json(), headingContent.copy);
       if (productsRes.ok) setProducts((await productsRes.json() as Product[]).filter(product => !product.quickTabKey));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the home sections.');
@@ -123,6 +137,8 @@ export default function HomeSectionsPage() {
   );
 
   function patch(key: string, changes: Partial<HomeSection>) {
+    const heading = supportsHeading(key) ? headingChangesForPatch(key, changes) : {};
+    if (Object.keys(heading).length) setHeadingChanges(previous => ({ ...previous, ...heading }));
     setSections((prev) => prev.map((s) => (s.key === key ? { ...s, ...changes } : s)));
   }
 
@@ -137,6 +153,8 @@ export default function HomeSectionsPage() {
   }
 
   async function handleSave() {
+    if (uploadingHeading || saving) return;
+    let savingHeadings = false;
     setSaving(true);
     setError(null);
     try {
@@ -156,10 +174,13 @@ export default function HomeSectionsPage() {
         });
         if (!pinRes.ok) throw new Error(`${labelFor(section)}: ${(await pinRes.json()).error ?? 'could not save the products.'}`);
       }
+      savingHeadings = true;
+      await saveHeadingChanges(headingChanges);
       await load();
-      toast.success('Home sections saved');
+      toast.success('Home sections and headings saved');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed.');
+      const message = err instanceof Error ? err.message : 'Save failed.';
+      setError(savingHeadings ? `Layout and products saved. Heading changes are still unsaved: ${message} Retry Save; your edits are retained.` : message);
     } finally {
       setSaving(false);
     }
@@ -231,7 +252,7 @@ export default function HomeSectionsPage() {
 
       {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
 
-      <div className="flex flex-col gap-3">
+      <fieldset disabled={saving || creating} className="flex flex-col gap-3">
         {sections.map((s, i) => {
           const pinnable = acceptsPins(s.key);
           const layout = homeProductLayout(s.key, s.display_layout);
@@ -272,12 +293,18 @@ export default function HomeSectionsPage() {
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted">Title</label>
                   <input value={s.title ?? ''} onChange={(e) => patch(s.key, { title: e.target.value })}
-                    placeholder={s.is_custom ? 'Required' : SECTION_META[s.key]?.defaultTitle ?? 'Default heading'} className={inputClass} />
+                    maxLength={120} placeholder={s.is_custom ? 'Required' : SECTION_META[s.key]?.defaultTitle ?? 'Default heading'} className={inputClass} />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted">Subtitle</label>
-                  <input value={s.subtitle ?? ''} onChange={(e) => patch(s.key, { subtitle: e.target.value })} placeholder="Optional sub-copy" className={inputClass} />
+                  <input maxLength={300} value={s.subtitle ?? ''} onChange={(e) => patch(s.key, { subtitle: e.target.value })} placeholder="Optional sub-copy" className={inputClass} />
                 </div>
+                {supportsHeading(s.key) && <div className="sm:col-span-2">
+                  <HomeSectionHeadingFields title={s.title || SECTION_META[s.key]?.defaultTitle || labelFor(s)} subtitle={s.subtitle}
+                    imageUrl={s.heading_image_url} showSeeAll={s.heading_see_all !== false}
+                    onChange={changes => patch(s.key, changes)}
+                    onUploadingChange={uploading => setHeadingUploads(previous => ({ ...previous, [s.key]: uploading }))} />
+                </div>}
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-muted">Background color</label>
                   <div className="flex items-center gap-2">
@@ -415,11 +442,11 @@ export default function HomeSectionsPage() {
           );
         })}
         {sections.length === 0 && <p className="py-6 text-center text-sm text-muted">No sections found. Run migration 058.</p>}
-      </div>
+      </fieldset>
 
       <div className="sticky bottom-4 flex items-center gap-3">
-        <button type="button" onClick={handleSave} disabled={saving || creating} className="btn btn-primary">
-          {saving ? 'Saving…' : 'Save'}
+        <button type="button" onClick={handleSave} disabled={saving || creating || uploadingHeading} className="btn btn-primary">
+          {saving ? 'Saving…' : uploadingHeading ? 'Uploading heading image…' : 'Save'}
         </button>
         {dirtyPins.length > 0 && <p className="text-xs text-muted">Unsaved product picks in {dirtyPins.map(labelFor).join(', ')}.</p>}
       </div>

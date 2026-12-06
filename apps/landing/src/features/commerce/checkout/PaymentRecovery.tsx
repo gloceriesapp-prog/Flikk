@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { commerceApi } from '../api';
 import type { Recovery, Target } from '../types';
@@ -12,6 +12,12 @@ export function PaymentRecovery({
   onResolved: (paid: boolean) => void;
   onResume?: () => void;
 }) {
+  const resolved = useRef(false);
+  function finish(paid: boolean) {
+    if (resolved.current) return;
+    resolved.current = true;
+    onResolved(paid);
+  }
   const [state, setState] = useState<Recovery | null>(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
@@ -24,7 +30,7 @@ export function PaymentRecovery({
         body: target,
       });
       setState(result);
-      if (result.state === 'paid') onResolved(true);
+      if (result.state === 'paid') finish(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not check your payment.');
     } finally {
@@ -44,7 +50,7 @@ export function PaymentRecovery({
         });
         if (active) {
           setState(result);
-          if (result.state === 'paid') onResolved(true);
+          if (result.state === 'paid') finish(true);
         }
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : 'Could not check your payment.');
@@ -69,8 +75,8 @@ export function PaymentRecovery({
         method: 'POST',
         body: { ...target, action: 'cancel' },
       });
-      if (result.state === 'paid') onResolved(true);
-      else onResolved(false);
+      if (result.state === 'paid') finish(true);
+      else finish(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not cancel. Check payment status first.');
     } finally {
@@ -113,7 +119,7 @@ export function PaymentRecovery({
           </button>
         )}
         {terminal && (
-          <button className="web-secondary" onClick={() => onResolved(false)}>
+          <button className="web-secondary" onClick={() => finish(false)}>
             Return to cart
           </button>
         )}

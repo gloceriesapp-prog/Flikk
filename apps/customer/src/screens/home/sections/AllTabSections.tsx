@@ -1,4 +1,5 @@
 import { translateUI , useLanguageRender} from "../../../features/language/translate";
+import { SectionHeadingScope } from '../section-heading/SectionHeadingScope';
 import { NewForYouSection } from '../new-for-you/NewForYouSection';
 // Home All tab renders sections in the order configured in Admin.
 
@@ -104,7 +105,7 @@ const SECTION_REGISTRY: Record<string, RenderSection> = {
   // inactive or empty (FestivalPicksSection.tsx, SeasonalSection.tsx).
   'festival-picks': (_ctx, c) => <FestivalPicksSection title={c.title} />,
   'seasonal': (_ctx, c) => <SeasonalSection title={c.title} subtitle={c.subtitle} />,
-  'nearby-stores': () => <NearbyStoresSection />,
+  'nearby-stores': (_ctx, copy) => <NearbyStoresSection title={copy.title} subtitle={copy.subtitle} />,
   // Pre-order only products (admin "Pre-order only"); nowhere else on Home.
   'preorders': (_ctx, c, cfg) => <PreorderSection title={c.title} bannerImageUrl={cfg.bannerImageUrl} />,
   'trending': (ctx, c, cfg) => <TrendingSection title={c.title} subtitle={c.subtitle} products={ctx.rows.trending} layout={layoutFor(cfg)} />,
@@ -163,6 +164,7 @@ const HomeSection = memo(function HomeSection({
     return loading ? <View><SectionSkeleton /></View> : null;
   }
   return (
+    <SectionHeadingScope scope="all" id={config.key}>
     <View style={isQuickLeading ? {
       backgroundColor: shortcutsBackground,
       borderBottomLeftRadius: 28,
@@ -184,6 +186,7 @@ const HomeSection = memo(function HomeSection({
         />
       )}
     </View>
+    </SectionHeadingScope>
   );
 });
 

@@ -578,3 +578,5 @@
     transition: none;
   }
 }
+
+.web-category-filter{display:flex;align-items:center;gap:14px;margin:0 0 24px;font-size:14px;color:#647084}.web-category-filter select{max-width:300px}.web-category-filter select{font-size:14px}@media(max-width:520px){.web-category-filter{display:block}.web-category-filter select{margin-top:8px;max-width:none}}

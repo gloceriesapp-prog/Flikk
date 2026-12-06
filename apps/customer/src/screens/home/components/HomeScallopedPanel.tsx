@@ -1,4 +1,4 @@
-import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { SectionTitle } from './SectionTitle';
 import type { ReactNode } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
@@ -6,7 +6,7 @@ import { AppImage } from '../../../components/AppImage';
 
 const SCALLOPS = Array.from({ length: 20 }, (_, index) => index);
 
-export function HomeScallopedPanel({ title, subtitle, backgroundColor, headerImageUrl, headerTextColor, children }: {
+export function HomeScallopedPanel({ title, subtitle, backgroundColor, headerImageUrl, children }: {
   title: string;
   subtitle?: string | null;
   backgroundColor: string;
@@ -15,7 +15,7 @@ export function HomeScallopedPanel({ title, subtitle, backgroundColor, headerIma
   children: ReactNode;
 }) {
   return (
-    <View className="bg-white pt-7">
+    <View className="mb-4 bg-white pt-10">
       <View className="relative w-full overflow-hidden pb-4" style={{ backgroundColor }}>
         <View pointerEvents="none" className="absolute -top-[9px] left-0 right-0 z-20 flex-row justify-between">
           {SCALLOPS.map((index) => (
@@ -52,22 +52,7 @@ export function HomeScallopedPanel({ title, subtitle, backgroundColor, headerIma
               />
             </View>
           )}
-          <View style={headerImageUrl ? { maxWidth: '56%' } : undefined}>
-            <Text
-              className="text-[25px] font-extrabold leading-[29px] tracking-[-0.8px]"
-              style={{ color: headerTextColor ?? '#190B3D' }}
-            >
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text
-                className="mt-1 text-[13px] font-semibold tracking-[-0.1px]"
-                style={{ color: headerTextColor ?? '#453765' }}
-              >
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
+          <View className="-mx-4"><SectionTitle subtitle={subtitle}>{title}</SectionTitle></View>
         </View>
         {children}
       </View>
