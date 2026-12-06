@@ -92,6 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/reviews', label: 'Store reviews', icon: Star },
       { href: '/support', label: 'Support', icon: Ticket },
       { href: '/product-requests', label: 'Product requests', icon: PackageSearch },
+      { href: '/pending-carts', label: 'Pending carts', icon: AlarmClock },
       { href: '/customer-deletions', label: 'Account deletions', icon: UserX },
     ],
   },

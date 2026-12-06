@@ -944,6 +944,10 @@
     {
       "file": "20261205140000_riders_no_client_access.sql",
       "sha256": "50c7b14d076c7b3736ecd8095c1b9ec3c234f54fdae85fc6977d32a7b2173f3a"
+    },
+    {
+      "file": "20261207090000_cart_reminders.sql",
+      "sha256": "5f36827f31043ada4dd272769ed9fbaf36e26c56783474a8825bf1fe335e1b5b"
     }
   ]
 }

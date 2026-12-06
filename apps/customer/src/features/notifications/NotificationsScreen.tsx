@@ -125,6 +125,10 @@ export function NotificationsScreen({ navigation }: NativeStackScreenProps<AppSt
           <View className="mx-5"><NotificationRow item={item} onPress={() => {
             if (!customerId) return;
             const orderId = item.trip_id ?? item.order_id;
+            if (item.kind === 'cart') {
+              queueOrderNotification({ type: 'cart', customer_id: customerId, notification_id: item.id });
+              return;
+            }
             // Team and area messages only mark their own inbox entry read.
             if (!orderId) {
               if (item.read_at) return;
