@@ -71,6 +71,8 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
     // checkoutItems.ts already refuses a pre-order cart spanning shops; a
     // pre-order body here is a hand-crafted request.
     if (body.preorder != null) throw new AppError(400, 'PREORDER_MULTI_STORE', 'Pre-order from one shop at a time.');
+    if (pricedItems.some((item) => item.slot_delivery === 'required'))
+      throw new AppError(409, 'SLOT_ONE_SHOP', 'Pre-order fish is delivered at a chosen time from one shop. Remove items from other shops to book it.');
     const legs = groupPricedCartByStore(pricedItems, await getStoreCommissions(pricedItems));
     if (legs.length <= 1) {
       // Not an error a real customer can hit through the app (the cart

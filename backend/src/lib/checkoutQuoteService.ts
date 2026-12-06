@@ -13,7 +13,7 @@ import { calcItemTotal, round2 } from './pricing.js';
 import { getCheckoutControls } from './platformSettings.js';
 import { lookupPromoForCheckout } from '../routes/promos.js';
 import { calculateCheckoutBill, issueQuote, requireConfirmedQuote } from './checkoutQuote.js';
-import { activeMorningSlots, isMorningCart } from './preorders.js';
+import { activeMorningSlots, activeSlots, cartSchedule, isMorningCart } from './preorders.js';
 
 // Client prices are never trusted: only the line identity and quantity.
 function quoteInputItems(input: unknown) {
@@ -58,7 +58,10 @@ export async function createCheckoutQuote(input: unknown, customerId: string, pr
   const [snapshot, controls] = await Promise.all([buildCheckoutSnapshot(input, customerId, promoCode, undefined, addressId, tipAmount, deviceSession, 'display'), getCheckoutControls()]);
   // Slots the cart could be booked into instead of quick delivery.
   const morningSlots = isMorningCart(snapshot.items) ? await activeMorningSlots() : [];
-  return { ...issueQuote(snapshot, customerId, env.supabaseServiceRoleKey), minimumOrder: minimumOrder(snapshot.bill.itemTotal, controls.minOrderValue), morningSlots };
+  // Fish delivery types: whether the cart must/may be booked, and the slots.
+  const plan = cartSchedule(snapshot.items);
+  const schedule = plan.allowed ? { required: plan.required, oneShop: plan.oneShop, slots: plan.oneShop ? await activeSlots() : [] } : null;
+  return { ...issueQuote(snapshot, customerId, env.supabaseServiceRoleKey), minimumOrder: minimumOrder(snapshot.bill.itemTotal, controls.minOrderValue), morningSlots, schedule };
 }
 export async function confirmCheckoutQuote(input: unknown, customerId: string, token: unknown, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string) {
   const snapshot = await buildCheckoutSnapshot(input, customerId, promoCode, storeId, addressId, tipAmount, deviceSession);

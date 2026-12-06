@@ -8,7 +8,7 @@ vi.mock('../db/supabase.js', () => ({ supabase: { rpc: mocks.rpc, from: () => ({
 vi.mock('./deliverySettings.js', () => ({ getDeliverySettings: mocks.settings }));
 vi.mock('../routes/promos.js', () => ({ lookupPromoForCheckout: mocks.promo }));
 vi.mock('./platformSettings.js', () => ({ getCheckoutControls: mocks.controls }));
-vi.mock('./preorders.js', () => ({ isMorningCart: (items: { morning_slot?: boolean }[]) => items.every((item) => item.morning_slot), activeMorningSlots: mocks.slots }));
+vi.mock('./preorders.js', async (load) => ({ cartSchedule: (await load<typeof import('./preorders.js')>()).cartSchedule, activeSlots: mocks.slots, isMorningCart: (items: { morning_slot?: boolean }[]) => items.every((item) => item.morning_slot), activeMorningSlots: mocks.slots }));
 import { confirmCheckoutQuote, createCheckoutQuote, createGuestEstimate } from './checkoutQuoteService.js';
 const productId = '00000000-0000-4000-8000-000000000001';
 const input = [{ product_id: productId, quantity: 2, expected_unit_price: 20 }];

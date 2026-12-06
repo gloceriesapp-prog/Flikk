@@ -948,6 +948,10 @@
     {
       "file": "20261207090000_cart_reminders.sql",
       "sha256": "5f36827f31043ada4dd272769ed9fbaf36e26c56783474a8825bf1fe335e1b5b"
+    },
+    {
+      "file": "20261207120000_fish_slot_delivery.sql",
+      "sha256": "149ad40bdec451042a0014c8dd70f10facfeb10c1ffa8959db0f70b79983df5e"
     }
   ]
 }
