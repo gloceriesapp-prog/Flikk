@@ -57,6 +57,8 @@ export interface ApiProduct {
   preorder_enabled?: boolean | null;
   preorder_min_qty?: number | null;
   preorder_lead_days?: number | null;
+  // Fish delivery type; absent on older feeds.
+  slot_delivery?: 'none' | 'optional' | 'required' | null;
   is_veg: boolean | null;
   freshness_tag: string | null;
   product_variants: ApiVariant[];
@@ -144,6 +146,7 @@ export function mapApiProduct(row: ApiProduct): Product {
       : undefined,
     servingOptions: SERVINGS.filter((s) => row.serving_options?.includes(s)),
     preorder: row.preorder_enabled ? { minQty: Math.max(1, Number(row.preorder_min_qty ?? 1)), leadDays: Math.max(0, Number(row.preorder_lead_days ?? 0)) } : undefined,
+    slotDelivery: row.slot_delivery === 'optional' || row.slot_delivery === 'required' ? row.slot_delivery : undefined,
     bgColor: row.bg_color ?? undefined,
     cutOptions: isChickenProduct({ category: row.category, name: row.name, cutOptionsEnabled: row.cut_options_enabled }) || undefined,
     bulkMinKg: row.cut_options_enabled && row.bulk_min_kg != null && Number(row.bulk_min_kg) > 0 ? Number(row.bulk_min_kg) : undefined,

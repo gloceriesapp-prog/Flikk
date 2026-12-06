@@ -401,6 +401,10 @@ export interface Product {
   // Can be booked into the early morning slot (products.morning_slot):
   // milk, bread, fish. Not for pre-order-only products.
   morningSlot?: boolean;
+  // Fish delivery type (products.slot_delivery): 'none' quick delivery only,
+  // 'optional' now or at a time the customer picks, 'required' pre-order
+  // only (delivered at a picked time). Not for bulk pre-order products.
+  slotDelivery?: 'none' | 'optional' | 'required';
   // Drinks: sold chilled, at room temperature, or both (customer picks)
   // (products.serving_options). Empty = no choice shown.
   servingOptions?: Serving[];
