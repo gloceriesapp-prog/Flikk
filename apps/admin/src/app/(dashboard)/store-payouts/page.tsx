@@ -12,6 +12,7 @@ import clsx from 'clsx';
 import { Download, ExternalLink, Plus, X } from '@/components/icons';
 import { toast } from '@/components/ui/Toast';
 import { formatPaise } from '@/lib/storeLedger';
+import { RevealAccountNumber } from '@/components/payouts/RevealAccountNumber';
 
 interface StoreRow {
   storeId: string; storeName: string; closeTime: string | null;
@@ -93,7 +94,7 @@ function RecordPayout({ store, onClose, onDone }: { store: StoreRow; onClose: ()
         <div className="mb-4 rounded-2xl bg-canvas p-3 text-sm">
           <p className="font-medium text-ink">Pay to</p>
           {p.method === 'upi' ? <p className="text-ink">UPI {p.upiId ?? '—'}</p>
-            : p.method === 'bank' ? <p className="text-ink">Account ••{p.accountLast4 ?? '—'} · IFSC {p.ifsc ?? '—'}</p>
+            : p.method === 'bank' ? <p className="text-ink">Account <RevealAccountNumber kind="store" payeeId={store.storeId} masked={p.accountLast4 ? `XXXX${p.accountLast4}` : null} /> · IFSC {p.ifsc ?? '—'}</p>
               : <p className="text-danger">This store has no payout details yet.</p>}
           {p.holderName && <p className="text-muted">{p.holderName}</p>}
           <p className={clsx('text-xs', p.verified ? 'text-success' : 'text-warning')}>{p.verified ? 'Details verified' : 'Details not verified: check the name your UPI app shows before paying'}</p>

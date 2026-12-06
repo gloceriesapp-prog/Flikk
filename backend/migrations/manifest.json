@@ -946,6 +946,10 @@
       "sha256": "50c7b14d076c7b3736ecd8095c1b9ec3c234f54fdae85fc6977d32a7b2173f3a"
     },
     {
+      "file": "20261206090000_payout_account_encryption.sql",
+      "sha256": "2e9b69b206c0e29a3377a1e0ed7bacc84d083ede606f91b03a03531debc30029"
+    },
+    {
       "file": "20261207090000_cart_reminders.sql",
       "sha256": "5f36827f31043ada4dd272769ed9fbaf36e26c56783474a8825bf1fe335e1b5b"
     },
