@@ -14,6 +14,9 @@
 // receiving app created (partner creates 'orders' — registerPushToken.ts);
 // `priority: 'high'` wakes a dozing Android phone instead of batching the
 // push until the next maintenance window. `data` reaches the app on tap.
+import { logger } from './logger.js';
+import { metrics } from '../observability/metrics.js';
+
 export type PushOptions = {
   channelId?: string;
   priority?: 'default' | 'normal' | 'high';
@@ -69,9 +72,14 @@ export async function sendPushNotifications(messages: PushMessage[]): Promise<vo
         // Rider dispatch awaits this; a hung Expo endpoint must not stall it.
         signal: AbortSignal.timeout(8_000),
       });
-      await clearDeadTokens(batch, await readTickets(response));
-    } catch {
-      // Best-effort — one failed batch never throws.
+      if (!response.ok) throw new Error(`Expo push HTTP ${response.status}`);
+      const tickets = await readTickets(response);
+      reportTicketErrors(tickets);
+      await clearDeadTokens(batch, tickets);
+    } catch (err) {
+      // Best-effort — one failed batch never throws, but it is counted and logged.
+      metrics.increment('flikk_staff_push_errors_total', { error: 'request_failed' }, batch.length);
+      logger.warn({ err, messages: batch.length }, 'Staff/rider push batch failed');
     }
   }
 }
@@ -84,6 +92,25 @@ async function readTickets(response: Response | undefined): Promise<PushTicket[]
   } catch {
     return [];
   }
+}
+
+// Every rejected ticket is counted by Expo's error code (InvalidCredentials
+// means the app's FCM/APNs key is missing in EAS; MessageRateExceeded,
+// MessageTooBig, DeviceNotRegistered...). Never logs a token.
+export function ticketErrors(tickets: PushTicket[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const ticket of tickets)
+    if (ticket?.status === 'error') {
+      const code = ticket.details?.error ?? 'Unknown';
+      counts[code] = (counts[code] ?? 0) + 1;
+    }
+  return counts;
+}
+
+function reportTicketErrors(tickets: PushTicket[]) {
+  const counts = ticketErrors(tickets);
+  for (const [error, count] of Object.entries(counts)) metrics.increment('flikk_staff_push_errors_total', { error }, count);
+  if (Object.keys(counts).length) logger.warn({ errors: counts }, 'Staff/rider push rejected by Expo');
 }
 
 export function deadTokens(batch: { to: string }[], tickets: PushTicket[]): string[] {

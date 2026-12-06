@@ -49,7 +49,7 @@ export async function flushOrderNotification(): Promise<void> {
         if (target.type !== 'order') {
             await markNotificationRead(target.notification_id);
             if (useAuthStore.getState().sessionEpoch !== session.sessionEpoch || !notificationNavigation.isReady()) return;
-            notificationNavigation.navigate('Notifications');
+            notificationNavigation.navigate(target.type === 'cart' ? 'Cart' : 'Notifications');
             if (pending === target) pending = null;
             return;
         }

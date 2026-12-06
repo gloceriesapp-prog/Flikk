@@ -17,6 +17,7 @@ import { runTripRefunds } from '../payments/tripRefunds.js';
 import { runCustomerNotifications } from '../notifications/worker.js';
 import { runStoreNoResponse } from '../jobs/storeNoResponse.js';
 import { runStuckStateAlerts } from '../jobs/stuckStateAlerts.js';
+import { runCartReminders } from '../jobs/cartReminders.js';
 export const jobs: Jobs = {
   paymentReconciliation: runPaymentReconciliation,
   // Store payouts are daily from the store ledger (migration 20261205100000);
@@ -24,6 +25,8 @@ export const jobs: Jobs = {
   weeklyRiderPayouts: (date, guard) => runWeeklyRiderPayoutJob(date, guard),
   riderDispatch: (_date, guard) => expandDispatchOrRebroadcast(new Date(), guard),
   stuckStateAlerts: (date, guard) => runStuckStateAlerts(date, guard),
+  // Untouched carts: push at 24h and 48h (migration 20261207090000).
+  cartReminders: (date) => runCartReminders(date),
 };
 
 // These are item-claimed queues, not singleton schedules. Worker replicas

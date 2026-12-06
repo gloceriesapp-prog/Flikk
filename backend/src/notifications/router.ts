@@ -45,7 +45,7 @@ notificationsRouter.delete('/devices/:id', async (req: AuthedRequest, res, next)
 });
 notificationsRouter.get('/', async (req: AuthedRequest, res, next) => {
     try {
-        let query = supabase.from('customer_notifications').select('id,order_id,trip_id,title,body,created_at,read_at').eq('customer_id', req.user!.id);
+        let query = supabase.from('customer_notifications').select('id,order_id,trip_id,cart_reminder_id,title,body,created_at,read_at').eq('customer_id', req.user!.id);
         const cursor = notificationCursor(req.query.before);
         if (cursor) {
             const { id, created_at: time } = cursor;
@@ -61,7 +61,8 @@ notificationsRouter.get('/', async (req: AuthedRequest, res, next) => {
             const { data: translations } = await supabase.from('localization_translations').select('entity_id,locale,source,translated').eq('entity','notification').eq('status','published').eq('locale',locale).limit(1000);
             published = translations ?? [];
         }
-        const items = base.map(row => ({ ...row, ...notificationText(row, locale, published) }));
+        // A cart reminder opens the cart; its row id stays server-side.
+        const items = base.map(({ cart_reminder_id, ...row }) => ({ ...row, ...notificationText(row, locale, published), ...(cart_reminder_id ? { kind: 'cart' as const } : {}) }));
         res.setHeader('Cache-Control', 'private, no-store');
         res.vary('Accept-Language');
         const last = items.at(-1);
