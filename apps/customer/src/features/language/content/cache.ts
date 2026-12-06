@@ -108,7 +108,7 @@ function persist() {
   persistTimer = setTimeout(() => {
     persistTimer = undefined;
     // A bounded working set, not a download of 12,000 catalogue records.
-    for (const locale of ['kn', 'tcy', 'hi'] as const) {
+    for (const locale of ['kn'] as const) {
       const rows: ContentTranslation[] = [];
       let bytes = 2;
       for (const [k, row] of [...records].reverse()) {

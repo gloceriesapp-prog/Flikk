@@ -47,6 +47,16 @@ are indexed. Stale product names stop matching their old translated aliases.
 Notifications use the saved account locale and exact source-matched translations,
 with English fallback for untranslated announcements.
 
+## Kannada product-name drafts
+
+The customer app translates **product titles only** (English/Kannada). Drafts
+for every live product name (413 on 2026-12-06) are in
+`drafts/kn-product-names.json`, keyed by the exact English name. They are
+**unreviewed**. To use them: Admin → Translations → entity `product`, locale
+`kn` → Export; run `node packages/localization/fill-kn-drafts.cjs <export.json>
+> import.json`; Import; have a Kannada reader review; Publish. Products added
+later have no draft and keep showing English until translated.
+
 ## Rollout
 
 1. Review and apply `20261203120000_customer_localization.sql` using the project's

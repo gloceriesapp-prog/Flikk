@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { catalogueTargets } from './content/cataloguePrefetch';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { isLocale, type Locale } from '../../../../../packages/localization/config.cjs';
-import type { MessageOverride } from '../../../../../packages/localization/engine.cjs';
 import { apiRequest } from '../../api/client';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useLanguageStore } from './store';
-import { installUiTranslations } from './translate';
 import {
   configureContentTranslations,
   hydrateContentTranslations,
@@ -46,21 +43,6 @@ function syncSelection(owner: string, epoch: number) {
   });
   syncing.set(key, task);
   return task;
-}
-function validOverrides(value: unknown): Record<string, MessageOverride> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
-  return Object.fromEntries(
-    Object.entries(value).filter(
-      ([key, row]) =>
-        key.length <= 200 &&
-        row &&
-        typeof row === 'object' &&
-        typeof row.source === 'string' &&
-        typeof row.text === 'string' &&
-        row.source.length <= 10000 &&
-        row.text.length <= 10000,
-    ),
-  );
 }
 export function LanguageBootstrap() {
   const client = useQueryClient();
@@ -116,31 +98,7 @@ export function LanguageBootstrap() {
   }, [client, locale]);
   useEffect(() => {
     void hydrateContentTranslations(locale);
-    void AsyncStorage.getItem(`gloceries-ui-translations-v1:${locale}`)
-      .then((raw) => {
-        if (raw) installUiTranslations(locale, validOverrides(JSON.parse(raw)), true);
-      })
-      .catch(() => {});
   }, [locale]);
-  useQuery({
-    queryKey: ['ui-translations', locale],
-    enabled: hydrated && locale !== 'en',
-    staleTime: 300000,
-    retry: 1,
-    queryFn: async () => {
-      const data = await apiRequest<{ messages: Record<string, MessageOverride> }>(
-        `/localization/ui?locale=${locale}`,
-        { auth: false },
-      );
-      const messages = validOverrides(data.messages);
-      installUiTranslations(locale, messages);
-      void AsyncStorage.setItem(
-        `gloceries-ui-translations-v1:${locale}`,
-        JSON.stringify(messages),
-      ).catch(() => {});
-      return true;
-    },
-  });
   useEffect(() => {
     if (!hydrated || !signedIn || !owner) return;
     const controller = new AbortController(),

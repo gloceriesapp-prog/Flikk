@@ -27,15 +27,8 @@ export function catalogueTargets(value: unknown, limit = 600): ContentTarget[] {
       typeof record.price === 'number' &&
       ('store_id' in record || 'storeId' in record)
     ) {
+      // Only product titles are translated, so only products are prefetched.
       result.set(`product:${record.id}`, { entity: 'product', entityId: record.id });
-      if (Array.isArray(record.options))
-        for (const option of record.options) {
-          if (option && typeof option.id === 'string' && option.id !== 'main-product')
-            result.set(`product_option:${option.id}`, {
-              entity: 'product_option',
-              entityId: option.id,
-            });
-        }
     }
     for (const [key, nested] of Object.entries(record))
       if (

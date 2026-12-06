@@ -1,10 +1,11 @@
 import { LocalizedText as Text } from './LocalizedText';
 import { translateUI, useLanguageRender } from './translate';
-import { LOCALES, type Locale } from '../../../../../packages/localization/config.cjs';
+import type { Locale } from '../../../../../packages/localization/config.cjs';
+import { CUSTOMER_LOCALES } from './store';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export const LANGUAGE_OPTIONS = LOCALES;
+export const LANGUAGE_OPTIONS = CUSTOMER_LOCALES;
 export type LanguageOption = Locale;
 export interface LanguageAnchor {
   x: number;
@@ -72,7 +73,7 @@ export function LanguagePopover({
                     className={`mb-1 min-h-[46px] flex-row items-center justify-between rounded-xl px-3 py-3 active:opacity-70 ${active ? 'bg-[#EDF4FF]' : 'bg-white'}`}
                   >
                     <Text
-                      style={language.script === 'Kannada' ? { fontFamily: 'NotoKannada-500' } : language.script === 'Devanagari' ? { fontFamily: 'NotoDevanagari-500' } : undefined}
+                      style={language.script === 'Kannada' ? { fontFamily: 'NotoKannada-500' } : undefined}
                       className={`text-[15px] font-medium ${active ? 'text-[#155DFC]' : 'text-ink/80'}`}
                     >
                       {language.nativeName}
