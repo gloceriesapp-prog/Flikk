@@ -948,6 +948,10 @@
     {
       "file": "20261207090000_cart_reminders.sql",
       "sha256": "5f36827f31043ada4dd272769ed9fbaf36e26c56783474a8825bf1fe335e1b5b"
+    },
+    {
+      "file": "20261208090000_area_bestsellers.sql",
+      "sha256": "0bcb2e15bc1f984889bf3621b3134aca7b9f1cb8eb397aa48530e324d5be5d16"
     }
   ]
 }

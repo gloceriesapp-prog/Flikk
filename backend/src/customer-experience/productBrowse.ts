@@ -106,6 +106,35 @@ productBrowseRouter.get('/home-picks', async (req, res, next) => {
     res.json(picks);
   } catch (error) { next(error); }
 });
+// "Bestsellers in your area" (migration 20261208090000): the admin-made tabs
+// with their picked products, in order, keeping only products a store that
+// delivers here has. Tabs left empty are dropped; nothing when switched off.
+export const AREA_SHELF_MAX_PRODUCTS = 7;
+type AreaTab = { id: string; name: string; image_url: string | null; area_shelf_products: { product_id: string; sort_order: number }[] };
+export function areaShelfPayload(title: string, tabs: AreaTab[], products: Map<string, unknown>) {
+  return { title, tabs: tabs.map(tab => ({ id: tab.id, name: tab.name, imageUrl: tab.image_url,
+    products: [...tab.area_shelf_products].sort((a, b) => a.sort_order - b.sort_order)
+      .map(pin => products.get(pin.product_id)).filter(Boolean).slice(0, AREA_SHELF_MAX_PRODUCTS) }))
+    .filter(tab => tab.products.length > 0) };
+}
+productBrowseRouter.get('/area-bestsellers', async (req, res, next) => {
+  try {
+    const [{ data: shelf, error: shelfError }, { data: tabs, error: tabsError }] = await Promise.all([
+      supabase.from('area_shelf').select('title, enabled').eq('id', 1).maybeSingle(),
+      supabase.from('area_shelf_tabs').select('id, name, image_url, area_shelf_products(product_id, sort_order)')
+        .eq('is_active', true).order('sort_order').order('created_at'),
+    ]);
+    if (shelfError || tabsError) throw shelfError ?? tabsError;
+    const stores = shelf?.enabled ? await deliveryStores(req.query) : [];
+    const rows = (tabs ?? []) as AreaTab[];
+    const ids = [...new Set(rows.flatMap(tab => tab.area_shelf_products.map(pin => pin.product_id)))].map(id => ({ id }));
+    if (!shelf?.enabled || !stores.length || !ids.length) { res.json({ title: shelf?.title ?? '', tabs: [] }); return; }
+    const products = [];
+    for (let offset = 0; offset < ids.length; offset += 100) products.push(...await hydrateBrowse(ids.slice(offset, offset + 100), stores, PRODUCT_WITH_VARIANTS_SELECT));
+    const byId = new Map(products.map(row => [(row as unknown as { id: string }).id, applyCustomerPrices(row)]));
+    res.json(areaShelfPayload(shelf.title, rows, byId));
+  } catch (error) { next(error); }
+});
 // Home Pre-orders section: pre-order products from stores that deliver here,
 // plus the delivery slots a customer picks from (lib/preorders.ts).
 productBrowseRouter.get('/preorders', async (req, res, next) => {
