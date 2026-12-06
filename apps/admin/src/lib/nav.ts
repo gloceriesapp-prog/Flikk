@@ -103,6 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
       { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
       { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },
+      { href: '/area-bestsellers', label: 'Bestsellers in your area', icon: LayoutGrid },
       { href: '/home-content', label: 'Category-tab content', icon: LayoutGrid },
       { href: '/festival-layout', label: 'Festival sections & layout', icon: LayoutGrid },
       { href: '/festival-section', label: 'Festival products', icon: PartyPopper },
