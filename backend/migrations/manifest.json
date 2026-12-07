@@ -960,6 +960,10 @@
     {
       "file": "20261208120000_fish_delivery_slots.sql",
       "sha256": "d9ea0b019b215dd08aee55fda71e0172ffaa02e6501078ce8bdaa31a06fb7a20"
+    },
+    {
+      "file": "20261208130000_schedule_any_cart.sql",
+      "sha256": "c5a9a98e02d6d486cf4776087cf5e167490421e6ba7a566c996136c5a3c31b9a"
     }
   ]
 }

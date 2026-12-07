@@ -71,8 +71,12 @@ describe('morning slot', () => {
   it('lists morning slots only for a cart that can be booked into one', async () => {
     const slot = { id: 'slot', label: '7 – 9 AM', starts_minute: 420, ends_minute: 540 };
     mocks.slots.mockResolvedValue([slot]);
-    expect((await createCheckoutQuote(input, 'customer')).morningSlots).toEqual([]);
-    expect(mocks.slots).not.toHaveBeenCalled();
+    // An ordinary cart gets tomorrow's scheduled slots, not morning slots.
+    const ordinary = await createCheckoutQuote(input, 'customer');
+    expect(ordinary.morningSlots).toEqual([]);
+    expect(ordinary.schedule).toMatchObject({ required: false, leadDays: 1, oneShop: true, slots: [slot] });
+    expect(mocks.slots).toHaveBeenCalledWith('fish');
+    expect(mocks.slots).not.toHaveBeenCalledWith();
     mocks.load.mockResolvedValue([{ product_id: productId, quantity: 2, variant_id: null, store_id: 'shop',
       unit_price_at_order: 30, unit_at_order: '500 g', variant_mrp_at_order: 35, morning_slot: true }]);
     expect((await createCheckoutQuote(input, 'customer')).morningSlots).toEqual([slot]);
