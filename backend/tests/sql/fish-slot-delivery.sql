@@ -41,11 +41,9 @@ BEGIN
   PERFORM pg_temp.attempt('00000000-0000-4000-8000-000000049101',jsonb_build_array(seer,onion),440,NULL);
   RAISE EXCEPTION 'Pre-order fish sold for quick delivery';
  EXCEPTION WHEN serialization_failure THEN NULL; END;
- -- Groceries alone cannot be booked into a slot.
- BEGIN
-  PERFORM pg_temp.attempt('00000000-0000-4000-8000-000000049102',jsonb_build_array(onion),40,slot);
-  RAISE EXCEPTION 'Grocery-only cart given a slot';
- EXCEPTION WHEN serialization_failure THEN NULL; END;
+ -- Any cart may be scheduled (migration 20261208130000): groceries alone too.
+ o := pg_temp.attempt('00000000-0000-4000-8000-000000049102',jsonb_build_array(onion),40,slot) -> 'result';
+ IF (o->>'deliver_from')::timestamptz<>slot THEN RAISE EXCEPTION 'Scheduled grocery cart not booked'; END IF;
  -- Pre-order fish + groceries in a slot: one order, both delivered then.
  o := pg_temp.attempt('00000000-0000-4000-8000-000000049103',jsonb_build_array(seer,onion),440,slot) -> 'result';
  IF (o->>'deliver_from')::timestamptz<>slot OR (SELECT count(*) FROM order_items WHERE order_id=(o->>'id')::uuid)<>2 THEN RAISE EXCEPTION 'Booked fish cart wrong'; END IF;

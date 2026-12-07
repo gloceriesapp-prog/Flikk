@@ -34,10 +34,8 @@ BEGIN
   PERFORM pg_temp.attempt('00000000-0000-4000-8000-000000019101','00000000-0000-4000-8000-000000019011',40,10,NULL);
   RAISE EXCEPTION 'Pre-order product sold for instant delivery';
  EXCEPTION WHEN serialization_failure THEN NULL; END;
- BEGIN
-  PERFORM pg_temp.attempt('00000000-0000-4000-8000-000000019102','00000000-0000-4000-8000-000000019012',30,1,slot);
-  RAISE EXCEPTION 'Instant product given a pre-order slot';
- EXCEPTION WHEN serialization_failure THEN NULL; END;
+ -- An instant product may now be scheduled on its own (migration
+ -- 20261208130000; checked in fish-slot-delivery.sql).
 
  o := pg_temp.attempt('00000000-0000-4000-8000-000000019103','00000000-0000-4000-8000-000000019011',40,10,slot) -> 'result';
  SELECT * INTO row FROM orders WHERE id=(o->>'id')::uuid;
