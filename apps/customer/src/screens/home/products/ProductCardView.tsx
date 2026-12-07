@@ -19,6 +19,7 @@ import { cartLineId, quickAddCut, requiresProductSelection } from '../../../stor
 import { useCartStore } from '../../../store/useCartStore';
 import { addToCart } from '../../../store/addToCart';
 import { preorderMinimumLabel } from '../../../store/preorderQuantity';
+import { SlotDeliveryTag } from '../../../components/SlotDeliveryTag';
 import { useProductAvailability } from './useProductAvailability';
 import { EtaPill } from '../../../components/EtaPill';
 import { useCategoryWindows, useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
@@ -164,7 +165,8 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
           {displayName}
         </Text>
         {/* Pre-orders deliver in a booked slot, not in minutes. */}
-        {isAvailable && !product.preorder && estimatedMinutes ? <EtaPill {...etaRange(product, estimatedMinutes, categoryWindows)} /> : null}
+        {isAvailable && !product.preorder && product.slotDelivery !== 'required' && estimatedMinutes ? <EtaPill {...etaRange(product, estimatedMinutes, categoryWindows)} /> : null}
+        {product.slotDelivery ? <SlotDeliveryTag kind={product.slotDelivery} onDark={onDark} /> : null}
         {stockStatus ? (
           <Text className="text-[11px] font-semibold leading-[15px]" style={{ color: onDark ? '#FFB4AB' : '#D92D20' }}>{stockStatus}</Text>
         ) : null}

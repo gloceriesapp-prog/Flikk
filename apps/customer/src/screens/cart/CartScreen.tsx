@@ -57,6 +57,7 @@ import { CartBillPreview } from './components/CartBillPreview';
 import { CancellationNoteCard } from './components/CancellationNoteCard';
 import { CheckoutSkeleton } from './components/CheckoutSkeleton';
 import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
+import { ScheduleChooser, scheduleChoiceValid } from './components/ScheduleChooser';
 import type { AppStackParamList } from '../../navigation/types';
 import { IconlyArrowLeft } from '../../components/icons/iconly';
 
@@ -146,13 +147,19 @@ export function CartScreen({ navigation, route }: Props) {
   const shownQuote = isGuest ? guestEstimate.data : quoteQuery.data;
   const quote = shownQuote && quoteMatchesCart(items, shownQuote) ? shownQuote : undefined;
   const isPreorderCart = items.some((item) => item.preorderMinQty != null);
-  const morning = !isPreorderCart && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
+  // Fish delivery types: the cart must/may be booked into a slot.
+  const schedule = !isPreorderCart ? quote?.schedule ?? null : null;
+  const morning = !isPreorderCart && !schedule && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
   const setMorningSlot = useCartStore((s) => s.setMorningSlot);
-  // Drop a morning booking the cart no longer qualifies for (another item
-  // added, or the slot closed).
+  // Drop a booking the cart no longer qualifies for (items changed, or the
+  // slot closed).
   useEffect(() => {
-    if (quote && !isPreorderCart && preorder && (morning?.slotId !== preorder.slotId || morning.date !== preorder.date)) setMorningSlot(null);
-  }, [quote, isPreorderCart, preorder, morning?.slotId, morning?.date, setMorningSlot]);
+    if (!quote || isPreorderCart || !preorder) return;
+    const stillValid = schedule ? scheduleChoiceValid(schedule, preorder)
+      : morning?.slotId === preorder.slotId && morning.date === preorder.date;
+    if (!stillValid) setMorningSlot(null);
+  }, [quote, isPreorderCart, preorder, schedule, morning?.slotId, morning?.date, setMorningSlot]);
+  const scheduleBlocked = !!schedule?.required && (!schedule.oneShop || !preorder);
   const minimumShortfall = quote?.minimumOrder?.shortfall ?? 0;
   const storeGroups = useMemo(() => {
     const pricedItems = quote ? quotedCartItems(items, quote) : [];
@@ -176,7 +183,7 @@ export function CartScreen({ navigation, route }: Props) {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     payment.choosePayment();
   }
-  const checkoutDisabled = !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching
+  const checkoutDisabled = !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching || scheduleBlocked
     || quoteQuery.isError || availabilityQuery.isPlaceholderData || !availabilityQuery.data?.eligible || availabilityQuery.isError;
 
   // Choose how to pay sends the method and a one-shot request while it stays
@@ -300,12 +307,12 @@ export function CartScreen({ navigation, route }: Props) {
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2.5">
                   <View>
-                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}") : storeClosed ? translateUI("ui.7eb1262c5cccd796", undefined, "Your cart") : translateUI("ui.2fc060f02c8b2714", {value1: formatWindow(deliveryWindow).replace('mins', 'minutes')}, "Delivery in {value1}")}</Text>
+                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}") : storeClosed ? translateUI("ui.7eb1262c5cccd796", undefined, "Your cart") : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : translateUI("ui.2fc060f02c8b2714", {value1: formatWindow(deliveryWindow).replace('mins', 'minutes')}, "Delivery in {value1}")}</Text>
                     <Text className="mt-1.5 text-[14px] font-medium text-ink/55">
                       {totalQuantity} {totalQuantity === 1 ? translateUI("ui.4a33eacd5fa65f2b", undefined, "item") : translateUI("ui.5f3c4f8580d392e4", undefined, "items")}
                       {storeGroups.length > 1 ? translateUI("ui.e166458811bf5730", {value1: storeGroups.length}, " from {value1} stores") : translateUI("ui.72987b0667251c28", undefined, " in this order")}
                     </Text>
-                    {!preorder && !storeClosed && deliveryWindow.category ? (
+                    {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category ? (
                       <Text className="mt-1 text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
                         {translateUI("ui.9c010729f282eb68", undefined, "Includes ")}{deliveryWindow.category}{deliveryWindow.note ? translateUI("ui.c4ab2248b9d92d2a", {value1: deliveryWindow.note}, ", {value1}") : ''} · {formatWindow(deliveryWindow)}
                       </Text>
@@ -313,6 +320,7 @@ export function CartScreen({ navigation, route }: Props) {
                   </View>
                 </View>
               </View>
+              {schedule && !storeClosed && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
               {morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
               <View className="my-3 h-px border-t border-dashed border-gray-200" />
 

@@ -33,7 +33,10 @@ export interface CheckoutProduct extends CartProduct {
   preorder_lead_days?: number | null;
   // Milk, bread, fish…: may be booked into a morning slot (lib/preorders.ts).
   morning_slot?: boolean | null;
+  // Fish delivery type (migration 20261207120000, lib/preorders.ts).
+  slot_delivery?: SlotDelivery | null;
 }
+export type SlotDelivery = 'none' | 'optional' | 'required';
 export interface PricedCheckoutItem extends CartItem {
   store_id: string;
   variant_id: string | null;
@@ -51,6 +54,7 @@ export interface PricedCheckoutItem extends CartItem {
   // Days of notice for a pre-order product; null = instant delivery.
   preorder_lead_days: number | null;
   morning_slot: boolean;
+  slot_delivery: SlotDelivery;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -141,7 +145,8 @@ export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[
       variant_mrp_at_order: Math.max(price, Number(mrp ?? price)),
       cut_size: cutSize, option_id: optionId, serving, bulk: false,
       preorder_lead_days: product.preorder_enabled ? Number(product.preorder_lead_days ?? 1) : null,
-      morning_slot: product.morning_slot === true });
+      morning_slot: product.morning_slot === true,
+      slot_delivery: product.slot_delivery === 'optional' || product.slot_delivery === 'required' ? product.slot_delivery : 'none' });
   }
   const priced = [...lines.values()];
   const flavourTotals = new Map<string, number>();

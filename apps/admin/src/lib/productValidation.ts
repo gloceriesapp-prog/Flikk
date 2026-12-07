@@ -52,6 +52,7 @@ export interface ProductWriteInput {
   // Price per kg / L / piece on the card. Absent leaves it unchanged.
   showUnitPrice?: boolean | null;
   morningSlot?: boolean | null;
+  slotDelivery?: string | null;
   // Chilled / room temperature offered. Absent leaves it unchanged.
   servingOptions?: string[] | null;
   // Pre-order only + its bulk minimum and days of notice. Absent leaves them unchanged.
@@ -249,6 +250,15 @@ export function toMorningSlot(input: Pick<ProductWriteInput, 'morningSlot' | 'pr
   if (input.morningSlot == null) return undefined;
   if (typeof input.morningSlot !== 'boolean') throw new Error('morningSlot must be true or false.');
   return { morning_slot: input.morningSlot && input.preorderEnabled !== true };
+}
+
+// Fish delivery type (migration 20261207120000). A bulk pre-order product
+// keeps its own checkout, so it is always 'none'.
+export function toSlotDelivery(input: Pick<ProductWriteInput, 'slotDelivery' | 'preorderEnabled'>): { slot_delivery: 'none' | 'optional' | 'required' } | undefined {
+  if (input.slotDelivery == null) return undefined;
+  if (input.slotDelivery !== 'none' && input.slotDelivery !== 'optional' && input.slotDelivery !== 'required')
+    throw new Error('Choose a delivery type: quick, now or schedule, or pre-order only.');
+  return { slot_delivery: input.preorderEnabled === true ? 'none' : input.slotDelivery };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

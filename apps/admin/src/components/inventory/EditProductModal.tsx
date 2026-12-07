@@ -7,6 +7,7 @@
 // see that route's own note) and refetches the live list; this modal just
 // shows a submitting state and surfaces whatever error comes back.
 
+import { SlotDeliveryField } from './SlotDeliveryField';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from '@/components/icons';
 import type { Product, StockStatus } from '@/lib/types';
@@ -303,6 +304,7 @@ export function EditProductModal({
               <span className="block text-xs text-muted">A cart of only these items from one shop can be booked for the early morning slot instead of quick delivery.</span>
             </span>
           </label>}
+          {!draft.preorderEnabled && <SlotDeliveryField value={draft.slotDelivery ?? 'none'} onChange={(slotDelivery) => setDraft({ ...draft, slotDelivery })} />}
 
           {/* Same field the customer app's ProductCard reads. Optional for
               every category: left as "Not set", the product shows no
