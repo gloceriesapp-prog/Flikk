@@ -956,6 +956,10 @@
     {
       "file": "20261208090000_area_bestsellers.sql",
       "sha256": "0bcb2e15bc1f984889bf3621b3134aca7b9f1cb8eb397aa48530e324d5be5d16"
+    },
+    {
+      "file": "20261208120000_fish_delivery_slots.sql",
+      "sha256": "d9ea0b019b215dd08aee55fda71e0172ffaa02e6501078ce8bdaa31a06fb7a20"
     }
   ]
 }

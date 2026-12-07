@@ -144,7 +144,7 @@ productBrowseRouter.get('/preorders', async (req, res, next) => {
       stores.length ? supabase.from('products').select('id').in('store_id', stores).eq('approval_status', 'approved')
         .is('quick_tab_key', null)
         .eq('preorder_enabled', true).order('name').limit(40) : Promise.resolve({ data: [], error: null }),
-      supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).order('sort_order'),
+      supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).eq('kind', 'preorder').order('sort_order'),
     ]);
     if (ids.error) throw ids.error;
     if (slots.error) throw slots.error;

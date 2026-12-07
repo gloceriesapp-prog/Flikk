@@ -86,9 +86,9 @@ describe('fish delivery types', () => {
     expect(priced(milk)[0]!.slot_delivery).toBe('none');
     expect(priced(fish('required'))[0]!.slot_delivery).toBe('required');
   });
-  it('pre-order fish makes the cart need a time; groceries ride along', () => {
-    expect(cartSchedule(priced(fish('required'), milk))).toEqual({ allowed: true, required: true, oneShop: true });
-    expect(cartSchedule(priced(fish('optional'), milk))).toEqual({ allowed: true, required: false, oneShop: true });
+  it('pre-order fish makes the cart need a time from tomorrow; groceries ride along', () => {
+    expect(cartSchedule(priced(fish('required'), milk))).toEqual({ allowed: true, required: true, leadDays: 1, oneShop: true });
+    expect(cartSchedule(priced(fish('optional'), milk))).toEqual({ allowed: true, required: false, leadDays: 0, oneShop: true });
     expect(cartSchedule(priced(milk)).allowed).toBe(false);
     expect(cartSchedule(priced(fish('required'), { ...milk, store_id: 'other' })).oneShop).toBe(false);
   });

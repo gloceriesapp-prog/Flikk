@@ -60,7 +60,7 @@ export async function createCheckoutQuote(input: unknown, customerId: string, pr
   const morningSlots = isMorningCart(snapshot.items) ? await activeMorningSlots() : [];
   // Fish delivery types: whether the cart must/may be booked, and the slots.
   const plan = cartSchedule(snapshot.items);
-  const schedule = plan.allowed ? { required: plan.required, oneShop: plan.oneShop, slots: plan.oneShop ? await activeSlots() : [] } : null;
+  const schedule = plan.allowed ? { required: plan.required, leadDays: plan.leadDays, oneShop: plan.oneShop, slots: plan.oneShop ? await activeSlots('fish') : [] } : null;
   return { ...issueQuote(snapshot, customerId, env.supabaseServiceRoleKey), minimumOrder: minimumOrder(snapshot.bill.itemTotal, controls.minOrderValue), morningSlots, schedule };
 }
 export async function confirmCheckoutQuote(input: unknown, customerId: string, token: unknown, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string) {
