@@ -61,6 +61,15 @@ export interface EligibilityProduct extends CheckoutProduct {
 }
 export interface EligibilityAddress {
   id: string; zone_id: string; latitude: number | null; longitude: number | null;
+  // Loaded for checkout: the rider needs the door details and who to ask for.
+  line1?: string | null; recipient_name?: string | null;
+}
+// A saved address the rider can deliver to: the typed house/street details
+// and a recipient name (their phone falls back to the account's). Only fields
+// that were loaded are checked.
+export function addressComplete(address: EligibilityAddress): boolean {
+  return ['line1', 'recipient_name'].every((field) => !(field in address)
+    || (typeof address[field as 'line1'] === 'string' && address[field as 'line1']!.trim().length > 0));
 }
 export interface AvailabilityIssue { code: string; message: string }
 export interface LineAvailability {
@@ -88,6 +97,7 @@ export function checkoutAvailability(items: CartItem[], products: EligibilityPro
   if (!options.scheduled && !platformIsOpen(date, hours)) issues.push({ code: 'PLATFORM_CLOSED', message: `Ordering is closed. We reopen at ${formatIstMinute(hours.opensMinute)} IST.` });
   if (!address) issues.push({ code: 'ADDRESS_REQUIRED', message: 'Choose a saved delivery address to continue.' });
   else if (!validPin(address.latitude, address.longitude)) issues.push({ code: 'ADDRESS_PIN_REQUIRED', message: 'Add a map pin to your delivery address.' });
+  else if (!addressComplete(address)) issues.push({ code: 'ADDRESS_INCOMPLETE', message: 'Complete your delivery address (house details and name) to continue.' });
   else if (!activeZoneIds.has(address.zone_id)) issues.push({ code: 'ZONE_UNAVAILABLE', message: 'Delivery is unavailable in this area.' });
   const lines: LineAvailability[] = items.map((item) => {
     const p = productById.get(item.product_id);
