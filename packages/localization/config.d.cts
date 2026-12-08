@@ -1,6 +1,6 @@
 export type Locale = 'en' | 'kn' | 'tcy' | 'hi';
 export type Entity =
-  'product' | 'category' | 'section' | 'product_option' | 'ui' | 'notification' | 'home_content';
+  'product' | 'category' | 'section' | 'product_option' | 'ui' | 'notification' | 'home_content' | 'store' | 'home_tab';
 export interface TranslationInput {
   entity: Entity;
   entityId: string;

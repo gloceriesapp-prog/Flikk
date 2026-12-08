@@ -15,6 +15,7 @@ import { FRESHNESS_TAG_PRESETS } from '@/lib/mock-data';
 import type { StoreOption } from '@/lib/supabase/products';
 import { VegChoice } from './VegChoice';
 import { BrandPicker } from './BrandPicker';
+import { KannadaNameField } from './KannadaNameField';
 import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
 import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
@@ -233,6 +234,8 @@ export function EditProductModal({
           ) : <CataloguePicker subCategoryId={draft.subCategoryId} legacyCategory={draft.subCategoryId ? undefined : draft.category} onChange={setPlacement} />}
 
           <BrandPicker brandId={draft.brandId} onChange={(brandId) => setDraft((d) => ({ ...d, brandId }))} />
+
+          <KannadaNameField productId={product.id} fieldClass={FIELD_CLASS} />
 
           <ChickenOptionsEditor
             category={draft.category}
