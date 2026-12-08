@@ -964,6 +964,10 @@
     {
       "file": "20261208130000_schedule_any_cart.sql",
       "sha256": "c5a9a98e02d6d486cf4776087cf5e167490421e6ba7a566c996136c5a3c31b9a"
+    },
+    {
+      "file": "20261208140000_scheduled_orders_at_store.sql",
+      "sha256": "13d1bc7a892b2f8ac950e8ffe540f0b8adf42999c4128c521d523651560dbd0f"
     }
   ]
 }

@@ -82,7 +82,12 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
     const previous = await findCheckoutAttempt(req.user!.id, identity.id, identity.fingerprint);
     if (previous) { res.status(200).json(previous.result); return; }
     await methodOpen;
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip, ...(req.get?.('X-Welcome-Device') ? [req.get('X-Welcome-Device')!] as [string] : []));
+    // An order booked into a slot may be placed while the shop is closed.
+    const scheduled = body.preorder != null;
+    const device = req.get?.('X-Welcome-Device') || undefined;
+    const quote = await (scheduled
+      ? confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip, device, true)
+      : confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip, ...(device ? [device] as [string] : [])));
     const pricedItems = quote.items;
     const { itemTotal, deliveryFee, discountAmount, handlingFee, total } = quote.bill;
     const promoCodeId = quote.promoCodeId;

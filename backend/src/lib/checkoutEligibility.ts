@@ -48,6 +48,7 @@ export function storeIsOpen(store: EligibilityStore, date = new Date()): boolean
 }
 export interface EligibilityStore {
   availability_override?: boolean | null; availability_override_until?: string | null;
+  admin_suspended?: boolean | null;
   id: string; zone_id: string; is_active: boolean;
   open_time: string | null; close_time: string | null;
   lat: number | null; lng: number | null; delivery_radius_km: number | null;
@@ -70,8 +71,12 @@ export function validPin(lat: unknown, lng: unknown): boolean {
   return typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90
     && typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180;
 }
+// options.scheduled: the order is booked into a later delivery slot, so a
+// shop or the platform being closed right now doesn't block it (the store
+// accepts when it opens). A suspended shop still does.
 export function checkoutAvailability(items: CartItem[], products: EligibilityProduct[], stores: EligibilityStore[],
-  address: EligibilityAddress | null, activeZoneIds: Set<string>, date = new Date(), rules: ReachRules = DEFAULT_REACH_RULES) {
+  address: EligibilityAddress | null, activeZoneIds: Set<string>, date = new Date(), rules: ReachRules = DEFAULT_REACH_RULES,
+  options: { scheduled?: boolean } = {}) {
   const productById = new Map(products.map((p) => [p.id, p]));
   const storeById = new Map(stores.map((s) => [s.id, s]));
   const requested = new Map<string, number>();
@@ -80,7 +85,7 @@ export function checkoutAvailability(items: CartItem[], products: EligibilityPro
   for (const item of items) if (item.option_id) flavourTotals.set(item.option_id, (flavourTotals.get(item.option_id) ?? 0) + item.quantity);
   const issues: AvailabilityIssue[] = [];
   const hours = rules.hours ?? DEFAULT_ORDERING_HOURS;
-  if (!platformIsOpen(date, hours)) issues.push({ code: 'PLATFORM_CLOSED', message: `Ordering is closed. We reopen at ${formatIstMinute(hours.opensMinute)} IST.` });
+  if (!options.scheduled && !platformIsOpen(date, hours)) issues.push({ code: 'PLATFORM_CLOSED', message: `Ordering is closed. We reopen at ${formatIstMinute(hours.opensMinute)} IST.` });
   if (!address) issues.push({ code: 'ADDRESS_REQUIRED', message: 'Choose a saved delivery address to continue.' });
   else if (!validPin(address.latitude, address.longitude)) issues.push({ code: 'ADDRESS_PIN_REQUIRED', message: 'Add a map pin to your delivery address.' });
   else if (!activeZoneIds.has(address.zone_id)) issues.push({ code: 'ZONE_UNAVAILABLE', message: 'Delivery is unavailable in this area.' });
@@ -108,7 +113,7 @@ export function checkoutAvailability(items: CartItem[], products: EligibilityPro
     else if (item.option_id && (!option || !option.is_available || flavourStock === 0)) issue = { code: 'OUT_OF_STOCK', message: 'This flavour is out of stock.' };
     else if (item.option_id && flavourStock != null && (flavourTotals.get(item.option_id) ?? 0) > flavourStock) issue = { code: 'INSUFFICIENT_STOCK', message: `Only ${flavourStock} of this flavour available.` };
     else if (!store || !activeZoneIds.has(store.zone_id)) issue = { code: 'STORE_UNAVAILABLE', message: 'This shop is unavailable.' };
-    else if (!storeIsOpen(store, date)) issue = { code: 'STORE_CLOSED', message: 'Shop closed' };
+    else if (options.scheduled ? store.admin_suspended === true : !storeIsOpen(store, date)) issue = { code: 'STORE_CLOSED', message: 'Shop closed' };
     else if (!validPin(store.lat, store.lng)) issue = { code: 'STORE_UNAVAILABLE', message: 'Delivery from this shop is unavailable.' };
     else if (address && validPin(address.latitude, address.longitude)) {
       const radius = store.delivery_radius_km ?? rules.defaultRadiusKm;

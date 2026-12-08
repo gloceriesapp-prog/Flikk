@@ -20,7 +20,7 @@ function quoteInputItems(input: unknown) {
   return parseCheckoutItems(input).map((item) => ({ product_id: item.product_id, variant_id: item.variant_id, quantity: item.quantity, ...(item.cut_size ? { cut_size: item.cut_size } : {}), ...(item.option_id ? { option_id: item.option_id } : {}), ...(item.serving ? { serving: item.serving } : {}) }));
 }
 
-export async function buildCheckoutSnapshot(input: unknown, customerId: string, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string, purpose: 'checkout'|'display' = 'checkout') {
+export async function buildCheckoutSnapshot(input: unknown, customerId: string, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string, purpose: 'checkout'|'scheduled'|'display' = 'checkout') {
   // Quotes return changed prices for review instead of rejecting old prices.
   // Creation rechecks the signed snapshot and the database trigger checks
   // prices/pack labels again inside the order transaction.
@@ -28,7 +28,7 @@ export async function buildCheckoutSnapshot(input: unknown, customerId: string, 
   const inputItems = quoteInputItems(input);
   const context = await (purpose === 'display'
     ? loadCheckoutPricingSnapshot(inputItems, customerId, addressId)
-    : requireCheckoutEligibilitySnapshot(inputItems, customerId, addressId));
+    : requireCheckoutEligibilitySnapshot(inputItems, customerId, addressId, { scheduled: purpose === 'scheduled' }));
   const { address, products, deliveryDistanceKm } = context;
   const items = purpose === 'display' ? await loadCheckoutDisplayItems(inputItems, products) : await loadCheckoutItems(inputItems, storeId, products);
   const itemTotal = calcItemTotal(items.map((item) => ({ unitPrice: item.unit_price_at_order, quantity: item.quantity })));
@@ -63,8 +63,10 @@ export async function createCheckoutQuote(input: unknown, customerId: string, pr
   const schedule = plan.allowed ? { required: plan.required, leadDays: plan.leadDays, oneShop: plan.oneShop, slots: plan.oneShop ? await activeSlots('fish') : [] } : null;
   return { ...issueQuote(snapshot, customerId, env.supabaseServiceRoleKey), minimumOrder: minimumOrder(snapshot.bill.itemTotal, controls.minOrderValue), morningSlots, schedule };
 }
-export async function confirmCheckoutQuote(input: unknown, customerId: string, token: unknown, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string) {
-  const snapshot = await buildCheckoutSnapshot(input, customerId, promoCode, storeId, addressId, tipAmount, deviceSession);
+// scheduled: the order carries a delivery slot, so a shop that is closed right
+// now may still take it (it is accepted when the shop opens).
+export async function confirmCheckoutQuote(input: unknown, customerId: string, token: unknown, promoCode?: string, storeId?: string, addressId?: string, tipAmount = 0, deviceSession?: string, scheduled = false) {
+  const snapshot = await buildCheckoutSnapshot(input, customerId, promoCode, storeId, addressId, tipAmount, deviceSession, scheduled ? 'scheduled' : 'checkout');
   requireConfirmedQuote(token, snapshot, customerId, env.supabaseServiceRoleKey);
   assertMinimumOrder(snapshot.bill.itemTotal, (await getCheckoutControls()).minOrderValue);
   return snapshot;

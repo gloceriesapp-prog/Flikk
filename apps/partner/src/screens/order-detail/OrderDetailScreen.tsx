@@ -15,6 +15,8 @@ import { fetchOrderDetail } from '../../api/orders';
 import { mapApiOrder } from '../orders/data';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useOrdersStore } from '../../store/useOrdersStore';
+import { useStoreProfileStore } from '../../store/useStoreProfileStore';
+import { AcceptWhenOpenNote, ScheduledTag, canAcceptNow, isWaitingScheduled } from '../../features/scheduled-orders';
 import type { AppStackParamList } from '../../navigation/types';
 import { OrderDetailItemRow } from './components/OrderDetailItemRow';
 import { OrderDetailSectionHeader } from './components/OrderDetailSectionHeader';
@@ -53,6 +55,8 @@ function formatDateTime(timestampMs: number): string {
 export function OrderDetailScreen({ route, navigation }: Props) {
   const cached = useOrdersStore(state => state.orders.find(order => order.id === route.params.orderId));
   const markPacked = useOrdersStore(state => state.markPacked);
+  const storeOpen = useStoreProfileStore(state => state.profile.isOpen && !state.profile.adminSuspended);
+  const acknowledged = useOrdersStore(state => state.acknowledgedOrderIds.has(route.params.orderId));
   const epoch = useAuthStore(state => state.sessionEpoch);
   const focused = useIsFocused();
   const options = orderDetailQueryOptions({
@@ -74,6 +78,9 @@ export function OrderDetailScreen({ route, navigation }: Props) {
   }
 
   const isPlaced = order.status === 'placed';
+  // Packing accepts the order, so a scheduled order waiting for the shop to
+  // open shows the note instead (the phone rings when the shop opens).
+  const waitingForOpen = isWaitingScheduled(order, acknowledged) && !canAcceptNow(order, storeOpen);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: PAGE_BG }} edges={['top']}>
@@ -86,9 +93,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
             <Text className="text-[15px] font-medium text-ink">Order ID: {order.orderNumber}</Text>
             {/* <AppIcon icon={Copy01Icon} size={14} color={colors.ink} /> */}
           </Pressable>
-          {order.preorderWindow && (
-            <Text className="rounded-full bg-[#E8EEFF] px-3 py-2 text-[12px] font-bold text-[#1447E6]">PRE-ORDER · deliver {order.preorderWindow}</Text>
-          )}
+          {order.preorderWindow && <ScheduledTag window={order.preorderWindow} large />}
           {order.isBulk && (
             <Text className="rounded-full bg-[#FFF4E0] px-3 py-2 text-[12px] font-bold text-[#8A5A00]">BULK ORDER · check stock before accepting</Text>
           )}
@@ -131,7 +136,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View className="px-5 pb-9 pt-2">
-        {isPlaced ? (
+        {waitingForOpen ? <AcceptWhenOpenNote large /> : isPlaced ? (
           // Plain tap button, not a slide-to-confirm gesture — that drag
           // interaction stays specific to the rider app's own "Delivered"
           // action (apps/rider's own SlideToConfirmButton), which is a
