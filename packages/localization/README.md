@@ -65,19 +65,22 @@ local PostgreSQL only), and the fresh-migration chain. Run
 placeholder checks. Native-language review and physical-device performance QA
 remain separate release checks; passing unit tests is not evidence of either.
 
-## Kannada product titles (automatic)
+## English / Kannada
 
-The backend worker queue `productNameTranslations` (backend
-`src/localization/productNameTranslations.ts`) keeps every approved product's
-Kannada title published, every 10 minutes:
+The customer app offers English and Kannada (old Tulu/Hindi choices map to
+Kannada/English). First launch follows the phone's language.
 
-1. A product with no Kannada title, or whose English name changed since its
-   title was made, needs one. A current title is never touched, so an admin's
-   correction in Translations stays.
-2. Exact English name in `drafts/kn-product-names.json` → that title (free).
-3. Otherwise Claude translates it (`productNameTranslator.ts`), only when the
-   worker has `ANTHROPIC_API_KEY`; without the key the product stays English.
-4. Every title must keep each pack number (500 ml, 1 kg) and be in Kannada
-   script, or it is dropped and retried a day later.
-5. Saved through `save_localization_batch` as published, actor
-   `auto-translate`, not native reviewed; Kannada search terms come with it.
+- **App text**: `locales/kn.json` covers every key in `locales/en.json`
+  (NEEDS NATIVE REVIEW: `review/kn-ui-review.csv`). `LocalizedText` and
+  `Alert.alert` also translate plain strings that exactly match a known
+  English message. Kannada script is fitted to each style's line height.
+- **Catalogue names** (products, categories, stores, home tabs):
+  `localization_translations`, `origin` machine|human. Filled by the free
+  batch `scripts/translate-catalogue` (IndicTrans2 + indic-transliteration,
+  brands kept English, dry-run CSV first) or by an admin (Admin → product →
+  Kannada name & search aliases), which the batch never overwrites. No
+  translation API runs at app runtime; missing names show English.
+- **Search**: `search_normalize` + `localization_alias` (phrase, word by
+  word, typo-tolerant) over `grocery-aliases.json`, product Kannada names and
+  their Kanglish aliases. Ranking: exact > prefix > alias > trigram.
+  Migration `20261209100000_bilingual_catalogue_search.sql`.

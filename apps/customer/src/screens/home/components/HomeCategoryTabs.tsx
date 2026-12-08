@@ -1,4 +1,5 @@
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { useCatalogueName } from '../../../features/language/content/useCatalogueName';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 // Home's header category row: picture + label per tab, All first. Tapping a
 // tab swaps the Home body to that category in place (HomeScreen.tsx) instead
@@ -204,7 +205,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({ activeId, onSel
                 className={`mt-1 text-[13px] font-semibold leading-[17px] ${selected ? '' : 'text-ink/70'}`}
                 style={selected ? activeLabelStyle : undefined}
               >
-                <Text style={{ fontWeight: '600' }}>{translateCopy(category.label)}</Text>
+                <TabLabel id={category.id} label={category.label} />
               </Animated.Text>
             </CategoryTab>
           );
@@ -213,3 +214,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({ activeId, onSel
     </Animated.View>
   );
 });
+
+function TabLabel({ id, label }: { id: string; label: string }) {
+  return <Text style={{ fontWeight: '600' }}>{useCatalogueName('home_tab', id, label)}</Text>;
+}

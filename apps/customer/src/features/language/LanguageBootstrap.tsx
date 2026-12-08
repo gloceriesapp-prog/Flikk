@@ -9,6 +9,9 @@ import { apiRequest } from '../../api/client';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useLanguageStore } from './store';
 import { installUiTranslations } from './translate';
+import { installLocalizedAlert } from './localizedAlert';
+
+installLocalizedAlert();
 import {
   configureContentTranslations,
   hydrateContentTranslations,

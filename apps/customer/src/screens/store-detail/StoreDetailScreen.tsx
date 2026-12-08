@@ -1,3 +1,4 @@
+import { useCatalogueName } from '../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
@@ -34,6 +35,7 @@ export function StoreDetailScreen({ navigation, route }: Props) {
 function StoreDetailContent({ navigation, route }: Props) {
   useLanguageRender();
   const { storeId, storeName } = route.params;
+  const storeTitle = useCatalogueName('store', storeId, storeName);
   const emptyText = useCopy('store.empty.title');
   const [selectedId, setSelectedId] = useState('all');
   const [subcategory, setSubcategory] = useState('all');
@@ -72,7 +74,7 @@ function StoreDetailContent({ navigation, route }: Props) {
           icons against this screen's white header. */}
       <StatusBar style="dark" />
       <StoreDetailHeader
-        title={storeName}
+        title={storeTitle}
         onBack={() => navigation.goBack()}
         onSearch={() => setSearchOpen(true)}
       />

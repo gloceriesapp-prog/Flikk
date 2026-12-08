@@ -1,5 +1,4 @@
 import { runPaymentReconciliation } from '../payments/ledgerReconciliation.js';
-import { runProductNameTranslations } from '../localization/productNameTranslations.js';
 import { enqueueSlotReminders, runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
 import { runStorePayoutPush } from '../notifications/storePayouts.js';
 import { syncStoreAvailability } from '../stores/availability.js';
@@ -53,7 +52,5 @@ export const queues: Record<string, (shouldStop: () => boolean) => Promise<unkno
   // "Payout sent" to store owners/staff (migration 20261205130000).
   storePayoutPush: runStorePayoutPush,
   customerNotifications: runCustomerNotifications,
-  // Kannada product titles: drafts dictionary, then Claude when configured.
-  productNameTranslations: (shouldStop) => runProductNameTranslations(shouldStop),
   pushReceipts: runPushReceipts,
 };

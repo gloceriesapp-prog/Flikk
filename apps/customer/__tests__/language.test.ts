@@ -7,7 +7,8 @@ afterEach(()=>{jest.useRealTimers();});
 it('switches synchronously and ignores a late account preference',()=>{
  useLanguageStore.getState().select('kn','a');expect(translateCopy('Cart')).toBe('ಕಾರ್ಟ್');
  useLanguageStore.getState().acceptRemote('hi',0,'a');expect(useLanguageStore.getState().locale).toBe('kn');
- useLanguageStore.getState().select('hi','a');expect(translateCopy('Cart')).toBe('कार्ट');
+ // The customer app is English/Kannada only: a Hindi choice reads as English.
+ useLanguageStore.getState().select('hi','a');expect(useLanguageStore.getState().locale).toBe('en');expect(translateCopy('Cart')).toBe('Cart');
  useLanguageStore.getState().markSynced(1);expect(useLanguageStore.getState().dirty).toBe(true);
 });
 it('keeps admin text and missing translations, and applies only source-matched overrides',()=>{

@@ -1,10 +1,12 @@
 import { LocalizedText as Text } from './LocalizedText';
 import { translateUI, useLanguageRender } from './translate';
+import { CUSTOMER_LOCALES } from './store';
 import { LOCALES, type Locale } from '../../../../../packages/localization/config.cjs';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export const LANGUAGE_OPTIONS = LOCALES;
+// English and Kannada only (store.ts CUSTOMER_LOCALES).
+export const LANGUAGE_OPTIONS = LOCALES.filter((row) => CUSTOMER_LOCALES.includes(row.code));
 export type LanguageOption = Locale;
 export interface LanguageAnchor {
   x: number;

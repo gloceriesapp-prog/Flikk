@@ -1,3 +1,4 @@
+import { CatalogueName } from '../../../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { Pressable, View } from 'react-native';
@@ -30,7 +31,7 @@ export function GroceryStorePreviewCard({ store, onOpen, showButton = false, but
             <AppIcon icon={ArrowRight01Icon} size={16} color="#111111" strokeWidth={2} />
           </View>
         </View>
-        <Text numberOfLines={1} className="mt-3.5 text-[17px] font-semibold tracking-[-0.35px] text-[#111111]">{store.name}</Text>
+        <Text numberOfLines={1} className="mt-3.5 text-[17px] font-semibold tracking-[-0.35px] text-[#111111]"><CatalogueName entity="store" id={store.id} name={store.name} /></Text>
         <View className="mt-2 flex-row flex-wrap gap-x-2 gap-y-1">
           <Text className={`text-[11px] font-semibold ${store.isOpen ? 'text-[#407039]' : 'text-ink/50'}`}>
             {store.isOpen ? translateUI("ui.14b67e6207b2b806", undefined, "Open now") : translateUI("ui.b7c1a931fe0ddaf7", undefined, "Closed now")}

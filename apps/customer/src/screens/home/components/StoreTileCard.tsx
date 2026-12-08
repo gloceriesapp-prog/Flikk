@@ -1,3 +1,4 @@
+import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import {
@@ -179,7 +180,7 @@ export function StoreTileCard({
             text-[#1C1C1C]
           "
         >
-          {store.name}
+          <CatalogueName entity="store" id={store.id} name={store.name} />
         </Text>
 
         {store.metaLabel && (
