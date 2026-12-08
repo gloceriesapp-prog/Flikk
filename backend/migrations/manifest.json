@@ -980,6 +980,10 @@
     {
       "file": "20261209100000_bilingual_catalogue_search.sql",
       "sha256": "d5662ed060fdd09692cccf4c20662bd79d8a6eba054183e92ccc6a2fd70819cf"
+    },
+    {
+      "file": "20261209110000_search_normalize_explicit_punctuation.sql",
+      "sha256": "6335bc5bcb095acf0408e089757bf5ca63c06b784ae760f4359500beb754a1ee"
     }
   ]
 }

@@ -46,6 +46,9 @@ END $$;
 DO $$ BEGIN
  IF search_normalize(' Togari  Bele!! ') <> 'togari bele' THEN RAISE EXCEPTION 'normalize: %', search_normalize(' Togari  Bele!! '); END IF;
  IF search_normalize('ಸಕ್ಕರೆ।') <> 'ಸಕ್ಕರೆ' THEN RAISE EXCEPTION 'normalize Kannada danda'; END IF;
+ -- Vowel signs and virama are letters, never punctuation, on any server locale.
+ IF search_normalize('ತೊಗರಿ ಬೇಳೆ, ಸಕ್ಕರೆ!') <> 'ತೊಗರಿ ಬೇಳೆ ಸಕ್ಕರೆ' THEN RAISE EXCEPTION 'normalize split Kannada: %', search_normalize('ತೊಗರಿ ಬೇಳೆ, ಸಕ್ಕರೆ!'); END IF;
+ IF search_normalize('a.b,c[d]e{f}g~h') <> 'a b c d e f g h' THEN RAISE EXCEPTION 'ascii punctuation: %', search_normalize('a.b,c[d]e{f}g~h'); END IF;
  IF localization_alias('sakre') <> 'sugar' OR localization_alias('ಸಕ್ಕರೆ') <> 'sugar' THEN RAISE EXCEPTION 'alias sugar'; END IF;
  IF localization_alias('nandini haalu') <> 'nandini milk' THEN RAISE EXCEPTION 'alias by word: %', localization_alias('nandini haalu'); END IF;
 END $$;
