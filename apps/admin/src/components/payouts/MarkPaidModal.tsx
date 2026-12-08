@@ -6,6 +6,7 @@
 // the paid row's snapshot carries it. No optimistic state — the parent
 // refetches on success.
 
+import { RevealAccountNumber } from './RevealAccountNumber';
 import { useState } from 'react';
 import { X } from '@/components/icons';
 import { formatRupees } from '@/lib/format';
@@ -63,7 +64,7 @@ export function MarkPaidModal({ row, onClose, onPaid }: { row: AdminPayoutRow; o
             {row.method === 'upi' && <p className="text-ink-soft">UPI · {row.upiId ?? '—'}</p>}
             {row.method === 'bank' && (
               <p className="text-ink-soft">
-                {row.accountHolderName ?? '—'} · A/c {row.accountNumber ?? '—'} · {row.ifsc ?? '—'}
+                {row.accountHolderName ?? '—'} · A/c <RevealAccountNumber kind={row.kind} payeeId={row.payeeId} masked={row.accountNumber} /> · {row.ifsc ?? '—'}
                 {row.bankName ? ` · ${row.bankName}` : ''}
               </p>
             )}
