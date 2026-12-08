@@ -128,7 +128,7 @@ function AppContent() {
   // DeliveryEarnedBanner below is what's actually gated by hasFullAccess.
   useDeliveryEarnedWatcher();
   // Stops the closed-app ring once the app is open (features/order-ring).
-  useOrderRing(hasFullAccess);
+  useOrderRing();
 
   // Warms up the alert sound's audio session + buffers the file itself
   // well before any real order arrives — see playOrderAlertSound.ts's own

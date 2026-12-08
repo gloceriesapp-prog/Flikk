@@ -4,7 +4,7 @@
 // when the app is closed and calls ring(), which loops an alarm sound until
 // the owner taps it (native code: plugins/withOrderRing.js).
 //
-//   push arrives       -> ring (lock screen shows "Open order" if allowed)
+//   push arrives       -> ring, looping, also on the lock screen
 //   owner opens app    -> stopRinging(); the in-app new-order alert takes over
 //   nobody answers     -> stops itself after RING_TIMEOUT_MS
 //
@@ -17,8 +17,6 @@ import type { OrderRingPayload } from './orderRingPayload';
 type OrderRingNative = {
   ring(orderId: string, title: string, body: string, timeoutMs: number): Promise<void>;
   cancelAll(): Promise<void>;
-  canUseFullScreen(): Promise<boolean>;
-  openFullScreenSettings(): Promise<void>;
 };
 
 const native: OrderRingNative | undefined = Platform.OS === 'android' ? NativeModules.OrderRing : undefined;
@@ -38,12 +36,4 @@ export function startRinging(payload: OrderRingPayload): Promise<void> {
 
 export function stopRinging(): Promise<void> {
   return native ? native.cancelAll().catch(() => {}) : Promise.resolve();
-}
-
-export function canRingOnLockScreen(): Promise<boolean> {
-  return native ? native.canUseFullScreen().catch(() => true) : Promise.resolve(true);
-}
-
-export function openLockScreenSettings(): Promise<void> {
-  return native ? native.openFullScreenSettings() : Promise.resolve();
 }
