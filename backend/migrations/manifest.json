@@ -976,6 +976,10 @@
     {
       "file": "20261208160000_partner_push_rings.sql",
       "sha256": "af0cae98230f70008faa07ba1035fdd47b46c4376de725b9535ce75f9ab3231c"
+    },
+    {
+      "file": "20261209100000_bilingual_catalogue_search.sql",
+      "sha256": "1701183c39af20cd74f9d0be4756398e65a23de283890c4386f5bce7fe6772f3"
     }
   ]
 }
