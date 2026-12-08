@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { cssInterop } from 'nativewind';
 import { useLocale } from './store';
+import { translateCopy } from './translate';
 
 export const REGIONAL_FONT_FILES = {
   'NotoKannada-400': require('../../../assets/fonts/noto/NotoSansKannada-400.ttf'),
@@ -39,14 +40,36 @@ function regionalStyle(locale: string, style: TextProps['style']) {
   return {
     fontFamily: `Noto${locale === 'hi' ? 'Devanagari' : 'Kannada'}-${weight}`,
     fontWeight: 'normal' as const,
+    ...fitScriptToLine(flat.fontSize, flat.lineHeight),
   };
 }
+
+// Noto Sans Kannada needs 1.35x its size in line height (hhea 809/-540 per
+// 1000); Gilroy needs 1.0x. Where a style fixes the line height, shrink the
+// script just enough to fit that line, so every box keeps its height and
+// Kannada never clips or overflows cards, tabs or the cart bar.
+export const SCRIPT_LINE_RATIO = 1.35;
+export function fitScriptToLine(fontSize: unknown, lineHeight: unknown): { fontSize?: number } {
+  if (typeof fontSize !== 'number' || typeof lineHeight !== 'number' || lineHeight <= 0) return {};
+  const fit = Math.floor((lineHeight / SCRIPT_LINE_RATIO) * 10) / 10;
+  return fit < fontSize ? { fontSize: fit } : {};
+}
+// A plain string that is exactly a known English UI message (titles from data
+// files, error fallbacks) shows in the chosen language; anything else (product
+// names, prices, user text) renders unchanged.
+function localizedChildren(locale: string, children: TextProps['children']) {
+  return locale !== 'en' && typeof children === 'string' ? translateCopy(children) : children;
+}
 export const LocalizedText = forwardRef<NativeText, TextProps>(function LocalizedText(
-  { style, ...props },
+  { style, children, ...props },
   ref,
 ) {
   const locale = useLocale();
-  return <NativeText ref={ref} {...props} style={[style, regionalStyle(locale, style)]} />;
+  return (
+    <NativeText ref={ref} {...props} style={[style, regionalStyle(locale, style)]}>
+      {localizedChildren(locale, children)}
+    </NativeText>
+  );
 });
 export const LocalizedTextInput = forwardRef<NativeInput, TextInputProps>(
   function LocalizedTextInput({ style, ...props }, ref) {

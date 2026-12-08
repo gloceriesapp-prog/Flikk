@@ -23,9 +23,8 @@ export function LanguageSettingsCard() {
         className="min-h-[52px] flex-row items-center gap-3"
       >
         <TranslateLanguageIcon size={22} />
-        <Text className="flex-1 text-[15px] font-semibold text-ink">
-          {translateUI('ui.a4fe65264ef7dbb3', undefined, 'Language')}
-        </Text>
+        {/* Bilingual on purpose: findable whichever language is on. */}
+        <Text className="flex-1 text-[15px] font-semibold text-ink">Language / ಭಾಷೆ</Text>
         <Text className="text-[14px] text-ink/70">{selected.nativeName}</Text>
       </Pressable>
       {anchor && (
