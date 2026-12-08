@@ -14,7 +14,7 @@ export async function loadCheckoutPricingSnapshot(input: unknown, customerId: st
   const products = await readCheckoutCatalog(items) as EligibilityProduct[];
   const storeIds = [...new Set(products.map((p) => p.store_id))];
   const [addressResult, storeResult, settings] = await Promise.all([
-    addressId ? supabase.from('addresses').select('id, zone_id, latitude, longitude').eq('id', addressId)
+    addressId ? supabase.from('addresses').select('id, zone_id, latitude, longitude, line1, recipient_name').eq('id', addressId)
       .eq('user_id', customerId).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null, error: null }),
     supabase.from('stores').select('id, zone_id, is_active, admin_suspended, open_time, close_time, availability_override, availability_override_until, lat, lng, delivery_radius_km').in('id', storeIds),
     getDeliverySettings(),

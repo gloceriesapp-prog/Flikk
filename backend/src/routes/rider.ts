@@ -10,6 +10,7 @@ import { requireActiveRider, requireApproved, requireAuth, requireRole, type Aut
 import { riderSuspendedError } from '../auth/riderSuspension.js';
 import { payoutAccountBudget, readPayoutAccount, writePayoutAccount } from '../lib/payoutAccount.js';
 import { approximateOfferAddress, withoutFinishedDeliveryAddress } from '../lib/customerLocationPrivacy.js';
+import { withOrderDropAddress } from '../lib/orderDropAddress.js';
 import { fetchRoute } from '../lib/routeDirections.js';
 import { mapsBudget } from '../customer-experience/mapsBudget.js';
 import { validPin } from '../lib/checkoutEligibility.js';
@@ -209,7 +210,7 @@ riderRouter.get('/dispatch-offers', async (req: AuthedRequest, res, next) => {
         // done); 'packed' = ready to collect.
         // Order alert shows each pickup store's address (stores are public
         // businesses); customer details stay private until the rider accepts.
-        `id, order_number, trip_id, status, preparation_deadline_at, dispatch_broadcast_at, ${DELIVERY_MONEY_COLUMNS}, stores(name, lat, lng, manual_address, address_line), addresses(line1, landmark, latitude, longitude), order_items(quantity)`
+        `id, order_number, trip_id, status, preparation_deadline_at, dispatch_broadcast_at, ${DELIVERY_MONEY_COLUMNS}, stores(name, lat, lng, manual_address, address_line), delivery_address_at_order, addresses(line1, landmark, latitude, longitude), order_items(quantity)`
       )
       .in('id', orderIds);
     if (ordersErr) throw ordersErr;
@@ -226,9 +227,10 @@ riderRouter.get('/dispatch-offers', async (req: AuthedRequest, res, next) => {
     const held = cashLimit > 0 ? (await unsettledCash(req.user!.id)).held : 0;
 
     const withDistance = (await withDeliveryMoney((orders ?? []) as unknown as (DeliveryMoneyOrder & Record<string, unknown>)[]))
-      .map((o) => ({
+      .map(({ delivery_address_at_order: snapshot, ...o }) => ({
         ...o,
-        addresses: approximateOfferAddress(o.addresses),
+        // Not accepted yet: only a rough area around the frozen drop pin.
+        addresses: approximateOfferAddress(withOrderDropAddress({ delivery_address_at_order: snapshot, addresses: o.addresses }).addresses),
         distance_m: distanceByOrderId.get(o.id) ?? null,
         offer_window_seconds: offerWindowSeconds,
         cash_limit_blocked: exceedsCashLimit(held, o.cash_to_collect, cashLimit),
@@ -443,7 +445,7 @@ riderRouter.get('/assignments', async (req: AuthedRequest, res, next) => {
         // DELIVERY_MONEY_COLUMNS feed withDeliveryMoney below: the rider's
         // payout (the recorded earning once delivered, else the admin pay
         // rule) and, for cash on delivery, the amount to collect.
-        `id, order_number, status, rider_arrived_at, preparation_deadline_at, placed_at, delivered_at, cancel_reason, trip_id, ${DELIVERY_MONEY_COLUMNS}, order_items(quantity, unit_at_order, products(name, unit, image_url)), stores(name, phone, lat, lng, manual_address, address_line, zones(name)), users!customer_id(name, phone), addresses(line1, landmark, latitude, longitude, delivery_instructions)`,
+        `id, order_number, status, rider_arrived_at, preparation_deadline_at, placed_at, delivered_at, cancel_reason, trip_id, ${DELIVERY_MONEY_COLUMNS}, order_items(quantity, unit_at_order, products(name, unit, image_url)), stores(name, phone, lat, lng, manual_address, address_line, zones(name)), users!customer_id(name, phone), delivery_address_at_order, addresses(line1, landmark, latitude, longitude, delivery_instructions)`,
       )
       .eq('rider_id', req.user!.id)
 ;
@@ -457,7 +459,7 @@ riderRouter.get('/assignments', async (req: AuthedRequest, res, next) => {
     const { data, error } = await query.order('placed_at', { ascending: false }).order('id', { ascending: false }).limit(page.limit + 1);
     if (error) throw error;
     const rows = (data ?? []) as unknown as (DeliveryMoneyOrder & { placed_at: string; status: string; users?: { name?: string | null; phone?: string | null } | null })[];
-    sendPage(res, (await withDeliveryMoney(rows, req.user!.id)).map(withoutFinishedCustomerPhone).map(withoutFinishedDeliveryAddress), page, 'placed_at');
+    sendPage(res, (await withDeliveryMoney(rows, req.user!.id)).map(withOrderDropAddress).map(withoutFinishedCustomerPhone).map(withoutFinishedDeliveryAddress), page, 'placed_at');
   } catch (err) {
     next(err);
   }

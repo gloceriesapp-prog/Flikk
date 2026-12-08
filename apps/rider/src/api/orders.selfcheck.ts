@@ -71,3 +71,10 @@ assert.equal(o.tip, 20);
 assert.equal(o.distanceKm, 4.3);
 o = toRiderOrder(raw())!;
 assert.equal(o.tip, undefined);
+
+// The drop text: typed house details, then the pin's map address unless repeated.
+o = toRiderOrder(raw({ addresses: { line1: 'Flat 3, Green Apt', landmark: null, latitude: 1, longitude: 2, delivery_instructions: null, map_address: 'Kaup Beach Rd, Kaup' } }))!;
+assert.equal(o.customerAddress, 'Flat 3, Green Apt · Kaup Beach Rd, Kaup');
+o = toRiderOrder(raw({ addresses: { line1: 'Flat 3, Kaup Beach Rd, Kaup', landmark: null, latitude: 1, longitude: 2, delivery_instructions: null, map_address: 'Kaup Beach Rd, Kaup' } }))!;
+assert.equal(o.customerAddress, 'Flat 3, Kaup Beach Rd, Kaup');
+assert.deepEqual(o.customerCoords, { latitude: 1, longitude: 2 });
