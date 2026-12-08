@@ -64,3 +64,20 @@ local PostgreSQL only), and the fresh-migration chain. Run
 `node packages/localization/audit.cjs` for honest bundled coverage and source /
 placeholder checks. Native-language review and physical-device performance QA
 remain separate release checks; passing unit tests is not evidence of either.
+
+## Kannada product titles (automatic)
+
+The backend worker queue `productNameTranslations` (backend
+`src/localization/productNameTranslations.ts`) keeps every approved product's
+Kannada title published, every 10 minutes:
+
+1. A product with no Kannada title, or whose English name changed since its
+   title was made, needs one. A current title is never touched, so an admin's
+   correction in Translations stays.
+2. Exact English name in `drafts/kn-product-names.json` → that title (free).
+3. Otherwise Claude translates it (`productNameTranslator.ts`), only when the
+   worker has `ANTHROPIC_API_KEY`; without the key the product stays English.
+4. Every title must keep each pack number (500 ml, 1 kg) and be in Kannada
+   script, or it is dropped and retried a day later.
+5. Saved through `save_localization_batch` as published, actor
+   `auto-translate`, not native reviewed; Kannada search terms come with it.
