@@ -40,7 +40,7 @@ BEGIN
  o := pg_temp.attempt('00000000-0000-4000-8000-000000019103','00000000-0000-4000-8000-000000019011',40,10,slot) -> 'result';
  SELECT * INTO row FROM orders WHERE id=(o->>'id')::uuid;
  IF row.deliver_from<>slot OR (o->>'deliver_from')::timestamptz<>slot THEN RAISE EXCEPTION 'Slot not kept on the order'; END IF;
- IF row.acceptance_deadline_at<>least(row.store_visible_at+interval '3 hours',slot) THEN RAISE EXCEPTION 'COD pre-order acceptance window wrong'; END IF;
+ IF row.acceptance_deadline_at<>scheduled_acceptance_deadline(row.store_visible_at,slot) THEN RAISE EXCEPTION 'COD pre-order acceptance window wrong'; END IF;
 
  PERFORM partner_accept_order(row.id,'00000000-0000-4000-8000-0000000190f1','00000000-0000-4000-8000-0000000190d1');
  SELECT * INTO row FROM orders WHERE id=row.id;
@@ -54,7 +54,7 @@ BEGIN
  IF (SELECT acceptance_deadline_at FROM orders WHERE id=(o->>'id')::uuid) IS NOT NULL THEN RAISE EXCEPTION 'Unpaid pre-order visible to store'; END IF;
  UPDATE orders SET provider_payment_id='pay_1' WHERE id=(o->>'id')::uuid;
  SELECT * INTO row FROM orders WHERE id=(o->>'id')::uuid;
- IF row.acceptance_deadline_at<>least(row.store_visible_at+interval '3 hours',slot) THEN RAISE EXCEPTION 'Paid pre-order acceptance window wrong'; END IF;
+ IF row.acceptance_deadline_at<>scheduled_acceptance_deadline(row.store_visible_at,slot) THEN RAISE EXCEPTION 'Paid pre-order acceptance window wrong'; END IF;
  -- The accepted one waits for a later day again: only the unaccepted one is stuck.
  UPDATE orders SET deliver_from=slot, deliver_until=slot+interval '2 hours', dispatch_broadcast_at=NULL WHERE accepted_at IS NOT NULL;
  IF (admin_attention_counts(now()+interval '1 hour')->>'stuckOrders')::int<>1 THEN RAISE EXCEPTION 'Stuck count should hold only the unaccepted pre-order'; END IF;

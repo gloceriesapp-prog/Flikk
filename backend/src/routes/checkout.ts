@@ -35,9 +35,9 @@ checkoutRouter.post('/estimate', async (req, res, next) => {
 
 checkoutRouter.post('/availability', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
-    const { eligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
+    const { eligible, scheduledEligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ eligible, issues, lines });
+    res.json({ eligible, scheduledEligible, issues, lines });
   } catch (error) { next(error); }
 });
 

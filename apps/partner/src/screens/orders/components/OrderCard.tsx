@@ -7,6 +7,8 @@ import { colors } from '../../../theme/tokens';
 import { formatRemainingTime, getElapsedMs, getOrderAcceptWindowMs, getRemainingAcceptMs } from '../../../features/order-expiry/orderExpiry';
 import { useNow } from '../../../features/order-expiry/useCountdownRemaining';
 import { useOrdersStore } from '../../../store/useOrdersStore';
+import { useStoreProfileStore } from '../../../store/useStoreProfileStore';
+import { AcceptWhenOpenNote, ScheduledTag, canAcceptNow } from '../../../features/scheduled-orders';
 import type { PartnerOrder, PartnerOrderStatus } from '../data';
 import { ItemAvatarStack } from './ItemAvatarStack';
 
@@ -52,6 +54,10 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
   const isPlaced = order.status === 'placed';
   const isAccepted = useOrdersStore((state) => state.acknowledgedOrderIds.has(order.id));
   const isPending = isPlaced && !isAccepted;
+  // A scheduled order that arrived while the shop is closed waits: no Accept
+  // or countdown until the shop opens (the phone rings then).
+  const storeOpen = useStoreProfileStore((state) => state.profile.isOpen && !state.profile.adminSuspended);
+  const waitingForOpen = isPending && !canAcceptNow(order, storeOpen);
   const badge = STATUS_BADGE[order.status];
 
   const isOrderAcceptedOrBeyond = !isPending;
@@ -75,7 +81,10 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
 
   let placedTimeDisplay = order.placedAtLabel;
 
-  if (isPending) {
+  if (isPending && order.scheduled) {
+    // Scheduled orders aren't on the minutes clock: say when they came in.
+    placedTimeDisplay = `Placed ${order.placedAtTime}`;
+  } else if (isPending) {
     if (elapsedMinutes < 1) {
       placedTimeDisplay = 'Just now';
     } else if (elapsedMinutes <= maxAcceptMinutes) {
@@ -125,9 +134,7 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
             )}
           </View>
           <Text className="text-[13px] font-medium text-ink/70">{order.orderNumber}</Text>
-          {order.preorderWindow && (
-            <Text className="mt-1 self-start rounded-full bg-[#E8EEFF] px-2 py-0.5 text-[11px] font-bold text-[#1447E6]">PRE-ORDER · {order.preorderWindow}</Text>
-          )}
+          {order.preorderWindow && <ScheduledTag window={order.preorderWindow} />}
           {order.isBulk && (
             <Text className="mt-1 self-start rounded-full bg-[#FFF4E0] px-2 py-0.5 text-[11px] font-bold text-[#8A5A00]">BULK ORDER</Text>
           )}
@@ -149,7 +156,7 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
           <Text className="text-[13px] font-semibold text-ink/80">₹{order.total}</Text>
         </View>
 
-        {isPending && (
+        {isPending && !waitingForOpen && (
           <View className={`flex-row items-center gap-1.5 rounded-xl px-4 py-2 ${timerStyle.bg}`}>
             <AppIcon icon={Clock01Icon} size={13} color={timerStyle.icon} />
             <Text className={`text-[11.5px] font-semibold ${timerStyle.text}`} style={{ fontVariant: ['tabular-nums'] }}>
@@ -167,7 +174,7 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
       </View>
 
       <View className="gap-2.5">
-        {isPending ? (
+        {waitingForOpen ? <AcceptWhenOpenNote /> : isPending ? (
           // Real green (success token) — distinct from the black/coral
           // actions below it, so accepting reads as its own unmistakable
           // state, not just "a button of some color".

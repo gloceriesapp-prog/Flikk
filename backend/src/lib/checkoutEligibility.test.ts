@@ -12,6 +12,14 @@ const items = [{ product_id: 'rice', quantity: 1 }];
 const check = (products = [product], stores = [store], pin: typeof address | null = address, zones = new Set(['zone']), date = noon) =>
   checkoutAvailability(items, products, stores, pin, zones, date);
 describe('backend checkout eligibility', () => {
+  it('lets a scheduled (slot-booked) order through while the shop or platform is closed, never a suspended shop', () => {
+    const night = new Date('2026-10-04T17:30:00Z'); // 23:00 IST: platform and shop closed
+    const scheduled = (stores = [store]) => checkoutAvailability(items, [product], stores, address, new Set(['zone']), night, undefined, { scheduled: true });
+    expect(check(undefined, undefined, undefined, undefined, night).eligible).toBe(false);
+    expect(scheduled().eligible).toBe(true);
+    expect(scheduled([{ ...store, is_active: false }]).eligible).toBe(true);
+    expect(scheduled([{ ...store, admin_suspended: true }]).lines[0]).toMatchObject({ status: 'STORE_CLOSED', eligible: false });
+  });
   it('allows a stocked approved product from an open nearby shop', () => expect(check().eligible).toBe(true));
   it('uses IST and exactly matches customer platform opening/closing boundaries', () => {
     vi.useFakeTimers();

@@ -16,7 +16,7 @@ export async function loadCheckoutPricingSnapshot(input: unknown, customerId: st
   const [addressResult, storeResult, settings] = await Promise.all([
     addressId ? supabase.from('addresses').select('id, zone_id, latitude, longitude').eq('id', addressId)
       .eq('user_id', customerId).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null, error: null }),
-    supabase.from('stores').select('id, zone_id, is_active, open_time, close_time, availability_override, availability_override_until, lat, lng, delivery_radius_km').in('id', storeIds),
+    supabase.from('stores').select('id, zone_id, is_active, admin_suspended, open_time, close_time, availability_override, availability_override_until, lat, lng, delivery_radius_km').in('id', storeIds),
     getDeliverySettings(),
   ]);
   if (addressResult.error) throw addressResult.error;
@@ -30,7 +30,7 @@ export async function loadCheckoutPricingSnapshot(input: unknown, customerId: st
 
 // Pricing is readable when a shop/platform is closed. Only this availability
 // path reads service zones and evaluates stock, opening hours and orderability.
-export async function loadCheckoutAvailability(input: unknown, customerId: string, addressId?: string) {
+export async function loadCheckoutAvailability(input: unknown, customerId: string, addressId?: string, options: { scheduled?: boolean } = {}) {
   const items = parseCheckoutItems(input);
   const snapshot = await loadCheckoutPricingSnapshot(items, customerId, addressId);
   const { address, stores, products, settings } = snapshot;
@@ -38,12 +38,17 @@ export async function loadCheckoutAvailability(input: unknown, customerId: strin
   if (zoneResult.error) throw zoneResult.error;
   const rules = { defaultRadiusKm: settings.defaultDeliveryRadiusKm, roadFactor: settings.roadDistanceFactor, maxStoreSpreadKm: settings.maxStoreSpreadKm,
     hours: parseOrderingHours(settings.orderingOpensMinute, settings.orderingClosesMinute) };
-  return { ...checkoutAvailability(items, products, stores, address,
-    new Set((zoneResult.data ?? []).map((zone) => zone.id)), new Date(), rules), address, products, settings,
+  const zones = new Set((zoneResult.data ?? []).map((zone) => zone.id));
+  const now = new Date();
+  const result = checkoutAvailability(items, products, stores, address, zones, now, rules, options);
+  // Could the same cart be placed if booked for later (shop closed now)?
+  const scheduledEligible = options.scheduled ? result.eligible
+    : result.eligible || checkoutAvailability(items, products, stores, address, zones, now, rules, { scheduled: true }).eligible;
+  return { ...result, scheduledEligible, address, products, settings,
     deliveryDistanceKm: deliveryDistanceKm(stores, address, settings.roadDistanceFactor) };
 }
-export async function requireCheckoutEligibilitySnapshot(input: unknown, customerId: string, addressId?: string) {
-  const result = await loadCheckoutAvailability(input, customerId, addressId);
+export async function requireCheckoutEligibilitySnapshot(input: unknown, customerId: string, addressId?: string, options: { scheduled?: boolean } = {}) {
+  const result = await loadCheckoutAvailability(input, customerId, addressId, options);
   if (!result.eligible) {
     const issue = result.lines.find((line) => !line.eligible) ?? result.issues[0]!;
     throw new AppError(409, 'CHECKOUT_INELIGIBLE', issue.message ?? 'Some items cannot be ordered. Review your cart.');

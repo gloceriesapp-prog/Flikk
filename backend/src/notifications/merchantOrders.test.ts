@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => vi.fn());
 const preorders = vi.hoisted(() => vi.fn());
 vi.mock('../db/supabase.js', () => ({ supabase: { rpc, from: () => ({ select: () => ({ in: () => ({ not: preorders }) }) }) } }));
-import { runMerchantOrderNotifications, runMerchantOrderReceipts } from './merchantOrders.js';
+import { merchantAlert, runMerchantOrderNotifications, runMerchantOrderReceipts } from './merchantOrders.js';
 const job = { id: 'event-1', order_id: 'order-1', user_id: 'owner-1', lease_token: 'lease-1', attempts: 1, ticket_id: null, token: 'ExpoPushToken[owner]', amount: 14.5 };
 function result(data: unknown) { return { data, error: null }; }
 beforeEach(() => { vi.restoreAllMocks(); rpc.mockReset(); preorders.mockReset().mockResolvedValue({ data: [], error: null }); });
@@ -15,16 +15,21 @@ describe('merchant alert outbox', () => {
     expect(outcome()).toMatchObject({ p_outcome: 'ticket', p_ticket: 'ticket-1', p_lease: 'lease-1' });
     expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ channelId: 'orders', priority: 'high', data: { orderId: 'order-1', notificationId: 'event-1' } });
   });
-  it('tells the store a pre-order\'s day and slot, and still alerts if that lookup fails', async () => {
-    rpc.mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));
-    preorders.mockResolvedValue(result([{ id: 'order-1', deliver_from: '2026-11-07T01:30:00Z', deliver_until: '2026-11-07T03:30:00Z' }]));
+  it('tells the store about a scheduled order quietly while closed, and rings when open, at opening and before the slot', async () => {
+    const slot = { deliver_from: '2026-12-09T04:30:00Z', deliver_until: '2026-12-09T05:30:00Z' };
+    expect(merchantAlert({ kind: 'new', store_open: false, ...slot })).toMatchObject({ title: 'Scheduled order received', channelId: 'default' });
+    expect(merchantAlert({ kind: 'new', store_open: false, ...slot })).not.toHaveProperty('sound');
+    expect(merchantAlert({ kind: 'new', store_open: true, ...slot })).toMatchObject({ title: 'New scheduled order', channelId: 'orders', sound: 'default' });
+    expect(merchantAlert({ kind: 'store_open', store_open: true, ...slot })).toMatchObject({ title: 'Scheduled order waiting', channelId: 'orders' });
+    expect(merchantAlert({ kind: 'store_open', store_open: true, ...slot }).body).toMatch(/10:00.*11:00/i);
+    expect(merchantAlert({ kind: 'slot_reminder', store_open: true, ...slot })).toMatchObject({ title: 'Pack scheduled order', channelId: 'orders' });
+    // Quick orders, and an older database without these fields, ring as before.
+    expect(merchantAlert({ kind: 'new', store_open: true })).toMatchObject({ title: 'New order received', channelId: 'orders' });
+    expect(merchantAlert({})).toMatchObject({ title: 'New order received', channelId: 'orders' });
+    rpc.mockResolvedValueOnce(result([{ ...job, kind: 'new', store_open: false, ...slot }])).mockResolvedValue(result(true));
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] })));
     await runMerchantOrderNotifications();
-    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ title: 'New pre-order', body: 'A pre-order is ready for your review. Open Gloceries Partner for details.' });
-    rpc.mockReset().mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));
-    preorders.mockRejectedValue(new Error('db down'));
-    await runMerchantOrderNotifications();
-    expect(JSON.parse(fetch.mock.calls[1]![1]!.body as string)[0]).toMatchObject({ title: 'New order received' });
+    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ title: 'Scheduled order received', channelId: 'default', data: { type: 'new_order', orderId: 'order-1' } });
   });
   it('retains failures for bounded database retries', async () => {
     rpc.mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));

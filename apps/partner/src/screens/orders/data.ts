@@ -27,8 +27,11 @@ export interface OrderLineItem {
 export interface PartnerOrder {
   // Bulk chicken order (orders.is_bulk) — badge on the card and detail.
   isBulk?: boolean;
-  // Pre-order delivery window, e.g. "Sat 7 Nov, 7:00 – 9:00 AM".
+  // Delivery window, e.g. "Sat 7 Nov, 7:00 – 9:00 AM", for an order booked
+  // into a slot (scheduled); scheduled is true exactly when it is set.
   preorderWindow?: string;
+  scheduled?: boolean;
+  deliverFromTimestamp?: number;
   // Real orders.id (UUID) — what PATCH /orders/:id/status and every
   // action callback (markPacked, rejectOrder, acknowledgeOrder) actually
   // use. Never rendered as text — orderNumber is what's shown.
@@ -132,6 +135,8 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
     orderNumber: order.order_number,
     isBulk: order.is_bulk === true,
     preorderWindow: order.deliver_from && order.deliver_until ? formatDeliveryWindow(order.deliver_from, order.deliver_until) : undefined,
+    scheduled: Boolean(order.deliver_from && order.deliver_until),
+    deliverFromTimestamp: order.deliver_from ? Date.parse(order.deliver_from) : undefined,
     customerName: order.users?.name?.trim() || order.users?.phone || 'Customer',
     items: order.order_items.map((item) => ({
       name: item.product_name_at_order ?? item.products?.name ?? 'Item',
