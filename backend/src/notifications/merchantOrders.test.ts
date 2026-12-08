@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => vi.fn());
-const preorders = vi.hoisted(() => vi.fn());
-vi.mock('../db/supabase.js', () => ({ supabase: { rpc, from: () => ({ select: () => ({ in: () => ({ not: preorders }) }) }) } }));
-import { merchantAlert, runMerchantOrderNotifications, runMerchantOrderReceipts } from './merchantOrders.js';
+const ringRows = vi.hoisted(() => vi.fn());
+vi.mock('../db/supabase.js', () => ({ supabase: { rpc, from: () => ({ select: () => ({ in: () => ({ eq: ringRows }) }) }) } }));
+import { merchantAlert, merchantMessage, runMerchantOrderNotifications, runMerchantOrderReceipts } from './merchantOrders.js';
 const job = { id: 'event-1', order_id: 'order-1', user_id: 'owner-1', lease_token: 'lease-1', attempts: 1, ticket_id: null, token: 'ExpoPushToken[owner]', amount: 14.5 };
 function result(data: unknown) { return { data, error: null }; }
-beforeEach(() => { vi.restoreAllMocks(); rpc.mockReset(); preorders.mockReset().mockResolvedValue({ data: [], error: null }); });
+beforeEach(() => { vi.restoreAllMocks(); rpc.mockReset(); ringRows.mockReset().mockResolvedValue({ data: [], error: null }); });
 function outcome() { return rpc.mock.calls.find(call => call[0] === 'finish_merchant_order_push')?.[1]; }
 describe('merchant alert outbox', () => {
   it('persists accepted Expo tickets and stable navigation IDs', async () => {
@@ -30,6 +30,34 @@ describe('merchant alert outbox', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] })));
     await runMerchantOrderNotifications();
     expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ title: 'Scheduled order received', channelId: 'default', data: { type: 'new_order', orderId: 'order-1' } });
+  });
+  it('sends a data-only ring to builds that loop an alarm, and the normal alert to the rest', async () => {
+    const ring = merchantMessage(job, true);
+    expect(ring).toEqual({ to: job.token, priority: 'high', ttl: 600,
+      data: { type: 'order_ring', orderId: 'order-1', notificationId: 'event-1', ringTitle: 'New order received', ringBody: 'Open Gloceries Partner to review the new order.' } });
+    // Expo shows a data push itself when data carries a title.
+    expect(ring.data).not.toHaveProperty('title');
+    expect(merchantMessage(job, false)).toMatchObject({ title: 'New order received', channelId: 'orders', data: { type: 'new_order' } });
+    const slot = { deliver_from: '2026-12-09T04:30:00Z', deliver_until: '2026-12-09T05:30:00Z' };
+    expect(merchantMessage({ ...job, kind: 'store_open', store_open: true, ...slot }, true).data.type).toBe('order_ring');
+    // The closed-shop note and the pack reminder never ring.
+    expect(merchantMessage({ ...job, kind: 'new', store_open: false, ...slot }, true)).toMatchObject({ channelId: 'default', data: { type: 'new_order' } });
+    expect(merchantMessage({ ...job, kind: 'slot_reminder', store_open: true, ...slot }, true)).toMatchObject({ title: 'Pack scheduled order', data: { type: 'new_order' } });
+
+    rpc.mockResolvedValueOnce(result([job, { ...job, id: 'event-2', user_id: 'owner-2' }])).mockResolvedValue(result(true));
+    ringRows.mockResolvedValue({ data: [{ id: 'owner-1' }], error: null });
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] })));
+    await runMerchantOrderNotifications();
+    const sent = fetch.mock.calls.map(call => JSON.parse(call[1]!.body as string)[0]);
+    expect(sent.find(m => m.data.notificationId === 'event-1').data.type).toBe('order_ring');
+    expect(sent.find(m => m.data.notificationId === 'event-2')).toMatchObject({ title: 'New order received', data: { type: 'new_order' } });
+  });
+  it('falls back to normal alerts when the ring flag cannot be read', async () => {
+    rpc.mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));
+    ringRows.mockResolvedValue({ data: null, error: { code: '42703' } });
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ data: [{ status: 'ok', id: 'ticket-1' }] })));
+    await runMerchantOrderNotifications();
+    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)[0]).toMatchObject({ title: 'New order received', data: { type: 'new_order' } });
   });
   it('retains failures for bounded database retries', async () => {
     rpc.mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));

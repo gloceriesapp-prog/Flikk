@@ -1,3 +1,6 @@
+// Defines the background push task before anything else (expo-notifications
+// needs it at module scope); it rings for new orders while the app is closed.
+import './src/features/order-ring/orderRingTask';
 import { registerRootComponent } from 'expo';
 
 import App from './App';

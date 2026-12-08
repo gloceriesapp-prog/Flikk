@@ -198,6 +198,8 @@ function normalizedApplicationHours<T extends { openTime?: string; closeTime?: s
 // moment a founder approves, not only after. No dev-mode fallback needed —
 // a failed registration just means no push, not a broken flow; the caller
 // already treats this as best-effort.
-export async function savePushToken(token: string): Promise<void> {
-  await authApi.savePushToken(token);
+// rings: this build can loop an alarm for new orders (features/order-ring),
+// so the backend sends it data-only order pushes instead of a one-off ding.
+export async function savePushToken(token: string, rings = false): Promise<void> {
+  await apiRequest('/auth/push-token', { method: 'POST', body: { token, rings } });
 }
