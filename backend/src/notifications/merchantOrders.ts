@@ -41,12 +41,35 @@ export function merchantAlert(job: Pick<Job, 'kind' | 'store_open' | 'deliver_fr
     : { title: 'New order received', body: 'Open Gloceries Partner to review the new order.', ...loud };
 }
 
+// Ring until answered: a partner build that loops an alarm for new orders
+// (users.push_rings, apps/partner features/order-ring) gets a data-only push
+// its background task turns into the ring, so the app runs even when closed.
+// Only alerts that ring today loop (new order, shop opened); the quiet note and
+// the pack reminder stay ordinary. No 'title' key in data: Expo would show it.
+// ttl: a ring delivered after the accept window would be for a dead order.
+export function merchantMessage(job: Pick<Job, 'id' | 'order_id' | 'token' | 'kind' | 'store_open' | 'deliver_from' | 'deliver_until'>, rings: boolean) {
+  const alert = merchantAlert(job);
+  const data = { type: 'new_order', orderId: job.order_id, notificationId: job.id };
+  if (rings && alert.channelId === 'orders' && job.kind !== 'slot_reminder') {
+    return { to: job.token, priority: 'high' as const, ttl: 600, data: { ...data, type: 'order_ring', ringTitle: alert.title, ringBody: alert.body } };
+  }
+  return { to: job.token, ...alert, data };
+}
+
+// A failed read (e.g. before the push_rings migration) sends normal alerts.
+async function ringingUsers(userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const { data, error } = await supabase.from('users').select('id').in('id', userIds).eq('push_rings', true);
+  return new Set(error ? [] : (data ?? []).map(row => (row as { id: string }).id));
+}
+
 // Expo has no idempotency key. Persist accepted tickets immediately; once a
 // ticket exists, retries only inspect its receipt and never blindly resend it.
 // A process crash after Expo accepted but before persistence can still duplicate
 // an OS alert; the stable notification ID lets the app deduplicate that event.
 export async function runMerchantOrderNotifications(shouldStop: () => boolean = () => false) {
   const jobs = await claim(false);
+  const rings = await ringingUsers([...new Set(jobs.filter(job => job.token).map(job => job.user_id))]);
   for (let start = 0; start < jobs.length && !shouldStop(); start += 5) {
     await Promise.all(jobs.slice(start, start + 5).map(async job => {
       if (!job.token) return finish(job, 'retry', null, 'No registered device yet');
@@ -54,8 +77,7 @@ export async function runMerchantOrderNotifications(shouldStop: () => boolean = 
       try {
         const response = await fetch('https://exp.host/--/api/v2/push/send', {
           method: 'POST', headers, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify([{ to: job.token, ...merchantAlert(job),
-            data: { type: 'new_order', orderId: job.order_id, notificationId: job.id } }]),
+          body: JSON.stringify([merchantMessage(job, rings.has(job.user_id))]),
         });
         if (!response.ok) throw new Error('Push provider unavailable');
         const result = await response.json() as { data?: Receipt[] };

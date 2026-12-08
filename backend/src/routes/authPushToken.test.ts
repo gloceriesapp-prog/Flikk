@@ -41,8 +41,16 @@ it('moves a device token to the signing-in account and off every other account',
   const { res, err } = await call('post', 'rider', { token: 'ExponentPushToken[a]' });
   expect(err).toBeUndefined();
   expect(res.json).toHaveBeenCalledWith({ ok: true });
-  expect(db.updates[0]).toEqual({ patch: { expo_push_token: null }, filters: [['eq', 'expo_push_token', 'ExponentPushToken[a]'], ['neq', 'id', 'u1']] });
-  expect(db.updates[1]).toEqual({ patch: { expo_push_token: 'ExponentPushToken[a]' }, filters: [['eq', 'id', 'u1']] });
+  expect(db.updates[0]).toEqual({ patch: { expo_push_token: null, push_rings: false }, filters: [['eq', 'expo_push_token', 'ExponentPushToken[a]'], ['neq', 'id', 'u1']] });
+  expect(db.updates[1]).toEqual({ patch: { expo_push_token: 'ExponentPushToken[a]', push_rings: false }, filters: [['eq', 'id', 'u1']] });
+});
+
+it('records that a partner build can ring until answered, only for an explicit true', async () => {
+  await call('post', 'store_owner', { token: 'ExponentPushToken[r]', rings: true });
+  expect(db.updates[1].patch).toEqual({ expo_push_token: 'ExponentPushToken[r]', push_rings: true });
+  db.updates = [];
+  await call('post', 'store_owner', { token: 'ExponentPushToken[r]', rings: 'yes' });
+  expect(db.updates[1].patch).toEqual({ expo_push_token: 'ExponentPushToken[r]', push_rings: false });
 });
 
 it('clears the token on sign-out, for riders and store owners', async () => {

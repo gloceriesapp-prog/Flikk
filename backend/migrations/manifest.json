@@ -972,6 +972,10 @@
     {
       "file": "20261208140000_scheduled_orders_at_store.sql",
       "sha256": "13d1bc7a892b2f8ac950e8ffe540f0b8adf42999c4128c521d523651560dbd0f"
+    },
+    {
+      "file": "20261208160000_partner_push_rings.sql",
+      "sha256": "af0cae98230f70008faa07ba1035fdd47b46c4376de725b9535ce75f9ab3231c"
     }
   ]
 }

@@ -346,17 +346,19 @@ authRouter.patch('/me', requireAuth, async (req: AuthedRequest, res, next) => {
 authRouter.post('/push-token', requireAuth, async (req: AuthedRequest, res, next) => {
   try {
     if (req.user!.role === 'customer') throw new AppError(400, 'USE_DEVICE_REGISTRATION', 'Use account-owned notification device registration.');
-    const { token } = req.body as { token?: string };
+    const { token, rings } = req.body as { token?: string; rings?: unknown };
     if (!token) throw new AppError(400, 'MISSING_TOKEN', 'token is required.');
 
     // One device token belongs to one account. A shared phone (riders
     // swapping shifts, a family store phone) would otherwise keep pushing the
     // previous account's offers to whoever signs in next, even when that
     // account's logout never reached us (offline, app killed).
-    const { error: releaseError } = await supabase.from('users').update({ expo_push_token: null })
+    const { error: releaseError } = await supabase.from('users').update({ expo_push_token: null, push_rings: false })
       .eq('expo_push_token', token).neq('id', req.user!.id);
     if (releaseError) throw releaseError;
-    const { error } = await supabase.from('users').update({ expo_push_token: token }).eq('id', req.user!.id);
+    // rings: a partner build that loops an alarm for new orders
+    // (notifications/merchantOrders.ts sends it data-only pushes).
+    const { error } = await supabase.from('users').update({ expo_push_token: token, push_rings: rings === true }).eq('id', req.user!.id);
     if (error) throw error;
 
     res.status(200).json({ ok: true });

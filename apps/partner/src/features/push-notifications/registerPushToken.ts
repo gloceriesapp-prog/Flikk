@@ -17,6 +17,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { isRunningInExpoGo } from 'expo';
 import { savePushToken } from '../../api/auth';
+import { orderRingSupported } from '../order-ring/orderRing';
 import { apiRequest } from '../../api/client';
 import { navigationRef } from '../../navigation/navigationRef';
 import { useNotificationStatusStore } from '../../store/useNotificationStatusStore';
@@ -80,7 +81,7 @@ async function registerOnce(epoch: number, devicePushToken?: DeviceToken): Promi
     if (!currentAccount(epoch)) return;
     if (savedToken?.epoch !== epoch || savedToken.token !== token) {
       sendingToken = { epoch, token };
-      await savePushToken(token);
+      await savePushToken(token, orderRingSupported);
       if (!currentAccount(epoch)) return;
       savedToken = { epoch, token };
     }
