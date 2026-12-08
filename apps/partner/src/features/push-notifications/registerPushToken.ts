@@ -17,7 +17,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { isRunningInExpoGo } from 'expo';
 import { savePushToken } from '../../api/auth';
-import { orderRingSupported } from '../order-ring';
+import { orderRingSupported } from '../order-ring/orderRing';
 import { apiRequest } from '../../api/client';
 import { navigationRef } from '../../navigation/navigationRef';
 import { useNotificationStatusStore } from '../../store/useNotificationStatusStore';
