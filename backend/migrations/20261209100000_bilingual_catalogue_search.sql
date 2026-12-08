@@ -75,8 +75,8 @@ END $$;
 CREATE OR REPLACE FUNCTION public.search_normalize(p_value text) RETURNS text
 LANGUAGE sql IMMUTABLE SET search_path=public AS $$
  SELECT btrim(regexp_replace(regexp_replace(regexp_replace(lower(coalesce(p_value,'')),
-   '[​-‍﻿]','','g'),
-   '[[:punct:]।॥‘’“”]+',' ','g'),
+   '[\u200B-\u200D\uFEFF]','','g'),
+   '[[:punct:]\u0964\u0965\u2018\u2019\u201C\u201D]+',' ','g'),
    '\s+',' ','g'));
 $$;
 
