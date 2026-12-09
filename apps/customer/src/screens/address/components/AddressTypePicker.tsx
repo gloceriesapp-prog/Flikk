@@ -1,3 +1,5 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Home/Work/Other pills — picking "Other" reveals a free-text "Name this
 // address" field instead of a permanently-visible one (same reveal-only-
 // when-needed pattern apps/partner's own StoreCategoryPicker uses for its
@@ -5,7 +7,7 @@
 // genuine edge case does.
 
 import { Briefcase01Icon, Home01Icon, Location04Icon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 
@@ -23,6 +25,7 @@ interface Props {
 }
 
 export function AddressTypePicker({ label, customName, onSelectPreset, onChangeCustomName }: Props) {
+  useLanguageRender();
   const isOther = label === 'Other';
 
   return (
@@ -46,11 +49,11 @@ export function AddressTypePicker({ label, customName, onSelectPreset, onChangeC
 
       {isOther && (
         <TextInput
-          accessibilityLabel="Address name"
+          accessibilityLabel={translateUI("ui.688f10444a679a59", undefined, "Address name")}
           maxLength={40}
           value={customName}
           onChangeText={onChangeCustomName}
-          placeholder="Name this address, e.g. Friend's place"
+          placeholder={translateUI("ui.9c74fe1400e8d736", undefined, "Name this address, e.g. Friend's place")}
           placeholderTextColor="#9AA5A3"
           className="rounded-2xl border border-gray-200 px-4 py-3.5 text-base text-ink font-medium"
         />

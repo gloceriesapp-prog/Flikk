@@ -51,9 +51,9 @@ describe('extraStopCount', () => {
 
 describe('riderDeliveryPayout per km (migration 20261115090000)', () => {
   const perKm = { riderBasePayout: 10, riderExtraStopPayout: 12, extraStopFee: 15, riderPerKmPayout: 6 };
-  it('pays base + rate x road km, ignoring the fee the customer paid', () => {
-    expect(riderDeliveryPayout(0, 0, perKm, 4.3)).toEqual({ amount: 35.8, base: 35.8, extraStop: 0 });
-    expect(riderDeliveryPayout(32, 0, perKm, 4.3)).toEqual({ amount: 35.8, base: 35.8, extraStop: 0 });
+  it('pays base + rate x each full road km, ignoring the fee the customer paid', () => {
+    expect(riderDeliveryPayout(0, 0, perKm, 4.3)).toEqual({ amount: 34, base: 34, extraStop: 0 });
+    expect(riderDeliveryPayout(32, 0, perKm, 4.9)).toEqual({ amount: 34, base: 34, extraStop: 0 });
   });
   it('adds the extra-shop payout per extra shop', () => {
     expect(riderDeliveryPayout(40, 2, perKm, 2)).toEqual({ amount: 46, base: 22, extraStop: 24 });
@@ -62,6 +62,24 @@ describe('riderDeliveryPayout per km (migration 20261115090000)', () => {
     expect(riderDeliveryPayout(40, 0, perKm, null)).toEqual({ amount: 10, base: 10, extraStop: 0 });
   });
   it('works with no base pay', () => {
-    expect(riderDeliveryPayout(0, 0, { ...perKm, riderBasePayout: 0 }, 2.5)).toEqual({ amount: 15, base: 15, extraStop: 0 });
+    expect(riderDeliveryPayout(0, 0, { ...perKm, riderBasePayout: 0 }, 2.5)).toEqual({ amount: 12, base: 12, extraStop: 0 });
+  });
+});
+
+describe('riderDeliveryPayout capped by distance (migration 20261204140000)', () => {
+  // The product rule: ₹23, +₹1 per full road km, never above ₹26.
+  const rule = { riderBasePayout: 23, riderExtraStopPayout: 0, extraStopFee: 15, riderPerKmPayout: 1, riderMaxPayout: 26 };
+  it('steps up one rupee per full km and stops at the cap', () => {
+    const pay = (km: number | null) => riderDeliveryPayout(28, 0, rule, km).amount;
+    expect([pay(null), pay(0), pay(0.9), pay(1), pay(1.99), pay(2.5), pay(3), pay(3.4), pay(9.8), pay(40)]).toEqual([23, 23, 23, 24, 24, 25, 26, 26, 26, 26]);
+  });
+  it('keeps extra-shop pay on top of the cap', () => {
+    expect(riderDeliveryPayout(43, 1, { ...rule, riderExtraStopPayout: 5 }, 8)).toEqual({ amount: 31, base: 26, extraStop: 5 });
+  });
+  it('no cap (0) is today\'s rule', () => {
+    expect(riderDeliveryPayout(28, 0, { ...rule, riderMaxPayout: 0 }, 9)).toEqual({ amount: 32, base: 32, extraStop: 0 });
+  });
+  it('also caps a flat base pay', () => {
+    expect(riderDeliveryPayout(28, 0, { riderBasePayout: 30, riderExtraStopPayout: 0, riderMaxPayout: 26 }, 5).amount).toBe(26);
   });
 });

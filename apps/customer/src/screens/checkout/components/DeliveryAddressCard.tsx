@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Sits right below CheckoutHeader, above TotalAmountCard — same rounded
 // white-card language as that component. Was entirely missing before:
 // CheckoutScreen silently used the account's default saved address behind
@@ -12,7 +14,7 @@
 // duplicating any of that here would just be a second copy to keep in
 // sync.
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ArrowRight01Icon, Location01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
@@ -24,6 +26,7 @@ interface Props {
 }
 
 export function DeliveryAddressCard({ address, onChange }: Props) {
+  useLanguageRender();
   return (
     <Pressable onPress={onChange} className="flex-row items-center gap-3 rounded-2xl bg-white px-4 py-3.5">
       <View className="h-9 w-9 items-center justify-center rounded-full bg-blue-50">
@@ -31,7 +34,7 @@ export function DeliveryAddressCard({ address, onChange }: Props) {
       </View>
 
       <View className="flex-1">
-        <Text className="text-[13px] font-medium text-ink/45">Delivering to</Text>
+        <Text className="text-[13px] font-medium text-ink/45">{translateUI("ui.e2afb17ad51543da", undefined, "Delivering to")}</Text>
         {address ? (
           <>
             <Text className="text-[14.5px] font-semibold text-ink" numberOfLines={1}>
@@ -46,12 +49,12 @@ export function DeliveryAddressCard({ address, onChange }: Props) {
             ) : null}
           </>
         ) : (
-          <Text className="text-[14.5px] font-semibold text-danger">Add a delivery address</Text>
+          <Text className="text-[14.5px] font-semibold text-danger">{translateUI("ui.11861a9de84d214d", undefined, "Add a delivery address")}</Text>
         )}
       </View>
 
       <View className="flex-row items-center gap-1">
-        <Text className="text-[13.5px] font-semibold text-[#155dfc]">Change</Text>
+        <Text className="text-[13.5px] font-semibold text-[#155dfc]">{translateUI("ui.c0bf75bd78bf9572", undefined, "Change")}</Text>
         <AppIcon icon={ArrowRight01Icon} size={14} color={colors.ink} />
       </View>
     </Pressable>

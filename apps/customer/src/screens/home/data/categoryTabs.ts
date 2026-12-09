@@ -1,9 +1,10 @@
 // Home's top tab row. All is permanent; every other tab comes from admin
-// data (/home-tabs + Home Tab Content). The app injects and hides nothing:
-// a tab exists exactly when admin has it active.
+// data (/home-tabs + Home Tab Content). The header adds a Sweets fallback
+// when no managed Sweets tab exists; Pre-order is reached from the bottom bar.
 
 import {
   Bread01Icon,
+  Calendar03Icon,
   CarrotIcon,
   FishIcon,
   KitchenUtensilsIcon,
@@ -21,6 +22,16 @@ export interface Category {
 }
 
 export const ALL_TAB: Category = { id: 'all', label: 'All', icon: ShoppingBasket01Icon };
+// Booking destination identity; Pre-order is reached from bottom navigation.
+export const PREORDER_TAB: Category = { id: 'preorder', label: 'Pre-order', icon: Calendar03Icon };
+export const SWEETS_TAB: Category = { id: 'builtin-sweets', label: 'Sweets', icon: Bread01Icon };
+
+// Prefer the admin's real Sweets tab; never duplicate it with the fallback.
+export function buildHeaderCategories(tabs: RemoteHomeTab[]): Category[] {
+  const visible = tabs.filter(tab => tab.id !== PREORDER_TAB.id && ![tab.name, tab.label].some(name => /^pre[ -]?orders?$/i.test(name?.trim() ?? '')));
+  const categories = buildHomeCategories(visible);
+  return visible.some(tab => [tab.name, tab.label].some(name => /^sweets$/i.test(name?.trim() ?? ''))) ? categories : [...categories, SWEETS_TAB];
+}
 
 // Tab labels are the admin's own home_tabs.name (Home Categories screen) —
 // no hardcoded renames here, so what admin types is what customers see.

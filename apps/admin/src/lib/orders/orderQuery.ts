@@ -62,7 +62,10 @@ export async function searchCustomerIds(q: string): Promise<string[]> {
 
 // The filtered, newest-first order list query (paged JSON, CSV and the legacy array).
 export function buildOrderQuery(filters: OrderFilters, customerIds: string[], count?: 'exact') {
-  let q = supabaseAdmin.from('orders').select(ORDER_LIST_SELECT, count ? { count } : undefined);
+  // Ordinary order views and CSVs contain confirmed fulfilment only. Unpaid
+  // attempts are reviewed separately in Stuck checkouts and payments.
+  let q = supabaseAdmin.from('orders').select(ORDER_LIST_SELECT, count ? { count } : undefined)
+    .or('payment_method.eq.cod,provider_payment_id.not.is.null').eq('checkout_payment_rejected', false);
   if (filters.status === 'active') q = q.in('status', ['placed', 'packed', 'out_for_delivery']);
   else if (filters.status !== 'all') q = q.eq('status', filters.status);
   if (filters.from) q = q.gte('placed_at', `${filters.from}T00:00:00+05:30`);

@@ -62,6 +62,10 @@ export interface Product {
   // Pre-order only: ordered in bulk (at least minQty) for a day at least
   // leadDays ahead and a delivery slot, from the Home Pre-orders section.
   preorder?: { minQty: number; leadDays: number };
+  // Fish delivery type (backend migration 20261207120000): 'required' =
+  // pre-order only (delivered at a time picked in the cart), 'optional' =
+  // now or at a picked time. Absent = quick delivery only.
+  slotDelivery?: 'optional' | 'required';
   // "₹63.6/kg" for the default size, set only when the admin turned it on
   // for this product (products.show_unit_price; api/products.ts).
   unitPriceLabel?: string;

@@ -23,7 +23,8 @@ export interface WeeklyPayout {
   // null until paid. Shown with a copy button to match a bank statement.
   utr: string | null;
   paymentNote?: string | null;
-
+  proofAvailable: boolean;
+  dueBy: string | null;
 }
 
 // "YYYY-MM-DD" (a plain Postgres `date`, no time/timezone component) is
@@ -39,7 +40,9 @@ function weekLabel(weekStart: string, weekEnd: string): string {
   const lastDay = new Date(`${weekEnd}T00:00:00Z`);
   lastDay.setUTCDate(lastDay.getUTCDate() - 1);
   const endLabel = lastDay.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  return `${formatDateOnly(weekStart)} – ${endLabel}`;
+  // Daily payouts cover one day: show it once.
+  const startLabel = formatDateOnly(weekStart);
+  return startLabel === endLabel ? startLabel : `${startLabel} – ${endLabel}`;
 }
 
 export function toWeeklyPayout(row: ApiPayout): WeeklyPayout {
@@ -54,6 +57,8 @@ export function toWeeklyPayout(row: ApiPayout): WeeklyPayout {
     paidAt: row.paidAt ?? row.paid_at,
     utr: row.utr ?? null,
     paymentNote: row.payment_note ?? null,
+    proofAvailable: row.proofAvailable === true,
+    dueBy: row.dueBy ?? null,
   };
 }
 
@@ -71,14 +76,14 @@ function formatPaidDate(iso: string): string {
 }
 
 // One mapping used by both the hero card and every history row. Payouts
-// are sent by hand weekly after verification (backend/PAYOUTS.md) —
+// are sent by hand daily, within 1.5 hours after the shop closes —
 // 'pending' means waiting to be sent, not stuck.
 export function payoutStatusPresentation(payout: Pick<WeeklyPayout, 'status' | 'paidAt'>): PayoutStatusPresentation {
   switch (payout.status) {
     case 'paid':
       return { label: payout.paidAt ? `Paid on ${formatPaidDate(payout.paidAt)}` : 'Paid', color: colors.limeDeep, bgClassName: 'bg-lime-soft' };
     case 'pending':
-      return { label: 'Pending (paid weekly)', color: colors.gold, bgClassName: 'bg-gold/15' };
+      return { label: 'Paid after your shop closes', color: colors.gold, bgClassName: 'bg-gold/15' };
     case 'blocked':
       return { label: 'Action needed', color: colors.danger, bgClassName: 'bg-danger/15', problem: 'We can’t send this payout until you add valid payout details.' };
     case 'failed':

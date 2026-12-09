@@ -42,7 +42,7 @@ const PERIOD_META: Record<Period, { label: string; tally: string; match: (iso: s
 const PERIODS: Period[] = ['day', 'week', 'month'];
 
 // Navigation comes as a PROP the tab navigator injects — NOT useNavigation().
-// Composite: a Tab screen (AppTabParamList) that also pushes OrderDetail on
+// Composite: a Tab screen (AppTabParamList) that also pushes the Trip screen on
 // the parent native-stack (AppStackParamList).
 type Props = CompositeScreenProps<
   BottomTabScreenProps<AppTabParamList, 'Orders'>,
@@ -126,14 +126,14 @@ export function OrdersScreen({ navigation }: Props) {
                 <MultiStopJobCard
                   key={group[0]!.tripId}
                   legs={group}
-                  onPress={(nextLegId) => navigation.navigate('OrderDetail', { orderId: nextLegId })}
+                  onPress={(nextLegId) => navigation.navigate('Trip', { orderId: nextLegId })}
                 />
               ) : (
-                <OrderQueueCard key={group.id} order={group} onPress={() => navigation.navigate('OrderDetail', { orderId: group.id })} />
+                <OrderQueueCard key={group.id} order={group} onPress={() => navigation.navigate('Trip', { orderId: group.id })} />
               ),
             )}
             {delivered.map((order) => (
-              <OrderQueueCard key={order.id} order={order} onPress={() => navigation.navigate('OrderDetail', { orderId: order.id })} />
+              <OrderQueueCard key={order.id} order={order} onPress={() => navigation.navigate('Trip', { orderId: order.id })} />
             ))}
           </>
         )}

@@ -14,11 +14,9 @@
 // --mist token every other surface in this dashboard already uses.
 export const MIST_FALLBACK = '#F6FAF0';
 
-// Cut sizes and bulk orders are for chicken (meat) products only; the per-
-// product toggle is the real switch, this just decides where it is offered.
-export function categoryAllowsCutOptions(category: string | null | undefined): boolean {
-  return /chicken|meat/i.test(category ?? '');
-}
+// Chicken categories require an explicit piece size. Do not infer this from
+// the product name or a generic meat category.
+export { isChickenCategory as categoryAllowsCutOptions } from '../../../../packages/product-options/chicken.cjs';
 
 // One pastel tint per category, used when a product's own photo yields no
 // usable color (see lib/bgColor.ts). Deliberately capped to the same

@@ -1,3 +1,4 @@
+import { useHomeContentTranslations } from '../../../features/language/content/useHomeContentTranslations';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ export function useHomeContent() {
     return () => subscription.remove();
   }, []);
   useEffect(() => subscribePublicContentCache(client), [client]);
-  return useQuery({
+  const query = useQuery({
     queryKey: ['home-content'],
     queryFn: async () => {
       const rows = await apiRequest<HomeContentRecord[]>('/home/content', { auth: false });
@@ -76,4 +77,6 @@ export function useHomeContent() {
     refetchInterval: false,
     refetchOnReconnect: 'always',
   });
+  const data = useHomeContentTranslations(query.data);
+  return { ...query, data };
 }

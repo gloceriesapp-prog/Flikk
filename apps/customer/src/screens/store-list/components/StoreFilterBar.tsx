@@ -1,13 +1,10 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import {
   ArrowDown01Icon,
   FavouriteIcon,
 } from '@hugeicons/core-free-icons';
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
@@ -55,6 +52,7 @@ export function StoreFilterBar({
   onToggleOpenNow,
   onToggleLikedOnly,
 }: Props) {
+  useLanguageRender();
   function chipStyle(active: boolean) {
     return {
       height: CHIP_HEIGHT,
@@ -124,8 +122,7 @@ export function StoreFilterBar({
                 : colors.ink,
             }}
           >
-            Favorite
-          </Text>
+            {translateUI("ui.ea713ecd8537f77e", undefined, "Favorite")}</Text>
         </Pressable>
 
 
@@ -192,8 +189,7 @@ export function StoreFilterBar({
                 : colors.ink,
             }}
           >
-            Open now
-          </Text>
+            {translateUI("ui.14b67e6207b2b806", undefined, "Open now")}</Text>
         </Pressable>
 
 
@@ -224,7 +220,7 @@ export function StoreFilterBar({
             }}
           >
             {selectedCategory === 'All'
-              ? 'Category'
+              ? translateUI("ui.292c06f0045a45d0", undefined, "Category")
               : selectedCategory}
           </Text>
 

@@ -41,15 +41,9 @@ export function PhotoSlotsEditor({ id, images, products, onChange, onUploadingCh
           {product && <p className="mt-0.5 text-muted">{product.storeName} · {product.unit}{product.stockStatus === 'out_of_stock' ? ' · Out of stock: skipped in the app' : ''}</p>}
           {prices && <div className="mt-2 grid grid-cols-3 gap-2">
             {(['storePrice', 'mrp', 'price'] as const).map(key => <label key={key} className="flex flex-col gap-1 text-muted">
-              {key === 'storePrice' ? 'Store price (display)' : key === 'mrp' ? 'MRP (display)' : 'Selling price (display)'}
-              <input type="number" min="0" max="10000000" step="0.01" aria-label={`Slide ${index + 1} ${key}`} value={displayPrices[pid]?.[key] ?? ''}
-                placeholder={String(prices[key] ?? '')} className="w-full rounded-lg border border-border px-2 py-1.5 text-ink"
-                onChange={event => {
-                  const value = event.target.value;
-                  const next = { ...displayPrices[pid] };
-                  if (value === '') delete next[key]; else if (Number.isFinite(event.target.valueAsNumber)) next[key] = event.target.valueAsNumber; else return;
-                  onChange({ mode: 'picked', productIds: picked, photos, displayPrices: { ...displayPrices, [pid]: next } });
-                }} />
+              {key === 'storePrice' ? 'Catalogue store price' : key === 'mrp' ? 'Catalogue MRP' : 'Catalogue selling price'}
+              <input type="number" readOnly aria-label={`Slide ${index + 1} ${key}`} value={prices[key] ?? ''}
+                className="w-full rounded-lg border border-border bg-slate-50 px-2 py-1.5 text-ink" />
             </label>)}
           </div>}
           <div className="mt-2 flex flex-wrap gap-2">

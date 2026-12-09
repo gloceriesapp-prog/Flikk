@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { View } from 'react-native';
 import { ContentImage } from './ContentImage';
 import type { HomeContentSection } from './contracts';
 

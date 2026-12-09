@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../language/LocalizedText";
+import { View } from 'react-native';
 import type { Refund } from '../api';
 import { refundPresentation } from '../refundPresentation';
 

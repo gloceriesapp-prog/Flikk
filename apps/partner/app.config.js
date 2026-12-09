@@ -56,7 +56,7 @@ module.exports = {
     name: 'Gloceries Partner',
     slug: 'partner',
     owner: 'nishal777',
-    version: '1.0.5',
+    version: '1.0.7',
     // OTA updates only reach builds with the same runtime version, so a JS
     // update can never land on a binary missing the native code it needs.
     // Bump `version` whenever native modules change.
@@ -109,6 +109,8 @@ module.exports = {
       // iOS 27 refuses to launch an app without the scene life cycle.
       './plugins/withSceneLifecycle',
       './plugins/withAndroidReleaseQuality.cjs',
+      // New orders ring until answered with the app closed (features/order-ring).
+      './plugins/withOrderRing',
       ...sentryPlugin,
       'expo-asset',
       'expo-font',

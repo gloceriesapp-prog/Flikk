@@ -14,6 +14,7 @@
 // that component's own note on the Blinkit/Instamart pricing model this
 // follows.
 
+import { SlotDeliveryField, type SlotDelivery } from './SlotDeliveryField';
 import { useCallback, useRef, useState } from 'react';
 import { X } from '@/components/icons';
 import type { NewProductInput, Product, ProductOption, Serving, StockStatus } from '@/lib/types';
@@ -60,6 +61,7 @@ function makeEmptyDraft(stores: StoreOption[]) {
     waiveCommission: false,
     showUnitPrice: false,
     morningSlot: false,
+    slotDelivery: 'none' as SlotDelivery,
     servingOptions: [] as Serving[],
     preorderEnabled: false,
     preorderMinQty: 1,
@@ -188,6 +190,7 @@ export function AddProductModal({
         waiveCommission: draft.waiveCommission,
         showUnitPrice: draft.showUnitPrice,
         morningSlot: draft.morningSlot,
+        slotDelivery: draft.slotDelivery,
         servingOptions: draft.servingOptions,
         preorderEnabled: draft.preorderEnabled,
         preorderMinQty: draft.preorderMinQty,
@@ -289,6 +292,7 @@ export function AddProductModal({
 
           <ChickenOptionsEditor
             category={category}
+            name={draft.name}
             enabled={draft.cutOptionsEnabled ?? false}
             bulkMinKg={draft.bulkMinKg ?? null}
             onChange={(next) => setDraft({ ...draft, ...next })}
@@ -339,6 +343,7 @@ export function AddProductModal({
               <span className="block text-xs text-muted">A cart of only these items from one shop can be booked for the early morning slot instead of quick delivery.</span>
             </span>
           </label>}
+          {!draft.preorderEnabled && <SlotDeliveryField value={draft.slotDelivery ?? 'none'} onChange={(slotDelivery) => setDraft({ ...draft, slotDelivery })} />}
 
           {/* Same field the customer app's ProductCard reads. Optional for
               every category: left as "Not set", the product shows no

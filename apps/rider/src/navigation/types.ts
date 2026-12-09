@@ -55,43 +55,26 @@ export type AuthStackParamList = {
 // changed. TabNavigator.tsx owns the fixed tab bar (still the same custom
 // floating glass pill via BottomNavBar, just driven by bottom-tabs'
 // tabBar prop instead of rendered per-screen) and is nested as one screen
-// ("Tabs") inside AppStackParamList below, so OrderDetail can still push
+// ("Tabs") inside AppStackParamList below, so the Trip screen can still push
 // on top without the tab bar.
+// Bar tabs: Home, Earnings, Slots (weekly working hours), Updates
+// (notification feed). Orders and Profile are registered tabs with no bar
+// button — Profile opens from the home header avatar.
 export type AppTabParamList = {
   Home: undefined;
-  Orders: undefined;
-  Notifications: undefined;
   Earnings: undefined;
+  Slots: undefined;
+  Updates: undefined;
+  Orders: undefined;
   Profile: undefined;
 };
 
 export type AppStackParamList = {
   Tabs: undefined;
-  // Full-screen store-pickup nav (map + external maps hand-off) — shown
-  // when a rider taps an 'assigned' active card, before pickup is confirmed.
-  // OrderDetail owns everything from pickup-confirm onward.
-  PickupNavigation: { orderId: string };
-  // Pickup verification (QR placeholder + item checklist) — reached from the
-  // pickup-nav "I've arrived" button. Owns the real assigned→picked_up write.
-  PickupVerification: { orderId: string };
-  // Full-screen drop-leg nav (map + external maps hand-off) — the customer
-  // twin of PickupNavigation, shown once the order is picked_up. Advances to
-  // arrived_at_customer, then DeliveryProof owns the OTP-verified delivery.
-  DeliveryNavigation: { orderId: string };
-  // Delivery-proof step — reached from DeliveryNavigation's "I've arrived"
-  // slide (order is now arrived_at_customer). Single 4-digit OTP box that
-  // auto-validates (no button); a correct code fires the delivered write and
-  // replaces to DeliveryComplete.
-  DeliveryProof: { orderId: string };
-  // Delivery-complete celebration — tick animation + the earnings receipt for
-  // the just-finished delivery (base/distance/incentive + today's total),
-  // then "Get next order" back to the tabs. Terminal step of the drop flow.
-  DeliveryComplete: { orderId: string };
-  OrderDetail: { orderId: string };
+  // The whole delivery, Porter-style: one screen, map + one slide button per
+  // step (screens/trip/TripScreen.tsx). orderId is any order of the trip.
+  Trip: { orderId: string };
   RiderDocuments: undefined;
-  // Weekly working-hours schedule + the auto-online master switch. Reached
-  // from Profile's "Working hours" row.
-  Availability: undefined;
   // Weekly payout history — the per-payout complement to the Earnings tab.
   // Reached from Profile's "Payout history" row.
   PayoutHistory: undefined;

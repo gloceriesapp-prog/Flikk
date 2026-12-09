@@ -19,6 +19,11 @@ export interface FestivalGreeting {
 export function useFestivalGreeting() {
   return useQuery({
     staleTime: 300_000,
+    // Refresh the small artwork/settings record on return; all consumers
+    // share this key and in-flight request. No scrolling or interval polling.
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
     gcTime: 30 * 60_000,
     queryKey: ['home', 'festival-greeting'],
     queryFn: async (): Promise<FestivalGreeting> => {

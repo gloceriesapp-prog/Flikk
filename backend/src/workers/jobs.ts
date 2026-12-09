@@ -1,4 +1,6 @@
-import { runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
+import { runPaymentReconciliation } from '../payments/ledgerReconciliation.js';
+import { enqueueSlotReminders, runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
+import { runStorePayoutPush } from '../notifications/storePayouts.js';
 import { syncStoreAvailability } from '../stores/availability.js';
 import { runPromotions } from '../promotions/worker.js';
 import { cleanupMedia } from '../media/cleanup.js';
@@ -7,7 +9,6 @@ import { pruneAuthBudgets } from '../customer-experience/authBudget.js';
 import { pruneDeliveryCodes } from '../orders/deliveryCodes.js';
 import { runOrderRefunds } from '../payments/orderRefunds.js';
 import type { Jobs } from './runner.js';
-import { runWeeklyPayoutJob } from '../jobs/weeklyPayouts.js';
 import { runWeeklyRiderPayoutJob } from '../jobs/weeklyRiderPayouts.js';
 import { runReservationExpiry } from '../jobs/expireUnpaidOrders.js';
 import { paymentsConfigured } from '../payments/razorpayClient.js';
@@ -16,11 +17,16 @@ import { runTripRefunds } from '../payments/tripRefunds.js';
 import { runCustomerNotifications } from '../notifications/worker.js';
 import { runStoreNoResponse } from '../jobs/storeNoResponse.js';
 import { runStuckStateAlerts } from '../jobs/stuckStateAlerts.js';
+import { runCartReminders } from '../jobs/cartReminders.js';
 export const jobs: Jobs = {
-  weeklyPayouts: (date, guard) => runWeeklyPayoutJob(date, guard),
+  paymentReconciliation: runPaymentReconciliation,
+  // Store payouts are daily from the store ledger (migration 20261205100000);
+  // the weekly store job is retired and its schedule row removed.
   weeklyRiderPayouts: (date, guard) => runWeeklyRiderPayoutJob(date, guard),
   riderDispatch: (_date, guard) => expandDispatchOrRebroadcast(new Date(), guard),
   stuckStateAlerts: (date, guard) => runStuckStateAlerts(date, guard),
+  // Untouched carts: push at 24h and 48h (migration 20261207090000).
+  cartReminders: (date) => runCartReminders(date),
 };
 
 // These are item-claimed queues, not singleton schedules. Worker replicas
@@ -41,6 +47,10 @@ export const queues: Record<string, (shouldStop: () => boolean) => Promise<unkno
   authBudgets: pruneAuthBudgets,
   merchantOrderNotifications: runMerchantOrderNotifications,
   merchantOrderReceipts: runMerchantOrderReceipts,
+  // "Pack it" alerts for accepted scheduled orders (migration 20261208140000).
+  slotReminders: enqueueSlotReminders,
+  // "Payout sent" to store owners/staff (migration 20261205130000).
+  storePayoutPush: runStorePayoutPush,
   customerNotifications: runCustomerNotifications,
   pushReceipts: runPushReceipts,
 };

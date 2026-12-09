@@ -72,7 +72,39 @@ export async function runStuckStateAlerts(
   await guard();
   const now = Date.now();
   const [refundRows, dispatchExhausted] = await Promise.all([fetchRefundRows(), countExhaustedDispatch(now)]);
+  const [captures, unconfirmed, advancedUnpaid] = await Promise.all([
+    supabase.from('payment_capture_inbox').select('payment_id', { count: 'exact', head: true }).in('state', ['unmatched', 'review']),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('payment_method', 'online').is('provider_payment_id', null).eq('status', 'placed').lt('reservation_expires_at', new Date(now - 15 * 60000).toISOString()),
+    supabase.from('orders').select('id', { count: 'exact', head: true }).eq('payment_method', 'online').is('provider_payment_id', null).in('status', ['packed', 'out_for_delivery', 'delivered']),
+  ]);
+  for (const result of [captures, unconfirmed, advancedUnpaid]) if (result.error) throw result.error;
+  metrics.gauge('flikk_payment_captures_needing_review', captures.count ?? 0);
+  metrics.gauge('flikk_payment_pending_overdue', unconfirmed.count ?? 0);
+  metrics.gauge('flikk_payment_unpaid_fulfilment', advancedUnpaid.count ?? 0);
+  if ((captures.count ?? 0) + (unconfirmed.count ?? 0) + (advancedUnpaid.count ?? 0) > 0) logger.error({
+    unmatchedCaptures: captures.count, overduePayments: unconfirmed.count, unpaidFulfilment: advancedUnpaid.count,
+  }, 'Payment reconciliation requires operator review');
   const refunds = summarizeStuckRefunds(refundRows, now, STUCK_REFUND_MINUTES * 60_000);
+
+  // Store ledger checks (migration 20261205110000): a store not paid within
+  // its due time after close, a negative balance, a delivery that earned
+  // nothing, an earning that disagrees with its frozen lines.
+  const { data: money, error: moneyError } = await supabase.rpc('store_money_alerts');
+  if (moneyError) throw moneyError;
+  const m = (money ?? {}) as Record<string, number>;
+  metrics.gauge('flikk_store_payouts_overdue', Number(m.overdue_payouts ?? 0));
+  metrics.gauge('flikk_store_balances_negative', Number(m.negative_balances ?? 0));
+  metrics.gauge('flikk_store_deliveries_unearned', Number(m.unearned_deliveries ?? 0));
+  metrics.gauge('flikk_store_earning_mismatches', Number(m.earning_mismatches ?? 0));
+  if (Number(m.overdue_payouts ?? 0) > 0) {
+    logger.error({ stores: m.overdue_payouts, overduePaise: m.overdue_paise }, 'Store payouts overdue: pay and record them on the Store payouts page');
+  }
+  if (Number(m.unearned_deliveries ?? 0) + Number(m.earning_mismatches ?? 0) > 0) {
+    logger.error({ unearnedDeliveries: m.unearned_deliveries, earningMismatches: m.earning_mismatches }, 'Store ledger needs review');
+  }
+  if (Number(m.negative_balances ?? 0) > 0) {
+    logger.warn({ stores: m.negative_balances }, 'Stores owe money back; it comes off their next payout');
+  }
 
   metrics.gauge('flikk_stuck_refunds_processing', refunds.processingStuck);
   metrics.gauge('flikk_stuck_refunds_action_required', refunds.needingAction);

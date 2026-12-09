@@ -21,12 +21,57 @@ const product = { id: 'milk', name: 'Badam Milk', price: 20, weight: '170 ml', s
   options: [{ id: 'mango', name: 'Mango Milk', isAvailable: true, prices: { small: { price: 32, originalPrice: 35 } } },
     { id: 'rose', name: 'Rose Milk', isAvailable: false }] } as Product;
 beforeEach(() => { jest.clearAllMocks(); mockCartItems.length = 0; });
+it('requires an explicit chicken cut and keeps different cuts as separate cart lines', async () => {
+  const chicken = { ...product, name: 'Fresh Chicken', categoryLabel: 'Non Veg', options: undefined, weight: '500 g', cutOptions: undefined };
+  const view = await render(<FlavourPickerSheet product={chicken} visible onClose={jest.fn()} isAvailable />);
+  const add = () => view.getByRole('button', { name: 'Add Fresh Chicken, 500 g to cart' });
+  expect(view.getByRole('radio', { name: 'Medium pieces' }).props.accessibilityState.selected).toBe(false);
+  await fireEvent.press(add());
+  expect(addToCart).not.toHaveBeenCalled();
+  await fireEvent.press(view.getByRole('radio', { name: 'Small pieces' }));
+  await fireEvent.press(add());
+  expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'milk::small#small', cutSize: 'small', weight: '500 g', price: 20 }), undefined);
+  await fireEvent.press(view.getByRole('radio', { name: 'Large pieces' }));
+  await fireEvent.press(add());
+  expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'milk::small#large', cutSize: 'large', price: 20 }), undefined);
+  await view.rerender(<FlavourPickerSheet product={chicken} visible={false} onClose={jest.fn()} isAvailable />);
+  await view.rerender(<FlavourPickerSheet product={chicken} visible onClose={jest.fn()} isAvailable />);
+  await fireEvent.press(add());
+  expect(addToCart).toHaveBeenCalledTimes(2);
+});
 it('routes Add separately from the unchanged product tap', async () => {
   const onAdd = jest.fn(), onPress = jest.fn(), stopPropagation = jest.fn();
   const view = await render(<ProductCardView product={product} onPress={onPress} onAdd={onAdd} estimatedMinutes={29} isAvailable />);
   await fireEvent.press(view.getByRole('button', { name: 'Add Badam Milk to cart' }), { stopPropagation });
   expect(stopPropagation).toHaveBeenCalled(); expect(onAdd).toHaveBeenCalledTimes(1); expect(onPress).not.toHaveBeenCalled();
   await fireEvent.press(view.getByText('Badam Milk')); expect(onPress).toHaveBeenCalledTimes(1);
+});
+it('opens the picker for cached chicken cards even without the cut-options flag', async () => {
+  const onAdd = jest.fn();
+  const view = await render(<ProductCardView product={{ ...product, name: 'Broiler Skinless Chicken', options: undefined, categoryLabel: 'Non Veg', cutOptions: undefined }} onAdd={onAdd} isAvailable />);
+  await fireEvent.press(view.getByRole('button', { name: 'Add Broiler Skinless Chicken to cart' }), { stopPropagation: jest.fn() });
+  expect(onAdd).toHaveBeenCalledTimes(1);
+  expect(addToCart).not.toHaveBeenCalled();
+});
+it('shows required sizes beneath each kg option and keeps their choices independent', async () => {
+  const chicken = { ...product, name: 'Fresh Chicken', categoryLabel: 'Non Veg', options: undefined, cutOptions: undefined,
+    variants: [{ id: 'half', label: '500 g', price: 100 }, { id: 'whole', label: '1 kg', price: 190 }] };
+  const view = await render(<FlavourPickerSheet product={chicken} visible onClose={jest.fn()} isAvailable />);
+  expect(view.getAllByText('Small')).toHaveLength(2);
+  expect(view.getAllByText('Medium')).toHaveLength(2);
+  expect(view.getAllByText('Large')).toHaveLength(2);
+  await fireEvent.press(view.getAllByRole('radio', { name: 'Small pieces' })[0]);
+  await fireEvent.press(view.getByRole('button', { name: 'Add Fresh Chicken, 500 g to cart' }));
+  expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ cutSize: 'small', variantId: 'half', price: 100 }), undefined);
+  await fireEvent.press(view.getByRole('button', { name: 'Add Fresh Chicken, 1 kg to cart' }));
+  expect(addToCart).toHaveBeenCalledTimes(1);
+  await fireEvent.press(view.getAllByRole('radio', { name: 'Large pieces' })[1]);
+  await fireEvent.press(view.getByRole('button', { name: 'Add Fresh Chicken, 1 kg to cart' }));
+  expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ cutSize: 'large', variantId: 'whole', price: 190 }), undefined);
+});
+it.each([{ name: 'Fish', categoryLabel: 'Non Veg' }, { name: 'Chicken Masala', categoryLabel: 'Spices & Masala' }, { name: 'Chicken Puppy Food', categoryLabel: 'Dog Food & Treats' }])('does not show chicken cuts for $name', async metadata => {
+  const view = await render(<FlavourPickerSheet product={{ ...product, ...metadata, options: undefined }} visible onClose={jest.fn()} isAvailable />);
+  expect(view.queryByRole('radio', { name: 'Small pieces' })).toBeNull();
 });
 it('adds the chosen price/identity, retains the original, and blocks sold-out flavours', async () => {
   const view = await render(<FlavourPickerSheet product={product} visible onClose={jest.fn()} isAvailable />);
@@ -87,7 +132,7 @@ it('adds either real pack from the picker when a product has no flavours', async
     { id: 'sold-out', label: '1 L', price: 90, isAvailable: false },
   ] };
   const view = await render(<FlavourPickerSheet product={sized} visible onClose={jest.fn()} isAvailable />);
-  expect(view.getByText('Choose your pack')).toBeTruthy();
+  expect(view.getByText('Select quantity')).toBeTruthy();
   await fireEvent.press(view.getByRole('button', { name: 'Add Badam Milk, 500 ml to cart' }));
   expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'milk::large', variantId: 'large', optionId: undefined, weight: '500 ml', price: 50, originalPrice: 60 }), undefined);
   await fireEvent.press(view.getByRole('button', { name: 'Add Badam Milk, 170 ml to cart' }));
@@ -96,6 +141,7 @@ it('adds either real pack from the picker when a product has no flavours', async
   expect(addToCart).toHaveBeenCalledTimes(2);
 });
 it.each([
+  { cutOptions: true },
   { variants: [{ id: 'a', label: '170 ml', price: 20 }, { id: 'b', label: '170 ml', price: 25 }] },
   { servingOptions: ['chilled', 'room_temperature'] as Product['servingOptions'] },
   { preorder: { minQty: 3, leadDays: 1 } },

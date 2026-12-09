@@ -14,6 +14,7 @@ export interface DeliverySettingsRow {
   free_delivery_enabled: boolean;
   free_delivery_threshold: number;
   handling_fee: number;
+  free_delivery_handling_fee?: number | string | null;
   original_delivery_fee?: number | string | null;
   original_handling_fee?: number | string | null;
   delivery_fee_show_free?: boolean;
@@ -25,6 +26,8 @@ export interface DeliverySettingsRow {
   rider_extra_stop_payout?: number | string | null;
   // migration 20261115090000 — rider pay per road km (0 = off).
   rider_per_km_payout?: number | string | null;
+  // migration 20261204140000 — cap on the rider's distance pay (0 = no cap).
+  rider_max_payout?: number | string | null;
   // migration 108 — customer fee per store after the first.
   extra_stop_fee?: number | string | null;
   // migration 104 — delivery reach and distance pricing.
@@ -54,6 +57,7 @@ export interface DeliverySettings {
   freeDeliveryEnabled: boolean;
   freeDeliveryThreshold: number;
   handlingFee: number;
+  freeDeliveryHandlingFee?: number | null;
   feeDisplayAvailable?: boolean;
   originalDeliveryFee?: number | null;
   originalHandlingFee?: number | null;
@@ -63,6 +67,7 @@ export interface DeliverySettings {
   riderBasePayout: number;
   riderExtraStopPayout: number;
   riderPerKmPayout: number;
+  riderMaxPayout: number;
   extraStopFee: number;
   defaultDeliveryRadiusKm: number;
   roadDistanceFactor: number;
@@ -116,6 +121,7 @@ export function mapRowToDeliverySettings(row: DeliverySettingsRow): DeliverySett
     freeDeliveryEnabled: row.free_delivery_enabled,
     freeDeliveryThreshold: Number(row.free_delivery_threshold),
     handlingFee: Number(row.handling_fee),
+    freeDeliveryHandlingFee: row.free_delivery_handling_fee == null ? null : Number(row.free_delivery_handling_fee),
     feeDisplayAvailable: Object.hasOwn(row, 'original_delivery_fee') && Object.hasOwn(row, 'original_handling_fee') && Object.hasOwn(row, 'delivery_fee_show_free') && Object.hasOwn(row, 'handling_fee_show_free'),
     originalDeliveryFee: row.original_delivery_fee == null ? null : Number(row.original_delivery_fee),
     originalHandlingFee: row.original_handling_fee == null ? null : Number(row.original_handling_fee),
@@ -125,6 +131,7 @@ export function mapRowToDeliverySettings(row: DeliverySettingsRow): DeliverySett
     riderBasePayout: Number(row.rider_base_payout ?? 0),
     riderExtraStopPayout: Number(row.rider_extra_stop_payout ?? 0),
     riderPerKmPayout: Number(row.rider_per_km_payout ?? 0),
+    riderMaxPayout: Number(row.rider_max_payout ?? 0),
     extraStopFee: Number(row.extra_stop_fee ?? 15),
     defaultDeliveryRadiusKm: Number(row.default_delivery_radius_km ?? 12),
     roadDistanceFactor: Number(row.road_distance_factor ?? 1.4),

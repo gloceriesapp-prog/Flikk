@@ -12,7 +12,7 @@ it('shows Home immediately after coverage even while feeds or image warming are 
   mockState.prefetch.mockReturnValue(new Promise(() => {}));
   const { result } = await renderHook(() => useHomeReady(true));
   expect(result.current).toBe(true);
-  expect(mockState.prefetch).toHaveBeenCalledWith(['https://img/1.webp'], 'memory-disk');
+  expect(mockState.prefetch).toHaveBeenCalledWith(['https://img/1.webp'], 'disk');
 });
 it('keeps coverage authoritative and never prefetches without it', async () => {
   const { result } = await renderHook(() => useHomeReady(false));

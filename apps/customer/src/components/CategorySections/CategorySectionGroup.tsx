@@ -1,5 +1,6 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { SECTION_TITLE_TEXT_CLASS } from '../../screens/home/components/SectionTitle';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { CategoryTile } from './CategoryTile';
 import type { RemoteCategorySection } from './useCategorySections';
 

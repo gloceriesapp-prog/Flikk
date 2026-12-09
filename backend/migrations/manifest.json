@@ -850,8 +850,140 @@
       "sha256": "637c4756672c827b1c223b44345040f86ac63acdc78002b20a7a4e64d1f404d0"
     },
     {
+      "file": "20261128150000_product_original_images_rollout.sql",
+      "sha256": "3b624c0ad9db18724113e62f3120fc85de19893f445a1da4976777c8c6e3ccc8"
+    },
+    {
+      "file": "20261128160000_edit_product_original_image_style.sql",
+      "sha256": "488b6beceed0fe5a33c7f86261077fb303a20e2c4fff921901dc020ba94b19ad"
+    },
+    {
+      "file": "20261129090000_category_delivery_windows.sql",
+      "sha256": "9753f59444675c3dd6cb6cb36690c54c559242350ce51626262c9ef4df768c5e"
+    },
+    {
+      "file": "20261201090000_customer_profile_onboarding.sql",
+      "sha256": "9aef18b1fa0d2d99dab88f69e61b3cc1edbe24257112221ad6a1807a6a9f6c71"
+    },
+    {
       "file": "20261202090000_today_grid_live_updates.sql",
       "sha256": "ab9f0234f2d7b277d7ee318bc85a609b118d0fe190da93bcf088e2f53b5154dd"
+    },
+    {
+      "file": "20261203090000_welcome_delivery.sql",
+      "sha256": "7dfdb85d59096ebff35c1e6f9ce623dfda559d0e285e21fa928d544ebdddeed6"
+    },
+    {
+      "file": "20261203100000_welcome_phone_only.sql",
+      "sha256": "1a12914abe26e6e482aa3f0dab21fb45f3d0c4d21bd80a530c6a5fbfe6cd47dc"
+    },
+    {
+      "file": "20261203110000_welcome_delivery_only.sql",
+      "sha256": "5f9f8c5ae9f9e7e8ffe641b40b29deb127814ae2b579c538cb29e13e6dd9aff1"
+    },
+    {
+      "file": "20261203120000_customer_localization.sql",
+      "sha256": "5c6a7907149f11d24ff828c83804d13320a255756865f67b3ecb9cd7a6074a02"
+    },
+    {
+      "file": "20261204090000_conditional_handling_fee.sql",
+      "sha256": "4efc892fd2dcc9684bfc39174db2e18317601fab4af86b6abee527de86d35ea2"
+    },
+    {
+      "file": "20261204100000_required_chicken_cuts.sql",
+      "sha256": "59d07cb238433a8e379bac40ad2c1ee6fe58d432704ae87c23f0e4be9e1a482e"
+    },
+    {
+      "file": "20261204110000_nonveg_chicken_cuts.sql",
+      "sha256": "703d9000599e58142a7d9bfa06dbc33174c9c0744651cc1bcff0b8cf14b01fa7"
+    },
+    {
+      "file": "20261204120000_meat_delivery_estimate.sql",
+      "sha256": "1488ccd2fe437bbf6fb44f94b1090ff4044642adf046a4af7c9b8cb8eadcc7f8"
+    },
+    {
+      "file": "20261204130000_rider_delivery_without_code.sql",
+      "sha256": "e4df51a4b3cf753e067d2cb9f45da51fd58814e6e3c756b4566ad5fcebc44bca"
+    },
+    {
+      "file": "20261204140000_rider_pay_cap.sql",
+      "sha256": "dbc8fd348afdecff10b53715af7a01e93365aae981ea586c786ba0022d4af079"
+    },
+    {
+      "file": "20261204150000_payment_compliance_receipts.sql",
+      "sha256": "f9d8fab2d4a1094d7d877b916470243e3f8647ca84a3fcfcfa3b3d7d44d01bdd"
+    },
+    {
+      "file": "20261204151000_payment_capture_reconciliation.sql",
+      "sha256": "720394e32149a4426a503bb3715feb3e14c2b630f64bd4e09c8ee88719facbca"
+    },
+    {
+      "file": "20261205090000_money_lockdown.sql",
+      "sha256": "ab3f71517a3f4b462336a42a56a25aa52d1665915da53b3c6a44e77664f61013"
+    },
+    {
+      "file": "20261205091000_money_tables_no_client_privileges.sql",
+      "sha256": "d127e72a430a79fb7f3fc130c5276b9578584a9a02fa94c087149ea8e44cbab3"
+    },
+    {
+      "file": "20261205100000_store_money_ledger.sql",
+      "sha256": "6f3af2d1eb6de211f273889d96e7778a9fbcb2533be8327de0625ac2cb706e0f"
+    },
+    {
+      "file": "20261205110000_store_money_alerts.sql",
+      "sha256": "221c14332a18f81fe4af7d1a27b75dbac31798758647ee514b25245592f43324"
+    },
+    {
+      "file": "20261205120000_worker_ready_without_weekly_store_payouts.sql",
+      "sha256": "8aee08dd345c900e8737fa6ed6d0c2bd97a4dd0bdf7c16415f1365d16108a73c"
+    },
+    {
+      "file": "20261205130000_store_payout_push.sql",
+      "sha256": "881cec8565d17913dd9eeb8c08486e5ff4ee9f25431695d5198948b626878634"
+    },
+    {
+      "file": "20261205140000_riders_no_client_access.sql",
+      "sha256": "50c7b14d076c7b3736ecd8095c1b9ec3c234f54fdae85fc6977d32a7b2173f3a"
+    },
+    {
+      "file": "20261206090000_payout_account_encryption.sql",
+      "sha256": "2e9b69b206c0e29a3377a1e0ed7bacc84d083ede606f91b03a03531debc30029"
+    },
+    {
+      "file": "20261207090000_cart_reminders.sql",
+      "sha256": "5f36827f31043ada4dd272769ed9fbaf36e26c56783474a8825bf1fe335e1b5b"
+    },
+    {
+      "file": "20261207120000_fish_slot_delivery.sql",
+      "sha256": "149ad40bdec451042a0014c8dd70f10facfeb10c1ffa8959db0f70b79983df5e"
+    },
+    {
+      "file": "20261208090000_area_bestsellers.sql",
+      "sha256": "0bcb2e15bc1f984889bf3621b3134aca7b9f1cb8eb397aa48530e324d5be5d16"
+    },
+    {
+      "file": "20261208120000_fish_delivery_slots.sql",
+      "sha256": "d9ea0b019b215dd08aee55fda71e0172ffaa02e6501078ce8bdaa31a06fb7a20"
+    },
+    {
+      "file": "20261208130000_schedule_any_cart.sql",
+      "sha256": "c5a9a98e02d6d486cf4776087cf5e167490421e6ba7a566c996136c5a3c31b9a"
+    },
+    {
+      "file": "20261208140000_scheduled_orders_at_store.sql",
+      "sha256": "13d1bc7a892b2f8ac950e8ffe540f0b8adf42999c4128c521d523651560dbd0f"
+    },
+    {
+      "file": "20261208160000_partner_push_rings.sql",
+      "sha256": "af0cae98230f70008faa07ba1035fdd47b46c4376de725b9535ce75f9ab3231c"
+    },
+    {
+      "file": "20261209100000_bilingual_catalogue_search.sql",
+      "sha256": "d5662ed060fdd09692cccf4c20662bd79d8a6eba054183e92ccc6a2fd70819cf"
+    },
+    {
+      "file": "20261209110000_search_normalize_explicit_punctuation.sql",
+      "sha256": "6335bc5bcb095acf0408e089757bf5ca63c06b784ae760f4359500beb754a1ee"
     }
   ]
 }

@@ -1,4 +1,6 @@
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 import { HomeIcon } from '../../../components/icons/HomeIcon';
@@ -21,24 +23,25 @@ interface Props {
 
 // This sheet only selects a delivery pin; address details stay in the address book.
 export function AddressSelectSheet({ visible, addresses, selectedId, selectingId, onClose, onSelect, onAddNew }: Props) {
+  useLanguageRender();
   const busy = selectingId !== null;
   return <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
     <Pressable accessible={false} className="flex-1 justify-end bg-black/50" onPress={onClose}>
       <Pressable accessible={false} accessibilityViewIsModal onPress={event => event.stopPropagation()} className="rounded-t-2xl bg-white px-5 pb-safe-offset-4 pt-4" style={{ maxHeight: '75%' }}>
         <View className="mb-1 flex-row items-center gap-3">
-          <Text accessibilityRole="header" className="flex-1 text-[20px] font-semibold text-ink">Where Should We Deliver?</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8} className="h-10 w-10 items-center justify-center">
+          <Text accessibilityRole="header" className="flex-1 text-[20px] font-semibold text-ink">{translateUI("ui.ab80062b3d72609b", undefined, "Where Should We Deliver?")}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.7d9eb7acb13e2462", undefined, "Close")} onPress={onClose} hitSlop={8} className="h-10 w-10 items-center justify-center">
             <AppIcon icon={Cancel01Icon} size={22} color={colors.ink} />
           </Pressable>
         </View>
         <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Add new address" disabled={busy} onPress={onAddNew}
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.5e5716158247750f", undefined, "Add new address")} disabled={busy} onPress={onAddNew}
             className="min-h-[76px] flex-row items-center gap-3 border-b border-gray-200 py-4">
             <View className="h-11 w-11 items-center justify-center"><PlusBoxIcon color={ACCENT} /></View>
-            <Text className="text-[16px] font-semibold" style={{ color: ACCENT }}>Add new address</Text>
+            <Text className="text-[16px] font-semibold" style={{ color: ACCENT }}>{translateUI("ui.5e5716158247750f", undefined, "Add new address")}</Text>
           </Pressable>
           {addresses.map((address, index) => <Pressable key={address.id} accessibilityRole="button"
-            accessibilityLabel={`Deliver to ${address.label}`}
+            accessibilityLabel={translateUI("ui.83fdc50c5f93f8a8", {value1: address.label}, "Deliver to {value1}")}
             accessibilityState={{ selected: selectedId === undefined ? address.is_default : address.id === selectedId, disabled: busy }}
             onPress={() => onSelect(address.id)} disabled={busy}
             className={`min-h-[80px] flex-row items-center gap-3 bg-white py-4 ${index < addresses.length - 1 ? 'border-b border-gray-100' : ''}`}>

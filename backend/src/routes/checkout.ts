@@ -1,3 +1,4 @@
+import { readWelcomeStatus } from '../welcome-delivery/service.js';
 import { supabase } from '../db/supabase.js';
 import { randomUUID } from 'node:crypto';
 import { findCheckoutAttempt, checkoutAttemptIdentity } from '../lib/checkoutAttempts.js';
@@ -16,7 +17,7 @@ checkoutRouter.post('/quote', requireAuth, requireRole('customer'), async (req: 
       throw new AppError(400, 'INVALID_PROMO', 'Choose a valid promo code.');
     }
     res.setHeader('Cache-Control', 'no-store');
-    res.json(await createCheckoutQuote(req.body.items, req.user!.id, req.body.promo_code, req.body.address_id, tip));
+    res.json(await createCheckoutQuote(req.body.items, req.user!.id, req.body.promo_code, req.body.address_id, tip, ...(req.get?.('X-Welcome-Device') ? [req.get('X-Welcome-Device')!] as [string] : [])));
   } catch (error) { next(error); }
 });
 
@@ -34,9 +35,9 @@ checkoutRouter.post('/estimate', async (req, res, next) => {
 
 checkoutRouter.post('/availability', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
-    const { eligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
+    const { eligible, scheduledEligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ eligible, issues, lines });
+    res.json({ eligible, scheduledEligible, issues, lines });
   } catch (error) { next(error); }
 });
 
@@ -62,4 +63,8 @@ checkoutRouter.post('/attempts/:id/close', requireAuth, requireRole('customer'),
     if (error) throw error;
     res.setHeader('Cache-Control', 'no-store'); res.json(data);
   } catch (error) { next(error); }
+});
+
+checkoutRouter.get('/welcome-delivery', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try { res.setHeader('Cache-Control','no-store'); res.json(await readWelcomeStatus(req.user!.id, req.get?.('X-Welcome-Device'))); } catch (error) { next(error); }
 });

@@ -25,7 +25,7 @@ function requirePackSnapshots(): Promise<void> {
 // Cart availability works before order activation and returns every status.
 export async function readCheckoutCatalog(items: CartItem[]) {
   const { data, error } = await supabase.from('products')
-    .select('id, store_id, price, original_price, unit, is_in_stock, approval_status, stock_status, stock_quantity, stock_tracking_enabled, cut_options_enabled, bulk_min_kg, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, morning_slot, product_variants(id, unit_type, quantity, price, original_price, is_default, stock_quantity, platform_markup), product_options(stock_quantity, id, is_available, price_overrides)')
+    .select('id, store_id, category, name, price, original_price, unit, is_in_stock, approval_status, stock_status, stock_quantity, stock_tracking_enabled, cut_options_enabled, bulk_min_kg, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, morning_slot, slot_delivery, product_variants(id, unit_type, quantity, price, original_price, is_default, stock_quantity, platform_markup), product_options(stock_quantity, id, is_available, price_overrides)')
     .in('id', [...new Set(items.map((item) => item.product_id))]);
   if (error) throw error;
   return (data ?? []) as CheckoutProduct[];
@@ -38,4 +38,11 @@ export async function loadCheckoutItems(input: unknown, storeId?: string, catalo
     throw new AppError(400, 'MULTI_STORE_CART', 'All items must belong to the selected store.');
   }
   return priced;
+}
+
+// Display pricing never proves checkout readiness or reserves inventory. The
+// actual order path still uses loadCheckoutItems and its strict checks.
+export async function loadCheckoutDisplayItems(input: unknown, catalog?: CheckoutProduct[]) {
+  const items = parseCheckoutItems(input);
+  return priceCheckoutItems(items, catalog ?? await readCheckoutCatalog(items), 'display');
 }

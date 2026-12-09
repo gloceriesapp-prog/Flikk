@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../components/AppIcon';
 import { colors } from '../../theme/tokens';
-import { STORE_REJECT_REASONS } from '@gloceries/shared';
+import { RejectReasonList } from '../../components/RejectReasonList';
 import { useIncomingOrderAlert } from './useIncomingOrderAlert';
 import { useOrderPolling } from './useOrderPolling';
 import { AutoRejectChip } from './components/AutoRejectChip';
@@ -79,31 +79,11 @@ interface OrderAlertActionsProps {
 // swap confirming the tap registered before the modal closes) doesn't
 // clutter the parent's already-long return.
 function OrderAlertActions({ onAccept, onDecline, busy }: OrderAlertActionsProps) {
-  // Reject asks why first (STORE_REJECT_REASONS) — the code is stored as the
-  // order's cancel_reason, shown to the customer's support and to admin.
+  // Reject asks why first (RejectReasonList).
   const [choosingReason, setChoosingReason] = useState(false);
 
   if (choosingReason) {
-    return (
-      <View className="w-full gap-2">
-        <Text className="text-center text-base font-medium text-ink">Why are you rejecting this order?</Text>
-        {STORE_REJECT_REASONS.map((option) => (
-          <Pressable
-            key={option.code}
-            disabled={busy}
-            onPress={() => void onDecline(option.code)}
-            accessibilityRole="button"
-            className="w-full items-center rounded-full border border-gray-200 bg-white py-3"
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-          >
-            <Text className="text-base font-medium text-ink">{option.label}</Text>
-          </Pressable>
-        ))}
-        <Pressable disabled={busy} onPress={() => setChoosingReason(false)} accessibilityRole="button" className="w-full items-center py-2">
-          <Text className="text-sm font-medium text-ink/50">Back</Text>
-        </Pressable>
-      </View>
-    );
+    return <RejectReasonList busy={busy} onPick={(code) => void onDecline(code)} onBack={() => setChoosingReason(false)} />;
   }
 
   return (

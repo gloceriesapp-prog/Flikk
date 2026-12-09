@@ -1,7 +1,10 @@
+import { useLocale } from '../language/store';
+import { LocalizedText as Text } from "../language/LocalizedText";
+import { translateUI, useLanguageRender } from "../language/translate";
 import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 import { PromotionalPreferencesCard } from './PromotionalPreferencesCard';
 import { useCallback, useState } from 'react';
-import { View, Text, Pressable, FlatList, ActivityIndicator } from 'react-native';
+import { View, Pressable, FlatList, ActivityIndicator } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -15,6 +18,7 @@ import { queueOrderNotification } from './navigation';
 import { AccountPageHeader } from '../../components/AccountPageHeader';
 
 function NotificationRow({ item, onPress }: { item: CustomerNotification; onPress: () => void }) {
+  useLanguageRender();
   return (
     <Pressable onPress={onPress} className="mb-3 rounded-[24px] border border-[#E6E8EC] bg-white p-5" accessibilityRole="button">
       <View className="flex-row items-center gap-2">
@@ -28,12 +32,14 @@ function NotificationRow({ item, onPress }: { item: CustomerNotification; onPres
 }
 
 export function NotificationsScreen({ navigation }: NativeStackScreenProps<AppStackParamList, 'Notifications'>) {
+  useLanguageRender();
   const customerId = useAuthStore(s => s.customerId);
+  const locale = useLocale();
   const [permission, setPermission] = useState('loading');
   const [message, setMessage] = useState('');
   const [enabling, setEnabling] = useState(false);
   const query = useInfiniteQuery({
-    queryKey: ['notifications', customerId],
+    queryKey: ['notifications', customerId, locale],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => fetchNotifications(pageParam),
     getNextPageParam: page => page.next_cursor ?? undefined,
@@ -74,13 +80,13 @@ export function NotificationsScreen({ navigation }: NativeStackScreenProps<AppSt
   return (
     <View className="flex-1 bg-[#F5F6F8] pt-safe">
       <StatusBar style="dark" />
-      <AccountPageHeader title="Notifications" onBack={() => navigation.goBack()} />
+      <AccountPageHeader title={translateUI("ui.788011833a5a0f22", undefined, "Notifications")} onBack={() => navigation.goBack()} />
 
       <FlatList
         ListHeaderComponent={
           <>
             <View className="mx-5 mb-4 rounded-[24px] border border-[#E6E8EC] bg-white p-5">
-              <Text accessibilityRole="header" className="text-[17px] font-bold text-ink">Order updates</Text>
+              <Text accessibilityRole="header" className="text-[17px] font-bold text-ink">{translateUI("ui.a24010acf581291a", undefined, "Order updates")}</Text>
               <Text className="mt-2 text-[15px] leading-[22px] text-ink/70">{permissionCopy}</Text>
               {permission !== 'unsupported' && (
                 <Pressable accessibilityRole="button" disabled={enabling} onPress={() => {
@@ -88,7 +94,7 @@ export function NotificationsScreen({ navigation }: NativeStackScreenProps<AppSt
                   else void enable();
                 }} className="mt-3">
                   <Text className="text-[15px] font-semibold text-primary">
-                    {enabling ? 'Enabling…' : permission === 'granted' ? 'Notification settings' : 'Enable notifications'}
+                    {enabling ? translateUI("ui.e22c24238eb035dd", undefined, "Enabling…") : permission === 'granted' ? translateUI("ui.63568f0582af1e88", undefined, "Notification settings") : translateUI("ui.682be64ae7801fd0", undefined, "Enable notifications")}
                   </Text>
                 </Pressable>
               )}
@@ -96,7 +102,7 @@ export function NotificationsScreen({ navigation }: NativeStackScreenProps<AppSt
             </View>
             {query.isError && (
               <Pressable onPress={() => void refetch()} className="mx-5 mb-3 rounded-xl bg-white p-4">
-                <Text>{unavailable ? 'Notifications unavailable.' : 'Could not refresh updates.'} Tap to retry.</Text>
+                <Text>{unavailable ? translateUI("ui.f9f7528cb7542162", undefined, "Notifications unavailable.") : translateUI("ui.d5fa74f033221f53", undefined, "Could not refresh updates.")} {translateUI("ui.3f4b146706b32341", undefined, " Tap to retry.")}</Text>
               </Pressable>
             )}
             <PromotionalPreferencesCard />
@@ -111,14 +117,18 @@ export function NotificationsScreen({ navigation }: NativeStackScreenProps<AppSt
           if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
         }}
         onEndReachedThreshold={0.3}
-        ListEmptyComponent={query.isPending ? <ScreenSkeleton layout="list" label="Loading notifications" /> : (
-          <Text className="p-8 text-center text-gray-500">Your order updates will appear here.</Text>
+        ListEmptyComponent={query.isPending ? <ScreenSkeleton layout="list" label={translateUI("ui.885fe21d4be115aa", undefined, "Loading notifications")} /> : (
+          <Text className="p-8 text-center text-gray-500">{translateUI("ui.95d4b322b00209b4", undefined, "Your order updates will appear here.")}</Text>
         )}
         ListFooterComponent={query.isFetchingNextPage ? <ActivityIndicator /> : null}
         renderItem={({ item }) => (
           <View className="mx-5"><NotificationRow item={item} onPress={() => {
             if (!customerId) return;
             const orderId = item.trip_id ?? item.order_id;
+            if (item.kind === 'cart') {
+              queueOrderNotification({ type: 'cart', customer_id: customerId, notification_id: item.id });
+              return;
+            }
             // Team and area messages only mark their own inbox entry read.
             if (!orderId) {
               if (item.read_at) return;

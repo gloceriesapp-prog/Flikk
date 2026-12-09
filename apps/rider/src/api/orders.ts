@@ -39,7 +39,9 @@ interface RawAssignment {
   order_items: RawOrderItem[];
   stores: { name: string; phone: string | null; lat: number | null; lng: number | null; manual_address: string | null; address_line: string | null; zones: { name: string } | null } | null;
   users: { name: string | null; phone: string | null } | null;
-  addresses: { line1: string; landmark: string | null; latitude: number | null; longitude: number | null; delivery_instructions: string | null } | null;
+  // The address frozen at checkout (backend lib/orderDropAddress.ts): the
+  // customer's exact pin, typed house details and the pin's map address.
+  addresses: { line1: string; landmark: string | null; latitude: number | null; longitude: number | null; delivery_instructions: string | null; map_address?: string | null } | null;
   // Backend-derived (lib/riderDeliveryMoney.ts): how the customer pays and,
   // for cash on delivery, how much to collect for the whole order/trip.
   payment_method: 'cod' | 'online';
@@ -104,6 +106,13 @@ function toLocalStatus(status: BackendOrderStatus, arrivedAt?: string | null): R
   }
 }
 
+// Typed house details first, then the pin's map address unless it repeats them.
+export function dropAddressText(address: RawAssignment['addresses']): string {
+  const typed = address?.line1?.trim() ?? '';
+  const map = address?.map_address?.trim() ?? '';
+  return !map || typed.toLowerCase().includes(map.toLowerCase()) ? typed : typed ? `${typed} · ${map}` : map;
+}
+
 export function toRiderOrder(row: RawAssignment): RiderOrder | null {
   const status = toLocalStatus(row.status, row.rider_arrived_at);
   if (!status) return null;
@@ -149,7 +158,7 @@ export function toRiderOrder(row: RawAssignment): RiderOrder | null {
     // deliveryNote are kept SEPARATE (drop-nav renders each in its own row)
     // rather than joined into one string. The drop MAP still routes by
     // customerCoords (the live pin) only — this text never drives routing.
-    customerAddress: row.addresses?.line1 ?? '',
+    customerAddress: dropAddressText(row.addresses),
     landmark: row.addresses?.landmark ?? undefined,
     deliveryNote: row.addresses?.delivery_instructions ?? undefined,
     customerCoords: customerCoords ?? { latitude: 0, longitude: 0 },

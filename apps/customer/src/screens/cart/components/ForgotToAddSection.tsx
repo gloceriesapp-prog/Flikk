@@ -1,7 +1,9 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Cart recommendations keep their existing cards and Explore more picks
 // action, with a fixed three-product preview.
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { AppImage as Image } from '../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import { ProductCard } from '../../home/products/ProductCard';
@@ -16,6 +18,7 @@ interface Props {
 }
 
 export function ForgotToAddSection({ cartItemIds }: Props) {
+  useLanguageRender();
   const { data: catalog = [] } = useEverydayEssentials();
   const allCandidates = catalog.filter((product) => !cartItemIds.includes(product.id));
   const gridCandidates = allCandidates.slice(0, GRID_SIZE);
@@ -32,7 +35,7 @@ export function ForgotToAddSection({ cartItemIds }: Props) {
 
   return (
     <View className="overflow-hidden rounded-3xl bg-white shadow-sm shadow-black/5">
-      <Text className="px-5 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>You might also need</Text>
+      <Text className="px-5 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{translateUI("ui.9cc88a845ccc9ea5", undefined, "You might also need")}</Text>
 
       <View className="flex-row items-start justify-between px-5 pb-5 pt-3">
         {gridCandidates.map((product) => (
@@ -55,7 +58,7 @@ export function ForgotToAddSection({ cartItemIds }: Props) {
             />
           ))}
         </View>
-        <Text className="text-[14.5px] font-semibold text-[#155DFC]">Explore more picks</Text>
+        <Text className="text-[14.5px] font-semibold text-[#155DFC]">{translateUI("ui.9f46c6e805282698", undefined, "Explore more picks")}</Text>
       </Pressable>
 
       <ForgotToAddModal visible={isModalOpen} cartItemIds={cartItemIds} onClose={() => setIsModalOpen(false)} />

@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 // "Shop by category" — a quick-jump card grid shown only on the sidebar's
 // 'All' view, above the flat product list. Redesigned per an explicit
 // reference image: a plain rounded photo tile with the label BELOW it
@@ -12,7 +13,7 @@
 // just a second, richer entry point into the exact same filter, not a
 // separate concept.
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppImage as Image } from '../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import type { StoreCategory } from '../useStoreProducts';

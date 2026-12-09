@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // Pre-order products (Product.preorder): pick the delivery day and slot
 // before adding, cinema-booking style: five date cards from today, greyed out
 // where the product needs more notice or no slot is left, then the slots for
@@ -6,7 +8,7 @@
 
 import { useState } from 'react';
 import { GILROY } from '../../theme/fonts';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { bookingDates, cartPreorder, dayCard, dayOpen, slotOpen, type CartPreorder } from '../../store/preorder';
 import { usePreorders } from '../../screens/home/preorders/usePreorders';
 import { usePreorderDayStore } from '../../store/usePreorderDayStore';
@@ -22,6 +24,7 @@ interface Props {
 const BLUE = '#155DFC';
 
 export function ProductPreorderOptions({ minQty, unitLabel, leadDays, value, onChange }: Props) {
+  useLanguageRender();
   const slots = usePreorders().data?.slots ?? [];
   const dates = bookingDates();
   const open = dates.filter((d) => dayOpen(d, leadDays, slots));
@@ -43,13 +46,13 @@ export function ProductPreorderOptions({ minQty, unitLabel, leadDays, value, onC
       <View style={{ backgroundColor: '#EAF2FF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
         style={{ fontFamily: GILROY.medium, fontSize: 14, lineHeight: 20, color: '#68716B' }}>
-        <Text style={{ fontFamily: GILROY.semibold, color: '#101C10' }}>Note: </Text>
-        Minimum {unitLabel ? (minQty === 1 ? unitLabel : `${minQty} × ${unitLabel}`) : `${minQty} ${minQty === 1 ? 'unit' : 'units'}`}
-        {leadDays > 0 ? ` · ${leadDays}-day advance booking.` : ' · choose a delivery slot.'}
+        <Text style={{ fontFamily: GILROY.semibold, color: '#101C10' }}>{translateUI("ui.4ced86a0426f95e8", undefined, "Note: ")}</Text>
+        {translateUI("ui.3e72fbecb283bbb2", undefined, "Minimum ")}{unitLabel ? (minQty === 1 ? unitLabel : translateUI("ui.24dabfd00d919de8", {value1: minQty, value2: unitLabel}, "{value1} × {value2}")) : translateUI("ui.4040b7c06c4e8773", {value1: minQty, value2: minQty === 1 ? 'unit' : 'units'}, "{value1} {value2}")}
+        {leadDays > 0 ? translateUI("ui.5b1c5b2d73e5eae0", {value1: leadDays}, " · {value1}-day advance booking.") : translateUI("ui.a94b047d5fb92c06", undefined, " · choose a delivery slot.")}
       </Text>
       </View>
 
-      <Text className="text-[13px] font-semibold text-ink/60">Pick a day</Text>
+      <Text className="text-[13px] font-semibold text-ink/60">{translateUI("ui.ad99c92449ae8127", undefined, "Pick a day")}</Text>
       <View className="flex-row" style={{ gap: 8 }}>
         {dates.map((d) => {
           const card = dayCard(d);
@@ -60,7 +63,7 @@ export function ProductPreorderOptions({ minQty, unitLabel, leadDays, value, onC
               key={d}
               accessibilityRole="radio"
               accessibilityState={{ selected, disabled: !enabled }}
-              accessibilityLabel={`${card.top} ${card.day} ${card.month}${enabled ? '' : ', not available'}`}
+              accessibilityLabel={translateUI("ui.c8e49aa41a569cfb", {value1: card.top, value2: card.day, value3: card.month, value4: enabled ? '' : ', not available'}, "{value1} {value2} {value3}{value4}")}
               disabled={!enabled}
               onPress={() => choose(d, value?.slotId)}
               className="flex-1 items-center rounded-[14px] border py-2.5"
@@ -78,7 +81,7 @@ export function ProductPreorderOptions({ minQty, unitLabel, leadDays, value, onC
         })}
       </View>
 
-      <Text className="text-[13px] font-semibold text-ink/60">Pick a time</Text>
+      <Text className="text-[13px] font-semibold text-ink/60">{translateUI("ui.ec116342c6998ca9", undefined, "Pick a time")}</Text>
       <View className="flex-row flex-wrap" style={{ gap: 8 }}>
         {slots.map((slot) => {
           const enabled = !!day && slotOpen(day, slot);

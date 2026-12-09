@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../features/language/translate";
 // A product's photos: one photo renders as a plain image; two or more become
 // a horizontal pager with dots (card: up to 3 round dots; hero: one per
 // photo, the active one widens). Used by
@@ -43,6 +44,7 @@ const IMAGE_POLICY = {
 } as const;
 
 function ProductImageGalleryImpl({ images, variant = 'card' }: Props) {
+  useLanguageRender();
   if (images.length <= 1) {
     return <Image source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} className="h-full w-full" resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />;
   }
@@ -52,6 +54,7 @@ function ProductImageGalleryImpl({ images, variant = 'card' }: Props) {
 }
 
 function Pager({ images, variant }: Required<Props>) {
+  useLanguageRender();
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const [swiped, setSwiped] = useState(false);
@@ -91,7 +94,7 @@ function Pager({ images, variant }: Required<Props>) {
           <CardDots count={images.length} index={index} />
         ) : (
           <View
-            accessibilityLabel={`Photo ${index + 1} of ${images.length}`}
+            accessibilityLabel={translateUI("ui.8474a54a4dfd1f3c", {value1: index + 1, value2: images.length}, "Photo {value1} of {value2}")}
             className="flex-row items-center rounded-full bg-white/80 px-1.5 py-1"
             style={{ gap: HERO_DOT.gap }}
           >
@@ -120,8 +123,9 @@ export function cardDotWindow(count: number, index: number): number[] {
 }
 
 function CardDots({ count, index }: { count: number; index: number }) {
+  useLanguageRender();
   return (
-    <View accessibilityLabel={`Photo ${index + 1} of ${count}`} className="flex-row items-center" style={{ gap: 2 }}>
+    <View accessibilityLabel={translateUI("ui.8474a54a4dfd1f3c", {value1: index + 1, value2: count}, "Photo {value1} of {value2}")} className="flex-row items-center" style={{ gap: 2 }}>
       {cardDotWindow(count, index).map((i) => (
         <View
           key={i}

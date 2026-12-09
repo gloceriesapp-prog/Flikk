@@ -3,6 +3,7 @@ import type { CreateOrderItem } from './orders';
 import type { CutSize, Serving } from '../store/cartIdentity';
 
 export interface CheckoutQuote {
+  welcome?: import('../features/welcome-delivery/useWelcomeDelivery').WelcomeDeliveryStatus;
   token: string;
   version: string;
   expiresAt: number;
@@ -46,6 +47,10 @@ export interface CheckoutQuote {
   // Whole cart is milk/bread/fish… from one shop: the morning slots it can
   // be booked into instead of quick delivery. Absent from older servers.
   morningSlots?: { id: string; label: string; starts_minute: number; ends_minute: number }[];
+  // Fish delivery types (backend lib/preorders.ts cartSchedule): the cart
+  // must (required) or may be delivered in one of these slots. oneShop false
+  // = pre-order fish can't be booked with items from other shops.
+  schedule?: { required: boolean; oneShop: boolean; slots: { id: string; label: string; starts_minute: number; ends_minute: number }[] } | null;
 }
 export function fetchCheckoutQuote(items: CreateOrderItem[], promoCode?: string, addressId?: string, tipAmount = 0): Promise<CheckoutQuote> {
   return apiRequest('/checkout/quote', { method: 'POST', body: { items, promo_code: promoCode, address_id: addressId, ...(tipAmount > 0 ? { tip_amount: tipAmount } : {}) } });

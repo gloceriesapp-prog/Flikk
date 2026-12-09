@@ -1,10 +1,13 @@
+import { ContentText } from "../../features/language/content/ContentText";
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // One Re-order row: photo, name, pack and today's price; "Re-order" on the
 // right adds it again (same addToCart as every ADD button), then turns into
 // the -/qty/+ stepper. Products with choices (packs, flavours, pre-order
 // slot) open the same picker the product cards use. Tapping the row opens
 // the product details.
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Add01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../components/AppIcon';
 import { AppImage as Image } from '../../components/AppImage';
@@ -25,6 +28,7 @@ const BLUE = actionColors.fill;
 const PHOTO_SIZE = 88;
 
 export function ReorderItemRow({ product }: { product: Product }) {
+  useLanguageRender();
   const [detailOpen, setDetailOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const availability = productAvailability(product);
@@ -37,7 +41,7 @@ export function ReorderItemRow({ product }: { product: Product }) {
 
   const photo = product.imageUrls?.[0] || product.imageUrl || PLACEHOLDER_IMAGE_URI;
   const reorder = () => choose ? setPickerOpen(true) : addToCart({
-    isAvailable: availability.isAvailable, id: lineId, productId: product.id, variantId: product.defaultVariantId, cutSize,
+    isAvailable: availability.isAvailable, id: lineId, productId: product.id, category: product.categoryLabel, variantId: product.defaultVariantId, cutSize,
     name: product.name, weight: product.weight, price: product.price, originalPrice: product.originalPrice,
     storeId: product.storeId ?? '', storeName: product.storeName, imageUrl: product.imageUrl,
   });
@@ -52,7 +56,7 @@ export function ReorderItemRow({ product }: { product: Product }) {
               accessibilityLabel={product.name} />
           </View>
           <View className="flex-1 gap-1">
-            <Text className="text-[16px] font-semibold leading-[21px] text-ink" numberOfLines={2}>{product.name}</Text>
+            <Text className="text-[16px] font-semibold leading-[21px] text-ink" numberOfLines={2}><ContentText entity="product" entityId={product.id} field="name" source={product.name} /></Text>
             <Text className="text-[14px] font-medium text-ink/50" numberOfLines={1}>{product.weight}</Text>
             <View className="flex-row items-center gap-1.5">
               <RupeePrice amount={product.price} size={17} numberOfLines={1} />
@@ -66,23 +70,23 @@ export function ReorderItemRow({ product }: { product: Product }) {
           <Text className="w-[108px] text-center text-[13.5px] font-bold text-[#B42318]">{availability.label ?? 'Unavailable'}</Text>
         ) : quantity > 0 && !choose ? (
           <View className="h-12 w-[108px] flex-row items-center justify-between rounded-2xl px-3" style={{ backgroundColor: BLUE }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Decrease quantity of ${product.name}`} onPress={() => decrementItem(lineId)} hitSlop={10}>
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: product.name}, "Decrease quantity of {value1}")} onPress={() => decrementItem(lineId)} hitSlop={10}>
               <AppIcon icon={MinusSignIcon} size={19} color="#FFFFFF" />
             </Pressable>
             <Text className="text-[16px] font-bold text-white">{quantity}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${product.name}`} onPress={() => incrementItem(lineId)} hitSlop={10}>
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: product.name}, "Increase quantity of {value1}")} onPress={() => incrementItem(lineId)} hitSlop={10}>
               <AppIcon icon={Add01Icon} size={19} color="#FFFFFF" />
             </Pressable>
           </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Re-order ${product.name}`} onPress={reorder}
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.db719879187c33b7", {value1: product.name}, "Re-order {value1}")} onPress={reorder}
             className="h-12 w-[108px] items-center justify-center rounded-2xl border-[1.5px] active:opacity-70" style={{ borderColor: BLUE }}>
-            <Text className="text-[16px] font-bold" style={{ color: BLUE }}>Re-order</Text>
+            <Text className="text-[16px] font-bold" style={{ color: BLUE }}>{translateUI("ui.c9ffb7e574ad8de9", undefined, "Re-order")}</Text>
           </Pressable>
         )}
       </View>
       <FlavourPickerSheet product={product} visible={pickerOpen} onClose={() => setPickerOpen(false)}
-        isAvailable={availability.isAvailable} availabilityLabel={availability.label} />
+        isAvailable={availability.isAvailable} availabilityLabel={availability.label}  onOpenDetails={() => setDetailOpen(true)} />
       <ProductDetailSheet product={product} visible={detailOpen} onClose={() => setDetailOpen(false)} />
     </>
   );

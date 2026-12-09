@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { priceCheckoutItems, type CheckoutProduct } from './checkoutItems.js';
-import { daysAhead, formatDeliveryWindow, isMorningCart, isMorningSlot, parsePreorder, preorderWindow } from './preorders.js';
+import { cartSchedule, daysAhead, formatDeliveryWindow, isMorningCart, isMorningSlot, parsePreorder, preorderWindow, resolvePreorder } from './preorders.js';
 
 const idli: CheckoutProduct = { id: '00000000-0000-4000-8000-0000000000a1', store_id: 'shop', is_in_stock: true, price: 40, unit: '4 pcs',
   preorder_enabled: true, preorder_min_qty: 10, preorder_lead_days: 1, product_variants: [] };
@@ -75,5 +75,34 @@ describe('morning slot', () => {
     expect(isMorningSlot({ ...slot, starts_minute: 720, ends_minute: 840 })).toBe(false);
     expect(preorderWindow({ date: '2026-11-07', slot_id: slot.id }, slot, 0, now).deliver_from).toBe('2026-11-07T01:30:00.000Z');
     expect(() => preorderWindow({ date: '2026-11-06', slot_id: slot.id }, slot, 0, now)).toThrow(/too soon/);
+  });
+});
+
+describe('fish delivery types', () => {
+  const fish = (slot_delivery: 'none' | 'optional' | 'required', store_id = 'shop') =>
+    ({ ...milk, id: `00000000-0000-4000-8000-0000000000${slot_delivery === 'none' ? 'c1' : slot_delivery === 'optional' ? 'c2' : 'c3'}`, store_id, slot_delivery });
+  const priced = (...products: CheckoutProduct[]) => priceCheckoutItems(products.map((p) => line(p, 1)), products);
+  it('carries the type onto priced lines, defaulting to quick delivery', () => {
+    expect(priced(milk)[0]!.slot_delivery).toBe('none');
+    expect(priced(fish('required'))[0]!.slot_delivery).toBe('required');
+  });
+  it('pre-order fish makes the cart need a time tomorrow; groceries ride along', () => {
+    expect(cartSchedule(priced(fish('required'), milk))).toEqual({ allowed: true, required: true, leadDays: 1, oneShop: true });
+    expect(cartSchedule(priced(fish('optional'), milk))).toEqual({ allowed: true, required: false, leadDays: 1, oneShop: true });
+    // Any cart can be scheduled (Now / Schedule switch)...
+    expect(cartSchedule(priced(milk))).toEqual({ allowed: true, required: false, leadDays: 1, oneShop: true });
+    // ...except bulk pre-orders and morning-delivery carts (own slots).
+    expect(cartSchedule(priceCheckoutItems([line(idli, 10)], [idli])).allowed).toBe(false);
+    expect(cartSchedule(priced({ ...milk, morning_slot: true })).allowed).toBe(false);
+    expect(cartSchedule(priced({ ...milk, morning_slot: true }, fish('required'))).required).toBe(true);
+    expect(cartSchedule(priced(fish('required'), { ...milk, store_id: 'other' })).oneShop).toBe(false);
+  });
+  it('schedules fish for tomorrow only: today and later days are refused', async () => {
+    // now = 2026-11-06 22:00 IST, so tomorrow is the 7th. Refused before any slot lookup.
+    for (const kind of ['optional', 'required'] as const) {
+      for (const date of ['2026-11-06', '2026-11-08']) {
+        await expect(resolvePreorder({ date, slot_id: slot.id }, priced(fish(kind), milk), now)).rejects.toMatchObject({ code: 'SCHEDULE_TOMORROW_ONLY' });
+      }
+    }
   });
 });

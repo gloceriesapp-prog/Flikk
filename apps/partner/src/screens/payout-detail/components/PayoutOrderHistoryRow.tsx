@@ -63,6 +63,15 @@ export function PayoutOrderHistoryRow({ order, isLast }: Props) {
           </Text>
         </View>
       </View>
+      {taxLine(order) && <Text className="mt-1 text-[12px] font-medium text-ink/40">{taxLine(order)}</Text>}
     </View>
   );
+}
+
+// "GST on fee ₹0.69 · TCS ₹1.50 · TDS ₹0.30", only the deductions that apply.
+function taxLine(order: ApiPayoutOrder): string | null {
+  const parts = ([['GST on fee', order.gstOnCommissionPaise], ['TCS', order.tcsPaise], ['TDS', order.tdsPaise]] as const)
+    .filter(([, paise]) => (paise ?? 0) > 0)
+    .map(([label, paise]) => `${label} ₹${((paise ?? 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
+  return parts.length ? parts.join(' · ') : null;
 }

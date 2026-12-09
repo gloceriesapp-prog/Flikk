@@ -1,0 +1,3375 @@
+{
+  "copy.cart.empty.subtitle": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.cart.empty.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.checkout.placeOrder.cta": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.bakery.banner.body": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.bakery.banner.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.categoryTab.empty.subtitle": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.categoryTab.empty.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.categoryTab.products.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.dealsForYou.cta": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.dealsForYou.subtitle": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.dealsForYou.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.deliveryNotice.highDemand": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.deliveryNotice.rain": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.deliveryNotice.rainAndDemand": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.everydayDairy.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.everydayEssentials.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.mostBought.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.newForYou.buttonText": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.newForYou.subtitle": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.newForYou.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.newOnGloceries.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.preorders.subtitle": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.preorders.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.priceDrops.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.quickCategories.hiddenTabs": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.quickCategories.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.todaysBestDeals.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.topRatedStores.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.trending.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.home.welcome.label": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.orders.empty.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.search.nearYou.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.serviceability.unavailable.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.store.categories.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.store.empty.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.wishlist.empty.subtitle": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.wishlist.empty.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.wishlist.title": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "copy.wishlist.unavailable.note": [
+    "packages/home-content/copyKeys.js"
+  ],
+  "ui.007f7d4876b09f6b": [
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx"
+  ],
+  "ui.008db8f9f6702de7": [
+    "apps/customer/src/components/BrandFooter.tsx"
+  ],
+  "ui.00db793f2b8cff97": [
+    "apps/customer/src/screens/profile/components/ProfileActionsBento.tsx"
+  ],
+  "ui.01436823867550f9": [
+    "apps/customer/src/features/app-updates/OtaUpdatePrompt.tsx"
+  ],
+  "ui.017e84fec8e79b80": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.019435fe4c6ad62a": [
+    "apps/customer/src/screens/home/fresh/home-grown-nearby/HomeGrownProduceScreen.tsx"
+  ],
+  "ui.01fc64beab7eb656": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.0259d407a4749290": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.02d2e6fb0a43be68": [
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.0312a889107bb652": [
+    "apps/customer/src/screens/home/festival/from-local-shops/FestivalStoreCard.tsx"
+  ],
+  "ui.032a5dab0875df10": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.03e2233df0abb87d": [
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx"
+  ],
+  "ui.040ec364eebaaaf1": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.040f7f9e4c206c6d": [
+    "apps/customer/src/screens/track-order/components/CancelOrderModal.tsx"
+  ],
+  "ui.0421de120444dad3": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerNameScreen.tsx",
+    "apps/customer/src/screens/profile/components/AccountDetailsCard.tsx"
+  ],
+  "ui.043ce31140c0eb4f": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.050773ab11d2f27f": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.05995391be6a2114": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.05c5014141ee45a0": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.05f8bb36f8813cd8": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx"
+  ],
+  "ui.078b8fd427808898": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.07a2f95e02b87e2c": [
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx"
+  ],
+  "ui.07adfb93765dabab": [
+    "apps/customer/src/features/onboarding-tips/UdupiModeTip.tsx"
+  ],
+  "ui.07ca547e360bd259": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.07cc8db7743d4d3c": [
+    "apps/customer/src/store/useLocationStore.ts"
+  ],
+  "ui.08becf6b6c091441": [
+    "apps/customer/src/screens/home/regional/shop-by-category/data.ts"
+  ],
+  "ui.090ed4316f1d99fd": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterBar.tsx",
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.09131ab79ba50e55": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx"
+  ],
+  "ui.0938a4c323a3a11f": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.097b6a51e3476f7c": [
+    "apps/customer/src/components/PopularBrands/PopularBrands.tsx",
+    "apps/customer/src/screens/categories/AllBrandsScreen.tsx"
+  ],
+  "ui.09aa6ef97265db2d": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.09af1002abafb2da": [
+    "apps/customer/src/features/app-updates/OtaUpdatePrompt.tsx"
+  ],
+  "ui.09b6eac6313afb66": [
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx"
+  ],
+  "ui.0a70466e95f24185": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.0a758567f18292e1": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.0a7988dac6799234": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
+  ],
+  "ui.0ab4d0cee3a18a6e": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx"
+  ],
+  "ui.0b08650a5b761476": [
+    "apps/customer/src/screens/home/regional/coconut-oil/CoconutOilScreen.tsx"
+  ],
+  "ui.0b2908e21ef780b1": [
+    "apps/customer/src/screens/home/festival/data.ts"
+  ],
+  "ui.0b5c594c8b08734a": [
+    "apps/customer/src/components/ProductDetailSheet/PreorderQuantitySelector.tsx"
+  ],
+  "ui.0b754aff3ac085fb": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx"
+  ],
+  "ui.0c2c0482a5a91501": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.0c31118c04688fac": [
+    "apps/customer/src/screens/track-order/components/CancelOrderModal.tsx"
+  ],
+  "ui.0c3b570b6aaf9040": [
+    "apps/customer/src/screens/home/store-types/StoreTypesSection.tsx"
+  ],
+  "ui.0c6149476e6bb5a7": [
+    "apps/customer/src/navigation/RootNavigator.tsx"
+  ],
+  "ui.0c6b84f4126036d4": [
+    "apps/customer/src/features/onboarding-tips/UdupiModeTip.tsx"
+  ],
+  "ui.0c843ea50d04fd8d": [
+    "apps/customer/src/features/active-order-tracker/ActiveOrderBar.tsx",
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx",
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.0cdcc12f4c9c0709": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.0d01228a08fab671": [
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx"
+  ],
+  "ui.0d84bca76a067264": [
+    "apps/customer/src/screens/home/fresh/fruit-favourites/FruitFavouritesScreen.tsx"
+  ],
+  "ui.0dc458c519d3294e": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.0e4283d450c714b5": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.0e76960093379060": [
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx"
+  ],
+  "ui.0ecba1370ba1753f": [
+    "apps/customer/src/screens/home/deals/DealCard.tsx",
+    "apps/customer/src/screens/store-list/popular/PopularProductRow.tsx"
+  ],
+  "ui.0f2d057ac07547b5": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.0f6f411efde1a32f": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.0f7d4664a9bcd28a": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.0facc6aa83d56136": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerNameScreen.tsx"
+  ],
+  "ui.0fba127b924c0a3a": [
+    "apps/customer/src/screens/home/festival/light-up-home/data.ts"
+  ],
+  "ui.0fdd40f402622532": [
+    "apps/customer/src/screens/payment-status/PaymentStatusScreen.tsx"
+  ],
+  "ui.101e33ba02123890": [
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx"
+  ],
+  "ui.104b6eb41be38459": [
+    "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
+  ],
+  "ui.10cb7df01c069906": [
+    "apps/customer/src/store/useAuthStore.ts"
+  ],
+  "ui.11861a9de84d214d": [
+    "apps/customer/src/screens/checkout/components/DeliveryAddressCard.tsx"
+  ],
+  "ui.11a2a194e39034e5": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.11a6767d5674c7e4": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerSheet.tsx",
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx",
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx",
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx",
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.11bbc0dc320293dd": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.12c18ae53572ea57": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
+  "ui.12c334d5ca26cb02": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.12d3c69b077c92dc": [
+    "apps/customer/src/screens/address/deliveryInstructions.ts"
+  ],
+  "ui.1372e887a781d68c": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.145603eb8a0bfa98": [
+    "apps/customer/src/screens/store-detail/components/StoreProductFilterBar.tsx"
+  ],
+  "ui.1479f0193b243a64": [
+    "apps/customer/src/screens/store-list/all-stores/AllStoresSection.tsx"
+  ],
+  "ui.14a72ec4478dee79": [
+    "apps/customer/src/screens/home/today-grid/components/TodayGridSkeleton.tsx"
+  ],
+  "ui.14b67e6207b2b806": [
+    "apps/customer/src/screens/home/festival/from-local-shops/FestivalStoreCard.tsx",
+    "apps/customer/src/screens/home/groceries/shops-you-know/GroceryStorePreviewCard.tsx",
+    "apps/customer/src/screens/home/regional/nearby-shops/RegionalShopCard.tsx",
+    "apps/customer/src/screens/store-list/components/StoreFilterBar.tsx"
+  ],
+  "ui.14d7b6fdf4975178": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.1509f561f2416598": [
+    "apps/customer/src/screens/profile/components/AccountDetailsCard.tsx"
+  ],
+  "ui.159418b572f4ad28": [
+    "apps/customer/src/payments/UpiDiscoveryStatus.tsx"
+  ],
+  "ui.15a920971d1b9f2a": [
+    "apps/customer/src/screens/categories/components/BrandHeader.tsx"
+  ],
+  "ui.161377c1dbcc6c3d": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.166aca2d6ac1cfd3": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.16d26116c2f4536e": [
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx"
+  ],
+  "ui.173ef0588de4ede5": [
+    "apps/customer/src/screens/categories/BrandProductsScreen.tsx"
+  ],
+  "ui.1752bbaaf8e3d6e4": [
+    "apps/customer/src/screens/home/festival/collections/useFestivalCollection.ts"
+  ],
+  "ui.176afd02072f8b0f": [
+    "apps/customer/src/screens/location/components/MapLoadingState.tsx"
+  ],
+  "ui.17af1ea55733828e": [
+    "apps/customer/src/components/ProductDetailSheet/ProductCutOptions.tsx"
+  ],
+  "ui.17d36562c4fe0188": [
+    "apps/customer/src/screens/home/festival/components/FestivalProductDetails.tsx"
+  ],
+  "ui.17dfa160ba864dff": [
+    "apps/customer/src/screens/categories/AllBrandsScreen.tsx"
+  ],
+  "ui.187be5793aa3c276": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx",
+    "apps/customer/src/screens/payment-method/components/PopularBanksGrid.tsx"
+  ],
+  "ui.18f7df69586b81c8": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.190619f042e282ae": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.194a4b4728e0cb06": [
+    "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx",
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.19766ed6ccb2f4a3": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx",
+    "apps/customer/src/screens/profile/components/AccountDetailsCard.tsx"
+  ],
+  "ui.19b5b0f3b6e85486": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx"
+  ],
+  "ui.19caba94857bdda0": [
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.19f1fa5ec989d121": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillRow.tsx"
+  ],
+  "ui.1a22b9d024a1ead4": [
+    "apps/customer/src/features/order-rating/components/DeliveryRatingSection.tsx"
+  ],
+  "ui.1a41929b625d8702": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.1a5ac0bd0b6b5765": [
+    "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
+  ],
+  "ui.1a70f588fbd4668b": [
+    "apps/customer/src/screens/home/festival/collections/useFestivalCollection.ts"
+  ],
+  "ui.1acd7aff48ba4725": [
+    "apps/customer/src/components/ProductDetailSheet/ProductCutOptions.tsx"
+  ],
+  "ui.1b2bd5c48b08b4cd": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.1b3ea8013e6f4641": [
+    "apps/customer/src/features/customer-care/RefundsScreen.tsx"
+  ],
+  "ui.1b63150823033231": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.1b87e4781b4076b7": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.1c400cea71c895bc": [
+    "apps/customer/src/screens/home/festival/banner/FestivalBanner.tsx"
+  ],
+  "ui.1d35b18843faeea9": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.1d7520311667ae34": [
+    "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx"
+  ],
+  "ui.1d82b1db3b4a1f97": [
+    "apps/customer/src/screens/payment-status/PaymentStatusScreen.tsx"
+  ],
+  "ui.1e006e1c77b5e3c1": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.1e68fc79bf31c5ea": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupStatus.tsx"
+  ],
+  "ui.1e72d68626d1017a": [
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.1e939cea56076ba3": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.1ea4f2b60ff4eb77": [
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx"
+  ],
+  "ui.1f187274a5177e6d": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/FreshCategoryScreen.tsx"
+  ],
+  "ui.1f5627880db3ce42": [
+    "apps/customer/src/screens/home/sections/allTabLayout.ts"
+  ],
+  "ui.1f6fa6f69d185e60": [
+    "apps/customer/src/features/active-order-tracker/ActiveOrderBar.tsx",
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx",
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.1f8ecc2426e4040e": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.1fe036dfa42bc508": [
+    "apps/customer/src/screens/search/components/SearchTypeahead.tsx"
+  ],
+  "ui.20233c406d83aaab": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx"
+  ],
+  "ui.2074e3ba07d2bd99": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.20af602a25f73d17": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.20f3f9a87a9f694b": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.210ddabba40a4a3f": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx"
+  ],
+  "ui.21146f48f168b3b5": [
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.2170da624524224a": [
+    "apps/customer/src/features/order-rating/components/RatingStars.tsx"
+  ],
+  "ui.21b111cbfe6e8fca": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx"
+  ],
+  "ui.21bd4a6572e15b7a": [
+    "apps/customer/src/screens/store-list/all-stores/AllStoresSection.tsx"
+  ],
+  "ui.21f64e43436a3054": [
+    "apps/customer/src/screens/store-detail/components/StoreDetailHeader.tsx"
+  ],
+  "ui.21fd214e70578ccd": [
+    "apps/customer/src/screens/home/loading/HomeLoader.tsx"
+  ],
+  "ui.22a2886bf3c33236": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.22d13c6280096891": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.22f6f796f11212e4": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.22f8b3719bd85635": [
+    "apps/customer/src/screens/store-list/all-stores/AllStoresSection.tsx"
+  ],
+  "ui.232f2a7e73c477c6": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.2360c6072a08b4ce": [
+    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
+  ],
+  "ui.23e39291d6135814": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx",
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx",
+    "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
+  ],
+  "ui.23f4710da9ef8e4f": [
+    "apps/customer/src/screens/home/top-rated-stores/TopRatedStoresSection.tsx"
+  ],
+  "ui.23ff11708a1da4a1": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "ui.24c692809c098839": [
+    "apps/customer/src/screens/cart/components/StoreClosedNotice.tsx"
+  ],
+  "ui.24cf95abda497541": [
+    "apps/customer/src/screens/address/deliveryInstructions.ts"
+  ],
+  "ui.24dabfd00d919de8": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.252b99c4a76398a5": [
+    "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx",
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.255f3cf97c42f0e7": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.2614b42d84522691": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.2687ff7cb803a7b0": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "ui.26d4a994a46974c8": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.26d50444c960345a": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/data.ts"
+  ],
+  "ui.27303d7fac593477": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx",
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.2765459db7a221cd": [
+    "apps/customer/src/screens/home/festival/from-local-shops/FestivalStoreCard.tsx"
+  ],
+  "ui.277fef9c27354b40": [
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.27b36a3d74d98882": [
+    "apps/customer/src/features/customer-care/refundPresentation.ts"
+  ],
+  "ui.27db4020e357c76e": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.280ac56c89dff2a4": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.282f7260ad271c3b": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.28c0e12158d9f5cf": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.28ca41af2599a077": [
+    "apps/customer/src/screens/location/LocationPermissionScreen.tsx"
+  ],
+  "ui.28d03596d24eeb4e": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.292c06f0045a45d0": [
+    "apps/customer/src/screens/store-list/components/StoreFilterBar.tsx",
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.2932a90f2256df78": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.294340475ffdf782": [
+    "apps/customer/src/screens/payment-status/PaymentStatusScreen.tsx"
+  ],
+  "ui.29a390f9237e3c84": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.29f2f1ed9d912f43": [
+    "apps/customer/src/features/order-rating/components/DeliveryRatingSection.tsx",
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx",
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.2a1b950f98111cf7": [
+    "apps/customer/src/components/ProductDetailSheet/ProductFlavourOptions.tsx"
+  ],
+  "ui.2a5cf52c09afcec2": [
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.2ac741e6203af759": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.2ae6c974eec6c94c": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.2b25b23450fcff31": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.2b58e769257cdf09": [
+    "apps/customer/src/screens/track-order/components/OrderInfoCard.tsx"
+  ],
+  "ui.2bc0684bfe50e48d": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupStatus.tsx"
+  ],
+  "ui.2bd28761dcb5656e": [
+    "apps/customer/src/screens/home/components/HighDemandBadge.tsx"
+  ],
+  "ui.2c05f56843cb43f9": [
+    "apps/customer/src/screens/cart/components/MorningSlotChooser.tsx"
+  ],
+  "ui.2c0702ad0f99a405": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.2c1f2b1701a86e64": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.2c4722b6ede3fc3b": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.2c6b2e253c01fb2e": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerNameScreen.tsx",
+    "apps/customer/src/screens/profile/components/AccountDetailsCard.tsx"
+  ],
+  "ui.2c756cb548b0cdb3": [
+    "apps/customer/src/components/PopularBrands/PopularBrands.tsx"
+  ],
+  "ui.2cbf6555f21e4539": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.2d23581045037e66": [
+    "apps/customer/src/screens/categories/BrandProductsScreen.tsx"
+  ],
+  "ui.2e00ba716fe55018": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.2e35d0b72af5ccee": [
+    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+  ],
+  "ui.2e3d7173f1e75a22": [
+    "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
+  ],
+  "ui.2e46a298bd68940d": [
+    "apps/customer/src/screens/home/regional/shop-by-category/data.ts"
+  ],
+  "ui.2ef905944f704515": [
+    "apps/customer/src/screens/home/category-page/components/CategoryDeliveryNote.tsx"
+  ],
+  "ui.2efb654c3f5f9ac7": [
+    "apps/customer/src/screens/home/regional/nearby-shops/RegionalShopCard.tsx"
+  ],
+  "ui.2f36bbee1a6ffbec": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx"
+  ],
+  "ui.2fc060f02c8b2714": [
+    "apps/customer/src/components/EtaPill.tsx",
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.2fc7ef3c221af709": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx",
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx",
+    "apps/customer/src/screens/home/deals/DealCard.tsx",
+    "apps/customer/src/screens/home/products/ProductCardCartControl.tsx",
+    "apps/customer/src/screens/reorder/ReorderItemRow.tsx",
+    "apps/customer/src/screens/store-list/popular/PopularProductRow.tsx"
+  ],
+  "ui.2fe8a61c3b70a547": [
+    "apps/customer/src/screens/address/deliveryInstructions.ts"
+  ],
+  "ui.2fff7d7bab248026": [
+    "apps/customer/src/screens/home/groceries/kitchen-essentials/KitchenEssentialsScreen.tsx"
+  ],
+  "ui.3044c75602f03114": [
+    "apps/customer/src/screens/store-detail/components/StoreSortSheet.tsx"
+  ],
+  "ui.304590c8ea6171be": [
+    "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
+  ],
+  "ui.30461cbde12ae2de": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.30cc67dfea4b4e22": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx"
+  ],
+  "ui.30ffdf11ac3dcb22": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.313e33dc200c0158": [
+    "apps/customer/src/screens/address/components/DeliveryInstructionsCard.tsx"
+  ],
+  "ui.31d71b3b5994f3e3": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.31e10f851c941589": [
+    "apps/customer/src/screens/home/fresh/components/FreshProduceTabs.tsx"
+  ],
+  "ui.31e392d1c0378bec": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx",
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.31fbef162594de01": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx",
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx",
+    "apps/customer/src/screens/LoginScreen.tsx",
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.322a6fb9ee2165df": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.3233cb049ab7f4ed": [
+    "apps/customer/src/screens/address/components/OrderingForToggle.tsx"
+  ],
+  "ui.323ff312cbc100ed": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.324fd461f88e3198": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.32944f26fb95eefb": [
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.32a700e345b93b16": [
+    "apps/customer/src/screens/cart/components/CheckoutSkeleton.tsx"
+  ],
+  "ui.32c8e071fb8e25b0": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "ui.32c9abddac557750": [
+    "apps/customer/src/screens/track-order/components/RiderLiveMap.tsx"
+  ],
+  "ui.32da73a0316b5a41": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.333b01dbfaee0ba3": [
+    "apps/customer/src/screens/track-order/components/GlidingRider.tsx"
+  ],
+  "ui.3360605fe7dd5b75": [
+    "apps/customer/src/screens/cart/components/FreeDeliveryProgressCard.tsx"
+  ],
+  "ui.345c9a18bbbccf9f": [
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.3496dcaf645f2454": [
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx"
+  ],
+  "ui.34b29566a22c8189": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.35053548d56db834": [
+    "apps/customer/src/screens/track-order/sections/delivery-details/DeliveryDetailsSection.tsx"
+  ],
+  "ui.36bc7f9b965c8fd3": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.36bd69acb2dff3f2": [
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx"
+  ],
+  "ui.36d81c2379c23225": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.371b3b44cc2149ac": [
+    "apps/customer/src/payments/useInstalledUpiApps.ts"
+  ],
+  "ui.383d9f91e653e27b": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx"
+  ],
+  "ui.3848efcfecee07a6": [
+    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
+  ],
+  "ui.386b9144ee224202": [
+    "apps/customer/src/utils/openLink.ts"
+  ],
+  "ui.387d4960d5630a01": [
+    "apps/customer/src/screens/address/components/DeliveryInstructionsCard.tsx"
+  ],
+  "ui.38f519b7da68e9b9": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.3960b93d36cb3b86": [
+    "apps/customer/src/screens/search/SearchScreen.tsx"
+  ],
+  "ui.396ac801264e2c3a": [
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.3a65dd030bf70a7a": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.3a69f897298e727e": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.3a78695388b38b5c": [
+    "apps/customer/src/screens/track-order/TrackOrderPreviewScreen.tsx"
+  ],
+  "ui.3ad8e641c33d11de": [
+    "apps/customer/src/screens/profile/components/AccountDetailsCard.tsx"
+  ],
+  "ui.3ade959fcc5701a2": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.3b01b5232e628e33": [
+    "apps/customer/src/features/customer-care/refundPresentation.ts"
+  ],
+  "ui.3b7ea51793e9d906": [
+    "apps/customer/src/screens/search/components/SearchHeader.tsx"
+  ],
+  "ui.3b8144a01dea484e": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.3ba4f61a5e803100": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.3bd81ebb4af641a2": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx"
+  ],
+  "ui.3c4fd6be3a05205e": [
+    "apps/customer/src/screens/home/components/StoreTileCard.tsx",
+    "apps/customer/src/screens/home/festival/from-local-shops/FestivalStoreCard.tsx"
+  ],
+  "ui.3c5ac9e13c905fdc": [
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.3c7279402a368c4f": [
+    "apps/customer/src/screens/home/today-grid/useCardTap.ts"
+  ],
+  "ui.3d332daf9b62236a": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.3d56d71fd76281b3": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.3d80649c99f6c0d0": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.3dd0130df3a1875d": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.3ddbbccabdfce06c": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.3e4515c11f958ba1": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.3e72fbecb283bbb2": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.3eaa6b36b0b665a7": [
+    "apps/customer/src/screens/purchase/loading/PurchaseLoadingMessage.tsx"
+  ],
+  "ui.3eeb7e96e59ce40f": [
+    "apps/customer/src/components/BottomNavBar/PreOrderNavButton.tsx"
+  ],
+  "ui.3f1098bd0f498a60": [
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx"
+  ],
+  "ui.3f4b146706b32341": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.3f7147c7a1c83d2e": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryDetailsCard.tsx",
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.3f940108cb1ecd9c": [
+    "apps/customer/src/location/geocoding.ts"
+  ],
+  "ui.3fa137d4458ff7b2": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.3fa7c5ef191f6fdd": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.3fd811450b284dbb": [
+    "apps/customer/src/features/notifications/navigation.ts"
+  ],
+  "ui.3fe5bf7be705156d": [
+    "apps/customer/src/screens/home/fresh/components/FreshProduceTabs.tsx"
+  ],
+  "ui.403151089cb1cbbd": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.4035dc0aa66010c0": [
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.4040b7c06c4e8773": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx",
+    "apps/customer/src/screens/home/today-grid/components/CardTag.tsx",
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx",
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.408b05c97145e3ef": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.40a91b6b4c31d675": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.40ac7ffb265ffc8b": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.40bb6b3dfcf70258": [
+    "apps/customer/src/components/BrandFooter.tsx"
+  ],
+  "ui.410d5595dd747cfd": [
+    "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
+  ],
+  "ui.4114b2349cd46dd7": [
+    "apps/customer/src/screens/cart/components/CartDeliveryAddressCard.tsx"
+  ],
+  "ui.4237b3b44dd9a860": [
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.42c6b818dcbcb4c3": [
+    "apps/customer/src/components/BrandFooter.tsx"
+  ],
+  "ui.43131a04c8e423c3": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.4318ce2c4d009115": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.441f92dae8595af2": [
+    "apps/customer/src/screens/home/today-grid/card-page/CardPageSectionView.tsx"
+  ],
+  "ui.442f17856787a27b": [
+    "apps/customer/src/components/ProductPriceRow.tsx",
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx"
+  ],
+  "ui.4491541b2b1a015b": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.4523dea422682aa1": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.464c4ffd019e1e96": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx"
+  ],
+  "ui.46570c771ff507b1": [
+    "apps/customer/src/features/app-updates/OtaUpdatePrompt.tsx"
+  ],
+  "ui.4660a983366f7101": [
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx"
+  ],
+  "ui.46a6a88b063b47e6": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.46bb669f4bac5d0a": [
+    "apps/customer/src/screens/checkout/components/TotalAmountCard.tsx"
+  ],
+  "ui.46cdcb2a33fa1d31": [
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx",
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.46d9d52a01726a36": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.46fc4379ef7a8b76": [
+    "apps/customer/src/screens/home/festival/fruits-for-the-festival/previewProducts.ts"
+  ],
+  "ui.47034d008942f130": [
+    "apps/customer/src/store/addToCart.ts"
+  ],
+  "ui.4735a04491f50e89": [
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx"
+  ],
+  "ui.474a987f3bbe57fe": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx"
+  ],
+  "ui.47732387b91723a6": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.4787eaf7c938045f": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.481665a0a4d21681": [
+    "apps/customer/src/screens/home/content/ContentState.tsx"
+  ],
+  "ui.481859b689b0d0d9": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.48bdf04145361487": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.4915699d3b110aca": [
+    "apps/customer/src/screens/location/LocationPermissionScreen.tsx"
+  ],
+  "ui.495acc6fa674775f": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx",
+    "apps/customer/src/screens/home/content/HomeContentCollectionScreen.tsx"
+  ],
+  "ui.49616145514e9abf": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.49c266baaaa70981": [
+    "apps/customer/src/screens/categories/CategoriesScreen.tsx",
+    "apps/customer/src/screens/home/components/RotatingSearchHint.tsx"
+  ],
+  "ui.4a00f69cf58af71b": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx"
+  ],
+  "ui.4a33eacd5fa65f2b": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx",
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.4aab543ae2f2be14": [
+    "apps/customer/src/screens/home/sweets/SweetsTabContent.tsx"
+  ],
+  "ui.4afa55bf7aec7ddc": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.4b0f6f77c01e11de": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx"
+  ],
+  "ui.4b26353b5ae93892": [
+    "apps/customer/src/screens/home/festival/light-up-home/data.ts"
+  ],
+  "ui.4b3c6f15929b2817": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerSheet.tsx"
+  ],
+  "ui.4bd227f09d26fdd8": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.4c021c3e7cf1b2d0": [
+    "apps/customer/src/screens/store-list/popular/PopularThisWeekSection.tsx"
+  ],
+  "ui.4c82cdb9af73c6d4": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.4ca8ab36cd60d64d": [
+    "apps/customer/src/screens/order-placed/OrderPlacedScreen.tsx"
+  ],
+  "ui.4ced86a0426f95e8": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx",
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.4d3b598bbeda310c": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.4e29eb3656d8b9fb": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.4e41cfde423f6718": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.4e4e81bfb6672e1f": [
+    "apps/customer/src/features/customer-care/refundPresentation.ts"
+  ],
+  "ui.4ed86c9d9dc21b9a": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.4edc8bfafc6bd936": [
+    "apps/customer/src/screens/search/SearchScreen.tsx"
+  ],
+  "ui.4ee2a37b93596023": [
+    "apps/customer/src/screens/cart/components/MorningSlotChooser.tsx"
+  ],
+  "ui.500758af35fbefdf": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.5039fa855b847144": [
+    "apps/customer/src/components/BottomNavBar/PreOrderNavButton.tsx",
+    "apps/customer/src/screens/pre-order/PreOrderScreen.tsx"
+  ],
+  "ui.5047300163b29ac7": [
+    "apps/customer/src/screens/payment-method/useRecoveredPayment.ts"
+  ],
+  "ui.506ff394621596dd": [
+    "apps/customer/src/screens/LoginScreen.tsx",
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.508fc35c9e26a9ca": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterBar.tsx"
+  ],
+  "ui.509be3845ff3e81d": [
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.50dddedb9e89ccfc": [
+    "apps/customer/src/screens/track-order/sections/order-summary/components/OrderSummaryProductCard.tsx"
+  ],
+  "ui.513f302d5d63d684": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerSheet.tsx"
+  ],
+  "ui.521f531a84069d4b": [
+    "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
+  ],
+  "ui.5287759c36221977": [
+    "apps/customer/src/features/order-rating/useOrderRating.ts"
+  ],
+  "ui.52a4ed5f73ab7c6b": [
+    "apps/customer/src/screens/store-list/components/RequestProductFooter.tsx"
+  ],
+  "ui.52b835ce20c62247": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/data.ts"
+  ],
+  "ui.52bfe584a5fc4505": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx",
+    "apps/customer/src/screens/store-list/components/StoreCard.tsx"
+  ],
+  "ui.52ee7f53d23f6af8": [
+    "apps/customer/src/screens/home/festival/greeting/data.ts"
+  ],
+  "ui.533f3586a4ed2ea7": [
+    "apps/customer/src/features/customer-care/RefundsScreen.tsx"
+  ],
+  "ui.534dd7d583096a14": [
+    "apps/customer/src/screens/home/content/ContentTiles.tsx",
+    "apps/customer/src/screens/home/content/PhotoCategoryRail.tsx",
+    "apps/customer/src/screens/home/groceries/shop-by-category/GroceryCategoryGrid.tsx"
+  ],
+  "ui.535aa7de5c7e9a62": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.53f004f15a5fd2c8": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.54711b790f97c3ba": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.5472092eb4737c13": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.547dfe5364039dc5": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.56809e32c8feb103": [
+    "apps/customer/src/screens/location/components/MapLoadingState.tsx"
+  ],
+  "ui.56d7e1bfde35673c": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.56ef8f20955f2564": [
+    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+  ],
+  "ui.573cc7163e9813d7": [
+    "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx"
+  ],
+  "ui.5759f7a91e74a6b6": [
+    "apps/customer/src/screens/purchase/components/PurchaseRecommendations.tsx"
+  ],
+  "ui.57c1c95ae3f21e51": [
+    "apps/customer/src/screens/home/festival/banner/FestivalBanner.tsx"
+  ],
+  "ui.57d21d0c385cfbdd": [
+    "apps/customer/src/components/ProductDetailSheet/ProductFlavourOptions.tsx"
+  ],
+  "ui.57d2afaba25115e0": [
+    "apps/customer/src/screens/track-order/components/RiderLiveMap.tsx"
+  ],
+  "ui.57fd7a0cf33f2666": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.582b5b4dc59d26e1": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.5850cdf59f0e78a5": [
+    "apps/customer/src/features/active-order-tracker/ActiveOrderBar.tsx"
+  ],
+  "ui.586a3fe973103597": [
+    "apps/customer/src/screens/track-order/data.ts"
+  ],
+  "ui.58a75c5df33fe436": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.58aa4e3a130efbd0": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerSheet.tsx",
+    "apps/customer/src/components/ProductDetailSheet/ProductVariantOptions.tsx"
+  ],
+  "ui.58ee6e83e80e1489": [
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.594015196a5f8bbd": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.59e7c86aca47ac9c": [
+    "apps/customer/src/screens/home/fresh/everyday-vegetables/EverydayVegetablesScreen.tsx"
+  ],
+  "ui.5a4cddd262036136": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.5a79edda3e34d40e": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.5a89edf2867d98dd": [
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx"
+  ],
+  "ui.5ad3dbd1242a4cea": [
+    "apps/customer/src/features/onboarding-tips/UdupiModeTip.tsx"
+  ],
+  "ui.5b1c5b2d73e5eae0": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.5b460ea83cda0890": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerAgeScreen.tsx"
+  ],
+  "ui.5b5a305d183a2c67": [
+    "apps/customer/src/screens/home/regional/components/RegionalSectionState.tsx"
+  ],
+  "ui.5c11bd661c8f400a": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.5c7057e14c61d206": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.5c9a66104c261777": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.5ca26b5dbb2812f9": [
+    "apps/customer/src/features/customer-care/RefundsScreen.tsx"
+  ],
+  "ui.5d1fbc8e03026899": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.5dd37f5b6ed4222d": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.5dd46ecd36920104": [
+    "apps/customer/src/store/useAuthStore.ts"
+  ],
+  "ui.5e0aa53f41a26fe8": [
+    "apps/customer/src/components/ProductPriceRow.tsx"
+  ],
+  "ui.5e1495103435d0c3": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.5e39e86364c58a90": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.5e4815e9642ebfb3": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.5e48929a30f339bf": [
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx"
+  ],
+  "ui.5e5716158247750f": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx",
+    "apps/customer/src/screens/cart/components/AddressSelectSheet.tsx"
+  ],
+  "ui.5e60331cd53980cc": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.5f1260383548f655": [
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.5f1e4b4f1734094b": [
+    "apps/customer/src/screens/cart/components/CheckoutSkeleton.tsx"
+  ],
+  "ui.5f2c8067cc3f3b28": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx"
+  ],
+  "ui.5f3c4f8580d392e4": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx",
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.5faa986af29094fd": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.5fc1e254525d30b4": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.60d6766a9e62463a": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.6201111b83a0cb5b": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.62079a335df06ab3": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.6246e72f28743a17": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.62ce18ee296879eb": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx"
+  ],
+  "ui.63568f0582af1e88": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.638e249f4a15ebb8": [
+    "apps/customer/src/screens/purchase/components/PurchaseSearchBar.tsx"
+  ],
+  "ui.63bbd08c916b4e99": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.63bf045213cebbaf": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx"
+  ],
+  "ui.63c4d1d55d4e994c": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupStatus.tsx"
+  ],
+  "ui.640173c2be8ce6c5": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
+  ],
+  "ui.6412ec0e79f2ea03": [
+    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
+  ],
+  "ui.6414be60e37fba8f": [
+    "apps/customer/src/screens/home/festival/collections/useFestivalCollection.ts"
+  ],
+  "ui.64747df3924d3500": [
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx"
+  ],
+  "ui.647e379b8e6bb6ca": [
+    "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
+  ],
+  "ui.6558e4d553d16551": [
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx"
+  ],
+  "ui.65925539be92bd1b": [
+    "apps/customer/src/screens/store-detail/components/StorePriceRangeSheet.tsx"
+  ],
+  "ui.6596183266e1aecc": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.65c53ebdf8045599": [
+    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+  ],
+  "ui.65de8fe2269137fb": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailInfo.tsx"
+  ],
+  "ui.65e73454f6bd035f": [
+    "apps/customer/src/screens/home/regional/nearby-shops/RegionalShopCard.tsx"
+  ],
+  "ui.6606d78c4c70a547": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.66962f72a0888373": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.66ed4666bf967c07": [
+    "apps/customer/src/screens/home/groceries/breakfast-essentials/BreakfastEssentialsScreen.tsx"
+  ],
+  "ui.675522ec98c7724d": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.67a69d9b529126f0": [
+    "apps/customer/src/screens/home/sweets/SweetsTabContent.tsx"
+  ],
+  "ui.682be64ae7801fd0": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.688f10444a679a59": [
+    "apps/customer/src/screens/address/components/AddressTypePicker.tsx"
+  ],
+  "ui.68cb61dc5053ae9a": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx"
+  ],
+  "ui.69083b7fe01a055c": [
+    "apps/customer/src/screens/address/components/ReceiverDetailsCard.tsx"
+  ],
+  "ui.6914ba38bf46fb13": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.6980662cc1bc6ef8": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx"
+  ],
+  "ui.69d308d2af9704d4": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.6a40edf1fc87a29f": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.6a4e196df420bd58": [
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.6a5931a3e05ea4c4": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.6a6f1c78f49e197c": [
+    "apps/customer/src/screens/cart/components/FreeDeliveryProgressCard.tsx"
+  ],
+  "ui.6a771a0a59c74909": [
+    "apps/customer/src/screens/categories/BrandProductsScreen.tsx"
+  ],
+  "ui.6aadac2f2b7a6b8e": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailSheet.tsx",
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx",
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx",
+    "apps/customer/src/screens/OtpVerificationScreen.tsx",
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx",
+    "apps/customer/src/screens/address/AddressFormScreen.tsx",
+    "apps/customer/src/screens/cart/CartScreen.tsx",
+    "apps/customer/src/screens/categories/AllBrandsScreen.tsx",
+    "apps/customer/src/screens/categories/BrandProductsScreen.tsx",
+    "apps/customer/src/screens/category-detail/components/CategoryDetailHeader.tsx",
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx",
+    "apps/customer/src/screens/home/fresh/shop-fresh/FreshCategoryScreen.tsx",
+    "apps/customer/src/screens/home/regional/shop-by-category/RegionalCategoryScreen.tsx",
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx",
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx",
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx",
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx",
+    "apps/customer/src/screens/search/components/SearchHeader.tsx",
+    "apps/customer/src/screens/store-detail/components/StoreDetailHeader.tsx",
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.6af8e6c97ee422e5": [
+    "apps/customer/src/screens/home/category-page/HomeCategoryScreen.tsx"
+  ],
+  "ui.6b2fd69ca13afe82": [
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.6b37bd35081fcbc6": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.6b9466c858e5277c": [
+    "apps/customer/src/screens/address/components/DeliveryInstructionsCard.tsx"
+  ],
+  "ui.6bbb89ee5d48b326": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.6c13b05a889d7e18": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
+  "ui.6c13d1198cd5a43d": [
+    "apps/customer/src/screens/categories/AllBrandsScreen.tsx",
+    "apps/customer/src/screens/categories/BrandProductsScreen.tsx",
+    "apps/customer/src/screens/home/content/HomeContentCollectionScreen.tsx"
+  ],
+  "ui.6c200a8a390e2b61": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx",
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.6c2d271a4052b925": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.6c455f5e6343aad4": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/data.ts"
+  ],
+  "ui.6c582b62e0e5aa05": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.6c9933c31f099aa6": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.6cee182b14945eec": [
+    "apps/customer/src/navigation/RootNavigator.tsx"
+  ],
+  "ui.6d1bcd79f8f497cb": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailInfo.tsx"
+  ],
+  "ui.6d2d59aed44f1efa": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx"
+  ],
+  "ui.6d3883dc8484a9e4": [
+    "apps/customer/src/features/customer-care/RefundsScreen.tsx"
+  ],
+  "ui.6dc3b9a9604ef3e8": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailSheet.tsx"
+  ],
+  "ui.6ea9f0a51a553b17": [
+    "apps/customer/src/screens/home/festival/picks/FestivalPicksSection.tsx"
+  ],
+  "ui.6eb5da99692804b5": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.6fac593fa3c3ac73": [
+    "apps/customer/src/screens/home/content/ContentPopularBrands.tsx"
+  ],
+  "ui.704888993ff20d06": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.7048f38b33f135df": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryDetailsCard.tsx"
+  ],
+  "ui.70c803752ac236f1": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.7125b8b0c1b29b13": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.7140ae8da7654109": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
+  "ui.7179ea0035fca783": [
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx"
+  ],
+  "ui.71dcd00855c4c524": [
+    "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
+  ],
+  "ui.7234213a42c2635b": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.72987b0667251c28": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.72a8c6ec4cdb2a99": [
+    "apps/customer/src/components/BrandFooter.tsx"
+  ],
+  "ui.733e61a4d6f0f21d": [
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx"
+  ],
+  "ui.739014c7d2788e9a": [
+    "apps/customer/src/screens/home/fresh/components/FreshSectionState.tsx"
+  ],
+  "ui.73a75653065cfd73": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.73b6e48a1b552d11": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx",
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.73c65d85832ff3ba": [
+    "apps/customer/src/screens/cart/components/CartDeliveryAddressCard.tsx"
+  ],
+  "ui.73fe8b3042376035": [
+    "apps/customer/src/components/ErrorFallback.tsx"
+  ],
+  "ui.744b768db4386414": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.744e2f62383afce0": [
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx"
+  ],
+  "ui.750a358a4affcdd2": [
+    "apps/customer/src/screens/cart/components/GuestCheckoutBar.tsx"
+  ],
+  "ui.75120ab63ca285e0": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx"
+  ],
+  "ui.7532c4db86e091dc": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.7582480fb6b95714": [
+    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+  ],
+  "ui.7599ee1a9440e745": [
+    "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
+  ],
+  "ui.76078e8fad97e699": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.763058f4121afec0": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.76327dec9ae3a06a": [
+    "apps/customer/src/screens/store-list/popular/PopularStorePanel.tsx"
+  ],
+  "ui.7661537604110946": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx"
+  ],
+  "ui.76be11d3acc239cf": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx"
+  ],
+  "ui.76c5505ff2e27ef4": [
+    "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx",
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx"
+  ],
+  "ui.7706ca663d9b2e38": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerAgeScreen.tsx"
+  ],
+  "ui.77290962379cac02": [
+    "apps/customer/src/screens/address/components/ReceiverDetailsCard.tsx"
+  ],
+  "ui.77683c2a550096d0": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx"
+  ],
+  "ui.77b5d0a6d7ca6109": [
+    "apps/customer/src/screens/store-detail/components/StoreDetailHeader.tsx"
+  ],
+  "ui.77c4e1755d1edee0": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "ui.77e34dbfc560a691": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.78464a2a47609759": [
+    "apps/customer/src/screens/cart/components/CartPaymentBar.tsx"
+  ],
+  "ui.7847976ae4c8e012": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.78510cc088441008": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.788011833a5a0f22": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx",
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.78c111ec9947cd04": [
+    "apps/customer/src/screens/home/HomeScreen.tsx"
+  ],
+  "ui.793e14764ed642a6": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "ui.7a0c93b0b9537588": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx"
+  ],
+  "ui.7a34ff85344efc72": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.7a500e9eb1cef6d1": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/data.ts"
+  ],
+  "ui.7a8dbb2a67c2056f": [
+    "apps/customer/src/features/onboarding-tips/UdupiModeTip.tsx"
+  ],
+  "ui.7af104f7d3e9d712": [
+    "apps/customer/src/features/language/LanguagePopover.tsx"
+  ],
+  "ui.7b56e0d0b308abe4": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.7b87419ae80502a8": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.7b88ce865e7cd665": [
+    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
+  ],
+  "ui.7c0de7c6de078a43": [
+    "apps/customer/src/screens/location/components/MapLoadingState.tsx"
+  ],
+  "ui.7c247b2fafc146d4": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.7c639bc99b856904": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.7c67dfe59c6c2d0c": [
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx"
+  ],
+  "ui.7c714a9b9f12dd46": [
+    "apps/customer/src/screens/search/SearchScreen.tsx"
+  ],
+  "ui.7cd4154ac81d80b0": [
+    "apps/customer/src/screens/home/fresh/home-grown-nearby/HomeGrownProduceScreen.tsx"
+  ],
+  "ui.7d7e360586090927": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.7d9eb7acb13e2462": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx",
+    "apps/customer/src/screens/cart/components/AddressSelectSheet.tsx",
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/cart/components/ForgotToAddModal.tsx",
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.7df246e8f3140ba9": [
+    "apps/customer/src/components/ProductDetailSheet/PreorderQuantitySelector.tsx"
+  ],
+  "ui.7e74a045d45ea8e9": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx",
+    "apps/customer/src/screens/purchase/components/PurchaseSearchBar.tsx"
+  ],
+  "ui.7eb1262c5cccd796": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.7ee6f214e9e526bd": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.7f6e41e401416134": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.8061108b850fff1d": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.809d0fb61b4acec4": [
+    "apps/customer/src/screens/checkout/components/TotalAmountCard.tsx"
+  ],
+  "ui.812a069bb792d1e7": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.814f4ed2d5bd33e3": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.815e6d9568c34f99": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.8170a34b9b361902": [
+    "apps/customer/src/screens/home/regional/components/RegionalSectionState.tsx"
+  ],
+  "ui.819e749ca7ed8f94": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.821e16e7534d94b3": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.8235980b80addfc7": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.8238ce1dbe812397": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.82aa2c7ad5e62eec": [
+    "apps/customer/src/screens/home/fresh/components/FreshSectionState.tsx"
+  ],
+  "ui.82e5ef88112a9b0f": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.830bd5128d9e8e94": [
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx",
+    "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx"
+  ],
+  "ui.832aef3454f1db4b": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.8330a787d47ff85e": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerSheet.tsx"
+  ],
+  "ui.833a313e8315c907": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.83bbbb83cfbe9867": [
+    "apps/customer/src/screens/home/content/ContentState.tsx",
+    "apps/customer/src/screens/home/fresh/components/FreshSectionState.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx",
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx",
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx",
+    "apps/customer/src/screens/home/regional/components/RegionalSectionState.tsx",
+    "apps/customer/src/screens/home/sweets/SweetsTabContent.tsx"
+  ],
+  "ui.83fdc50c5f93f8a8": [
+    "apps/customer/src/screens/cart/components/AddressSelectSheet.tsx"
+  ],
+  "ui.84236ec9c432cfce": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.843aadee15252e6b": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx"
+  ],
+  "ui.8445e797af7f95ad": [
+    "apps/customer/src/screens/track-order/components/RiderLiveMap.tsx"
+  ],
+  "ui.84520bb797646131": [
+    "apps/customer/src/components/CategorySections/CategorySections.tsx"
+  ],
+  "ui.846c67d06e2102ac": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.8474a54a4dfd1f3c": [
+    "apps/customer/src/components/ProductImageGallery.tsx",
+    "apps/customer/src/screens/home/products/image-area/NotchedProductGallery.tsx"
+  ],
+  "ui.847dcc6d42618f0c": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx"
+  ],
+  "ui.84d175844c561698": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.85513642bea208d8": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.858a2eb289f14ac1": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.85ffb01c5394bf41": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.8615ebf20fd139cd": [
+    "apps/customer/src/components/PopularBrands/PopularBrands.tsx"
+  ],
+  "ui.8622d765350ba01e": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.863746cb597ff290": [
+    "apps/customer/src/screens/address/components/ReceiverDetailsCard.tsx"
+  ],
+  "ui.865b270fc1b821f9": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.86700824f25ee58c": [
+    "apps/customer/src/features/customer-care/SupportScreen.tsx"
+  ],
+  "ui.86964b90f0591339": [
+    "apps/customer/src/screens/home/nearby-stores/NearbyStoresSection.tsx"
+  ],
+  "ui.86d67b7fbc35aa63": [
+    "apps/customer/src/features/order-rating/components/DeliveryRatingSection.tsx"
+  ],
+  "ui.87ddf109fb2bd56e": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.87e55508402b8f15": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.8833ce52c9e9c033": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx"
+  ],
+  "ui.885fe21d4be115aa": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.8891653768b417e1": [
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx"
+  ],
+  "ui.889d0b7b53269585": [
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx"
+  ],
+  "ui.88ef690be9982b68": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.895bb495626cca66": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.8979c99403920286": [
+    "apps/customer/src/screens/home/components/HighDemandBadge.tsx"
+  ],
+  "ui.89873b7bddf1d637": [
+    "apps/customer/src/features/app-release/ReleaseGate.tsx"
+  ],
+  "ui.89a0574842b325a5": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.89b5fbe00479e7f1": [
+    "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
+  ],
+  "ui.8a024d1cf1c73d27": [
+    "apps/customer/src/screens/cart/components/FreeDeliveryProgressCard.tsx"
+  ],
+  "ui.8a94fa64a2478781": [
+    "apps/customer/src/screens/home/festival/puja-essentials/PujaEssentialsSection.tsx"
+  ],
+  "ui.8abbc1606cfd7f90": [
+    "apps/customer/src/screens/store-detail/components/StoreSortSheet.tsx"
+  ],
+  "ui.8acf3c5b8c01c262": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.8b0941b32395cc64": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.8b202037cf56c35c": [
+    "apps/customer/src/features/customer-care/components/CareLayout.tsx"
+  ],
+  "ui.8b6f2c6f32af764d": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.8c3b4308f78b1ef6": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.8c50ad8af5c73881": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx"
+  ],
+  "ui.8cdd835d14f48a99": [
+    "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
+  ],
+  "ui.8d2267f8c8b49ffe": [
+    "apps/customer/src/screens/home/sweets/SweetsTabContent.tsx"
+  ],
+  "ui.8d2c08a4b0b11652": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.8d41eb41c75f01df": [
+    "apps/customer/src/screens/cart/components/CancellationNoteCard.tsx"
+  ],
+  "ui.8e018954d0f42697": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "ui.8e669df00e3b747d": [
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.8efc9ba6a366e1c9": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.8f0481109fe299eb": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx"
+  ],
+  "ui.8f89c8125ec50386": [
+    "apps/customer/src/screens/home/festival/from-local-shops/FestivalStoreCard.tsx"
+  ],
+  "ui.90109993b87bd916": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.90117f540c76d267": [
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.906115657390f367": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx",
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx"
+  ],
+  "ui.906332d2b62e6180": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.909a6fd7305d3d1f": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx",
+    "apps/customer/src/screens/home/deals/DealCard.tsx",
+    "apps/customer/src/screens/home/products/ProductCardCartControl.tsx"
+  ],
+  "ui.90af6b9ebcc2b209": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx",
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.90f70b1c98818cbc": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx"
+  ],
+  "ui.917e144e4bc3da89": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.91c02352a5af1cd9": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.9206f33522728bde": [
+    "apps/customer/src/screens/home/festival/banner/FestivalBanner.tsx"
+  ],
+  "ui.920d80e4172f18bf": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.925a46fefcd19d1a": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
+  ],
+  "ui.92f20835546e90c8": [
+    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+  ],
+  "ui.9362caacac7b5b81": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx"
+  ],
+  "ui.939775e64c6d874e": [
+    "apps/customer/src/components/ProductDetailSheet/ProductCutOptions.tsx"
+  ],
+  "ui.93b81f87e0a0665a": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.93c91c851e7acc17": [
+    "apps/customer/src/screens/store-detail/components/StorePriceRangeSheet.tsx"
+  ],
+  "ui.93cc402c54b7eb97": [
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.942087cc2d41e013": [
+    "apps/customer/src/features/customer-care/components/CareLayout.tsx",
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupStatus.tsx",
+    "apps/customer/src/screens/cart/CartScreen.tsx",
+    "apps/customer/src/screens/home/HomeScreen.tsx",
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.94415c2254271385": [
+    "apps/customer/src/screens/home/nearby-stores/NearbyStoresSection.tsx"
+  ],
+  "ui.94967e13f99f57a9": [
+    "apps/customer/src/components/ProductDetailSheet/ProductVariantOptions.tsx"
+  ],
+  "ui.95285d56a856ff31": [
+    "apps/customer/src/screens/categories/BrandProductsScreen.tsx"
+  ],
+  "ui.9538114b4088b4d3": [
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.95d4b322b00209b4": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.95d608a322acc6a8": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "ui.95e154398a4bc009": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.960937fcfb681a88": [
+    "apps/customer/src/screens/store-list/popular/PopularStorePanel.tsx"
+  ],
+  "ui.96bcdfc1bfda2ad3": [
+    "apps/customer/src/screens/home/festival/light-up-home/LightUpHomeSection.tsx"
+  ],
+  "ui.96d6a7b97a76ac2d": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.96eb46bb6ffe67d2": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.9717ec5cb51c0088": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.9735936b52c0f54e": [
+    "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
+  ],
+  "ui.9755c8d7d44a6258": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.979e9438292bbb01": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.982a2401f75a58f8": [
+    "apps/customer/src/screens/track-order/data.ts"
+  ],
+  "ui.9868fd60dd4bce93": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.989a4ec28932d7bf": [
+    "apps/customer/src/screens/location/LocationPermissionScreen.tsx"
+  ],
+  "ui.98ada642839a03b5": [
+    "apps/customer/src/screens/cart/components/CartPaymentBar.tsx"
+  ],
+  "ui.98eb2e888772c264": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.9989fa2d2cb9f15e": [
+    "apps/customer/src/components/ProductDetailSheet/ProductFlavourOptions.tsx",
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterBar.tsx",
+    "apps/customer/src/screens/purchase/components/OrderProductPreview.tsx"
+  ],
+  "ui.99b6e9cd90a69f41": [
+    "apps/customer/src/components/PopularBrands/PopularBrands.tsx"
+  ],
+  "ui.99c309a28f99ddcf": [
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx"
+  ],
+  "ui.99e71f48c48f121b": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.9a223a8c488d60d2": [
+    "apps/customer/src/screens/location/LocationPermissionScreen.tsx"
+  ],
+  "ui.9a6ce6a6ad216bb1": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.9b181de483e0da61": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerAgeScreen.tsx"
+  ],
+  "ui.9b522cb3dcdce18d": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.9be7d99e785bd87c": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.9c010729f282eb68": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.9c74fe1400e8d736": [
+    "apps/customer/src/screens/address/components/AddressTypePicker.tsx"
+  ],
+  "ui.9cbfb67dc3fc0918": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx"
+  ],
+  "ui.9cc4055ea32d28dd": [
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx"
+  ],
+  "ui.9cc88a845ccc9ea5": [
+    "apps/customer/src/screens/cart/components/ForgotToAddModal.tsx",
+    "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
+  ],
+  "ui.9ced903f8cb370a4": [
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx"
+  ],
+  "ui.9d3f65348b248007": [
+    "apps/customer/src/screens/home/products/ProductCardView.tsx"
+  ],
+  "ui.9d82abc1eed90634": [
+    "apps/customer/src/screens/home/quick-categories/QuickCategoryCard.tsx"
+  ],
+  "ui.9dad0d07fb1f42cf": [
+    "apps/customer/src/screens/home/groceries/components/GroceryProductTile.tsx"
+  ],
+  "ui.9e935d64ffd7849c": [
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.9f29530464f730bd": [
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.9f46c6e805282698": [
+    "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
+  ],
+  "ui.9f4e2cbe3be2681b": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.9f59cc187d12121f": [
+    "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx"
+  ],
+  "ui.9f5d6993aa47dcae": [
+    "apps/customer/src/screens/cart/components/CartPaymentBar.tsx"
+  ],
+  "ui.9f7b1e6146585418": [
+    "apps/customer/src/components/PopularBrands/PopularBrands.tsx"
+  ],
+  "ui.9f83d76f6fa413d2": [
+    "apps/customer/src/screens/category-detail/filters/productFilters.ts"
+  ],
+  "ui.a0a28081114f14ea": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.a0e63d7c7125d29a": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.a0ef33b5ed73f476": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/data.ts"
+  ],
+  "ui.a14c7e5f6f45357f": [
+    "apps/customer/src/screens/store-detail/components/StorePriceRangeSheet.tsx"
+  ],
+  "ui.a16c8b1c95956fba": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.a1b0c7e8da04c3e4": [
+    "apps/customer/src/screens/home/loading/HomeLoader.tsx"
+  ],
+  "ui.a24010acf581291a": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.a252ca6986a2c91b": [
+    "apps/customer/src/screens/home/festival/from-local-shops/FromLocalShopsSection.tsx"
+  ],
+  "ui.a253ff09c5a8678e": [
+    "apps/customer/src/features/onboarding-tips/UdupiModeTip.tsx"
+  ],
+  "ui.a28a3ff294f62b25": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.a2dd10aee87d1186": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.a35eccb8b25bc41a": [
+    "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
+  ],
+  "ui.a3cb01d9a1c67472": [
+    "apps/customer/src/components/BrandFooter.tsx",
+    "apps/customer/src/features/active-order-tracker/ActiveOrderBar.tsx",
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx",
+    "apps/customer/src/screens/track-order/components/RiderLiveMap.tsx"
+  ],
+  "ui.a4325a84260496ef": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.a46b11ad7121f508": [
+    "apps/customer/src/screens/home/festival/collections/useFestivalCollection.ts"
+  ],
+  "ui.a4a0d96f3d6a269e": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.a4d19b572510dbed": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.a4fe65264ef7dbb3": [
+    "apps/customer/src/features/language/LanguageSettingsCard.tsx"
+  ],
+  "ui.a503b277e79d2219": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.a52ace420f2175d0": [
+    "apps/customer/src/screens/category-detail/CategoryDetailScreen.tsx"
+  ],
+  "ui.a53043d02cad5bc4": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx",
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.a5313707be5210fe": [
+    "apps/customer/src/screens/store-list/components/RequestProductFooter.tsx"
+  ],
+  "ui.a5f3c2e9f903f3c8": [
+    "apps/customer/src/screens/purchase/components/OrderRow.tsx"
+  ],
+  "ui.a6a75d3a84fd063e": [
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx",
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.a6a7b59055fca103": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx"
+  ],
+  "ui.a6cf7e546103d288": [
+    "apps/customer/src/screens/profile/components/ProfileActionsBento.tsx"
+  ],
+  "ui.a71adb219a29183b": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.a73f99f6bfc81c30": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.a779f807f3fe0356": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
+  "ui.a785940e37888699": [
+    "apps/customer/src/screens/home/new-on-gloceries/NewOnGloceriesSection.tsx"
+  ],
+  "ui.a7d471d8e360458c": [
+    "apps/customer/src/screens/cart/components/CancellationNoteCard.tsx"
+  ],
+  "ui.a8ca17a47a084721": [
+    "apps/customer/src/screens/cart/components/StoreClosedNotice.tsx"
+  ],
+  "ui.a8da10e56a1d7455": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.a8da5487f50fb29b": [
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.a934e93c28878a1c": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.a94b047d5fb92c06": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.a95f37b25931cf01": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
+  "ui.a964cbd4707a0a53": [
+    "apps/customer/src/screens/home/sections/allTabLayout.ts"
+  ],
+  "ui.a994cd47d47c8a03": [
+    "apps/customer/src/screens/home/groceries/shops-you-know/GroceryStorePreviewCard.tsx",
+    "apps/customer/src/screens/home/nearby-stores/NearbyStoresSection.tsx",
+    "apps/customer/src/screens/home/regional/nearby-shops/RegionalShopCard.tsx"
+  ],
+  "ui.a99f52a654582440": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx"
+  ],
+  "ui.a9dbe2a0f2abbd84": [
+    "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx"
+  ],
+  "ui.a9dfa694e61aad4a": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.aa26310bd9df797c": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.aa3b17600d88d316": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.aa4113e0a737e3a1": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.aa64f392cadadb8d": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.aab6974271707e6b": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.aabd0f98422034c6": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.aacc6994e754c01d": [
+    "apps/customer/src/screens/track-order/sections/delivery-details/DeliveryDetailsSection.tsx"
+  ],
+  "ui.aad19f73d656133c": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx"
+  ],
+  "ui.aaec94cd2c4daef2": [
+    "apps/customer/src/features/app-updates/OtaUpdatePrompt.tsx"
+  ],
+  "ui.ab1e15f9d8a7d5ce": [
+    "apps/customer/src/screens/home/festival/light-up-home/data.ts"
+  ],
+  "ui.ab6e3bd4f30cad6c": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.ab80062b3d72609b": [
+    "apps/customer/src/screens/cart/components/AddressSelectSheet.tsx"
+  ],
+  "ui.ab827e3fe17da220": [
+    "apps/customer/src/components/ErrorFallback.tsx"
+  ],
+  "ui.aba0ea95d91fc1d7": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.aba2b27d931354f3": [
+    "apps/customer/src/screens/home/content/ContentState.tsx"
+  ],
+  "ui.aba404076116140c": [
+    "apps/customer/src/hooks/useAreaUpvote.ts"
+  ],
+  "ui.aba57066e0ae6d8e": [
+    "apps/customer/src/screens/home/deals/DealCard.tsx"
+  ],
+  "ui.abb83fdc04ce86b9": [
+    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
+  ],
+  "ui.abf6792a6f13fff8": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx"
+  ],
+  "ui.ac1f5370beba1e19": [
+    "apps/customer/src/components/CartBar/CartBarCard.tsx"
+  ],
+  "ui.acbc66da7e4e4dcd": [
+    "apps/customer/src/components/ProductDetailSheet/PreorderQuantitySelector.tsx"
+  ],
+  "ui.ad00504fdddf2fd1": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "ui.ad0187add790ff17": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.ad4e3084c8670d54": [
+    "apps/customer/src/screens/home/regional/shop-by-category/data.ts"
+  ],
+  "ui.ad56c87ece8f24c8": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.ad99c92449ae8127": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.adad1f5292c60eb4": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.ae1b6f51f5f5da9f": [
+    "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx",
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.aec67b178b41d5bc": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.af34baa44da05af6": [
+    "apps/customer/src/screens/profile/useProfile.ts"
+  ],
+  "ui.af66bbf732c027d6": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.affd7980153080cc": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.b0b247947b914859": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.b0ea4686437706db": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.b14a04b81473bf15": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.b218e9bfe4a07594": [
+    "apps/customer/src/screens/home/today-grid/card-page/TodayCardScreen.tsx"
+  ],
+  "ui.b25c3b46427100ea": [
+    "apps/customer/src/screens/payment-method/components/WalletAccountForm.tsx"
+  ],
+  "ui.b29b9b47eb254eff": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.b2a47c4d9d48a8cf": [
+    "apps/customer/src/screens/home/festival/greeting/data.ts"
+  ],
+  "ui.b2fbd70d9175dea6": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.b33c11d6eb81febe": [
+    "apps/customer/src/components/brand/FssaiFooter.tsx"
+  ],
+  "ui.b36be4ade296f838": [
+    "apps/customer/src/screens/checkout/components/TotalAmountCard.tsx"
+  ],
+  "ui.b36f10a00801e6af": [
+    "apps/customer/src/screens/location/components/LocationSearchField.tsx"
+  ],
+  "ui.b384bbcec214357e": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
+  ],
+  "ui.b3d49f145fa3ba39": [
+    "apps/customer/src/features/customer-care/components/CareLayout.tsx"
+  ],
+  "ui.b46704b1c86843bf": [
+    "apps/customer/src/screens/category-detail/filters/productFilters.ts"
+  ],
+  "ui.b486522010d5f8a6": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.b4a46cd54a4154ad": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.b4af39d5b65a1484": [
+    "apps/customer/src/features/order-rating/components/DeliveryRatingSection.tsx"
+  ],
+  "ui.b584582afce97995": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx",
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.b593a3f73de5586e": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.b5d1b55d47c44766": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.b6014b3736f8e355": [
+    "apps/customer/src/screens/search/components/SearchSuggestions.tsx"
+  ],
+  "ui.b63a305d73a35bc2": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx",
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx"
+  ],
+  "ui.b66bba8b5c646f75": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.b6d495e61e4a0f24": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.b6f2629316b79bcc": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.b76c42cb4bf3399e": [
+    "apps/customer/src/features/onboarding-tips/UdupiModeTip.tsx"
+  ],
+  "ui.b772afee634e7821": [
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.b7c1a931fe0ddaf7": [
+    "apps/customer/src/screens/home/groceries/shops-you-know/GroceryStorePreviewCard.tsx",
+    "apps/customer/src/screens/home/regional/nearby-shops/RegionalShopCard.tsx"
+  ],
+  "ui.b804f4350903a467": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx",
+    "apps/customer/src/components/ProductDetailSheet/ProductFlavourOptions.tsx",
+    "apps/customer/src/screens/store-list/popular/PopularProductRow.tsx"
+  ],
+  "ui.b82e6f9bbf1bba13": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx"
+  ],
+  "ui.b8352b44a588721c": [
+    "apps/customer/src/features/language/LanguageSettingsCard.tsx",
+    "apps/customer/src/screens/home/top-header/HomeSearchActions.tsx"
+  ],
+  "ui.b8b1d894c6837252": [
+    "apps/customer/src/screens/categories/CategoriesScreen.tsx"
+  ],
+  "ui.b8e147563157a987": [
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx"
+  ],
+  "ui.b8ed5279e897be5d": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx",
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.ba3bbbe10d8bef66": [
+    "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx",
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx"
+  ],
+  "ui.ba6763e32b111c55": [
+    "apps/customer/src/screens/home/sweets/SweetsTabContent.tsx"
+  ],
+  "ui.ba812a71efc131ac": [
+    "apps/customer/src/screens/search/SearchScreen.tsx"
+  ],
+  "ui.ba87570b99da9071": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.baa9f9d0f9d9c851": [
+    "apps/customer/src/screens/purchase/data.ts"
+  ],
+  "ui.baaddf70fb5d432b": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterBar.tsx",
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.baf71443063e1987": [
+    "apps/customer/src/screens/store-list/components/RequestProductFooter.tsx"
+  ],
+  "ui.bba5b40bdd28c66e": [
+    "apps/customer/src/features/language/LanguagePopover.tsx"
+  ],
+  "ui.bc79cdffbaa8df09": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.bc9f6e64fddd13f2": [
+    "apps/customer/src/screens/home/components/HomeSectionButton.tsx",
+    "apps/customer/src/screens/home/sections/AllTabSections.tsx"
+  ],
+  "ui.bcd7c5d2fd6e4036": [
+    "apps/customer/src/screens/purchase/components/PurchaseSearchBar.tsx"
+  ],
+  "ui.bce319cfa7b7782f": [
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx"
+  ],
+  "ui.bd1b0c02ee15363e": [
+    "apps/customer/src/screens/cart/components/GuestCheckoutBar.tsx"
+  ],
+  "ui.bd51e8e40cbb2619": [
+    "apps/customer/src/screens/home/festival/greeting/FestivalGreetingPanel.tsx"
+  ],
+  "ui.be044d5bfda3d556": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.be5b6042d3f02bb5": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.be91940b79f46910": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx",
+    "apps/customer/src/screens/profile/components/ProfileActionsBento.tsx",
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.beb0d0e25838ec6a": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.bed30b492aa8861e": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.bef9707be900fb31": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryDetailsCard.tsx"
+  ],
+  "ui.bfd402b2f6f38125": [
+    "apps/customer/src/features/customer-care/components/CareLayout.tsx"
+  ],
+  "ui.c046526d47f069fe": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.c05783568df303c3": [
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx"
+  ],
+  "ui.c060ebba1b34322e": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.c0bf75bd78bf9572": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx",
+    "apps/customer/src/screens/cart/components/CartDeliveryAddressCard.tsx",
+    "apps/customer/src/screens/checkout/components/DeliveryAddressCard.tsx",
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.c0c13bfc622ca7cd": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx",
+    "apps/customer/src/screens/home/today-grid/components/TodayCard.tsx"
+  ],
+  "ui.c18335b552801c68": [
+    "apps/customer/src/components/BrandFooter.tsx"
+  ],
+  "ui.c1e1d1a98b4adc2d": [
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx"
+  ],
+  "ui.c21ead0614e7e1b7": [
+    "apps/customer/src/screens/home/components/StoreTileCard.tsx",
+    "apps/customer/src/screens/home/festival/from-local-shops/FestivalStoreCard.tsx",
+    "apps/customer/src/screens/store-list/popular/PopularProductRow.tsx"
+  ],
+  "ui.c224d93249664403": [
+    "apps/customer/src/screens/home/deals/DealCard.tsx"
+  ],
+  "ui.c2827badc2d98fec": [
+    "apps/customer/src/screens/cart/components/StoreClosedNotice.tsx"
+  ],
+  "ui.c2e55c5409f31b5e": [
+    "apps/customer/src/screens/home/groceries/snacks-and-drinks/SnacksAndDrinksScreen.tsx"
+  ],
+  "ui.c2e9353c5f2b66a6": [
+    "apps/customer/src/screens/categories/AllBrandsScreen.tsx"
+  ],
+  "ui.c2fd480940dc2776": [
+    "apps/customer/src/screens/store-list/components/StoreCard.tsx",
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.c36b1f8e391b9829": [
+    "apps/customer/src/payments/usePaymentReceiptEmail.tsx"
+  ],
+  "ui.c3ac65a854c489a6": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx"
+  ],
+  "ui.c3ce92733761fdd1": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.c4184bd7daacadec": [
+    "apps/customer/src/components/OfflineBanner.tsx"
+  ],
+  "ui.c42d075a71e6222c": [
+    "apps/customer/src/components/FlavourPicker/FlavourPickerCard.tsx",
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx"
+  ],
+  "ui.c4ab2248b9d92d2a": [
+    "apps/customer/src/screens/cart/CartScreen.tsx",
+    "apps/customer/src/screens/track-order/sections/delivery-details/DeliveryDetailsSection.tsx"
+  ],
+  "ui.c4dab5e28b10d8bd": [
+    "apps/customer/src/screens/payment-method/components/PopularBanksGrid.tsx"
+  ],
+  "ui.c5ea6e3c2fbbe3c0": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
+  ],
+  "ui.c61f65a72bbaa37a": [
+    "apps/customer/src/components/StartupWelcome.tsx"
+  ],
+  "ui.c65cb6b210b9b6fc": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailSheet.tsx",
+    "apps/customer/src/screens/category-detail/components/CategoryDetailHeader.tsx",
+    "apps/customer/src/screens/home/components/HomeSearchBar.tsx",
+    "apps/customer/src/screens/search/components/SearchHeader.tsx"
+  ],
+  "ui.c688cdc5fe8904c8": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.c6a8991eaa527880": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.c73dad81c257495e": [
+    "apps/customer/src/screens/home/today-grid/components/TodayHero.tsx"
+  ],
+  "ui.c86903d136a1f051": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.c8da5e52e44530f2": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.c8e49aa41a569cfb": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.c9129025bd3ff652": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx",
+    "apps/customer/src/screens/store-detail/components/StoreSortSheet.tsx",
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.c91d60ba83424c22": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.c9b3c38247f744e1": [
+    "apps/customer/src/screens/checkout/components/TotalAmountCard.tsx"
+  ],
+  "ui.c9ffb7e574ad8de9": [
+    "apps/customer/src/screens/reorder/ReorderItemRow.tsx"
+  ],
+  "ui.ca1a08b5ac3dc156": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.cb52c1e71780aedb": [
+    "apps/customer/src/screens/home/fresh/shop-fresh/data.ts"
+  ],
+  "ui.cb946ef0d3797abd": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.cc151d9d543211fe": [
+    "apps/customer/src/screens/home/category-page/HomeCategoryScreen.tsx"
+  ],
+  "ui.cc207931326c77ed": [
+    "apps/customer/src/screens/address/components/OrderingForToggle.tsx"
+  ],
+  "ui.cc31af84fac9352a": [
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx"
+  ],
+  "ui.cc75f78fe4c305cc": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailInfo.tsx"
+  ],
+  "ui.cc76867619da500c": [
+    "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
+  ],
+  "ui.cd4685adc074c1f4": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.cd77718c9af3a1ea": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx"
+  ],
+  "ui.cd8207beed3373b5": [
+    "apps/customer/src/screens/address/deliveryInstructions.ts"
+  ],
+  "ui.cd8e858e41dbd86d": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.cdb8eb4fc0b1c641": [
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx"
+  ],
+  "ui.cdf22b25fad4394a": [
+    "apps/customer/src/screens/cart/payment/useCartPayment.ts"
+  ],
+  "ui.ce3cf1fbf050b524": [
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx"
+  ],
+  "ui.cef187adfa6a167f": [
+    "apps/customer/src/screens/address/AddressListScreen.tsx"
+  ],
+  "ui.cf0ee3547a4e51a5": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.cfaa53b0d6dc51ab": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.d077eb30419bdb07": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx"
+  ],
+  "ui.d0dc08280ccd64f3": [
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.d1053283041a2fe1": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.d12873fff26f4b9f": [
+    "apps/customer/src/features/order-rating/screens/OrderRatingScreen.tsx"
+  ],
+  "ui.d1659e88f53633d6": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.d173c968793c24eb": [
+    "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.d1d419c3a62ad21d": [
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.d1de3cf98ea16c48": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.d1f30c4cade20c2a": [
+    "apps/customer/src/features/order-rating/components/DeliveryRatingSection.tsx"
+  ],
+  "ui.d258c2aae99b981d": [
+    "apps/customer/src/components/ProductPriceRow.tsx"
+  ],
+  "ui.d279c9e8fd50427f": [
+    "apps/customer/src/screens/store-list/components/StoreCard.tsx"
+  ],
+  "ui.d28d35035deb2d26": [
+    "apps/customer/src/screens/home/components/LocationSelector.tsx"
+  ],
+  "ui.d2ac954f79ee60a0": [
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.d31073105d01f072": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.d353a99eb4556847": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx",
+    "apps/customer/src/screens/purchase/components/PurchaseHistoryHeader.tsx",
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.d38a5920eaa70b8a": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.d3a04b7afa07be40": [
+    "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
+  ],
+  "ui.d4ffdd21691216f2": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.d5242c36e6be7cdc": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.d553c925556436d1": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.d58a681b2c66032c": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.d596cb0514f8a1ed": [
+    "apps/customer/src/screens/track-order/data.ts"
+  ],
+  "ui.d5c9b0c7fe3cf912": [
+    "apps/customer/src/features/customer-care/refundPresentation.ts"
+  ],
+  "ui.d5ccb0fb2bfbaca1": [
+    "apps/customer/src/screens/profile/components/RateUsModal.tsx"
+  ],
+  "ui.d5f692806ac18265": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.d5fa74f033221f53": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.d64422f0b47ea3ca": [
+    "apps/customer/src/api/promos.ts"
+  ],
+  "ui.d696a35bdd1883da": [
+    "apps/customer/src/screens/home/components/DeliveryModeSwitcher.tsx"
+  ],
+  "ui.d6db0df1a8ed2682": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerNameScreen.tsx"
+  ],
+  "ui.d6e645b7d2b2da64": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.d6f5c9781a8d4d07": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailFooter.tsx",
+    "apps/customer/src/screens/cart/components/CartItemRow.tsx",
+    "apps/customer/src/screens/home/deals/DealCard.tsx",
+    "apps/customer/src/screens/home/products/ProductCardCartControl.tsx",
+    "apps/customer/src/screens/reorder/ReorderItemRow.tsx",
+    "apps/customer/src/screens/store-list/popular/PopularProductRow.tsx"
+  ],
+  "ui.d6fc616f617944ed": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.d70604e843046137": [
+    "apps/customer/src/screens/category-detail/filters/productFilters.ts"
+  ],
+  "ui.d74760ec7e665b24": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.d762d73cacccd54b": [
+    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+  ],
+  "ui.d78639cd61c62a7e": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.d7a8c446069a0585": [
+    "apps/customer/src/components/PopularBrands/PopularBrands.tsx",
+    "apps/customer/src/screens/home/preorders/PreorderSection.tsx"
+  ],
+  "ui.d7c660b8418cb7ad": [
+    "apps/customer/src/screens/location/components/MapLoadingState.tsx"
+  ],
+  "ui.d82e5fe24eed3db4": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerNameScreen.tsx"
+  ],
+  "ui.d82ff2569e14cdb5": [
+    "apps/customer/src/payments/UpiDiscoveryStatus.tsx"
+  ],
+  "ui.d85b1f4006b0cfca": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServingOptions.tsx"
+  ],
+  "ui.d862835b74883837": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailSheet.tsx"
+  ],
+  "ui.d89d8487ce8223d1": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryDetailsCard.tsx",
+    "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
+  ],
+  "ui.d8b8392e2c542950": [
+    "apps/customer/src/features/customer-care/FaqScreen.tsx",
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx",
+    "apps/customer/src/screens/home/category-page/HomeCategoryScreen.tsx",
+    "apps/customer/src/screens/home/content/ContentState.tsx",
+    "apps/customer/src/screens/home/fresh/components/FreshSectionState.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx",
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx",
+    "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx",
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx",
+    "apps/customer/src/screens/home/regional/components/RegionalSectionState.tsx",
+    "apps/customer/src/screens/home/sweets/SweetsTabContent.tsx",
+    "apps/customer/src/screens/home/today-grid/card-page/TodayCardScreen.tsx",
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx",
+    "apps/customer/src/screens/purchase/PurchaseScreen.tsx",
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx",
+    "apps/customer/src/screens/store-detail/StoreDetailScreen.tsx",
+    "apps/customer/src/screens/store-list/all-stores/AllStoresSection.tsx",
+    "apps/customer/src/screens/store-list/nearest/NearestToYouSection.tsx"
+  ],
+  "ui.d8b8e797bc647856": [
+    "apps/customer/src/features/customer-care/RefundsScreen.tsx"
+  ],
+  "ui.d8eb1f9aba7f0c30": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.d908a8dd5b0c8e75": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.d9172c43bec620b2": [
+    "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
+  ],
+  "ui.d9e3ddd71a81f6e2": [
+    "apps/customer/src/screens/payment-status/PaymentStatusScreen.tsx"
+  ],
+  "ui.da61b3d8540b2815": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.da67b9cdbec00800": [
+    "apps/customer/src/components/ProductDetailSheet/PreorderQuantitySelector.tsx"
+  ],
+  "ui.da7c0101da197d6a": [
+    "apps/customer/src/screens/track-order/data.ts"
+  ],
+  "ui.da822ea074b94636": [
+    "apps/customer/src/components/BrandFooter.tsx"
+  ],
+  "ui.daee7606b339f3c3": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.db37cf2607eb93d2": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.db51e7ecbe09f625": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.db65f65e1f316f1d": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.db719879187c33b7": [
+    "apps/customer/src/screens/reorder/ReorderItemRow.tsx"
+  ],
+  "ui.db93d00e853bcbd5": [
+    "apps/customer/src/screens/location/LocationPermissionScreen.tsx"
+  ],
+  "ui.dbbd532593ac4d3a": [
+    "apps/customer/src/screens/home/deals/DealCard.tsx"
+  ],
+  "ui.dbc447bc8f1bd5c2": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.dc801ec0867f2c84": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServingOptions.tsx"
+  ],
+  "ui.dc9080f6a572140b": [
+    "apps/customer/src/screens/location/LocationPermissionScreen.tsx",
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.dce8cd1ac578929d": [
+    "apps/customer/src/components/PhoneInput.tsx"
+  ],
+  "ui.ddaac7735782a0a9": [
+    "apps/customer/src/screens/home/preorders/PreorderTabContent.tsx"
+  ],
+  "ui.de0dabbc8aed37ec": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx"
+  ],
+  "ui.de530ad02c9e9dc8": [
+    "apps/customer/src/screens/address/components/ReceiverDetailsCard.tsx"
+  ],
+  "ui.defbd51a048f79e3": [
+    "apps/customer/src/screens/home/fresh/components/FreshProduceTabs.tsx"
+  ],
+  "ui.df0fe9e00d354b01": [
+    "apps/customer/src/components/ErrorFallback.tsx"
+  ],
+  "ui.df42d91d647a1c1c": [
+    "apps/customer/src/screens/home/products/ProductCardView.tsx"
+  ],
+  "ui.dfa30a8fb0fac063": [
+    "apps/customer/src/utils/openLink.ts"
+  ],
+  "ui.dfb8a3d41335746f": [
+    "apps/customer/src/features/customer-care/FaqScreen.tsx"
+  ],
+  "ui.e035eafc8bb8d2a8": [
+    "apps/customer/src/screens/home/festival/light-up-home/data.ts"
+  ],
+  "ui.e0c884e7e8deff46": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.e11930497fb3472d": [
+    "apps/customer/src/screens/track-order/components/CancelOrderModal.tsx"
+  ],
+  "ui.e131b9701801e023": [
+    "apps/customer/src/features/order-rating/components/DeliveryRatingSection.tsx"
+  ],
+  "ui.e15483771cba37a8": [
+    "apps/customer/src/features/language/LanguagePopover.tsx"
+  ],
+  "ui.e166458811bf5730": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.e17f75abeca08f4b": [
+    "apps/customer/src/screens/reorder/ReorderScreen.tsx"
+  ],
+  "ui.e1c109c2cc51d806": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "ui.e22c24238eb035dd": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.e273617420c1c32c": [
+    "apps/customer/src/screens/store-detail/components/StoreSortSheet.tsx",
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.e29e82e5555a9b5b": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.e2afb17ad51543da": [
+    "apps/customer/src/screens/cart/components/CartDeliveryAddressCard.tsx",
+    "apps/customer/src/screens/checkout/components/DeliveryAddressCard.tsx"
+  ],
+  "ui.e2c015106db1b139": [
+    "apps/customer/src/screens/location/components/MapLoadingState.tsx"
+  ],
+  "ui.e2ed43c19957d74f": [
+    "apps/customer/src/screens/purchase/components/PurchaseSearchHint.tsx"
+  ],
+  "ui.e30ff077a95c99ae": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.e38b39e9eaeb7820": [
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx"
+  ],
+  "ui.e3ba595641fe7dd9": [
+    "apps/customer/src/features/customer-care/RefundsScreen.tsx"
+  ],
+  "ui.e3e505f876761a68": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.e40966162b117e6e": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.e41325a3ec364af1": [
+    "apps/customer/src/screens/home/today-grid/card-page/TodayCardScreen.tsx"
+  ],
+  "ui.e484a95dcc85865b": [
+    "apps/customer/src/screens/cart/CartScreen.tsx",
+    "apps/customer/src/screens/home/regional/coconut-oil/CoconutOilScreen.tsx"
+  ],
+  "ui.e484e3d9bd8a7ba6": [
+    "apps/customer/src/screens/home/festival/collections/useFestivalCollection.ts"
+  ],
+  "ui.e492edcb64f05460": [
+    "apps/customer/src/screens/OtpVerificationScreen.tsx"
+  ],
+  "ui.e4da369ce47cf707": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.e4f6404e6b021aa9": [
+    "apps/customer/src/screens/home/groceries/shops-you-know/GroceryStorePreviewCard.tsx"
+  ],
+  "ui.e618b8c7ec815ef6": [
+    "apps/customer/src/features/customer-onboarding/components/ProfileSetupStatus.tsx",
+    "apps/customer/src/navigation/RootNavigator.tsx"
+  ],
+  "ui.e63a0e419303e7f3": [
+    "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
+  ],
+  "ui.e655c2be4fa31ff3": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.e6b3572e3ff7d479": [
+    "apps/customer/src/screens/cart/components/BillDetailsCard.tsx",
+    "apps/customer/src/screens/cart/components/CartBillPreview.tsx",
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.e6ed1c364a284fcd": [
+    "apps/customer/src/screens/home/components/LocationSelector.tsx"
+  ],
+  "ui.e700307579b5cf4b": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.e7f6cea6f3091398": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.e7fd629133a10cf6": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.e8003b7de7cc3302": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerAgeScreen.tsx"
+  ],
+  "ui.e83ec4e9ed8638cd": [
+    "apps/customer/src/screens/home/regional/shop-by-category/RegionalCategoryScreen.tsx"
+  ],
+  "ui.e8e68a089070a105": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.e8fb9d05490028d6": [
+    "apps/customer/src/screens/location/SelectLocationScreen.tsx"
+  ],
+  "ui.e93aa560fd69cdc9": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.e978b00de465a271": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.e99a13f39e1622cf": [
+    "apps/customer/src/features/notifications/navigation.ts"
+  ],
+  "ui.ea22d75876c32f41": [
+    "apps/customer/src/features/customer-care/refundPresentation.ts"
+  ],
+  "ui.ea713ecd8537f77e": [
+    "apps/customer/src/screens/store-list/components/StoreFilterBar.tsx"
+  ],
+  "ui.eab05915f9e29d7e": [
+    "apps/customer/src/screens/address/components/LocationDetailsCard.tsx"
+  ],
+  "ui.eae919ef236e9d54": [
+    "apps/customer/src/screens/cart/components/CartPaymentBar.tsx"
+  ],
+  "ui.eb0288d496a80967": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.eb0a6852a50f1384": [
+    "apps/customer/src/screens/categories/components/BrandHeader.tsx"
+  ],
+  "ui.eb448ef89a6707fa": [
+    "apps/customer/src/screens/store-list/components/StoreFilterSheet.tsx"
+  ],
+  "ui.eb4c6f5640860965": [
+    "apps/customer/src/screens/track-order/components/RiderLiveMap.tsx"
+  ],
+  "ui.ebab816b11e4c71c": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.ebec0b6a6a91e47c": [
+    "apps/customer/src/screens/home/regional/shop-by-category/data.ts"
+  ],
+  "ui.ec116342c6998ca9": [
+    "apps/customer/src/components/ProductDetailSheet/ProductPreorderOptions.tsx"
+  ],
+  "ui.ec2678f86d68bfeb": [
+    "apps/customer/src/screens/search/SearchScreen.tsx"
+  ],
+  "ui.ec3ce72542b61e71": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.ec4695a7aa43d385": [
+    "apps/customer/src/screens/track-order/components/TripCancellationResult.tsx"
+  ],
+  "ui.ec5fdb2c83f3c78b": [
+    "apps/customer/src/components/BottomNavBar/PreOrderNavButton.tsx"
+  ],
+  "ui.ec963ffc911b8401": [
+    "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
+  ],
+  "ui.ecb127940f1e9252": [
+    "apps/customer/src/components/brand/FssaiFooter.tsx"
+  ],
+  "ui.ecc787eab22423c6": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.ed077f3d8125d60d": [
+    "apps/customer/src/screens/home/components/StoreTileCard.tsx"
+  ],
+  "ui.ed0adebc33a7bb8e": [
+    "apps/customer/src/screens/purchase/components/OrderRatingStars.tsx",
+    "apps/customer/src/screens/track-order/components/DeliveredCard.tsx"
+  ],
+  "ui.edc279c643e5b7bb": [
+    "apps/customer/src/screens/home/components/DeliveryModeSwitcher.tsx",
+    "apps/customer/src/screens/home/store-types/StoreTypesSection.tsx",
+    "apps/customer/src/screens/home/top-header/HomeSearchActions.tsx",
+    "apps/customer/src/screens/profile/components/ProfileActionsBento.tsx"
+  ],
+  "ui.edc82d69e76d6286": [
+    "apps/customer/src/components/ProductDetailSheet/ProductServiceHighlights.tsx"
+  ],
+  "ui.ede1a66e523d0891": [
+    "apps/customer/src/screens/home/festival/light-up-home/LightUpHomeSection.tsx"
+  ],
+  "ui.ede497d4b7ed736f": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.ede5489964834a51": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.ee532a68e5fb17f9": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.eea4fb33efd38283": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "ui.eec78426776352f1": [
+    "apps/customer/src/screens/home/category-page/HomeCategoryScreen.tsx",
+    "apps/customer/src/screens/home/components/HomeHeader.tsx",
+    "apps/customer/src/screens/home/today-grid/card-page/TodayCardScreen.tsx"
+  ],
+  "ui.ef1d153758a9c6b8": [
+    "apps/customer/src/location/geocoding.ts"
+  ],
+  "ui.ef39ca2e4dc0fa95": [
+    "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx"
+  ],
+  "ui.ef509494c1d8f929": [
+    "apps/customer/src/store/preorder.ts"
+  ],
+  "ui.efaac6b6d7534e4d": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
+  "ui.efdf1db02ffb9f53": [
+    "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
+  ],
+  "ui.f10988e79e8d9a49": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.f169e6a53063b29a": [
+    "apps/customer/src/screens/profile/ProfileScreen.tsx"
+  ],
+  "ui.f1e165e5301fb53f": [
+    "apps/customer/src/screens/store-list/components/RequestProductSheet.tsx"
+  ],
+  "ui.f2174323169176c7": [
+    "apps/customer/src/screens/address/components/ReceiverDetailsCard.tsx"
+  ],
+  "ui.f21c1307ef4ad50c": [
+    "apps/customer/src/screens/coupons/ApplyCouponScreen.tsx"
+  ],
+  "ui.f2277d33417d041e": [
+    "apps/customer/src/location/geocoding.ts"
+  ],
+  "ui.f234918f4f1eb424": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.f285fbd862926567": [
+    "apps/customer/src/screens/payment-method/components/WalletOptions.tsx"
+  ],
+  "ui.f2a90e6c2fb2d791": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.f2aec532cfbfa3b4": [
+    "apps/customer/src/screens/category-detail/filters/productFilters.ts"
+  ],
+  "ui.f352b2831b19ce98": [
+    "apps/customer/src/screens/home/groceries/local-brands/LocalBrandScreen.tsx"
+  ],
+  "ui.f3d091220e786e99": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.f4181666199aa2a4": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.f41ed41a5e0820eb": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailSheet.tsx"
+  ],
+  "ui.f422e7e9c5971221": [
+    "apps/customer/src/features/app-updates/OtaUpdatePrompt.tsx"
+  ],
+  "ui.f468ed38f202c600": [
+    "apps/customer/src/screens/search/SearchScreen.tsx"
+  ],
+  "ui.f493d3d2dc7dcdce": [
+    "apps/customer/src/screens/store-detail/components/StorePriceRangeSheet.tsx"
+  ],
+  "ui.f4a663c045a0b4ab": [
+    "apps/customer/src/screens/cart/components/GuestCheckoutBar.tsx"
+  ],
+  "ui.f4bb3f637caef757": [
+    "apps/customer/src/screens/track-order/components/DeliveryRiderCard.tsx"
+  ],
+  "ui.f4c6a94561e91cf1": [
+    "apps/customer/src/screens/home/festival/greeting/data.ts"
+  ],
+  "ui.f51a3e8dc6a1c781": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.f52045ee4ef9ff88": [
+    "apps/customer/src/screens/payment-processing/PaymentProcessingScreen.tsx"
+  ],
+  "ui.f5bc8ad81c5a5655": [
+    "apps/customer/src/screens/referral/ReferralScreen.tsx"
+  ],
+  "ui.f5cc17a5ad18b0e9": [
+    "apps/customer/src/screens/LoginScreen.tsx"
+  ],
+  "ui.f5ea342fc98ab040": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.f5fcb2b7fc2a1e69": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.f677eccdc84ac1bd": [
+    "apps/customer/src/screens/cart/components/CartDeliveryAddressCard.tsx"
+  ],
+  "ui.f67d9af02924364c": [
+    "apps/customer/src/screens/categories/AllBrandsScreen.tsx"
+  ],
+  "ui.f682d3044a95d480": [
+    "apps/customer/src/store/useAuthStore.ts"
+  ],
+  "ui.f68cae27c6afa352": [
+    "apps/customer/src/screens/payment-method/components/PaymentMethodList.tsx"
+  ],
+  "ui.f6a71f682e999a0a": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryBillCard.tsx"
+  ],
+  "ui.f6b53f9c8ab3ef67": [
+    "apps/customer/src/screens/checkout/components/TotalAmountCard.tsx",
+    "apps/customer/src/screens/home/category-page/components/CategoryDeliveryNote.tsx"
+  ],
+  "ui.f6ec26ebce46930d": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.f748b87b618f1d19": [
+    "apps/customer/src/screens/category-detail/components/CategoryProductPane.tsx"
+  ],
+  "ui.f74dd4ea4e7a9420": [
+    "apps/customer/src/features/customer-onboarding/screens/CustomerAgeScreen.tsx"
+  ],
+  "ui.f7adc2aed5b8fcdd": [
+    "apps/customer/src/screens/home/festival/components/FestivalProductDetails.tsx"
+  ],
+  "ui.f7f1ee7d515fa8c6": [
+    "apps/customer/src/screens/order-summary/components/OrderSummaryDetailsCard.tsx"
+  ],
+  "ui.f828ab9ffd6b5f18": [
+    "apps/customer/src/features/customer-care/RefundDetailScreen.tsx"
+  ],
+  "ui.f85e0923cc2d3af5": [
+    "apps/customer/src/screens/home/groceries/shops-you-know/GroceryStorePreviewCard.tsx",
+    "apps/customer/src/screens/home/regional/nearby-shops/RegionalShopCard.tsx"
+  ],
+  "ui.f8c0d301be3ac878": [
+    "apps/customer/src/screens/payment-method/PaymentMethodScreen.tsx"
+  ],
+  "ui.f8f03fb441b8b4ae": [
+    "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
+  ],
+  "ui.f903e38914153ce1": [
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionScreen.tsx",
+    "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx"
+  ],
+  "ui.f9161e7fef94d25d": [
+    "apps/customer/src/screens/payment-method/RecoveredPaymentMethods.tsx"
+  ],
+  "ui.f99a882f2c583e7f": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.f9c78a23cb43e1ef": [
+    "apps/customer/src/screens/track-order/components/CancelOrderModal.tsx"
+  ],
+  "ui.f9f7528cb7542162": [
+    "apps/customer/src/features/notifications/NotificationsScreen.tsx"
+  ],
+  "ui.fa19d6d957b4c760": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.fa62102a716f6eaf": [
+    "apps/customer/src/screens/order-summary/OrderSummaryScreen.tsx"
+  ],
+  "ui.faa68909653803b0": [
+    "apps/customer/src/screens/home/regional/shop-by-category/data.ts"
+  ],
+  "ui.fab64e184d0f812b": [
+    "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
+  ],
+  "ui.fb656b0f3fcc3123": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.fb77f71f37c4ba15": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.fbad924a00d27ae9": [
+    "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx"
+  ],
+  "ui.fbbabdd5cf4788ee": [
+    "apps/customer/src/screens/home/festival/components/FestivalProductDetails.tsx"
+  ],
+  "ui.fc54cacd40464106": [
+    "apps/customer/src/screens/store-list/components/RequestProductFooter.tsx"
+  ],
+  "ui.fcc21a78152e8cbd": [
+    "apps/customer/src/screens/order-placed/OrderPlacedScreen.tsx"
+  ],
+  "ui.fd6e2450fe014f75": [
+    "apps/customer/src/screens/purchase/components/OrderRow.tsx"
+  ],
+  "ui.fd85c1d7dd89a2e6": [
+    "apps/customer/src/screens/location/LocationSearchScreen.tsx"
+  ],
+  "ui.fd9c61ac500e5118": [
+    "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
+  ],
+  "ui.fdd717bac0245189": [
+    "apps/customer/src/screens/track-order/components/TrackingFeedback.tsx"
+  ],
+  "ui.fde5aa8899a6cfe3": [
+    "apps/customer/src/screens/home/products/ProductCardView.tsx"
+  ],
+  "ui.fe18013d93d22f4f": [
+    "apps/customer/src/screens/cart/components/MorningSlotChooser.tsx"
+  ],
+  "ui.fe49d0d19d138723": [
+    "apps/customer/src/screens/home/groceries/components/SeeAllProductsButton.tsx"
+  ],
+  "ui.ff11c38e0f8db633": [
+    "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
+  ],
+  "ui.ff5573a6f2874c40": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "ui.ff5ed5e05a72d985": [
+    "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
+  ],
+  "ui.ffd0313199b0862f": [
+    "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.ffdcc94164716ea4": [
+    "apps/customer/src/screens/home/festival/greeting/FestivalGreetingPanel.tsx"
+  ]
+}

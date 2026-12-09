@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // "Recommendation" — sits on the Purchase screen, below the order list.
 // Real catalog products only (useEverydayEssentials -> GET
 // /stores/products/catalog, same feed Home's "Today's Stock" row uses),
@@ -15,6 +16,7 @@ const VISIBLE_COUNT = 9;
 const CARD_WIDTH = 'w-[32%]';
 
 export function PurchaseRecommendations() {
+  useLanguageRender();
   const { data: realProducts = [] } = useEverydayEssentials();
 
   const visibleProducts = realProducts.slice(
@@ -28,7 +30,7 @@ export function PurchaseRecommendations() {
 
   return (
     <View className="bg-white pb-2 pt-5">
-      <SectionTitle>Picked Just For You</SectionTitle>
+      <SectionTitle>{translateUI("ui.5759f7a91e74a6b6", undefined, "Picked Just For You")}</SectionTitle>
 
       <View className="flex-row flex-wrap justify-between px-4">
         {visibleProducts.map((product) => (

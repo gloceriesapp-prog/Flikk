@@ -1,3 +1,6 @@
+import { REGIONAL_FONT_FILES } from './src/features/language/LocalizedText';
+import { LanguageBootstrap } from './src/features/language/LanguageBootstrap';
+import { CartSync } from './src/features/cart-reminders/cartSync';
 import { withCrashReporting } from './src/observability/crashReporting';
 import { detachNotifications } from './src/features/notifications/native';
 import './global.css';
@@ -101,7 +104,7 @@ function App() {
   // isn't registered yet — RN falls back to the system font for an unknown
   // fontFamily. The native splash is hidden on first layout below, not on
   // fonts, so slow font decode never holds a blank screen.
-  useFonts({ ...GILROY_FONT_FILES });
+  useFonts({ ...GILROY_FONT_FILES, ...REGIONAL_FONT_FILES });
 
   const onRootLayout = useCallback(() => {
     void SplashScreen.hideAsync();
@@ -129,6 +132,8 @@ function App() {
             under edge-to-edge on both platforms. */}
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
+            <LanguageBootstrap />
+            <CartSync />
             {/* Must render BEFORE RootNavigator, not after — expo-status-bar
                 lets multiple StatusBar instances mount at once, and whichever
                 one is later in render/mount order wins. With this one after

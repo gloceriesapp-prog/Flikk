@@ -3,10 +3,12 @@ import { BackIcon } from '../../components/PartnerIcons';
 // push navigation. Transient failures preserve the last loaded order.
 
 import { Alert02Icon, Cash01Icon, CheckmarkCircle02Icon, Wallet01Icon } from '@hugeicons/core-free-icons';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';
+import { RejectReasonList } from '../../components/RejectReasonList';
 import { colors } from '../../theme/tokens';
 import { ApiError } from '../../api/client';
 import { useQuery } from '@tanstack/react-query';
@@ -15,6 +17,8 @@ import { fetchOrderDetail } from '../../api/orders';
 import { mapApiOrder } from '../orders/data';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useOrdersStore } from '../../store/useOrdersStore';
+import { useStoreProfileStore } from '../../store/useStoreProfileStore';
+import { AcceptWhenOpenNote, ScheduledTag, canAcceptNow, isWaitingScheduled } from '../../features/scheduled-orders';
 import type { AppStackParamList } from '../../navigation/types';
 import { OrderDetailItemRow } from './components/OrderDetailItemRow';
 import { OrderDetailSectionHeader } from './components/OrderDetailSectionHeader';
@@ -53,6 +57,13 @@ function formatDateTime(timestampMs: number): string {
 export function OrderDetailScreen({ route, navigation }: Props) {
   const cached = useOrdersStore(state => state.orders.find(order => order.id === route.params.orderId));
   const markPacked = useOrdersStore(state => state.markPacked);
+  const rejectOrder = useOrdersStore(state => state.rejectOrder);
+  // Reject after the new-order alert has closed (accepted, or opened from
+  // the list): a missing item often only shows up while packing.
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectBusy, setRejectBusy] = useState(false);
+  const storeOpen = useStoreProfileStore(state => state.profile.isOpen && !state.profile.adminSuspended);
+  const acknowledged = useOrdersStore(state => state.acknowledgedOrderIds.has(route.params.orderId));
   const epoch = useAuthStore(state => state.sessionEpoch);
   const focused = useIsFocused();
   const options = orderDetailQueryOptions({
@@ -74,6 +85,9 @@ export function OrderDetailScreen({ route, navigation }: Props) {
   }
 
   const isPlaced = order.status === 'placed';
+  // Packing accepts the order, so a scheduled order waiting for the shop to
+  // open shows the note instead (the phone rings when the shop opens).
+  const waitingForOpen = isWaitingScheduled(order, acknowledged) && !canAcceptNow(order, storeOpen);
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: PAGE_BG }} edges={['top']}>
@@ -86,9 +100,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
             <Text className="text-[15px] font-medium text-ink">Order ID: {order.orderNumber}</Text>
             {/* <AppIcon icon={Copy01Icon} size={14} color={colors.ink} /> */}
           </Pressable>
-          {order.preorderWindow && (
-            <Text className="rounded-full bg-[#E8EEFF] px-3 py-2 text-[12px] font-bold text-[#1447E6]">PRE-ORDER · deliver {order.preorderWindow}</Text>
-          )}
+          {order.preorderWindow && <ScheduledTag window={order.preorderWindow} large />}
           {order.isBulk && (
             <Text className="rounded-full bg-[#FFF4E0] px-3 py-2 text-[12px] font-bold text-[#8A5A00]">BULK ORDER · check stock before accepting</Text>
           )}
@@ -131,7 +143,21 @@ export function OrderDetailScreen({ route, navigation }: Props) {
       </ScrollView>
 
       <View className="px-5 pb-9 pt-2">
-        {isPlaced ? (
+        {isPlaced && rejecting ? (
+          <RejectReasonList
+            busy={rejectBusy}
+            onBack={() => setRejecting(false)}
+            onPick={(code) => {
+              setRejectBusy(true);
+              rejectOrder(order.id, code)
+                .then(() => navigation.goBack())
+                .catch((err) => {
+                  setRejectBusy(false);
+                  Alert.alert('Could not reject order', err instanceof ApiError ? err.message : 'Please try again.');
+                });
+            }}
+          />
+        ) : waitingForOpen ? <AcceptWhenOpenNote large /> : isPlaced ? (
           // Plain tap button, not a slide-to-confirm gesture — that drag
           // interaction stays specific to the rider app's own "Delivered"
           // action (apps/rider's own SlideToConfirmButton), which is a
@@ -180,6 +206,11 @@ export function OrderDetailScreen({ route, navigation }: Props) {
           <View className="h-[68px] w-full items-center justify-center rounded-full bg-white">
             <Text className="text-lg font-medium text-ink/60">{STATUS_BADGE_LABEL[order.status]}</Text>
           </View>
+        )}
+        {isPlaced && !rejecting && (
+          <Pressable onPress={() => setRejecting(true)} accessibilityRole="button" accessibilityLabel="Reject order" className="mt-2 w-full items-center py-3">
+            <Text className="text-base font-medium text-danger">Reject order</Text>
+          </Pressable>
         )}
       </View>
     </SafeAreaView>

@@ -1,3 +1,4 @@
+import { localizationRouter } from './localization/router.js';
 import { stopPartnerOrderStreams } from './partner/orderStream.js';
 import { promotionsRouter } from './promotions/router.js';
 import { privacyRouter } from './customer-experience/privacy.js';
@@ -10,6 +11,7 @@ import { collectionRouter } from './catalogue/collections.js';
 import { liveOrdersRouter, liveTripsRouter } from './tracking/live.js';
 import { riderLocationOrdersRouter, riderLocationTripsRouter } from './tracking/riderLocation.js';
 import { notificationsRouter } from './notifications/router.js';
+import { cartRouter } from './cart/router.js';
 import { supportRouter } from './support/router.js';
 import { productRequestsRouter } from './routes/productRequests.js';
 import { staffSupportRouter } from './support/staffRouter.js';
@@ -147,7 +149,7 @@ app.use((req, res, next) => {
   if (origin && env.webDashboardOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Welcome-Device');
   }
   if (req.method === 'OPTIONS') {
     res.sendStatus(204);
@@ -189,6 +191,7 @@ app.get('/', (_req, res) => {
 
 app.use('/privacy', privacyRouter);
 app.use('/auth', authRouter);
+app.use('/localization', localizationRouter);
 // Zones change only from admin; the realtime channel invalidates this cache
 // the moment one does (routes/homeContent.ts).
 app.use('/zones', shortCache(60_000), zonesRouter);
@@ -218,6 +221,7 @@ app.use('/support', supportRouter);
 app.use('/staff-support', staffSupportRouter);
 app.use('/customer-refunds', customerRefundsRouter);
 app.use('/notifications', notificationsRouter);
+app.use('/cart', cartRouter);
 app.use('/admin/promotions', promotionsRouter);
 app.use('/orders', customerHistoryRouter);
 app.use('/orders', liveOrdersRouter);

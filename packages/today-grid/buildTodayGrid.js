@@ -93,7 +93,7 @@ export function renderTag(item, stat, a) {
     }) ?? item.fallbackTag;
 }
 // Only explicit custom artwork can appear on the grid. Picked hero slides
-// retain live stock and name, with optional hero-only display pricing.
+// retain live stock and name, using the same live prices as checkout.
 export function pickedSlots(item, a, slots) {
     if (item.images.mode !== 'picked')
         return [];
@@ -103,8 +103,7 @@ export function pickedSlots(item, a, slots) {
         const product = a.products[id];
         if (!product)
             return [];
-        const display = item.images.mode === 'picked' ? item.images.displayPrices?.[id] : undefined;
-        return [{ ...product, price: display?.price ?? product.price, mrp: display?.mrp ?? product.mrp, imageUrl: photos[id] ?? '' }];
+        return [{ ...product, imageUrl: photos[id] ?? '' }];
     })
         .filter(p => p.imageUrl)
         .slice(0, slots);

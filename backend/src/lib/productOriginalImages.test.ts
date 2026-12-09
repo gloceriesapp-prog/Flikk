@@ -36,7 +36,7 @@ it('keeps original main/gallery order and refuses missing retained originals', (
   expect(isOriginalProductImage('https://images.test/products/fitted.webp')).toBe(false);
 });
 it('keeps None disabled on an older database, and enables it after the queue update', async () => {
-  expect(await (await readiness.GET()).json()).toEqual({ enabled: false });
+  expect(await (await readiness.GET(new Request('http://admin.test/api/product-images/original'))).json()).toEqual({ enabled: false });
   state.ready = true;
-  expect(await (await readiness.GET()).json()).toEqual({ enabled: true });
+  expect(await (await readiness.GET(new Request('http://admin.test/api/product-images/original'))).json()).toEqual({ enabled: true });
 });

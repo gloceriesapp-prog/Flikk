@@ -1,3 +1,5 @@
+import { metrics } from '../observability/metrics.js';
+import { recordUnmatchedCapture } from './captureInbox.js';
 import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
@@ -56,7 +58,10 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
           if (recovered?.id !== providerOrderId) throw new AppError(409, 'PAYMENT_MISMATCH', 'Payment order mismatch.');
           const paise = await validateCapturedPayment(target, paymentId, providerOrderId);
           await settleCheckoutPayment(target, paymentId, paise, 'INR', providerOrderId);
-        } else logger.warn({ paymentId, providerOrderId }, 'Captured payment has no matching checkout');
+        } else {
+          await recordUnmatchedCapture(paymentId, providerOrderId);
+          logger.warn('Unmatched captured payment recorded for review');
+        }
       }
     }
     if (event.event === 'refund.processed' || event.event === 'refund.failed') {
@@ -79,8 +84,10 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
         }
       }
     }
+    metrics.increment('flikk_payment_webhook_total', { outcome: 'received' });
     res.status(200).json({ received: true });
   } catch (err) {
+    metrics.increment('flikk_payment_webhook_total', { outcome: err instanceof AppError && err.status < 500 ? 'rejected' : 'failed' });
     next(err);
   }
 }

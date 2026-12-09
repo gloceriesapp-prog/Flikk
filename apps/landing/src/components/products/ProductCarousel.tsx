@@ -3,10 +3,8 @@ import Image from "next/image";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
-  StarIcon,
 } from "@hugeicons/core-free-icons";
 import type { LandingProduct } from "@/lib/products";
-import { APP_DOWNLOAD_HREF } from "@/lib/links";
 
 interface Props {
   products: LandingProduct[];
@@ -32,10 +30,10 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
 
           <div className="flex items-center gap-3 shrink-0">
             <a
-              href={APP_DOWNLOAD_HREF}
+              href="/shop"
               className="text-[15px] font-medium text-[#0052FF] hover:underline flex items-center gap-1"
             >
-              <span>Continue in App</span>
+              <span>Shop all</span>
               <HugeiconsIcon icon={ArrowRight01Icon} className="w-4 h-4" />
             </a>
           </div>
@@ -60,13 +58,13 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
                 />
 
                 {/* "ADD +" pill — overlaps the bottom-right of the image. */}
-                <button
-                  type="button"
+                <a
+                  href={`/shop?product=${encodeURIComponent(prod.id)}`}
                   aria-label={`Add ${prod.name}`}
                   className="absolute bottom-1.5 right-1.5 flex items-center gap-0.5 rounded-lg border border-[#155DFC] bg-white px-3 py-1 text-[12px] font-semibold text-[#155DFC] shadow-sm hover:bg-[#155DFC] hover:text-white active:scale-95 transition-all duration-200 cursor-pointer z-10"
                 >
                   ADD
-                </button>
+                </a>
               </div>
 
               {/* Product Info */}
@@ -86,15 +84,7 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
                       {prod.quantity}
                     </span>
                   )}
-                  <span className="h-4 w-px bg-slate-200" />
-                  <span className="flex items-center gap-1 whitespace-nowrap text-[11px] sm:text-[12px] font-semibold text-slate-700">
-                    <div className="w-3.5 h-3.5 rounded-full flex items-center justify-center bg-[#165135] shrink-0">
-                      <HugeiconsIcon icon={StarIcon} className="w-2.5 h-2.5 text-white" />
-                    </div>
-                    {prod.rating.toFixed(1)}
-                    <span className="font-medium text-black/50">({prod.ratingCount})</span>
-                  </span>
-                  <span className="flex-1 border-t border-dashed border-black/50" />
+
                 </div>
 
                 {/* Price Row */}
@@ -112,7 +102,7 @@ export default function ProductGrid({ products, title = "Trending in Your Area",
                 {/* Green chip — savings when there's a discount, else "Best
                     rate" (mirrors the reference's green tag). */}
                 <span className="mt-1 inline-flex w-fit items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-emerald-700 sm:text-[11px] whitespace-nowrap">
-                  {prod.saved ? `Save ₹${prod.saved} on MRP` : "Today's Best Price"}
+                  {prod.saved ? `Save ₹${prod.saved} on MRP` : "View product"}
                 </span>
               </div>
             </div>

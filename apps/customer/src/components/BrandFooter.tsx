@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../features/language/translate";
 // Brand sign-off — one shared component now, not the three near-identical
 // copies that had drifted across this app (Categories' own CategoriesFooter,
 // Home/AllTabSections importing that same file, and ProfileScreen's own
@@ -17,7 +19,7 @@
 // screen hand-rolls its own copy of this anymore.
 
 import { HeartIcon } from '@hugeicons/core-free-icons';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { AppIcon } from './AppIcon';
 import { colors } from '../theme/tokens';
 import { SocialIcon } from './social/SocialIcon';
@@ -32,12 +34,13 @@ interface Props {
 }
 
 const SOCIAL_LINKS = [
-  { name: 'instagram', label: 'Open Gloceries on Instagram', url: 'https://www.instagram.com/gloceriesnow?psln=MWNodGRxYzN5OTNqbA==' },
-  { name: 'linkedin', label: 'Open Gloceries on LinkedIn', url: 'https://www.linkedin.com/company/gloceries/' },
-  { name: 'whatsapp', label: 'Contact Gloceries on WhatsApp', url: 'https://wa.me/918296530609' },
+  { name: 'instagram', get label() { return translateUI("ui.40bb6b3dfcf70258", undefined, "Open Gloceries on Instagram"); }, url: 'https://www.instagram.com/gloceriesnow?psln=MWNodGRxYzN5OTNqbA==' },
+  { name: 'linkedin', get label() { return translateUI("ui.da822ea074b94636", undefined, "Open Gloceries on LinkedIn"); }, url: 'https://www.linkedin.com/company/gloceries/' },
+  { name: 'whatsapp', get label() { return translateUI("ui.72a8c6ec4cdb2a99", undefined, "Contact Gloceries on WhatsApp"); }, url: 'https://wa.me/918296530609' },
 ] as const;
 
 function SocialLinksRow() {
+  useLanguageRender();
   return (
     <View className="mt-4 flex-row items-center gap-3">
       {SOCIAL_LINKS.map(link => <Pressable key={link.name} accessibilityRole="link" accessibilityLabel={link.label}
@@ -50,17 +53,18 @@ function SocialLinksRow() {
 }
 
 export function BrandFooter({ variant = 'large', showSocialLinks = false }: Props) {
+  useLanguageRender();
   if (variant === 'compact') {
     return (
       <View className="items-center gap-1.5 pb-4 pt-5">
         <View className="flex-row items-center gap-2">
-          <Text className="text-[13px] font-semibold text-ink/35">Gloceries</Text>
+          <Text className="text-[13px] font-semibold text-ink/35">{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text>
           <Text className="text-[13px] font-semibold text-ink/35">v{APP_VERSION}</Text>
         </View>
         <View className="flex-row items-center gap-1">
-          <Text className="text-xs font-medium text-ink/40">Made with</Text>
+          <Text className="text-xs font-medium text-ink/40">{translateUI("ui.42c6b818dcbcb4c3", undefined, "Made with")}</Text>
           <AppIcon icon={HeartIcon} size={11} color={colors.danger} fill={colors.danger} />
-          <Text className="text-xs font-medium text-ink/40">in Udupi, KA</Text>
+          <Text className="text-xs font-medium text-ink/40">{translateUI("ui.008db8f9f6702de7", undefined, "in Udupi, KA")}</Text>
         </View>
         <FssaiFooter />
       </View>
@@ -75,15 +79,15 @@ export function BrandFooter({ variant = 'large', showSocialLinks = false }: Prop
     // physical bottom edge). Whatever's above this footer never reaches
     // that far down, so only this block needs the extra clearance.
     <View className="mt-8 px-6 pb-44 pt-10">
-      <Text className="text-5xl font-semibold tracking-tight text-ink/10">Gloceries</Text>
+      <Text className="text-5xl font-semibold tracking-tight text-ink/10">{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text>
       {/* Real filled heart (AppIcon's `fill` prop — see that component's own
           note on why `color` alone never solid-fills a hugeicons stroke
           icon), not the ❤️ emoji — renders identically across platforms
           instead of whatever heart glyph each OS's emoji font ships. */}
       <View className="mt-2 flex-row items-center gap-1">
-        <Text className="text-sm font-medium text-ink/50">Made with</Text>
+        <Text className="text-sm font-medium text-ink/50">{translateUI("ui.42c6b818dcbcb4c3", undefined, "Made with")}</Text>
         <AppIcon icon={HeartIcon} size={14} color={colors.danger} fill={colors.danger} />
-        <Text className="text-sm font-medium text-ink/50">in Udupi (Tulunadu), India</Text>
+        <Text className="text-sm font-medium text-ink/50">{translateUI("ui.c18335b552801c68", undefined, "in Udupi (Tulunadu), India")}</Text>
       </View>
       {showSocialLinks && <SocialLinksRow />}
       <FssaiFooter />

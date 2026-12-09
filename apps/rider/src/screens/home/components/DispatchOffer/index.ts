@@ -1,1 +1,0 @@
-export { DispatchOfferCard } from './DispatchOfferCard';

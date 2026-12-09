@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../features/language/translate";
 import { useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { StartupAppearanceContext } from './startupAppearance';
 import { Image } from 'expo-image';
@@ -11,6 +12,7 @@ import { StyleSheet, View } from 'react-native';
 // extra second here is a second added to every app open.
 const WELCOME_MS = 900;
 export function StartupWelcome({ onFinished }: { onFinished: () => void }) {
+  useLanguageRender();
   const [displayed, setDisplayed] = useState(false);
   useEffect(() => {
     if (!displayed) return;
@@ -23,7 +25,7 @@ export function StartupWelcome({ onFinished }: { onFinished: () => void }) {
     return () => setStartupVisible?.(false);
   }, [setStartupVisible]);
   return (
-    <View style={styles.container} accessibilityLabel="Welcome to Gloceries">
+    <View style={styles.container} accessibilityLabel={translateUI("ui.c61f65a72bbaa37a", undefined, "Welcome to Gloceries")}>
       <StatusBar style="light" hidden={false} />
       <Image
         testID="startup-welcome-artwork"

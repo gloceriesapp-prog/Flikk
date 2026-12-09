@@ -1,3 +1,4 @@
+import { useWelcomeDelivery, welcomeDeliveryMessage } from '../../features/welcome-delivery/useWelcomeDelivery';
 import { useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,6 +19,7 @@ interface Props {
 /** One cart preview across browse pages and product pickers, on both platforms. */
 export function CartBar({ onBeforeNavigate }: Props) {
   const { width } = useWindowDimensions();
+  const welcome = useWelcomeDelivery();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const items = useCartStore(state => state.items);
   const lastAddedItemId = useCartStore(state => state.lastAddedItemId);
@@ -38,5 +40,5 @@ export function CartBar({ onBeforeNavigate }: Props) {
     navigation.navigate('Cart');
   };
   return <CartBarCard width={width - BOTTOM_NAV_HORIZONTAL_INSET * 2} quantity={totalQuantity} itemTotal={itemTotal}
-    previews={previews} deliveryThreshold={settings?.freeDeliveryEnabled ? settings.freeDeliveryThreshold : undefined} onPress={openCart} />;
+    previews={previews} welcomeMessage={welcomeDeliveryMessage(welcome.data)} deliveryThreshold={settings?.freeDeliveryEnabled ? settings.freeDeliveryThreshold : undefined} onPress={openCart} />;
 }

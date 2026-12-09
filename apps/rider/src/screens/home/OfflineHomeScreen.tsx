@@ -24,6 +24,7 @@ import { useActiveMsToday } from '../../hooks/useActiveMsToday';
 import { formatDurationShort, todayLabel } from '../../utils/date';
 import { RiderHomeHeader } from './components/RiderHomeHeader';
 import { OnlineStatusBadge } from './components/OnlineStatusBadge';
+import { ContinueTripBar } from './components/ContinueTripBar';
 import type { AppStackParamList, AppTabParamList } from '../../navigation/types';
 
 type Nav = CompositeNavigationProp<
@@ -56,15 +57,18 @@ export function OfflineHomeScreen() {
   }
 
   return (
+    <View className="flex-1" style={{ backgroundColor: PAGE_BG }}>
+    {/* Shared header, pinned above the scroll — identical on the live
+        dashboard, only the toggle state differs. */}
+    <View className="px-5 pb-3 pt-safe-offset-3">
+      <RiderHomeHeader isOnline={false} />
+    </View>
     <ScrollView
       className="flex-1"
-      style={{ backgroundColor: PAGE_BG }}
-      contentContainerClassName="gap-4 px-5 pb-12 pt-safe-offset-4"
+      contentContainerClassName="gap-4 px-5 pb-32 pt-1"
       showsVerticalScrollIndicator={false}
     >
-      {/* Shared header (avatar + greeting + online pill + gear→Profile) —
-          identical on the live dashboard, only the pill state differs. */}
-      <RiderHomeHeader isOnline={false} />
+      <ContinueTripBar />
 
       {/* Today's earnings hero + deliveries/active-time split — white card,
           real numbers. Tap the earnings row → Earnings tab. */}
@@ -91,11 +95,11 @@ export function OfflineHomeScreen() {
         <View className="flex-row border-t" style={{ borderColor: CARD_BORDER }}>
           <View className="flex-1 border-r px-5 py-4" style={{ borderColor: CARD_BORDER }}>
             <Text className="text-[22px] font-bold text-ink tabular-nums">{todayDeliveries}</Text>
-            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Delivered</Text>
+            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Orders</Text>
           </View>
           <View className="flex-1 px-5 py-4">
             <Text className="text-[22px] font-bold text-ink tabular-nums">{formatDurationShort(activeMs)}</Text>
-            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Active time</Text>
+            <Text className="mt-0.5 text-[15px] font-medium text-ink/50">Login hours</Text>
           </View>
         </View>
       </View>
@@ -134,5 +138,6 @@ export function OfflineHomeScreen() {
       </Text>
 
     </ScrollView>
+    </View>
   );
 }

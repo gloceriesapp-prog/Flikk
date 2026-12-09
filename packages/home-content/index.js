@@ -6,3 +6,5 @@ export { validateContent } from './validation.js';
 export { DEFAULT_FRESH_TABS, FRESH_CHOICES, freshSectionPlacement, freshTabTitle } from './fresh.js';
 
 export { createFestivalSections, addMissingFestivalSections } from './festival.js';
+
+export { CHRISTMAS_CARDS_ID, createChristmasCardsSection, withChristmasCards } from './christmas.js';

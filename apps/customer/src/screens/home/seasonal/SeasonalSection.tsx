@@ -1,7 +1,8 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 // The admin Seasonal Section: an optional poster banner and up to four tiles
 // (title, image, background colour). Banner and tiles are independent; with
 // neither active the section renders nothing, leaving no gap on Home.
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { AppImage } from '../../../components/AppImage';
 import { SectionTitle } from '../components/SectionTitle';
 import { useSeasonalSection } from './useSeasonalSection';

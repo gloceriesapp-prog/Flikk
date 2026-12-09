@@ -41,6 +41,7 @@ interface HomeSection {
 // Friendly names + the component's own default heading (shown as the input
 // placeholder so the founder sees what "leave blank" falls back to).
 const SECTION_META: Record<string, { label: string; defaultTitle: string }> = {
+  'new-for-you': { label: 'New for you products', defaultTitle: 'New for you' },
   'quick-categories': { label: 'Quick categories', defaultTitle: 'Quick categories (heading hidden when first)' },
   'everyday-dairy': { label: 'Our Local Favourites', defaultTitle: 'Our Local Favourites' },
   'festival-greeting': { label: 'Festival Greeting', defaultTitle: '(managed in Festival Greeting)' },
@@ -297,6 +298,9 @@ export default function HomeSectionsPage() {
                 </div>
               </div>
 
+              {s.key === 'new-for-you' && <div className="mt-4">
+                <p className="mb-3 text-sm text-muted">Recently added products appear first automatically. Choose Horizontal or Grid below. Use the arrows to change the section position, then save.</p>
+              </div>}
               {supportsHomeBanner(s.key) && (
                 <div className="mt-4 border-t border-border pt-4">
                   <label htmlFor={`banner-${s.key}`} className="mb-1.5 block text-xs font-medium text-muted">

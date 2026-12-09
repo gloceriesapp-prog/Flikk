@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../theme/typography';
 // Verifies the code sent by LoginScreen, then persists the session and hands
 // off to the app shell. See specs/00-foundation/auth-and-roles.md for the flow.
@@ -10,7 +12,7 @@ import { PAGE_TITLE_CLASS_NAME } from '../theme/typography';
 // (OtpBoxInput.tsx's active box border is black, not lime).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { ScreenStatusBar as StatusBar } from '../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -29,6 +31,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
 const RESEND_COOLDOWN_SECONDS = 30;
 
 export function OtpVerificationScreen({ route, navigation }: Props) {
+  useLanguageRender();
   const { phone } = route.params;
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -101,7 +104,7 @@ export function OtpVerificationScreen({ route, navigation }: Props) {
         <View className="flex-1 gap-5 px-6 pb-safe-offset-6 pt-safe-offset-4">
           {/* Header: plain back arrow on the left, title centred. */}
           <View className="h-11 flex-row items-center">
-            <Pressable accessibilityRole="button" accessibilityLabel="Go back"
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")}
               onPress={() => navigation.goBack()}
               hitSlop={12}
               className="z-10 h-11 w-11 items-start justify-center"
@@ -109,13 +112,13 @@ export function OtpVerificationScreen({ route, navigation }: Props) {
               <IconlyArrowLeft size={24} color={colors.ink} />
             </Pressable>
             <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-              <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} text-ink`}>OTP Verification</Text>
+              <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} text-ink`}>{translateUI("ui.d58a681b2c66032c", undefined, "OTP Verification")}</Text>
             </View>
           </View>
 
           {/* Where the code went, centred under the header. */}
           <View className="mt-4 items-center gap-1">
-            <Text className="text-center text-[15px] leading-[21px] text-ink/60">We have sent a verification code to</Text>
+            <Text className="text-center text-[15px] leading-[21px] text-ink/60">{translateUI("ui.1b2bd5c48b08b4cd", undefined, "We have sent a verification code to")}</Text>
             <Text className="text-center text-[16px] font-bold leading-[22px] text-ink">{phone}</Text>
           </View>
 
@@ -125,8 +128,8 @@ export function OtpVerificationScreen({ route, navigation }: Props) {
           <Pressable onPress={handleResend} disabled={secondsLeft > 0}>
             <Text className="text-center text-[13px] text-ink/55">
               {secondsLeft > 0
-                ? `Didn't receive the code? Retry in 00:${String(secondsLeft).padStart(2, '0')}`
-                : "Didn't receive the code? Resend"}
+                ? translateUI("ui.adad1f5292c60eb4", {value1: String(secondsLeft).padStart(2, '0')}, "Didn't receive the code? Retry in 00:{value1}")
+                : translateUI("ui.05c5014141ee45a0", undefined, "Didn't receive the code? Resend")}
             </Text>
           </Pressable>
 
@@ -139,7 +142,7 @@ export function OtpVerificationScreen({ route, navigation }: Props) {
               already fired is harmless (handleVerify's own setLoading
               guards against a second request). */}
           <PrimaryButton
-            label={loading ? 'Verifying…' : 'Continue'}
+            label={loading ? translateUI("ui.63bbd08c916b4e99", undefined, "Verifying…") : translateUI("ui.31fbef162594de01", undefined, "Continue")}
             onPress={() => { if (!loading) handleVerify(code); }}
             disabled={code.length !== 6 || loading}
             loading={loading}

@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 // Generic body for any admin-managed Home tab (Bakery, Protein, Meat & Fish
 // and every tab without a dedicated template). Everything is admin data from
@@ -12,7 +14,7 @@ import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 // Shows a real empty state when the tab has no linked category or the
 // category truly has no products near the pin.
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppImage as Image } from '../../../components/AppImage';
@@ -44,6 +46,7 @@ export function tabBrowseTarget(tiles: RemoteHomeTabTile[]): HomeTabTileLink | u
 }
 
 function TabProducts({ target }: { target?: HomeTabTileLink }) {
+  useLanguageRender();
   const title = useCopy('home.categoryTab.products.title');
   const emptyTitle = useCopy('home.categoryTab.empty.title');
   const emptySubtitle = useCopy('home.categoryTab.empty.subtitle');
@@ -53,14 +56,14 @@ function TabProducts({ target }: { target?: HomeTabTileLink }) {
   const products = query.data?.pages.flatMap((p) => p.products) ?? [];
 
   if (target && query.isPending && query.fetchStatus !== 'idle') {
-    return <ScreenSkeleton label="Loading products" />;
+    return <ScreenSkeleton label={translateUI("ui.830bd5128d9e8e94", undefined, "Loading products")} />;
   }
   if (products.length === 0) {
     return (
       <View className="items-center gap-2 px-6 py-12">
-        <Text className="text-center text-base font-semibold text-ink">{query.isError ? 'Couldn’t load products.' : emptyTitle}</Text>
+        <Text className="text-center text-base font-semibold text-ink">{query.isError ? translateUI("ui.252b99c4a76398a5", undefined, "Couldn’t load products.") : emptyTitle}</Text>
         {query.isError ? (
-          <Pressable accessibilityRole="button" onPress={() => void query.refetch()}><Text className="font-semibold text-[#155DFC]">Try again</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void query.refetch()}><Text className="font-semibold text-[#155DFC]">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text></Pressable>
         ) : <Text className="text-center text-sm text-ink/50">{emptySubtitle}</Text>}
       </View>
     );
@@ -75,7 +78,7 @@ function TabProducts({ target }: { target?: HomeTabTileLink }) {
       </View>
       {query.hasNextPage && (
         <Pressable accessibilityRole="button" disabled={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} className="items-center py-4">
-          <Text className="font-semibold text-[#155DFC]">{query.isFetchingNextPage ? 'Loading…' : 'Load more products'}</Text>
+          <Text className="font-semibold text-[#155DFC]">{query.isFetchingNextPage ? translateUI("ui.ba3bbbe10d8bef66", undefined, "Loading…") : translateUI("ui.194a4b4728e0cb06", undefined, "Load more products")}</Text>
         </Pressable>
       )}
     </View>
@@ -86,6 +89,7 @@ function TabProducts({ target }: { target?: HomeTabTileLink }) {
 // generic tab body and the managed Groceries/Fresh/Regional/Bakery tabs, so
 // tiles and banners set in Home Categories show on every tab.
 export function HomeTabExtras({ tab, categoryStyle = 'default', showCategoryTiles = true }: { tab: RemoteHomeTab; categoryStyle?: 'default' | 'meat'; showCategoryTiles?: boolean }) {
+  useLanguageRender();
   const isMeat = categoryStyle === 'meat';
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   if ((!showCategoryTiles || tab.tiles.length === 0) && tab.banners.length === 0) return null;
@@ -94,7 +98,7 @@ export function HomeTabExtras({ tab, categoryStyle = 'default', showCategoryTile
     <View>
       {showCategoryTiles && tab.tiles.length > 0 && (
         <View className="px-5 pt-6" style={isMeat ? { width: '100%', maxWidth: 560, alignSelf: 'center' } : undefined}>
-          {isMeat && <Text accessibilityRole="header" className="mb-4 text-[20px] font-bold tracking-tight text-ink">Shop by category</Text>}
+          {isMeat && <Text accessibilityRole="header" className="mb-4 text-[20px] font-bold tracking-tight text-ink">{translateUI("ui.a9dbe2a0f2abbd84", undefined, "Shop by category")}</Text>}
           <View className="flex-row flex-wrap" style={{ marginHorizontal: -GAP / 2 }}>
             {tab.tiles.map((tile) => (
               <Pressable
@@ -129,6 +133,7 @@ export function HomeTabExtras({ tab, categoryStyle = 'default', showCategoryTile
 }
 
 export function HomeTabTileGrid({ tab, showProducts = true, categoryStyle = 'default' }: Props) {
+  useLanguageRender();
   return (
     <View className="pb-32">
       <HomeTabExtras tab={tab} categoryStyle={categoryStyle} />

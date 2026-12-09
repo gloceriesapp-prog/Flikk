@@ -1,6 +1,8 @@
+import { translateUI , useLanguageRender} from "../../../features/language/translate";
+import { NewForYouSection } from '../new-for-you/NewForYouSection';
 // Home All tab renders sections in the order configured in Admin.
 
-import { memo, useMemo, type ReactElement } from 'react';
+import { memo, useMemo } from 'react';
 import { View } from 'react-native';
 import { CategorySections } from '../../../components/CategorySections/CategorySections';
 import { BrandFooter } from '../../../components/BrandFooter';
@@ -10,14 +12,15 @@ import { DealsForYouSection } from '../deals/DealsForYouSection';
 import { EverydayEssentialsSection } from '../everyday-essentials/EverydayEssentialsSection';
 import { useEverydayEssentials } from '../everyday-essentials/useEverydayEssentials';
 import { usePopularProducts } from '../trending/useTrendingThisWeek';
-import { useCopyText } from '../../../api/appConfig';
+import { useCopyImage, useCopyText } from '../../../api/appConfig';
 import { assignHomeRows } from './distinctRows';
 import { resolveAllTabSections } from './allTabLayout';
 import { useHomePicks } from './useHomePicks';
 import { MostBoughtSection } from '../most-bought/MostBoughtSection';
 import { NearbyStoresSection } from '../nearby-stores/NearbyStoresSection';
 import { QuickCategoriesSection } from '../quick-categories/QuickCategoriesSection';
-import { HomeWelcomeBanner } from '../welcome-banner/HomeWelcomeBanner';
+import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
+import { HomeWelcomeBanner, WELCOME_ARTWORK_URI } from '../welcome-banner/HomeWelcomeBanner';
 import { EverydayDairySection } from '../everyday-dairy/EverydayDairySection';
 import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 import { NewOnGloceriesSection } from '../new-on-gloceries/NewOnGloceriesSection';
@@ -33,14 +36,10 @@ import { SeasonalSection } from '../seasonal/SeasonalSection';
 import { HomeCategoryButton, HomeProductCollectionButton } from '../components/HomeSectionButton';
 import { HomeSectionBanner } from '../components/HomeSectionBanner';
 import { PreorderSection } from '../preorders/PreorderSection';
-import { BuyAgainSection } from '../buy-again/BuyAgainSection';
-import { NammaBrandsSection } from '../namma-brands/NammaBrandsSection';
+import { TodayGridSection } from '../today-grid/TodayGridSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
-export interface HomeSectionItem {
-  key: string;
-  node: ReactElement;
-}
+export type HomeSectionItem = HomeBrowseItem;
 
 // Everything a section renderer might need, resolved once per render.
 interface SectionCtx {
@@ -88,13 +87,14 @@ const renderPickedSection: RenderSection = (ctx, copy, config) => {
       <ProductSection title={copy.title} subtitle={copy.subtitle} products={preview} layout={layout} />
       {config.sourceCategoryId
         ? <HomeCategoryButton title={copy.title} categoryId={config.sourceCategoryId} preview={preview} />
-        : <HomeProductCollectionButton label={`See all ${copy.title}`} title={copy.title} products={products} preview={preview} />}
+        : <HomeProductCollectionButton label={translateUI("ui.bc9f6e64fddd13f2", {value1: copy.title}, "See all {value1}")} title={copy.title} products={products} preview={preview} />}
     </>
   );
 };
 
 // key -> how to render that section. Returning null renders nothing.
 const SECTION_REGISTRY: Record<string, RenderSection> = {
+  'new-for-you': (_ctx, copy, cfg) => <NewForYouSection {...copy} layout={layoutFor(cfg)} />,
   'quick-categories': (ctx, c) => <QuickCategoriesSection onSelectCategory={ctx.onSelectCategory} title={c.title} showTitle={!ctx.quickCategoriesLeading} />,
   'everyday-dairy': (ctx, c, cfg) => (
     <EverydayDairySection title={c.title} subtitle={c.subtitle} products={ctx.picks[cfg.key] ?? EMPTY_PRODUCTS}
@@ -130,11 +130,6 @@ const SECTION_REGISTRY: Record<string, RenderSection> = {
 const EMPTY_PRODUCTS: Product[] = [];
 const EMPTY_PICKS: Record<string, Product[]> = {};
 
-// Items rendered on first paint (HomeScreen's initialNumToRender): the welcome
-// banner plus 6 sections reliably overflow a phone viewport, so the rest mount
-// off-screen as the list fills in — no layout jump, no blank flash.
-export const ABOVE_FOLD_ITEM_COUNT = 8;
-
 // One section, memoized: React.memo skips the whole subtree (and never calls
 // its registry renderer) when its props are referentially equal, so a single
 // landing query no longer re-renders sections whose inputs didn't change.
@@ -157,6 +152,7 @@ const HomeSection = memo(function HomeSection({
   isQuickLeading: boolean;
   shortcutsBackground: string;
 }) {
+  useLanguageRender();
   const sectionKey = config.key;
   const node = renderSection(ctx, copy, config);
   const collectionLabel = !config.sourceCategoryId && COLLECTION_LABELS[sectionKey];
@@ -203,12 +199,11 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   const { data: sectionConfig } = useHomeSections();
   const picks = picksQuery.data ?? EMPTY_PICKS;
   const t = useCopyText();
+  const welcomeImage = useCopyImage('home.welcome.imageUrl', WELCOME_ARTWORK_URI);
 
   // The header's category row replaces the Quick categories grid on Home.
-  // Namma Brands always sits above the welcome card; its row only says on/off.
   // The welcome banner shows unless its Home Sections row is switched off.
   const welcomeOn = !sectionConfig?.some((section) => section.key === 'welcome-banner' && !section.enabled);
-  const nammaBrandsOn = !!sectionConfig?.some((section) => section.key === 'namma-brands' && section.enabled);
   const sections = useMemo(() => resolveAllTabSections(sectionConfig).filter((section) => section.key !== 'quick-categories'), [sectionConfig]);
 
   // Only visible sections can claim products from a shared feed.
@@ -275,9 +270,11 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // doesn't change a given section's inputs reuses its element (React skips the
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
-    const items: HomeSectionItem[] = [{ key: 'namma-brands', node: <NammaBrandsSection enabled={nammaBrandsOn} /> }];
+    // "Today on Gloceries" leads Home.
+    const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> }];
     if (welcomeOn) items.push({
       key: 'welcome-banner',
+      getImageUrls: () => [welcomeImage],
       node: (
         // Inset to the content width under the header's white sheet.
         <View className="bg-white pt-3">
@@ -289,13 +286,15 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
         </View>
       ),
     });
-    items.push({ key: 'buy-again', node: <BuyAgainSection /> });
     for (const cfg of sections) {
       const usesPicks = cfg.custom || !!cfg.sourceCategoryId;
       const render = usesPicks ? renderPickedSection : SECTION_REGISTRY[cfg.key];
       if (!render) continue; // config key with no code section yet
       items.push({
         key: cfg.key,
+        getImageUrls: () => [cfg.bannerImageUrl || undefined,
+          ...(usesPicks ? ctx.picks[cfg.key] ?? [] : ctx.rows[cfg.key as ProductRowKey] ?? ctx.picks[cfg.key] ?? [])
+            .slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl)],
         node: (
           <HomeSection
             renderSection={render}
@@ -311,5 +310,5 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       });
     }
     return items;
-  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, nammaBrandsOn, welcomeOn]);
+  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
 }

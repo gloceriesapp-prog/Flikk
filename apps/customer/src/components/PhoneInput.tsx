@@ -1,3 +1,5 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../features/language/translate";
 // India-only phone entry for v1 (single launch zone, per specs/00-foundation/out-of-scope.md
 // — no multi-country support implied or needed). +91 prefix is fixed, not editable
 // (the chevron is decorative, matching the reference's own dropdown affordance,
@@ -10,7 +12,7 @@
 // Only consumer is LoginScreen.tsx.
 
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import { colors } from '../theme/tokens';
 
 interface Props {
@@ -20,6 +22,7 @@ interface Props {
 }
 
 export function PhoneInput({ value, onChangeText, autoFocus }: Props) {
+  useLanguageRender();
   const [isFocused, setIsFocused] = useState(false);
 
   return (
@@ -34,7 +37,7 @@ export function PhoneInput({ value, onChangeText, autoFocus }: Props) {
         onChangeText={(text) => onChangeText(text.replace(/[^0-9]/g, '').slice(0, 10))}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        placeholder="Enter phone number"
+        placeholder={translateUI("ui.dce8cd1ac578929d", undefined, "Enter phone number")}
         placeholderTextColor="#9AA5A3"
         keyboardType="number-pad"
         maxLength={10}

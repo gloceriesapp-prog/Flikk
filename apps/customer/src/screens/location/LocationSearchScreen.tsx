@@ -1,3 +1,5 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // A coordinate-anchored pin follows live GPS. Panning switches to a fixed
 // centre pin so the map can move underneath it for manual delivery selection.
 //
@@ -19,7 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
 import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
@@ -121,6 +123,7 @@ const PIN_TIP_RATIO = DELIVERY_PIN_TIP;
 const USES_GOOGLE_MAPS = usesGoogleMaps();
 
 export function LocationSearchScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const { intent, ...startingPoint } = route.params ?? {};
   const isAddressBookIntent = intent === 'address-book';
 
@@ -685,7 +688,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             that's what guarantees they sit on the exact same line instead
             of relying on two separate `top` values happening to match. */}
         <View style={{ top: insets.top + 12 }} className="absolute left-4 right-4 flex-row items-center gap-2.5">
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back"
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")}
             onPress={() => navigation.canGoBack()
               ? navigation.goBack()
               : navigation.replace('LocationPermission')}
@@ -754,8 +757,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           >
             <AppIcon icon={GpsSignal01Icon} size={18} color={BUTTON_ACCENT} />
             <Text className="text-sm font-semibold" style={{ color: BUTTON_ACCENT }}>
-              Use my current location
-              {liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? ` (±${Math.round(liveFix.accuracy)} m)` : ''}
+              {translateUI("ui.dc9080f6a572140b", undefined, "Use my current location")}{liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? translateUI("ui.1e939cea56076ba3", {value1: Math.round(liveFix.accuracy)}, " (±{value1} m)") : ''}
             </Text>
           </Pressable>
         </View>
@@ -792,7 +794,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
               layered look in the reference instead of reading as one flat
               block. */}
           <View className="border-b border-white/40 px-5 py-3.5" style={{ backgroundColor: 'rgba(0,0,0,0.04)' }}>
-            <Text className="text-[13.5px] font-semibold text-ink/60">Order will be delivered here</Text>
+            <Text className="text-[14.5px] font-semibold text-ink/60">{translateUI("ui.4491541b2b1a015b", undefined, "Order will be delivered here")}</Text>
           </View>
 
           <View className="gap-4 px-5 pb-5 pt-4">
@@ -814,7 +816,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
                       un-swapped while the next one resolves; the small
                       spinner below is the only thing that comes and goes. */}
                   <View className="flex-row items-center gap-1.5">
-                    <Text className="flex-1 text-[16px] font-bold text-ink" numberOfLines={1}>
+                    <Text className="flex-1 text-[17px] font-bold text-ink" numberOfLines={1}>
                       {shortName || 'Move the pin to your location'}
                     </Text>
                     {resolving ? <ActivityIndicator size="small" color={colors.ink} /> : null}
@@ -833,32 +835,30 @@ export function LocationSearchScreen({ navigation, route }: Props) {
                       than "there's just nothing more to show". */}
                   {/* Fixed two-line height so the card keeps its size
                       whichever address is shown. */}
-                  <Text className="text-[13px] leading-[18px] text-ink/45" numberOfLines={2} style={{ height: 36 }}>
-                    {resolving ? 'Finding the address for this pin…' : addressLabel || 'Choose your current location or search an address.'}
+                  <Text className="text-[14px] leading-[19px] text-ink/45" numberOfLines={2} style={{ height: 38 }}>
+                    {resolving ? translateUI("ui.fd85c1d7dd89a2e6", undefined, "Finding the address for this pin…") : addressLabel || 'Choose your current location or search an address.'}
                   </Text>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Change delivery location"
+                <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.4523dea422682aa1", undefined, "Change delivery location")}
                   onPress={() => searchInputRef.current?.focus()}
                   hitSlop={6}
                   className="h-11 min-w-[80px] shrink-0 items-center justify-center rounded-xl border border-[#D9E4FF] bg-[#EEF3FF] px-3"
                 >
                   <Text className="text-[14px] font-semibold" style={{ color: BUTTON_ACCENT }}>
-                    Change
-                  </Text>
+                    {translateUI("ui.c0bf75bd78bf9572", undefined, "Change")}</Text>
                 </Pressable>
               </View>
 
               {distanceFromCurrent !== null && distanceFromCurrent > FAR_FROM_DEVICE_KM ? (
                 <Text className="mt-2.5 text-[12.5px] font-medium text-red-600">
-                  This pin is {formatDistance(distanceFromCurrent)} from your current location
-                </Text>
+                  {translateUI("ui.6a5931a3e05ea4c4", undefined, "This pin is ")}{formatDistance(distanceFromCurrent)} {translateUI("ui.a9dfa694e61aad4a", undefined, " from your current location")}</Text>
               ) : null}
             </View>
 
             {addressFailed ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Retry address lookup"
+              <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6c2d271a4052b925", undefined, "Retry address lookup")}
                 onPress={() => queueAddress(selectedCenter.current, true)}>
-                <Text className="text-center text-sm font-semibold" style={{ color: BUTTON_ACCENT }}>Retry address lookup</Text>
+                <Text className="text-center text-sm font-semibold" style={{ color: BUTTON_ACCENT }}>{translateUI("ui.6c2d271a4052b925", undefined, "Retry address lookup")}</Text>
               </Pressable>
             ) : null}
 
@@ -871,7 +871,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
               {confirming ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text className="text-lg font-semibold text-white">Confirm Location</Text>
+                <Text className="text-lg font-semibold text-white">{translateUI("ui.77e34dbfc560a691", undefined, "Confirm Location")}</Text>
               )}
             </Pressable>
           </View>

@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { colors } from '../../theme/tokens';
 import { purchaseHistoryOptions } from '../../features/purchases/historyQuery';
 import { PurchaseLoadingMessage } from './loading/PurchaseLoadingMessage';
@@ -6,7 +8,7 @@ import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
-import { ActivityIndicator, AppState, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { AppImage as Image } from '../../components/AppImage';
@@ -45,6 +47,7 @@ const AnimatedOrderList = Animated.createAnimatedComponent(
 );
 
 export function PurchaseScreen({ navigation }: Props) {
+  useLanguageRender();
   const client = useQueryClient();
   const customerId = useAuthStore(state => state.customerId);
   const emptyTitle = useCopy('orders.empty.title');
@@ -186,20 +189,20 @@ export function PurchaseScreen({ navigation }: Props) {
             <PurchaseLoadingMessage />
           ) : history.isError && !history.data ? (
             <View className="items-center gap-3 py-16">
-              <Text className="text-ink">Couldn’t load your purchases.</Text>
-              <Pressable onPress={() => { void refetch(); }}><Text className="font-semibold text-[#155DFC]">Try again</Text></Pressable>
+              <Text className="text-ink">{translateUI("ui.2e3d7173f1e75a22", undefined, "Couldn’t load your purchases.")}</Text>
+              <Pressable onPress={() => { void refetch(); }}><Text className="font-semibold text-[#155DFC]">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text></Pressable>
             </View>
           ) : (
             <View className="px-0">
               <View>
-                <Image source={{ uri: FEATURE_IMAGE_URI }} accessibilityLabel="No orders yet"
+                <Image source={{ uri: FEATURE_IMAGE_URI }} accessibilityLabel={translateUI("ui.104b6eb41be38459", undefined, "No orders yet")}
                   className="mt-6 h-56 w-full self-center" style={{ maxWidth: 280, opacity: 0.75 }} resizeMode="contain" />
                 <Text className="mt-5 px-8 text-center text-[17px] font-semibold text-ink">{emptyTitle}</Text>
                 <Text className="mt-2 px-8 text-center"
                   style={{ fontFamily: GILROY.medium, fontSize: 14, lineHeight: 21, color: '#59645F' }}>
                   {isSearching
-                    ? 'No orders in this view yet.\nTry another tab or change your filters.'
-                    : 'Your orders will appear here\nafter your first purchase.'}
+                    ? translateUI("ui.304590c8ea6171be", undefined, "No orders in this view yet.\nTry another tab or change your filters.")
+                    : translateUI("ui.efdf1db02ffb9f53", undefined, "Your orders will appear here\nafter your first purchase.")}
                 </Text>
               </View>
 
@@ -209,8 +212,8 @@ export function PurchaseScreen({ navigation }: Props) {
         ListFooterComponent={
           history.isFetchingNextPage ? <ActivityIndicator className="py-4" color="#155DFC" /> :
           history.isFetchNextPageError ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Retry loading orders" className="items-center py-4" onPress={loadMoreOrders}>
-              <Text className="font-semibold text-[#155DFC]">Retry loading orders</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.71dcd00855c4c524", undefined, "Retry loading orders")} className="items-center py-4" onPress={loadMoreOrders}>
+              <Text className="font-semibold text-[#155DFC]">{translateUI("ui.71dcd00855c4c524", undefined, "Retry loading orders")}</Text>
             </Pressable>
           ) : null
         }

@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../home/products/horizontalProductLayout';
 // Search screen "Available near you": one outlined box, as wide as the search
 // bar (16px gutter, SearchHeader px-4), with a banner on top
@@ -5,7 +6,7 @@ import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../h
 // The banner is the coastal Udupi sunrise artwork unless admin App content
 // sets another (search.nearYou.imageUrl). The title sits bottom-left on a
 // soft white backing so the title stays readable over the darker foreground.
-import { Platform, ScrollView, StyleSheet, Text, View , useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useCopy, useCopyImage } from '../../../api/appConfig';
 import { AppImage as Image } from '../../../components/AppImage';

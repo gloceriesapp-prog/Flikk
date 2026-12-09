@@ -8,6 +8,8 @@ export interface CustomerNotification {
     body: string;
     created_at: string;
     read_at: string | null;
+    // 'cart' for a cart reminder: opens the cart.
+    kind?: 'cart';
 }
 export interface NotificationPage {
     items: CustomerNotification[];

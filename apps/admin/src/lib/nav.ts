@@ -69,6 +69,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Catalogue',
     items: [
+      { href: '/translations', label: 'Translations', icon: FileText },
       { href: '/inventory', label: 'Products', icon: Boxes },
       { href: '/catalogue-items', label: 'Pending items', icon: FileText },
       { href: '/inventory-pack-stock', label: 'Pack stock', icon: Package },
@@ -91,6 +92,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/reviews', label: 'Store reviews', icon: Star },
       { href: '/support', label: 'Support', icon: Ticket },
       { href: '/product-requests', label: 'Product requests', icon: PackageSearch },
+      { href: '/pending-carts', label: 'Pending carts', icon: AlarmClock },
       { href: '/customer-deletions', label: 'Account deletions', icon: UserX },
     ],
   },
@@ -101,6 +103,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
       { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
       { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },
+      { href: '/area-bestsellers', label: 'Bestsellers in your area', icon: LayoutGrid },
       { href: '/home-content', label: 'Category-tab content', icon: LayoutGrid },
       { href: '/festival-layout', label: 'Festival sections & layout', icon: LayoutGrid },
       { href: '/festival-section', label: 'Festival products', icon: PartyPopper },
@@ -124,7 +127,8 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Finance',
     items: [
       { href: '/revenue', label: 'Revenue', icon: Banknote },
-      { href: '/payouts', label: 'Payouts', icon: Wallet },
+      { href: '/store-payouts', label: 'Store payouts', icon: Store },
+      { href: '/payouts', label: 'Rider payouts', icon: Wallet },
       { href: '/rider-earnings', label: 'Rider earnings', icon: Coins },
       { href: '/cash-on-delivery', label: 'Cash on delivery', icon: HandCoins },
       { href: '/refunds', label: 'Refunds', icon: RotateCcw },

@@ -1,10 +1,11 @@
+import { LocalizedText as Text } from "../features/language/LocalizedText";
 // Single primary CTA. Blue (`primary`, #155DFC) is the CTA color; lime stays
 // brand/active-state. White text on it is ~5.2:1, which passes AA.
 //
 // `variant` is kept only so existing call sites compile; every variant
 // renders the same blue button.
 
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
 
 interface Props {
   label: string;

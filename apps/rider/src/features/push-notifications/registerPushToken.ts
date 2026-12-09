@@ -88,7 +88,7 @@ function openFromTap(response: Notifications.NotificationResponse | null): void 
   // only route into the app shell when it is the one mounted.
   if (!navigationRef.getRootState()?.routeNames.includes('Tabs')) return;
   refreshFromPush();
-  if (push.type === 'assignment' && push.orderId) navigationRef.navigate('OrderDetail', { orderId: push.orderId });
+  if (push.type === 'assignment' && push.orderId) navigationRef.navigate('Trip', { orderId: push.orderId });
   else navigationRef.navigate('Tabs');
 }
 
