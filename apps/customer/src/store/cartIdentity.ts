@@ -57,6 +57,12 @@ export function checkoutItems(items: { id: string; productId?: string; variantId
 
 // Prices may legitimately change in a confirmed server quote; identify the
 // purchased draft by real line identities and quantities, independent of price.
+// The cart key a checkout attempt is saved with. Checkout writes it and payment
+// recovery compares it before clearing a paid cart, so both must build it here.
+export function attemptCartKey(items: Parameters<typeof checkoutItems>[0], promo: string | null | undefined, tip: number): string {
+  return JSON.stringify({ items: checkoutItems(items), promo: promo ?? null, tip });
+}
+
 export function cartPurchaseSignature(items: { id: string; productId?: string; variantId?: string; cutSize?: CutSize; optionId?: string; serving?: Serving; quantity: number }[]): string {
   return JSON.stringify(items.map(item => ({ ...cartIdentity(item), quantity: item.quantity })).sort((a, b) => a.id.localeCompare(b.id)));
 }

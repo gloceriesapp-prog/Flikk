@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { recoverPayment } from '../../api/payments';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
-import { checkoutItems } from '../../store/cartIdentity';
+import { attemptCartKey } from '../../store/cartIdentity';
 import { clearAttempt, findAttempt, readAttempt } from './attemptStorage';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -66,7 +66,7 @@ export function PaymentRecoveryScreen({ route, navigation }: Props) {
         const targetId = 'tripId' in target ? target.tripId : target.orderId;
         if (committed?.result?.id === targetId) {
           const cart = useCartStore.getState();
-          const cartKey = JSON.stringify({ items: checkoutItems(cart.items), promo: cart.appliedPromo?.code ?? null });
+          const cartKey = attemptCartKey(cart.items, cart.appliedPromo?.code, cart.tipAmount);
           // Paid recovery cannot erase a different cart built after checkout.
           if (state === 'paid' && saved.cartKey === cartKey) cart.clear();
           await clearAttempt(saved.id);
