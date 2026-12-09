@@ -15,7 +15,9 @@ export interface PersistStorage {
     removeItem(key: string): Promise<void>;
 }
 const STORAGE_KEY = 'gloceries.query-cache';
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// A week-old catalogue still paints Home at once; every restored query is
+// already stale (staleTime 60 s), so it refetches in the background.
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 // Android AsyncStorage can't read back a value over ~2 MB; skip such a write.
 const MAX_BYTES = 1_500_000;
 const SAVE_THROTTLE_MS = 1000;
