@@ -54,6 +54,32 @@ Status: OK = leave alone, ISSUE = fix, NOT SURE = needs a device.
 - **Cloudflare.** No rule needed. R2 objects already carry `public, max-age=31536000, immutable`, Cloudflare already returns `HIT` on images.gloceries.com, and every file name is a unique UUID.
 - **Recovery path.** The backend `publicObjectKey` and the app's `publicImageFallback` now accept `-r` originals.
 
+## Phases 2–4 (done in code)
+- **Phase 2.** The saved catalogue is kept for 7 days instead of 24 hours (`queryPersistence.ts` `MAX_AGE_MS`, with a test).
+  - Already fine, so unchanged: cache versioning, wipe on account change, instant ADD, and the wishlist's optimistic updates with rollback.
+  - Skipped: an aggregated Home endpoint, because the saved cache and HTTP/2 already cover it.
+- **Fonts.** The 4 Noto Sans Devanagari faces (about 0.75 MB) no longer load at startup, and their files are removed.
+- **Phase 3.** No list, re-render, blur or animation changes: each was audited as OK (see above).
+- **Phase 4.** Sentry records time to initial display for every screen (the navigation integration) and time to full display for Home (`<TimeToFullDisplay record={homeReady}>`). It's the same project at a 10% sample, with the sanitizer still applied to transactions.
+  - Skipped: a separate "first product image" timing. Home's full display already waits for the store, and its first 6 photos are prefetched at that point.
+
+## Measurements
+- **Image bytes: measured** on 13 live product photos, resized exactly as the upload code does.
+
+  | | Original (what tiles download today) | 400 px copy (card on a 3× phone) | 160 px copy (thumbnail) |
+  |---|---|---|---|
+  | Range | 22–430 KB | 7.7–28 KB | 2.0–7.0 KB |
+  | Median | about 44 KB | about 14.4 KB | about 3.9 KB |
+
+  A Home screen with about 12 product tiles drops from roughly 530 KB to roughly 175 KB once photos have copies.
+- **Not measured yet:** cold start to usable Home, fps while scrolling, and time to ADD feedback. These need a low-end Android release build on a real phone, and none is connected to this Mac. The Sentry timings above will also report cold start and Home display from the field once the update ships.
+
+## Needs the owner
+1. **"migrate it"** to run `backend/scripts/backfill-image-sizes.mjs --apply`. It writes the R2 copies and updates `image_url` and the other photo columns. A dry run first lists the changes.
+2. **A low-end Android phone** connected with USB debugging, for the release-build fps and startup numbers.
+3. **Nothing in Cloudflare.** Images are already served with 1-year immutable caching.
+4. **Deploys:** admin (Vercel blocked) and backend (GitHub Actions down) are needed before new uploads get copies. The app side ships by OTA and is harmless before then, because unsized URLs are untouched.
+
 ## Planned fixes
 1. **Images, Phase 1:**
    - `uploadPublicImage` writes `<id>-r.w160.webp` and `<id>-r.w400.webp` next to `<id>-r.webp` for the product and store folders.
