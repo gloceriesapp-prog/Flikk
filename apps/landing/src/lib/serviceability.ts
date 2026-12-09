@@ -6,7 +6,7 @@
 // avoids handing out (see backend/src/routes/stores.ts /nearest note).
 // In prod the build (next.config.ts) already failed if this was unset, so the
 // var is trustworthy here; the localhost fallback only ever serves dev/CI.
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const API_URL = "/api/commerce";
 
 export interface ServiceabilityResult {
   serviceable: boolean;

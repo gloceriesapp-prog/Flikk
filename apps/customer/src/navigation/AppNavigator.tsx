@@ -101,7 +101,7 @@ export function AppNavigator() {
       <Stack.Screen name="LocationPermission" component={LocationPermissionScreen} />
       <Stack.Screen name="HomeContentCollection" component={HomeContentCollectionScreen} />
       <Stack.Screen name="HomeSectionCollection" component={HomeSectionCollectionScreen} />
-      <Stack.Screen name="SelectLocation" component={SelectLocationScreen} />
+      <Stack.Screen name="SelectLocation" component={SelectLocationScreen} options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       <Stack.Screen name="LocationSearch" component={LocationSearchScreen} options={{ animation: 'none', contentStyle: { backgroundColor: '#F4F5F7' } }} />
       {/* animation: 'none' on these four — they're the bottom nav's own tabs
           (Home/Purchase/Categories/Store), each rendering its own

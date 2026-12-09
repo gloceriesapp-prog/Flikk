@@ -22,6 +22,9 @@ const config = getSentryExpoConfig(__dirname);
 const sharedPkg = path.resolve(__dirname, '../../packages/shared');
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../../packages/product-options')];
 config.watchFolders = [...(config.watchFolders ?? []), sharedPkg, path.resolve(__dirname, '../../packages/home-content'), path.resolve(__dirname, '../../packages/localization'), path.resolve(__dirname, '../../packages/today-grid')];
+// The sweets catalogue lives outside this app's projectRoot. Metro must
+// index both JSON files there, just as it does the other shared packages.
+config.watchFolders.push(path.resolve(__dirname, '../../packages/parivar-catalogue'));
 config.resolver.extraNodeModules = {
   ...config.resolver.extraNodeModules,
   '@gloceries/shared': sharedPkg,

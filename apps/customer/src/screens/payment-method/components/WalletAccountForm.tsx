@@ -1,3 +1,4 @@
+import { brandColors } from '../../../theme/tokens';
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useState } from 'react';
@@ -31,7 +32,7 @@ export function WalletAccountForm({ walletName, onContinue, busy = false, button
       disabled={!valid || busy} accessibilityRole="button" accessibilityLabel={translateUI("ui.4040b7c06c4e8773", {value1: buttonLabel, value2: walletName}, "{value1} {value2}")}
       accessibilityState={{ disabled: !valid || busy, busy }}
       className="mt-3 min-h-[48px] items-center justify-center rounded-xl px-4 py-3"
-      style={{ backgroundColor: valid && !busy ? '#155DFC' : '#A5BEFA' }}>
+      style={{ backgroundColor: valid && !busy ? brandColors.fill : brandColors.muted }}>
       <Text className="text-[15px] font-semibold text-white">{busy ? translateUI("ui.4660a983366f7101", undefined, "Please wait…") : buttonLabel}</Text>
     </Pressable>
   </View>;

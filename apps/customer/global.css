@@ -13,12 +13,7 @@
   }
 }
 
-/* Tailwind's font-weight utilities (font-bold, font-semibold, etc.) only
-   set numeric fontWeight, which RN can't use to pick a different Gilroy
-   file — each weight is its own separate font file. Gilroy ships the full
-   static range, so every step the app uses maps to its own real face, no
-   aliasing (steps lighter than medium fall back to Regular since the app
-   never uses them). */
+/* Each weight utility selects its own bundled Gilroy face. */
 @layer utilities {
   .font-thin,
   .font-extralight,

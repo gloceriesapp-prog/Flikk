@@ -74,3 +74,25 @@ it('fits the full Android ETA beside the status badge after the intro', async ()
     Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS });
   }
 });
+
+it.each(['ios', 'android'] as const)('keeps the full changing ETA outside animated clipping on %s', async platform => {
+  const originalOS = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: platform });
+  try {
+    const view = await render(<DeliveryHeading minutes={45} maxMinutes={60} light highDemand />);
+    for (const [text, width] of [['Gloceries ', 100], ['in 45–60 min', 120], ['In 45–60 minutes', 190]] as const) {
+      await fireEvent(view.getAllByText(text, { includeHiddenElements: true })[0], 'layout', { nativeEvent: { layout: { width } } });
+    }
+    await fireEvent(view.getByTestId('home-delivery-heading'), 'layout', { nativeEvent: { layout: { width: 118 } } });
+    const label = view.getByText('In 45–60 minutes');
+    expect(label).toHaveProp('adjustsFontSizeToFit', true);
+    expect(label).toHaveProp('numberOfLines', 1);
+    // The settled label uses the available native text layout, not a stale
+    // fixed width from the short intro text or a previous ETA measurement.
+    expect(label.props.style).not.toEqual(expect.arrayContaining([expect.objectContaining({ width: expect.any(Number) })]));
+    await view.rerender(<DeliveryHeading minutes={120} light highDemand />);
+    expect(view.getByText('In 120 minutes')).toHaveProp('adjustsFontSizeToFit', true);
+  } finally {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: originalOS });
+  }
+});

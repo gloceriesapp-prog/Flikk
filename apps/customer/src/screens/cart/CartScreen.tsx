@@ -1,6 +1,5 @@
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../features/language/translate";
-import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { locationFromAddress } from '../../features/delivery-address/mapAddress';
 import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
 import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
@@ -19,11 +18,11 @@ import { useCopy } from '../../api/appConfig';
 // its product pool was entirely fabricated (a random pick across four
 // per-tab mock lists). Re-add once a real recommendation feed exists.
 //
-// Rider tips stay hidden until collection and payout are supported.
+// Optional tips use the server quote; address instructions use the owned address API.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Delete02Icon, MoreVerticalIcon, ShoppingBasket03Icon } from '@hugeicons/core-free-icons';
-import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { RupeePrice } from '../../components/RupeePrice';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,6 +33,7 @@ import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
 import { ApiError } from '../../api/client';
 import { groupCartItemsByStore, selectCartTotalPrice, selectCartTotalQuantity, useCartStore } from '../../store/useCartStore';
 import { useLocationStore } from '../../store/useLocationStore';
+import { deliveryAddressIssue } from '../../features/delivery-address/addressReadiness';
 import { cartAddressForLocation } from '../../features/delivery-address/matchSavedAddress';
 import { useAuthStore } from '../../store/useAuthStore';
 import { AddressSelectSheet } from './components/AddressSelectSheet';
@@ -42,7 +42,7 @@ import { StoreClosedNotice } from './components/StoreClosedNotice';
 import { CartPaymentBar } from './components/CartPaymentBar';
 import { useCartPayment } from './payment/useCartPayment';
 import { CartCheckoutFooter } from './components/CartCheckoutFooter';
-import { CartDeliveryAddressCard } from './components/CartDeliveryAddressCard';
+import { CartFooterAddress } from './components/CartFooterAddress';
 import { useCartAvailability } from './quote/useCartAvailability';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
 import { useGuestEstimate } from './quote/useGuestEstimate';
@@ -53,13 +53,15 @@ import { FreeDeliveryProgressCard } from './components/FreeDeliveryProgressCard'
 import { ForgotToAddSection } from './components/ForgotToAddSection';
 import { PromoCodeCard } from './components/PromoCodeCard';
 import { RiderTipCard } from './components/RiderTipCard';
+import { CartDeliveryInstructionsCard } from './delivery-preferences/CartDeliveryInstructionsCard';
 import { CartBillPreview } from './components/CartBillPreview';
 import { CancellationNoteCard } from './components/CancellationNoteCard';
 import { CheckoutSkeleton } from './components/CheckoutSkeleton';
 import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
 import { ScheduleChooser, scheduleChoiceValid } from './components/ScheduleChooser';
 import type { AppStackParamList } from '../../navigation/types';
-import { IconlyArrowLeft } from '../../components/icons/iconly';
+import { CheckoutHeader, type CheckoutHeaderProps } from './components/CheckoutHeader';
+import { CheckoutScrollLayout } from './components/CheckoutScrollLayout';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Cart'>;
 
@@ -93,13 +95,22 @@ export function CartScreen({ navigation, route }: Props) {
   const appliedPromo = useCartStore((state) => state.appliedPromo);
   const clearCart = useCartStore((state) => state.clear);
 
-  // Dropdown menu under the header's "..." button — per an explicit ask,
+  // Dropdown menu under the items card's "..." button — per an explicit ask,
   // replacing the OS Alert.alert confirmation that used to fire directly
   // on tapping the icon. The dropdown itself (a deliberate menu the
   // customer opens, then picks an option from) is the confirmation step
   // now; selecting "Clear cart" acts immediately, no second popup on top
   // of it.
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButton = useRef<View>(null);
+  const menuWindow = useWindowDimensions();
+  const [menuAnchor, setMenuAnchor] = useState({ top: 112, right: 16 });
+  function openCartMenu() {
+    menuButton.current?.measureInWindow((x, y, width, height) => {
+      setMenuAnchor({ top: Math.max(8, Math.min(y + height + 6, menuWindow.height - 96)), right: Math.max(8, menuWindow.width - x - width) });
+      setIsMenuOpen(true);
+    });
+  }
 
   function handleClearCart() {
     setIsMenuOpen(false);
@@ -107,6 +118,7 @@ export function CartScreen({ navigation, route }: Props) {
   }
 
   const [addressSheetVisible, setAddressSheetVisible] = useState(false);
+  const [deliveryInstructionsPending, setDeliveryInstructionsPending] = useState(false);
   const [selectingAddressId, setSelectingAddressId] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
@@ -134,6 +146,9 @@ export function CartScreen({ navigation, route }: Props) {
   // Checkout follows the confirmed Home pin. A different location must get
   // its own saved receiver/building details instead of using the old default.
   const selectedAddress = locationHydrated ? cartAddressForLocation(addresses ?? [], location) : null;
+  // Before payment: a saved address for this exact pin, complete enough for
+  // the rider (pin, house details, name). Until then Pay opens the address flow.
+  const addressIssue = accessToken && locationHydrated && !addressesLoading ? deliveryAddressIssue(selectedAddress) : null;
 
   const addressSettled = locationHydrated && !addressesLoading;
   const availabilityQuery = useCartAvailability(selectedAddress?.id, addressSettled);
@@ -147,8 +162,15 @@ export function CartScreen({ navigation, route }: Props) {
   const shownQuote = isGuest ? guestEstimate.data : quoteQuery.data;
   const quote = shownQuote && quoteMatchesCart(items, shownQuote) ? shownQuote : undefined;
   const isPreorderCart = items.some((item) => item.preorderMinQty != null);
-  // Fish delivery types: the cart must/may be booked into a slot.
+  // Now / Schedule: the cart may (or, for pre-order fish, must) be booked
+  // into one of tomorrow's slots.
   const schedule = !isPreorderCart ? quote?.schedule ?? null : null;
+  // Shop or ordering closed right now, but the cart can still be booked for
+  // tomorrow: Now is unavailable and checkout needs a slot.
+  const closedButSchedulable = (storeClosed || !!orderingClosedIssue) && availabilityQuery.data?.scheduledEligible === true
+    && !!schedule?.oneShop;
+  // What actually blocks this cart as "closed" (nothing, once it's booked).
+  const closedForCheckout = (storeClosed || !!orderingClosedIssue) && !(closedButSchedulable && preorder);
   const morning = !isPreorderCart && !schedule && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
   const setMorningSlot = useCartStore((s) => s.setMorningSlot);
   // Drop a booking the cart no longer qualifies for (items changed, or the
@@ -159,7 +181,7 @@ export function CartScreen({ navigation, route }: Props) {
       : morning?.slotId === preorder.slotId && morning.date === preorder.date;
     if (!stillValid) setMorningSlot(null);
   }, [quote, isPreorderCart, preorder, schedule, morning?.slotId, morning?.date, setMorningSlot]);
-  const scheduleBlocked = !!schedule?.required && (!schedule.oneShop || !preorder);
+  const scheduleBlocked = (!!schedule?.required && (!schedule.oneShop || !preorder)) || (closedButSchedulable && !preorder);
   const minimumShortfall = quote?.minimumOrder?.shortfall ?? 0;
   const storeGroups = useMemo(() => {
     const pricedItems = quote ? quotedCartItems(items, quote) : [];
@@ -183,31 +205,23 @@ export function CartScreen({ navigation, route }: Props) {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     payment.choosePayment();
   }
-  const checkoutDisabled = !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching || scheduleBlocked
-    || quoteQuery.isError || availabilityQuery.isPlaceholderData || !availabilityQuery.data?.eligible || availabilityQuery.isError;
-
-  // Choose how to pay sends the method and a one-shot request while it stays
-  // on screen: place the order through the same guarded flow (single-tap
-  // lock, fresh quote, hours, address), which opens the payment over it. It
-  // waits while the quote or methods load; when the cart can't be ordered
-  // (closed, below minimum, unavailable), it comes back here to show why. A
-  // request older than a minute is dropped rather than ordering later.
-  const placeOrderRequest = route.params?.placeOrderRequest;
-  const handledPlaceRequest = useRef<number | undefined>(undefined);
-  const checkoutLoading = addressesLoading || !payment.methodsReady || quoteQuery.isFetching || availabilityQuery.isPlaceholderData;
-  useEffect(() => {
-    if (!placeOrderRequest || handledPlaceRequest.current === placeOrderRequest) return;
-    if (Date.now() - placeOrderRequest > 60_000) { handledPlaceRequest.current = placeOrderRequest; return; }
-    if (checkoutLoading) return;
-    handledPlaceRequest.current = placeOrderRequest;
-    navigation.setParams({ placeOrderRequest: undefined });
-    if (payment.paymentMethod !== route.params?.selectedPaymentMethod || checkoutDisabled || storeClosed) { navigation.popTo('Cart'); return; }
-    void payment.placeOrder();
-  });
+  const checkoutDisabled = deliveryInstructionsPending || !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching || scheduleBlocked
+    || quoteQuery.isError || availabilityQuery.isPlaceholderData || availabilityQuery.isError
+    || !(availabilityQuery.data?.eligible || (closedButSchedulable && preorder));
 
   function addAddressAtLocation() {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     navigation.navigate('LocationSearch', { ...(location ?? {}), intent: 'address-book' });
+  }
+  // Missing: pick/confirm the pin, then fill the form. Incomplete: edit that
+  // saved address at its own pin.
+  function fixDeliveryAddress() {
+    if (addressIssue === 'incomplete' && selectedAddress?.latitude != null && selectedAddress.longitude != null) {
+      navigation.navigate('AddressForm', { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude,
+        addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
+      return;
+    }
+    addAddressAtLocation();
   }
 
   async function handleSelectAddress(id: string) {
@@ -234,6 +248,14 @@ export function CartScreen({ navigation, route }: Props) {
   }
 
 
+  const header: CheckoutHeaderProps = {
+    hasItems: items.length > 0, window: deliveryWindow, quote,
+    statusLabel: preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
+      : storeClosed ? 'Store closed' : orderingClosedIssue ? 'Ordering unavailable'
+      : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : undefined,
+    onBack: () => navigation.goBack(), onWishlist: () => navigation.navigate('Wishlist'),
+  };
+
   return (
     <View className="flex-1 bg-[#F2F2F7]">
       {/* App.tsx sets a global dark-icon StatusBar, but a screen further
@@ -244,22 +266,8 @@ export function CartScreen({ navigation, route }: Props) {
           regardless of what the previous screen left it as. */}
       <StatusBar style="dark" />
 
-      <View className="bg-[#F2F2F7] pt-safe">
-        <View className="flex-row items-center px-4 pb-2 pt-2">
-          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")} onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
-            <IconlyArrowLeft size={22} color={colors.ink} />
-          </Pressable>
-          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>{translateUI("ui.99e71f48c48f121b", undefined, "Checkout")}</Text>
-          {items.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.bc79cdffbaa8df09", undefined, "More options")} onPress={() => setIsMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
-              <AppIcon icon={MoreVerticalIcon} size={22} color={colors.ink} />
-            </Pressable>
-          ) : (
-            // Spacer matching the back button's width — keeps the title
-            // genuinely centered in the row when there's no menu button.
-            <View className="h-11 w-11" />
-          )}
-        </View>
+      <View className="bg-white pt-safe">
+        {items.length === 0 && <CheckoutHeader {...header} />}
       </View>
 
       {/* Dropdown menu, not an OS Alert — transparent Modal is this app's
@@ -270,12 +278,13 @@ export function CartScreen({ navigation, route }: Props) {
           to match where that button actually is. */}
       <Modal
         visible={isMenuOpen}
+        statusBarTranslucent
         transparent
         animationType="fade"
         onRequestClose={() => setIsMenuOpen(false)}
       >
         <Pressable className="flex-1" onPress={() => setIsMenuOpen(false)}>
-          <View className="items-end px-2 pt-safe" style={{ paddingTop: 112 }}>
+          <View className="items-end" style={{ paddingTop: menuAnchor.top, paddingRight: menuAnchor.right }}>
             <View className="self-end overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg shadow-black/30">
               <Pressable
                 onPress={handleClearCart}
@@ -298,16 +307,15 @@ export function CartScreen({ navigation, route }: Props) {
         </View>
       ) : (
         <>
-          <ScrollView className="flex-1" contentContainerClassName="gap-3 px-4 pb-4 pt-4">
+          <CheckoutScrollLayout header={header}>
             {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
-            <CartDeliveryAddressCard loading={addressesLoading || !locationHydrated} address={selectedAddress} location={location}
-              onAdd={addAddressAtLocation} onChange={() => setAddressSheetVisible(true)} />
-            {(storeClosed || orderingClosedIssue) && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
+
+            {(storeClosed || orderingClosedIssue) && !closedButSchedulable && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
             <View className="rounded-2xl bg-white px-4 py-4">
               <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center gap-2.5">
+                <View className="flex-1 flex-row items-center gap-2.5 pr-2">
                   <View>
-                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}") : storeClosed ? translateUI("ui.7eb1262c5cccd796", undefined, "Your cart") : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : translateUI("ui.2fc060f02c8b2714", {value1: formatWindow(deliveryWindow).replace('mins', 'minutes')}, "Delivery in {value1}")}</Text>
+                    <Text className="text-[17px] font-bold tracking-tight text-ink/90">{translateUI("ui.cart_items_heading", undefined, "Items in your cart")}</Text>
                     <Text className="mt-1.5 text-[14px] font-medium text-ink/55">
                       {totalQuantity} {totalQuantity === 1 ? translateUI("ui.4a33eacd5fa65f2b", undefined, "item") : translateUI("ui.5f3c4f8580d392e4", undefined, "items")}
                       {storeGroups.length > 1 ? translateUI("ui.e166458811bf5730", {value1: storeGroups.length}, " from {value1} stores") : translateUI("ui.72987b0667251c28", undefined, " in this order")}
@@ -319,8 +327,12 @@ export function CartScreen({ navigation, route }: Props) {
                     ) : null}
                   </View>
                 </View>
+                <Pressable ref={menuButton} accessibilityRole="button" accessibilityLabel={translateUI("ui.bc79cdffbaa8df09", undefined, "More options")}
+                  onPress={openCartMenu} className="h-11 w-11 items-center justify-center rounded-full bg-[#F5F6F8]">
+                  <AppIcon icon={MoreVerticalIcon} size={22} color={colors.ink} />
+                </Pressable>
               </View>
-              {schedule && !storeClosed && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
+              {schedule && (!storeClosed || closedButSchedulable) && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} nowClosed={closedButSchedulable} />}
               {morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
               <View className="my-3 h-px border-t border-dashed border-gray-200" />
 
@@ -346,7 +358,9 @@ export function CartScreen({ navigation, route }: Props) {
                         const identity = cartIdentity(item);
                         return line.product_id === identity.productId && line.variant_id === (identity.variantId ?? null)
                           && (line.option_id ?? null) === (identity.optionId ?? null) && (line.cut_size ?? null) === (identity.cutSize ?? null)
-                          && (!identity.serving || line.serving === identity.serving);
+                          && (!identity.serving || line.serving === identity.serving)
+                          // A closed shop is fine for a cart booked for tomorrow.
+                          && !(closedButSchedulable && line.status === 'STORE_CLOSED');
                       })} />
                       {index < group.items.length - 1 && <View className="h-px bg-white" />}
                     </View>
@@ -361,6 +375,13 @@ export function CartScreen({ navigation, route }: Props) {
             <ForgotToAddSection cartItemIds={cartItemIds} />
             <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} />
             <RiderTipCard />
+            {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
+              onPendingChange={setDeliveryInstructionsPending}
+              onChangeRecipient={() => {
+                if (selectedAddress.latitude == null || selectedAddress.longitude == null) { fixDeliveryAddress(); return; }
+                navigation.navigate('AddressForm', { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude,
+                  addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
+              }} /> }
             <CartBillPreview quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
               refreshing={isGuest ? guestEstimate.isFetching : quoteQuery.isFetching || availabilityQuery.isFetching}
               onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
@@ -380,12 +401,18 @@ export function CartScreen({ navigation, route }: Props) {
             )}
             <CancellationNoteCard />
             </>}
-          </ScrollView>
+          </CheckoutScrollLayout>
 
           <CartCheckoutFooter
+            address={<CartFooterAddress loading={addressesLoading || !locationHydrated} address={selectedAddress} location={location}
+              incomplete={addressIssue === 'incomplete'} onComplete={fixDeliveryAddress} onAdd={addAddressAtLocation} onChange={() => setAddressSheetVisible(true)} />}
             paymentBar={isGuest ? <GuestCheckoutBar onProceed={() => useAuthStore.getState().exitGuestMode()} /> : (
               <CartPaymentBar total={payment.grandTotal} busy={payment.isPlacingOrder} loading={firstLoad || repricing}
-                storeClosed={storeClosed} disabled={checkoutDisabled} onProceed={choosePayment} />)}
+                paymentMethod={payment.paymentMethod} upiApps={payment.upiApps} bankName={route.params?.selectedNetbankingBank?.name} onChangeMethod={choosePayment}
+                storeClosed={!addressIssue && closedForCheckout && !closedButSchedulable} disabled={checkoutDisabled}
+                addressPrompt={addressIssue === 'missing' ? translateUI('ui.cart_add_address', undefined, 'Add delivery address')
+                  : addressIssue === 'incomplete' ? translateUI('ui.cart_complete_address', undefined, 'Complete delivery address') : undefined}
+                onProceed={addressIssue ? fixDeliveryAddress : payment.paymentMethod ? () => { if (!checkoutDisabled) void payment.placeOrder(); } : choosePayment} />)}
           />
 
           {payment.receiptEmailForm}
@@ -396,6 +423,18 @@ export function CartScreen({ navigation, route }: Props) {
             selectingId={selectingAddressId}
             onClose={() => setAddressSheetVisible(false)}
             onSelect={handleSelectAddress}
+            onEdit={address => {
+              if (address.latitude == null || address.longitude == null) {
+                setAddressSheetVisible(false);
+                addAddressAtLocation();
+                return;
+              }
+              setAddressSheetVisible(false);
+              navigation.navigate('AddressForm', {
+                latitude: address.latitude, longitude: address.longitude,
+                addressLabel: address.map_address ?? address.line1, city: '', address,
+              });
+            }}
             onAddNew={() => {
               setAddressSheetVisible(false);
               addAddressAtLocation();

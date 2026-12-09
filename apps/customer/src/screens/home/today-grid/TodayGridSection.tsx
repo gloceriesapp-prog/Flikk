@@ -26,14 +26,14 @@ export function TodayGridSection() {
   const slot = grid?.slot ?? '';
   const heroId = grid?.hero?.id ?? '';
   const tap = useCardTap((card, _count) => trackAddToCart({ cardId: card.id, slot, position: -1, hero: heroId }));
-  if (!grid) return isPending ? <View className="bg-white pt-3"><TodayGridSkeleton /></View> : null;
+  if (!grid) return isPending ? <View className="mb-10 bg-white"><TodayGridSkeleton /></View> : null;
   if (!grid.enabled || !grid.hero) return null;
   const hero = grid.hero;
   const onTap = (card: GridCard, position: number) => {
     trackTap({ cardId: card.id, slot, position, hero: hero.id });
     void tap(card);
   };
-  return <View className="bg-white pt-3"><TodayGridView grid={{ ...grid, hero }} headerImageUrl={headerImageUrl} onTap={onTap} /></View>;
+  return <View className="mb-10 bg-white"><TodayGridView grid={{ ...grid, hero }} headerImageUrl={headerImageUrl} onTap={onTap} /></View>;
 }
 
 // The schedule for now, re-worked out at the next slot edge and whenever the

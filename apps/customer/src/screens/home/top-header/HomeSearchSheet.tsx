@@ -11,6 +11,8 @@ import { useHeaderTint, useTintToWhite } from '../header-theme/homeHeaderTheme';
 // One component keeps search actions and corners equal.
 export function HomeSearchSheet({ scrollY, tinted = true }: { scrollY: SharedValue<number>; tinted?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  // The tab's top colour, so the white search bar always stands out (the
+  // fade to the tab's light bottom colour is on the category row below).
   const tint = useHeaderTint();
   const sheetStyle = useTintToWhite(scrollY, tint);
   return <Animated.View testID="home-search-sheet"

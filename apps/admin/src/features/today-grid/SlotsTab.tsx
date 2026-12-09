@@ -1,6 +1,6 @@
 'use client';
 
-// Time slots tab: six IST slots, each with its hero version and up to 4
+// Time slots tab: six IST slots, each with its hero version and up to 5
 // cards (drag to reorder), plus the backup order. The server rejects gaps,
 // overlaps, duplicates and disabled cards (same validateConfig).
 import { CARD_IDS, DEFAULT_CONFIG, HERO_IDS, ITEM_FACTS, type CardId, type TodayGridConfig } from '@/lib/home/todayGrid';
@@ -37,7 +37,7 @@ export function SlotsTab({ config, onChange, errorFor }: { config: TodayGridConf
           </div>
           <DragList label={`${slot.key} cards`} items={slot.cards} onChange={(cards) => setSlot(index, { cards })}
             onRemove={(i) => setSlot(index, { cards: slot.cards.filter((_, j) => j !== i) })} render={(id) => title(id)} />
-          {slot.cards.length < 4 && (
+          {slot.cards.length < 5 && (
             <select className={`${select} mt-2`} value="" onChange={(e) => setSlot(index, { cards: [...slot.cards, e.target.value as CardId] })} aria-label={`Add card to ${slot.key}`}>
               <option value="">+ Add card</option>
               {placeable.filter((id) => !slot.cards.includes(id)).map((id) => <option key={id} value={id}>{title(id)}</option>)}
@@ -47,7 +47,7 @@ export function SlotsTab({ config, onChange, errorFor }: { config: TodayGridConf
         </div>
       ))}
       <div className="rounded-xl border border-border p-3">
-        <p className="mb-2 text-xs font-semibold text-ink">Backups (tried in this order when a card has no live data)</p>
+        <p className="mb-2 text-xs font-semibold text-ink">Backups (fill empty boxes in this order, up to six cards including the hero)</p>
         <DragList label="Backups" items={config.backups} onChange={(backups) => onChange({ ...config, backups })}
           onRemove={(i) => onChange({ ...config, backups: config.backups.filter((_, j) => j !== i) })} render={(id) => title(id)} />
         <select className={`${select} mt-2`} value="" onChange={(e) => onChange({ ...config, backups: [...config.backups, e.target.value as CardId] })} aria-label="Add backup">

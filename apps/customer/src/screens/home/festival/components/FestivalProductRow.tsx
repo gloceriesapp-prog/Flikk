@@ -23,7 +23,7 @@ export function FestivalProductRow({ collection, limit = 6, layout = 'horizontal
   const { width: viewportWidth } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(viewportWidth);
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { title, products, previewOnly, hasLocation, isLoading, isError, retry } = useFestivalCollection(collection, limit);
+  const { title, products, previewOnly, hasMore, hasLocation, isLoading, isError, retry } = useFestivalCollection(collection, limit);
   const cards = products.map((product) => (
     <View key={product.id} className={layout === 'grid' ? 'px-1' : undefined} style={{ width: layout === 'grid' ? '33.333333%' : cardWidth }}>
       <GroceryProductTile product={product} previewOnly={previewOnly} />
@@ -44,8 +44,8 @@ export function FestivalProductRow({ collection, limit = 6, layout = 'horizontal
               {cards}
             </ScrollView>
           )}
-          {buttonLabel && <View className="px-5">
-            <SeeAllProductsButton products={products} sectionTitle={title} label={buttonLabel} avatarCount={2} onPress={() => navigation.navigate('FestivalCollection', { collection })} />
+          {hasMore && <View className="px-5">
+            <SeeAllProductsButton products={products} sectionTitle={title} label={buttonLabel || 'See all'} avatarCount={2} onPress={() => navigation.navigate('FestivalCollection', { collection })} />
           </View>}
         </>
       ) : (

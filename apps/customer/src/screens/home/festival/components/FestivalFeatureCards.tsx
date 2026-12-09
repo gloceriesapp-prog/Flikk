@@ -1,3 +1,4 @@
+import { APP_FONT } from '../../../../theme/fonts';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { Pressable, View } from 'react-native';
 import { AppImage } from '../../../../components/AppImage';
@@ -16,7 +17,7 @@ export function FestivalFeatureCards({ section, onOpen }: { section: HomeContent
           {item.imageUrl ? <AppImage source={{ uri: item.imageUrl }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessible={false} /> : null}
         </View>
         <View style={{ minHeight: 46, paddingHorizontal: 6, paddingBottom: 10, justifyContent: 'flex-end' }}>
-          <Text numberOfLines={2} style={{ color: '#17221A', textAlign: 'center', fontSize: 13, lineHeight: 16, fontFamily: 'Gilroy-SemiBold' }}>{item.title}</Text>
+          <Text numberOfLines={2} style={{ color: '#17221A', textAlign: 'center', fontSize: 13, lineHeight: 16, fontFamily: APP_FONT.semibold }}>{item.title}</Text>
         </View>
       </Pressable>;
     })}

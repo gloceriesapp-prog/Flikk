@@ -6,7 +6,7 @@ import {
   Bookmark02Icon,
   MinusSignIcon,
 } from '@hugeicons/core-free-icons';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { RupeePrice } from '../../../components/RupeePrice';
 
 import { AppImage as Image } from '../../../components/AppImage';
@@ -127,7 +127,7 @@ export function CartItemRow({ item, availability }: Props) {
         {unavailable && !shopClosed && (
           <View className="mb-1 gap-1.5">
             <Text className="self-start rounded-md bg-[#FFF0EE] px-2 py-1 text-[11px] font-bold text-[#B42318]">{availability.message ?? 'Unavailable'}</Text>
-            <Pressable onPress={() => removeItem(item.id)} accessibilityRole="button"><Text className="text-[12px] font-semibold text-[#155DFC]">{translateUI("ui.5a89edf2867d98dd", undefined, "Remove item")}</Text></Pressable>
+            <Pressable onPress={() => removeItem(item.id)} accessibilityRole="button"><Text className="text-[12px] font-semibold text-[#8E1B2E]">{translateUI("ui.5a89edf2867d98dd", undefined, "Remove item")}</Text></Pressable>
           </View>
         )}
         <Text
@@ -184,7 +184,7 @@ export function CartItemRow({ item, availability }: Props) {
             }
           />
 
-          <Text className="text-[12px] font-semibold text-[#155DFC]">
+          <Text className="text-[12px] font-semibold text-[#8E1B2E]">
             {isSaved
               ? translateUI("ui.b8e147563157a987", undefined, "Saved for later")
               : translateUI("ui.ce3cf1fbf050b524", undefined, "Save for later")}
@@ -193,50 +193,41 @@ export function CartItemRow({ item, availability }: Props) {
       </View>
 
 
-      {/* RIGHT SIDE */}
-      <View className="items-end gap-2">
-
-        {/* QUANTITY STEPPER */}
-        <View style={{ width: 80, height: 32, borderRadius: 10, backgroundColor: actionColors.deep, paddingRight: 2, paddingBottom: 2 }}>
-          <View className="flex-1 flex-row items-center overflow-hidden"
-            style={{ borderRadius: 9, borderWidth: 1.5, borderColor: actionColors.fill, backgroundColor: actionColors.soft }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: item.name}, "Decrease quantity of {value1}")}
-              onPress={() => decrementItem(item.id)} hitSlop={{ top: 8, bottom: 8 }}
-              className="h-full flex-1 items-center justify-center active:bg-[#D9E6FF]">
-              <AppIcon icon={MinusSignIcon} size={15} color={actionColors.fill} />
-            </Pressable>
-            <Text className="min-w-[22px] text-center text-[12px] font-semibold text-[#155DFC]">
-              {item.quantity}
-            </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: item.name}, "Increase quantity of {value1}")}
-              disabled={cannotIncrease} accessibilityState={{ disabled: cannotIncrease }}
-              onPress={() => incrementItem(item.id)} hitSlop={{ top: 8, bottom: 8 }}
-              className="h-full flex-1 items-center justify-center active:bg-[#D9E6FF]"
-              style={{ opacity: cannotIncrease ? 0.35 : 1 }}>
-              <AppIcon icon={Add01Icon} size={16} color={actionColors.fill} />
-            </Pressable>
-          </View>
+      {/* Keep controls and line prices aligned as one right-hand column. */}
+      <View style={styles.controls}>
+        <View style={styles.stepper}>
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={translateUI('ui.2fc7ef3c221af709', { value1: item.name }, 'Decrease quantity of {value1}')}
+            onPress={() => decrementItem(item.id)} hitSlop={{ top: 4, bottom: 4 }}
+            style={styles.quantityAction} className="active:opacity-60">
+            <AppIcon icon={MinusSignIcon} size={18} color={actionColors.fill} />
+          </Pressable>
+          <Text style={styles.quantity} className="font-semibold">{item.quantity}</Text>
+          <Pressable accessibilityRole="button"
+            accessibilityLabel={translateUI('ui.d6f5c9781a8d4d07', { value1: item.name }, 'Increase quantity of {value1}')}
+            disabled={cannotIncrease} accessibilityState={{ disabled: cannotIncrease }}
+            onPress={() => incrementItem(item.id)} hitSlop={{ top: 4, bottom: 4 }}
+            style={[styles.quantityAction, cannotIncrease && styles.disabled]} className="active:opacity-60">
+            <AppIcon icon={Add01Icon} size={18} color={actionColors.fill} />
+          </Pressable>
         </View>
-
-
-        {/* PRICE */}
-        <View className="items-end">
-
-          {/* CURRENT PRICE */}
-          <RupeePrice amount={lineTotal} size={17} />
-
-          {/* MRP */}
-          {originalLineTotal != null && (
-            <View className="mt-0.5 flex-row items-center gap-1">
-              <Text className="text-[11px] font-semibold text-ink/40">
-                {translateUI("ui.442f17856787a27b", undefined, "MRP")}</Text>
-
-              <RupeePrice amount={originalLineTotal} size={12} strike color="#101C1066" />
-            </View>
-          )}
+        <View style={styles.prices}>
+          {originalLineTotal != null && <RupeePrice amount={originalLineTotal} size={11} strike color="#909298" />}
+          <RupeePrice amount={lineTotal} size={14} color="#242936" />
         </View>
-
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  controls: { alignItems: 'flex-end', gap: 8, paddingTop: 7, maxWidth: 110 },
+  stepper: {
+    width: 90, height: 36, flexDirection: 'row', alignItems: 'center',
+    borderWidth: 1, borderColor: actionColors.fill, borderRadius: 11, backgroundColor: '#FFFFFF',
+  },
+  quantityAction: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
+  quantity: { minWidth: 24, fontSize: 15, lineHeight: 20, textAlign: 'center', color: actionColors.fill },
+  disabled: { opacity: 0.35 },
+  prices: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'baseline', gap: 2 },
+});

@@ -15,8 +15,9 @@ import { HeaderBackgroundGradient } from '../components/HeaderBackgroundGradient
 import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 // import { HomeHeaderNotice } from '../components/HomeReveal';
 import { HomeSearchSheet } from './HomeSearchSheet';
+import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
 import { HomeModeSwitch } from '../mode-switch/HomeModeSwitch';
-import { useHeaderTint } from '../header-theme/homeHeaderTheme';
+import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 
 export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: boolean }) {
@@ -33,12 +34,14 @@ export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: bool
   // On Home the header wears the browsing colour (header-theme/); the
   // search sheet starts in it and whitens on scroll.
   const tint = useHeaderTint();
+  const lightHeader=useHeaderIsLight();
   const headerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
 
   return (
     <Animated.View style={[styles.container, showModeSwitch || scrollWithPage ? headerStyle : undefined]}>
       {showModeSwitch && <HomeModeSwitch scrollY={scrollY} includeSafeArea={!scrollWithPage} />}
       <View style={showModeSwitch || scrollWithPage ? undefined : { paddingTop: insets.top }}>
+        {(showModeSwitch || scrollWithPage) && <HomeHeaderGradient />}
         {!showModeSwitch && !scrollWithPage && <HeaderBackgroundGradient colors={gradient.colors} />}
         {/* Paused for now: notice above the delivery estimate.
         <HomeHeaderNotice isClosed={isClosed} />
@@ -46,6 +49,7 @@ export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: bool
         <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
+            light={lightHeader}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}

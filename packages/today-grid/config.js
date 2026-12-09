@@ -82,7 +82,7 @@ function readSlot(raw) {
     const s = obj(raw);
     if (!SLOT_KEYS.includes(s.key) || !isMinute(s.from) || !isMinute(s.to) || !isHero(s.hero) || !Array.isArray(s.cards))
         return null;
-    return { key: s.key, from: s.from % 1440, to: s.to % 1440, hero: s.hero, cards: s.cards.filter(isCard).slice(0, 4) };
+    return { key: s.key, from: s.from % 1440, to: s.to % 1440, hero: s.hero, cards: s.cards.filter(isCard).slice(0, 5) };
 }
 function readModifiers(raw) {
     const m = obj(raw), d = DEFAULT_MODIFIERS;
@@ -225,8 +225,8 @@ export function validateConfig(raw) {
         errors.push(...slotCoverageErrors(good));
         good.forEach((slot, i) => {
             const raw = obj(rawSlots[i]).cards;
-            if (!Array.isArray(raw) || raw.length < 1 || raw.length > 4)
-                errors.push({ path: `slots.${i}.cards`, message: 'A slot needs 1–4 cards.' });
+            if (!Array.isArray(raw) || raw.length < 1 || raw.length > 5)
+                errors.push({ path: `slots.${i}.cards`, message: 'A slot needs 1–5 cards.' });
             if (Array.isArray(raw) && raw.some(id => !isCard(id)))
                 errors.push({ path: `slots.${i}.cards`, message: 'A slot has an unknown card.' });
             if (new Set(slot.cards).size !== slot.cards.length)

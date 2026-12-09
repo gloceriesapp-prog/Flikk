@@ -92,6 +92,7 @@ export function AddProductModal({
   onAdd: (product: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => makeEmptyDraft(stores));
+  const [removeGeminiWatermark, setRemoveGeminiWatermark] = useState(false);
   const [imageStyle, setImageStyle] = useState<ImageStyleChoice>({ style: 'standard' });
   const quickTabOnly = quickTabTitle !== undefined;
   const category = quickTabTitle ?? draft.category;
@@ -243,7 +244,7 @@ export function AddProductModal({
           </select>
 
           <ProductGalleryEditor
-            preserveOriginal={imageStyle.style === 'none'} onPhotoUploaded={rememberPhoto}
+            preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto}
             coverUrl={draft.imageUrl}
             coverFields={
               <CatalogueNameInput
@@ -270,7 +271,7 @@ export function AddProductModal({
             onUploadingChange={setGalleryUploading}
           />
 
-          <ImageStyleChoiceField value={imageStyle} category={category} onChange={changeImageStyle} disabled={photosUploading || submitting} />
+          <ImageStyleChoiceField removeGeminiWatermark={removeGeminiWatermark} onRemoveGeminiWatermarkChange={setRemoveGeminiWatermark} value={imageStyle} category={category} onChange={changeImageStyle} disabled={photosUploading || submitting} />
 
 
           <input
@@ -308,7 +309,7 @@ export function AddProductModal({
 
           <ProductVariantsEditor category={category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
 
-          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
+          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
 
           <ServingOptionsEditor value={draft.servingOptions ?? []} onChange={(servingOptions) => setDraft({ ...draft, servingOptions })} />
           {!quickTabOnly && <PreorderEditor value={draft} onChange={(preorder) => setDraft({ ...draft, ...preorder })} variants={draft.variants} onVariantsChange={(variants) => setDraft({ ...draft, variants })} />}
@@ -350,13 +351,14 @@ export function AddProductModal({
               veg/non-veg mark. */}
           <VegChoice value={draft.isVeg} onChange={(isVeg) => setDraft({ ...draft, isVeg })} />
 
+          <label className="text-xs font-medium text-muted">Product badge (optional)</label>
           <select
             value={draft.freshnessTag}
             onChange={(e) => setDraft({ ...draft, freshnessTag: e.target.value })}
             className={FIELD_CLASS}
-            aria-label="Freshness tag"
+            aria-label="Product badge"
           >
-            <option value="">No freshness tag</option>
+            <option value="">No product badge</option>
             {FRESHNESS_TAG_PRESETS.map((tag) => (
               <option key={tag} value={tag}>
                 {tag}

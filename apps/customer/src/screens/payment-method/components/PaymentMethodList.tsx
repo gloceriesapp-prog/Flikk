@@ -8,14 +8,14 @@ import { WalletOptions } from './WalletOptions';
 import { UpiAppLogo } from '../../../components/payments/UpiAppLogo';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
-import { colors, minTouchTarget } from '../../../theme/tokens';
+import { actionColors, colors, minTouchTarget } from '../../../theme/tokens';
 import type { UpiApp } from '../../../payments/upiApps';
 
 import type { AllowedPaymentMethods, PaymentMethod } from '../../../payments/paymentMethod';
 
 
 
-const BRAND_ACCENT = colors.limeDeep;
+const BRAND_ACCENT = actionColors.fill;
 
 // Checkout: tick circle; profile preference: the original arrow.
 function SelectionArrow({ selected }: { selected: boolean }) {
@@ -27,7 +27,7 @@ function SelectionArrow({ selected }: { selected: boolean }) {
 function AppBadge({ icon }: { icon: typeof CreditCardIcon }) {
   useLanguageRender();
   return (
-    <View className="h-12 w-12 items-center justify-center border border-gray-100">
+    <View className="h-12 w-12 items-center justify-center rounded-xl border border-gray-100">
       <AppIcon icon={icon} size={26} color={colors.ink} />
     </View>
   );
@@ -64,20 +64,17 @@ interface Props {
   upiOnly?: boolean;
 }
 
-// Put the saved or currently selected preference first.
-export function orderUpiApps(apps: UpiApp[], method: PaymentMethod | null): UpiApp[] {
-  const lastId = method?.startsWith('upi_app:') ? method.slice('upi_app:'.length) : null;
-  return [...apps].sort((a, b) => Number(b.id === lastId) - Number(a.id === lastId));
-}
+// "Google Pay UPI", "Amazon Pay UPI": the row says it pays by UPI, not wallet/card.
+export const upiAppLabel = (app: UpiApp) => `${app.name} UPI`;
 
 export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: detectedApps, allowed = { cod: true, online: true }, upiOnly = false }: Props) {
   useLanguageRender();
   const confirm = usePaymentConfirm();
   const selectedUpiAppId = method?.startsWith('upi_app:') ? method.slice('upi_app:'.length) : null;
-  const upiApps = allowed.online ? orderUpiApps(popularUpiApps(detectedApps), method) : [];
+  const upiApps = allowed.online ? popularUpiApps(detectedApps) : [];
 
   return (
-    <View className="mt-6 gap-6">
+    <View className="mt-1 gap-5">
       {!allowed.online && (
         <Text className="px-1 text-[13px] font-medium text-ink/60">
           {allowed.cod ? translateUI("ui.f51a3e8dc6a1c781", undefined, "Online payment is not available right now. You can pay cash on delivery.") : translateUI("ui.4e41cfde423f6718", undefined, "Payments are not available right now. Please try again later.")}
@@ -86,21 +83,21 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
       {upiApps.length > 0 ? (
         <View>
           <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.8238ce1dbe812397", undefined, "Pay with UPI app")}</Text>
-          <View className="bg-white p-4" style={{ borderRadius: 12 }}>
+          <View className="bg-white p-4" style={{ borderRadius: 20 }}>
             {upiApps.map((app, index) => {
               const isSelected = selectedUpiAppId === app.id;
               const isLast = index === upiApps.length - 1;
               return (
                 <View key={app.id} className={isLast ? '' : 'mb-3 border-b border-dashed border-gray-100 pb-3'}>
                   <Pressable onPress={() => onSelect(`upi_app:${app.id}`)} accessibilityRole="button"
-                    accessibilityLabel={translateUI("ui.82e5ef88112a9b0f", {value1: app.name}, "Pay with {value1}")} accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={translateUI("ui.82e5ef88112a9b0f", {value1: upiAppLabel(app)}, "Pay with {value1}")} accessibilityState={{ selected: isSelected }}
                     className="flex-row items-center gap-3" style={{ minHeight: minTouchTarget }}>
                     <UpiAppLogo app={app} />
                     <View className="flex-1 flex-row items-center gap-2">
-                      <Text className="text-[15px] font-medium text-ink">{app.name}</Text>
+                      <Text className="text-[15px] font-medium text-ink">{upiAppLabel(app)}</Text>
                       
-                      {index === 0 && app.id === selectedUpiAppId && !confirm ? (
-                        <View className="rounded-full bg-lime-soft px-2 py-0.5">
+                      {isSelected && !confirm ? (
+                        <View className="rounded-full bg-[#FFF0F3] px-2 py-0.5">
                           <Text className="text-[10.5px] font-semibold uppercase tracking-wide text-ink">{translateUI("ui.57fd7a0cf33f2666", undefined, "Selected")}</Text>
                         </View>
                       ) : null}
@@ -118,7 +115,7 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
       {/* UPI first, then pay at the door: the two ways most customers here pay. */}
       {allowed.cod && !upiOnly && <View>
         <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.87e55508402b8f15", undefined, "Pay on Delivery")}</Text>
-        <View className="bg-white p-4 mt-1" style={{ borderRadius: 12 }}>
+        <View className="bg-white p-4 mt-1" style={{ borderRadius: 20 }}>
           <Pressable onPress={() => onSelect('cod')} accessibilityRole="button" accessibilityLabel={translateUI("ui.322a6fb9ee2165df", undefined, "Cash on delivery")}
             accessibilityState={{ selected: method === 'cod' }} className="flex-row items-center gap-3" style={{ minHeight: minTouchTarget }}>
             <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-white">
@@ -135,7 +132,7 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
       </View>}
       {allowed.online && !upiOnly && <View>
         <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.b29b9b47eb254eff", undefined, "Cards & netbanking")}</Text>
-        <View className="bg-white p-4" style={{ borderRadius: 12 }}>
+        <View className="bg-white p-4" style={{ borderRadius: 20 }}>
           <View className="mb-3 border-b border-dashed border-gray-100 pb-3">
             <MethodRow icon={CreditCardIcon} title={translateUI("ui.9868fd60dd4bce93", undefined, "Credit / Debit Card")} subtitle={translateUI("ui.aa26310bd9df797c", undefined, "Secure card payment")}
               selected={method === 'card'} onPress={() => onSelect('card')} label={translateUI("ui.d908a8dd5b0c8e75", undefined, "Pay with credit or debit card")} />

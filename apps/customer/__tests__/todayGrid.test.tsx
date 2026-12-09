@@ -67,7 +67,7 @@ it('shows uploaded artwork on every card, including a main card without a price'
   const g = grid(4);
   await render(<TodayGridView headerImageUrl="https://img/header" grid={{ ...g, hero: { ...g.hero, price: undefined, imageUrl: 'https://custom/main' } }} onTap={jest.fn()} />);
   const urls = screen.getAllByTestId('today-photo').map(n => n.props.source.uri);
-  expect(urls).toEqual(['https://custom/main', ...Array(4).fill('https://custom/card')]);
+  expect(urls).toEqual([...Array(4).fill('https://custom/card'), 'https://custom/main']);
 });
 
 it('ignores automatic images from an older server response', async () => {
@@ -133,4 +133,33 @@ it('every card title sits on two balanced lines', () => {
   expect(twoLineTitle("Today's Catch")).toBe("Today's\nCatch");
   expect(twoLineTitle('Late Night Snacks')).toBe('Late Night\nSnacks');
   expect(twoLineTitle('Offers')).toBe('Offers');
+});
+
+it.each([360, 430])('fits the hero (two rows tall) and the 2x2 inside the rounded block at %ipx', async (width) => {
+  const { gridMetrics, GAP } = jest.requireActual('../src/screens/home/today-grid/layout');
+  const dimensions = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 900, scale: 3, fontScale: 1 });
+  const { column, cardHeight, heroHeight, inner } = gridMetrics(width);
+  expect(column * 3 + GAP * 2).toBeLessThanOrEqual(inner);
+  expect(heroHeight).toBe(cardHeight * 2 + GAP);
+  await render(<TodayGridView headerImageUrl="https://img/header" grid={grid(4)} onTap={jest.fn()} />);
+  expect(screen.getAllByTestId(/^today-card-/)).toHaveLength(4);
+  expect(screen.getByTestId('today-hero').props.style).toMatchObject({ width: column, height: heroHeight });
+  dimensions.mockRestore();
+});
+
+it('puts the hero at the right end, after the 2x2 of cards', async () => {
+  const view = await render(<TodayGridView headerImageUrl="https://img/header" grid={grid(4)} onTap={jest.fn()} />);
+  const row = view.getByTestId('today-grid-full');
+  const order = (node: { props: { testID?: string }; children?: unknown[] }): string[] =>
+    [...(node.props.testID?.startsWith('today-') && node.props.testID !== 'today-grid-full' ? [node.props.testID] : []),
+      ...((node.children ?? []) as { props: { testID?: string }; children?: unknown[] }[]).filter((c) => typeof c === 'object').flatMap(order)];
+  const tiles = order(row as never).filter((id) => id === 'today-hero' || /^today-card-/.test(id));
+  expect(tiles.indexOf('today-hero')).toBe(4);
+  expect(tiles).toHaveLength(5);
+});
+
+it('shows discounts as yellow badges and other tags as maroon pills', () => {
+  const { isDiscountTag } = jest.requireActual('../src/screens/home/today-grid/layout');
+  for (const tag of ['₹40 off', 'Up to 30%', 'Up to 33% OFF', '₹1,200 off']) expect(isDiscountTag(tag)).toBe(true);
+  for (const tag of ['Order by 5 AM', 'Malpe', 'From ₹20', 'Landed 6:40 AM', 'Trending']) expect(isDiscountTag(tag)).toBe(false);
 });

@@ -1,3 +1,4 @@
+import { BrandFooter } from '../../../components/BrandFooter';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { Fragment, memo, useMemo, useState } from 'react';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
@@ -5,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
+import { SectionHeadingScope } from '../section-heading/SectionHeadingScope';
 import { SectionTitle } from '../components/SectionTitle';
 import { SeeAllProductsButton } from '../groceries/components/SeeAllProductsButton';
 import { GroceryStorePreviewCard } from '../groceries/shops-you-know/GroceryStorePreviewCard';
@@ -32,6 +34,9 @@ import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
 import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
 import { FRESH_EMPTY_COPY, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
 
+// Keep the published Egg Basket shelf at the same product-card size as the
+// other Non Veg grids. Use its stable identity so Admin title edits still work.
+const EGG_BASKET_SECTION_ID = 'section-80688108-ac12-43ba-9ab2-247e40182db0';
 type Inventory = ReturnType<typeof useNearbyGroceryInventory>;
 const ManagedSection = memo(function ManagedSection({
   tabKey,
@@ -43,10 +48,15 @@ const ManagedSection = memo(function ManagedSection({
   inventory: Inventory;
 }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const productSection = tabKey === 'meat' && section.id === EGG_BASKET_SECTION_ID && section.layout === 'grid'
+    ? { ...section, columns: 3 as const }
+    : section;
   const products = useMemo(() => selectContentProducts(
-    inventory.visibleProducts, section.selection, section.limit,
+    inventory.visibleProducts, section.selection, section.limit + 1,
   ).map(mapContentProduct), [inventory.visibleProducts, section.selection, section.limit]);
   if (section.kind === 'brands') return <ContentPopularBrands section={section} tabKey={tabKey} />;
+  const hasMoreProducts = products.length > section.limit;
+  const previewProducts = products.slice(0, section.limit);
   const openCollection = (itemId?: string) =>
     navigation.navigate('HomeContentCollection', { tabKey, sectionId: section.id, itemId });
   const items = section.items.filter(
@@ -105,7 +115,7 @@ const ManagedSection = memo(function ManagedSection({
   // block collapses cleanly when there's nothing to show.
   if (section.kind === 'festival')
     return (
-      <View className="mt-8" style={{ backgroundColor: section.backgroundColor || undefined }}>
+      <View className="mb-10 mt-10" style={{ backgroundColor: section.backgroundColor || undefined }}>
         {section.imageUrl ? (
           <View className="mx-5 mb-1 overflow-hidden rounded-[28px]">
             <ContentImage section={section} />
@@ -116,7 +126,7 @@ const ManagedSection = memo(function ManagedSection({
     );
   const heading =
     section.title || section.subtitle ? (
-      <SectionTitle subtitle={section.subtitle}>{section.title}</SectionTitle>
+      <SectionTitle subtitle={section.subtitle} onSeeAll={hasItems && ['products', 'categories', 'stores'].includes(section.kind) ? () => openCollection() : undefined}>{section.title}</SectionTitle>
     ) : null;
   const state = (
     <ContentState
@@ -128,12 +138,14 @@ const ManagedSection = memo(function ManagedSection({
       }
     />
   );
-  const button = section.buttonEnabled ? (
+  const productShelf = ['products', 'hero'].includes(section.kind);
+  const bottomProductAction = productShelf && hasMoreProducts;
+  const button = (productShelf ? bottomProductAction : section.kind === 'banner' && section.buttonEnabled && hasMoreProducts) ? (
     <View className="px-5">
       <SeeAllProductsButton
-        products={products}
+        products={previewProducts}
         sectionTitle={section.title || 'products'}
-        label={section.buttonLabel}
+        label={bottomProductAction ? 'See all' : section.buttonLabel}
         avatarCount={section.showProductImages === false ? 0 : section.kind === 'hero' ? 2 : 3}
         onPress={() => openCollection()}
       />
@@ -141,7 +153,7 @@ const ManagedSection = memo(function ManagedSection({
   ) : null;
   if (section.kind === 'banner')
     return (
-      <View className="mx-5 mt-8 items-center">
+      <View className="mx-5 mb-10 mt-10 items-center">
         <View
           className="w-full overflow-hidden rounded-t-[28px]"
           style={{ maxWidth: 420, backgroundColor: section.backgroundColor || '#FFFFFF' }}
@@ -162,23 +174,23 @@ const ManagedSection = memo(function ManagedSection({
   if (section.kind === 'hero')
     return (
       <View
-        className="relative mt-8 overflow-hidden pb-6"
+        className="relative mb-10 mt-10 overflow-hidden pb-6"
         style={{ backgroundColor: section.backgroundColor || '#FFFFFF' }}
       >
         {section.id === 'home-grown-nearby' && (
           <HomeGrownBackground color={section.backgroundColor || '#FFFFFF'} />
         )}
-        <ContentHeroHeader section={section} />
-        {products.length ? <ContentProducts products={products} section={section} /> : state}
+        <ContentHeroHeader section={section} onSeeAll={products.length ? () => openCollection() : undefined} />
+        {products.length ? <ContentProducts products={previewProducts} section={productSection} /> : state}
         {button}
       </View>
     );
   return (
-    <View className="pt-8" style={{ backgroundColor: section.backgroundColor || undefined }}>
+    <View className={section.kind === 'categories' ? 'pt-8' : 'mb-10 pt-10'} style={{ backgroundColor: section.backgroundColor || undefined }}>
       {heading}
       {section.kind === 'products' && (
         <>
-          {products.length ? <ContentProducts products={products} section={section} /> : state}
+          {products.length ? <ContentProducts products={previewProducts} section={productSection} /> : state}
           {button}
         </>
       )}
@@ -259,7 +271,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
     const content = record.content;
     const row = (section: HomeContentSection): HomeBrowseItem => ({ key: section.id,
       getImageUrls: () => sectionPreviewImages(section, inventory.visibleProducts),
-      node: <ManagedSection tabKey={tabKey} section={section} inventory={inventory} /> });
+      node: <SectionHeadingScope scope={tabKey} id={section.id} actionPlacement="footer"><ManagedSection tabKey={tabKey} section={section} inventory={inventory} /></SectionHeadingScope> });
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);
       const selected = sections[freshMode];
@@ -272,6 +284,10 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
       ];
     }
     const sections = (tabKey === 'festivals' ? withChristmasCards(content.sections) : content.sections).filter(section => section.enabled);
+    if (tabKey === 'meat') return [
+      ...sections.filter(section => section.kind !== 'footer').map(row),
+      { key: 'meat-brand-footer', node: <BrandFooter /> },
+    ];
     return [...sections.map(row), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
   }, [record, inventory, tabKey, freshMode, isPending, isError, refetch]);
 }

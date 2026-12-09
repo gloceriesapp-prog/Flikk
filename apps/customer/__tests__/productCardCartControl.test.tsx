@@ -35,3 +35,34 @@ it.each([1, 5])('keeps quantity %s centered without Android font padding', async
   await fireEvent(view.getByRole('button', { name: 'Increase quantity of Milk' }), 'pressIn');
   await fireEvent(view.getByRole('button', { name: 'Increase quantity of Milk' }), 'pressOut');
 });
+
+it.each([0, 2])('keeps ADD visible and disabled for sold-out stock with quantity %s', async quantity => {
+ const onAdd=jest.fn(),onIncrement=jest.fn(),onDecrement=jest.fn();
+ const props={name:'Milk',quantity,chooseOptions:false,compact:false,onAdd,onIncrement,onDecrement};
+ const view=await render(<ProductCardCartControl {...props} disabled />);
+ const add=view.getByRole('button',{name:'Add Milk to cart'});
+ expect(add).toBeDisabled();expect(view.getByText('ADD')).toBeTruthy();
+ expect(view.queryByRole('button',{name:'Increase quantity of Milk'})).toBeNull();
+ await fireEvent.press(add,{stopPropagation:jest.fn()});
+ expect(onAdd).not.toHaveBeenCalled();expect(onIncrement).not.toHaveBeenCalled();expect(onDecrement).not.toHaveBeenCalled();
+ await view.rerender(<ProductCardCartControl {...props} quantity={0} disabled={false} />);
+ await fireEvent.press(view.getByRole('button',{name:'Add Milk to cart'}),{stopPropagation:jest.fn()});
+ expect(onAdd).toHaveBeenCalledTimes(1);
+});
+
+it('uses the same guarded add flow for the cart preview plus button', async () => {
+ const onAdd=jest.fn();
+ const props={name:'Milk',compact:false,quantity:0,chooseOptions:false,iconOnly:true,onAdd,onIncrement:jest.fn(),onDecrement:jest.fn()};
+ const view=await render(<ProductCardCartControl {...props}/>);
+ expect(view.queryByText('ADD')).toBeNull();
+ await fireEvent.press(view.getByRole('button',{name:'Add Milk to cart'}),{stopPropagation:jest.fn()});expect(onAdd).toHaveBeenCalledTimes(1);
+ await view.rerender(<ProductCardCartControl {...props} disabled/>);
+ await fireEvent.press(view.getByRole('button',{name:'Add Milk to cart'}),{stopPropagation:jest.fn()});expect(onAdd).toHaveBeenCalledTimes(1);
+});
+
+it('switches the outlined cart plus to white quantity text on its filled selected state', async () => {
+ const view=await render(<ProductCardCartControl name="Milk" compact={false} quantity={1} chooseOptions={false} iconOnly onAdd={jest.fn()} onIncrement={jest.fn()} onDecrement={jest.fn()}/>);
+ expect(view.getByText('1')).toHaveStyle({color:'#FFFFFF'});
+ expect(view.getByRole('button',{name:'Increase quantity of Milk'})).toBeTruthy();
+ expect(view.getByRole('button',{name:'Decrease quantity of Milk'})).toBeTruthy();
+});

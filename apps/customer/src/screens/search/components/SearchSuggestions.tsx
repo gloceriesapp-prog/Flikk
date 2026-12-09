@@ -29,7 +29,7 @@ export function SearchSuggestions() {
       {gridProducts.length > 0 && (
         <View className="pt-8">
           <SectionTitle>{translateUI("ui.b6014b3736f8e355", undefined, "More to explore")}</SectionTitle>
-          <View className="flex-row flex-wrap gap-x-2.5 gap-y-5 px-5">
+          <View className="flex-row flex-wrap gap-x-2.5 gap-y-5 px-3">
             {gridProducts.map((product) => (
               <ProductCard key={product.id} product={product} widthClassName={GRID_CARD_WIDTH} showDiscountBadge />
             ))}

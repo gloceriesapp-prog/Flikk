@@ -25,7 +25,7 @@ import { AppState, Platform, View } from 'react-native';
 import { useBackgroundUpdates } from './src/features/app-updates/useBackgroundUpdates';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { StartupAppearanceContext } from './src/components/startupAppearance';
-import { GILROY_FONT_FILES } from './src/theme/fonts';
+import { APP_FONT_FILES } from './src/theme/fonts';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { OfflineBanner } from './src/components/OfflineBanner';
 import { APP_VERSION, ReleaseGate } from './src/features/app-release/ReleaseGate';
@@ -104,7 +104,7 @@ function App() {
   // isn't registered yet — RN falls back to the system font for an unknown
   // fontFamily. The native splash is hidden on first layout below, not on
   // fonts, so slow font decode never holds a blank screen.
-  useFonts({ ...GILROY_FONT_FILES, ...REGIONAL_FONT_FILES });
+  useFonts({ ...APP_FONT_FILES, ...REGIONAL_FONT_FILES });
 
   const onRootLayout = useCallback(() => {
     void SplashScreen.hideAsync();

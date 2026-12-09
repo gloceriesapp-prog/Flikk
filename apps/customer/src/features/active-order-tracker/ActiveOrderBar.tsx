@@ -3,61 +3,31 @@ import { translateUI, useLanguageRender } from "../language/translate";
 // The floating "active order" tracker pill — a white card with a soft charcoal
 // border (blue minutes tile like Track Order's, status, "Arriving in N mins", chevron) that sits
 // just above the bottom nav whenever the customer has an in-flight order and
-// taps through to TrackOrder. All data/logic lives in useActiveOrder (one
+// taps through to TrackOrder. OrderDock passes the order (useActiveOrder: one
 // shared purchase-history query, no fetch of its own); this file is purely
-// presentational + the tap handler. Renders null when there's no active
-// order, so mounting it costs a visible bar only while one exists.
+// presentational + the tap handler.
 
-import { useContext, useEffect } from 'react';
-import { Platform, Pressable, View } from 'react-native';
-import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { IconlyChevronRight } from '../../components/icons/iconly';
-import { HomeNavigationProgressContext } from '../../navigation/home/HomeNavigationProgressContext';
 import type { AppStackParamList } from '../../navigation/types';
 import { activeOrderLabel } from './activeOrderLabel';
 import { computeDisplayEta } from './activeOrderEta';
-import { useActiveOrder } from './useActiveOrder';
+import type { ActiveOrder } from './useActiveOrder';
+import { DockFrame } from './DockFrame';
 import { useBrowseClock } from '../../utils/useBrowseClock';
 
-// Mirrors BottomNavBar's own layout math (kept local rather than importing
-// that file's private internals): PILL_HEIGHT 73, and the pill's own bottom
-// offset (-10 on iOS where it floats above the safe area, 0 on Android where
-// it sits flush). GAP is the tight breathing room above the pill — matched to
-// CartBar's own +4. The home shell places CartBar above this card using its
-// measured height, so both remain visible as the navigation bar animates.
-const PILL_HEIGHT = 73;
-const NAV_BOTTOM_OFFSET = Platform.OS === 'android' ? 0 : -10;
-const GAP = 4;
 // Same blue as Track Order's minutes tile (OnTheWayCard).
 const ETA_GRADIENT = ['#3B82FF', '#155DFC'] as const;
 
-export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIGHT }: { onHeightChange?: (height: number) => void; navigationBarHeight?: number }) {
+export function ActiveOrderBar({ active, onHeightChange, navigationBarHeight }: { active: ActiveOrder; onHeightChange?: (height: number) => void; navigationBarHeight?: number }) {
   useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const insets = useSafeAreaInsets();
   // Shared 30s clock (no per-card timer) — re-renders the pill so the ETA
   // ticks down and rolls over without the full tracking screen's 1s clock.
   const now = useBrowseClock();
-  // Same scroll progress the BottomNavBar hides on (HomeNavigationShell owns
-  // it, provided via context). localHidden keeps hook order stable on any
-  // surface that doesn't provide it. The card slides DOWN by PILL_HEIGHT in
-  // lockstep with the nav hiding — so when the pill slides away on scroll,
-  // this drops to the bottom edge instead of floating in the gap it left.
-  const localHidden = useSharedValue(0);
-  const navProgress = useContext(HomeNavigationProgressContext) ?? localHidden;
-  const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(navProgress.value, [0, 1], [0, navigationBarHeight]) }],
-  }));
-  const active = useActiveOrder();
-  const hasActiveOrder = !!active;
-  useEffect(() => {
-    if (!hasActiveOrder) onHeightChange?.(0);
-  }, [hasActiveOrder, onHeightChange]);
-  if (!active) return null;
 
   const { orderId, isTrip, statusKey, deadlineMs, baseMinutes } = active;
   const title = activeOrderLabel(statusKey);
@@ -65,13 +35,7 @@ export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIG
   const arrival = `Arriving in ${mins} ${mins === 1 ? 'minute' : 'minutes'}`;
 
   return (
-    // box-none: the empty margins around the pill pass taps through to the
-    // screen underneath; only the Pressable itself captures them. slideStyle
-    // drops it to the bottom in lockstep with the nav bar on scroll.
-    <Animated.View
-      pointerEvents="box-none"
-      style={[{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + NAV_BOTTOM_OFFSET + navigationBarHeight + GAP }, slideStyle]}
-    >
+    <DockFrame navigationBarHeight={navigationBarHeight}>
       <Pressable
         onLayout={(event) => onHeightChange?.(event.nativeEvent.layout.height)}
         accessibilityRole="button"
@@ -99,6 +63,6 @@ export function ActiveOrderBar({ onHeightChange, navigationBarHeight = PILL_HEIG
 
         <IconlyChevronRight size={18} color="#454C45" />
       </Pressable>
-    </Animated.View>
+    </DockFrame>
   );
 }

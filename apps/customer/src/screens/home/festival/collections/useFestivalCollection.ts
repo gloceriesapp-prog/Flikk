@@ -36,9 +36,10 @@ export function useFestivalCollection(key: FestivalCollectionKey, limit?: number
   const realProducts = selectBalancedProducts(
     eligibleProducts,
     collection.groups,
-    limit ?? eligibleProducts.length,
+    limit === undefined ? eligibleProducts.length : limit + 1,
   ).map(mapContentProduct);
   const previewOnly = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_DESIGN_PREVIEWS === 'true' && __DEV__ && collection.samples.length > 0 && realProducts.length === 0 && !inventory.isLoading && !inventory.isError;
-  const products = previewOnly ? collection.samples.slice(0, limit) : realProducts;
-  return { ...inventory, title: collection.title, products, previewOnly };
+  const products = previewOnly ? collection.samples.slice(0, limit) : realProducts.slice(0, limit);
+  const hasMore = !previewOnly && limit !== undefined && realProducts.length > limit;
+  return { ...inventory, title: collection.title, products, previewOnly, hasMore };
 }

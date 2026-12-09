@@ -15,7 +15,7 @@ it('shows a scheduled manual bulk card with its artwork/page despite missing bul
   expect(run().cards.some(card => card.id === 'glo-bulk')).toBe(false);
   c.items['glo-bulk'].displayMode = 'manual';
   expect(run().cards.find(card => card.id === 'glo-bulk')).toMatchObject({ imageUrl: c.items['glo-bulk'].imageUrl, bannerUrl: c.items['glo-bulk'].bannerUrl, tag: c.items['glo-bulk'].fallbackTag });
-  expect(run().cards).toHaveLength(4);
+  expect(run().cards).toHaveLength(5);
   c.items['glo-bulk'].enabled = false;
   expect(run().cards.some(card => card.id === 'glo-bulk')).toBe(false);
 });

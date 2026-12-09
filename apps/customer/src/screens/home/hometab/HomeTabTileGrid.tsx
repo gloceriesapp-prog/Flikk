@@ -71,9 +71,11 @@ function TabProducts({ target }: { target?: HomeTabTileLink }) {
   return (
     <View className="pt-6">
       <SectionTitle>{title}</SectionTitle>
-      <View className="flex-row flex-wrap gap-x-2.5 gap-y-5 px-5">
+      <View className="mx-1 flex-row flex-wrap gap-y-5">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} widthClassName="w-[31%]" showDiscountBadge />
+          <View key={product.id} className="px-1" style={{ width: '33.333333%' }}>
+            <ProductCard product={product} widthClassName="w-full" showDiscountBadge />
+          </View>
         ))}
       </View>
       {query.hasNextPage && (

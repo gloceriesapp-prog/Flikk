@@ -2,7 +2,7 @@ import { LocalizedText as Text } from "../../../features/language/LocalizedText"
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 
 /** User-supplied trend-up artwork, bundled locally so the badge needs no image request. */
 export function HighDemandBadge() {
@@ -18,7 +18,7 @@ export function HighDemandBadge() {
 
 const styles = StyleSheet.create({
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999, backgroundColor: '#FFF0CC', flexShrink: 0, minWidth: 0 },
-  label: { flexShrink: 1, fontFamily: GILROY.semibold, fontSize: 11, lineHeight: 15, color: '#75420D', includeFontPadding: false },
+  label: { flexShrink: 1, fontFamily: APP_FONT.semibold, fontSize: 11, lineHeight: 15, color: '#75420D', includeFontPadding: false },
 });
 
 export function RainNearbyBadge() {

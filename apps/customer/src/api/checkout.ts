@@ -50,7 +50,8 @@ export interface CheckoutQuote {
   // Fish delivery types (backend lib/preorders.ts cartSchedule): the cart
   // must (required) or may be delivered in one of these slots. oneShop false
   // = pre-order fish can't be booked with items from other shops.
-  schedule?: { required: boolean; oneShop: boolean; slots: { id: string; label: string; starts_minute: number; ends_minute: number }[] } | null;
+  // leadDays: 1 for pre-order fish (from tomorrow), 0 otherwise.
+  schedule?: { required: boolean; leadDays?: number; oneShop: boolean; slots: { id: string; label: string; starts_minute: number; ends_minute: number }[] } | null;
 }
 export function fetchCheckoutQuote(items: CreateOrderItem[], promoCode?: string, addressId?: string, tipAmount = 0): Promise<CheckoutQuote> {
   return apiRequest('/checkout/quote', { method: 'POST', body: { items, promo_code: promoCode, address_id: addressId, ...(tipAmount > 0 ? { tip_amount: tipAmount } : {}) } });
@@ -68,6 +69,9 @@ export async function fetchCheckoutEstimate(items: CreateOrderItem[], pin: { lat
 
 export interface CartAvailability {
   eligible: boolean;
+  // The cart could be placed if booked into a later slot (shop or ordering
+  // closed right now). Absent on older backends.
+  scheduledEligible?: boolean;
   issues: { code: string; message: string }[];
   lines: { product_id: string; variant_id: string | null; option_id?: string | null; cut_size?: CutSize | null; serving?: Serving | null; quantity: number;
     eligible: boolean; status: string; message: string | null; availableQuantity: number | null }[];

@@ -6,21 +6,12 @@ import type { Coordinates } from '../../../location/geocoding';
 // Existing Gloceries artwork for the manual pin overlay. Bundling it keeps
 // address selection usable even when the artwork host is unavailable.
 export const DELIVERY_PIN_IMAGE = require('../../../../assets/map/delivery-pin.png');
-export const DELIVERY_PIN_SIZE = 64;
+export const DELIVERY_PIN_SIZE = 44;
 export const DELIVERY_PIN_TIP = 0.926;
 
-export function DeliveryPinArtwork({ onLoad }: { onLoad?: () => void }) {
+export function DeliveryPinArtwork({ onLoad, size = DELIVERY_PIN_SIZE }: { onLoad?: () => void; size?: number }) {
   return <Image source={DELIVERY_PIN_IMAGE} onLoad={onLoad} resizeMode="contain"
-    style={{ width: DELIVERY_PIN_SIZE, height: DELIVERY_PIN_SIZE }} />;
-}
-
-// Native bitmap markers avoid Android's custom-view snapshot race, which can
-// leave an image-only marker transparent even after its image has loaded.
-const NATIVE_DELIVERY_PIN_IMAGE = require('../../../../assets/map/delivery-pin-native.png');
-export function LiveLocationPin({ coordinate }: { coordinate: Coordinates }) {
-  return <Marker testID="live-location-pin" coordinate={coordinate}
-    image={NATIVE_DELIVERY_PIN_IMAGE} anchor={{ x: 0.5, y: DELIVERY_PIN_TIP }}
-    zIndex={4} tracksViewChanges={false} tappable={false} />;
+    style={{ width: size, height: size, tintColor: '#111111' }} />;
 }
 
 // A custom Google marker otherwise snapshots its view continuously, even

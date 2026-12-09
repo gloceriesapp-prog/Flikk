@@ -26,7 +26,7 @@ import { preorderMinimumLabel } from '../../store/preorderQuantity';
 import type { Product, ProductOption } from '../../screens/home/products/types';
 import { actionColors } from '../../theme/tokens';
 
-const BAR_BLUE = actionColors.fill;
+const BAR_COLOR = actionColors.fill;
 
 interface Props {
   product: Product;
@@ -172,7 +172,7 @@ export function ProductDetailFooter({
             px-5
           "
           style={{
-            backgroundColor: BAR_BLUE,
+            backgroundColor: BAR_COLOR,
             opacity: canAdd ? 1 : 0.45,
           }}
         >
@@ -217,7 +217,7 @@ export function ProductDetailFooter({
             <AppIcon
               icon={MinusSignIcon}
               size={17}
-              color={BAR_BLUE}
+              color={BAR_COLOR}
             />
           </Pressable>
 
@@ -230,7 +230,7 @@ export function ProductDetailFooter({
               font-extrabold
             "
             style={{
-              color: BAR_BLUE,
+              color: BAR_COLOR,
             }}
           >
             {quantity}
@@ -245,7 +245,7 @@ export function ProductDetailFooter({
             <HugeiconsIcon
               icon={PlusSignIcon}
               size={17}
-              color={BAR_BLUE}
+              color={BAR_COLOR}
               strokeWidth={2.2}
             />
           </Pressable>

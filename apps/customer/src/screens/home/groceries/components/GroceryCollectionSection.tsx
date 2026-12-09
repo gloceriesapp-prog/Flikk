@@ -1,3 +1,4 @@
+import { withOnionBadgePreview } from '../../products/merchandisingBadge';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
@@ -42,19 +43,20 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
   const pinnedIds = new Set(availablePicks.map((p) => p.id));
   const matched = pinnedOnly ? [] : selectBalancedProducts(visibleProducts, groups, visibleProducts.length)
     .filter((product) => !pinnedIds.has(product.id));
+  const allProducts = [...availablePicks, ...matched.map(mapApiProduct)];
   const realProducts = [...availablePicks, ...matched.slice(0, limit).map(mapApiProduct)].slice(0, limit);
   const grid = homeLayout === 'grid' || (!homeLayout && !!previewCount);
   const previewOnly = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_DESIGN_PREVIEWS === 'true' && realProducts.length === 0 && previewProducts.length > 0;
-  const products = previewOnly ? previewProducts.slice(0, previewCount ?? maxProducts) : realProducts;
+  const products = withOnionBadgePreview(previewOnly ? previewProducts.slice(0, previewCount ?? maxProducts) : realProducts, title);
 
   return (
-    <View className="pt-8">
+    <View className="mb-10 pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       {products.length > 0 ? (
         <>
           {grid ? (
-            <View className="px-4">
+            <View className="px-2">
               {previewOnly && <Text className="mb-3 text-[11px] text-ink/50">{translateUI("ui.f903e38914153ce1", undefined, "Design preview · Sample products and prices")}</Text>}
               <View className="-mx-1 flex-row flex-wrap items-start gap-y-5">
                 {products.map((product) => (
@@ -63,7 +65,7 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
                   </View>
                 ))}
               </View>
-              {onViewMore && (
+              {onViewMore && allProducts.length > products.length && !previewOnly && (
                 <SeeAllProductsButton products={products} sectionTitle={title} onPress={onViewMore} />
               )}
             </View>
@@ -79,12 +81,12 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
               </ScrollView>
             </View>
           )}
-          {collectionLabel && !previewOnly && (
+          {!onViewMore && !previewOnly && (
             <HomeProductCollectionButton
-              label={collectionLabel}
+              label={collectionLabel || 'See all'}
               title={title}
               preview={products}
-              products={[...availablePicks, ...matched.map(mapApiProduct)]}
+              products={allProducts}
             />
           )}
         </>

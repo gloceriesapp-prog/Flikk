@@ -1,4 +1,5 @@
 import type { RemoteHomeTab } from '../data/useHomeTabs';
+import { SweetsTabContent } from '../sweets/SweetsTabContent';
 import { BakeryFreshnessBanner } from '../bakery/BakeryFreshnessBanner';
 import { GroceriesTab } from '../groceries/GroceriesTab';
 import { FreshTab } from '../fresh/FreshTab';
@@ -17,7 +18,7 @@ export function homeCategoryKind(tab: RemoteHomeTab) {
   const names: Record<string, string> = {
     grocery: 'groceries', groceries: 'groceries', fresh: 'fresh', meat: 'meat',
     'fruit & veg': 'fresh', 'meat & fish': 'meat-fish', 'fish & meat': 'meat-fish',
-    bakery: 'bakery', bakeries: 'bakery', protein: 'protein', regional: 'regional',
+    sweets: 'sweets', bakery: 'bakery', bakeries: 'bakery', protein: 'protein', regional: 'regional',
   };
   return names[tab.name.trim().toLowerCase()];
 }
@@ -33,6 +34,7 @@ export function homeCategoryHeaderName(tab: RemoteHomeTab): string {
 export function HomeCategoryContent({ tab }: { tab: RemoteHomeTab }) {
   if (tab.contentKey?.startsWith('custom-')) return <ManagedHomeTab tabKey={tab.contentKey} />;
   switch (homeCategoryKind(tab)) {
+    case 'sweets': return <SweetsTabContent categoryImageUrl={tab.imageUrl} bannerImageUrl={tab.headerImageUrl || tab.banners[0]?.imageUrl} />;
     case 'groceries': return <><HomeTabExtras tab={tab} showCategoryTiles={false} /><GroceriesTab /></>;
     case 'fresh': return <><HomeTabExtras tab={tab} showCategoryTiles={false} /><FreshTab /></>;
     // Bakery/Protein/Meat & Fish: admin tiles + real category browse.

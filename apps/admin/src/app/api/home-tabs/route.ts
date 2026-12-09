@@ -7,6 +7,15 @@ import { HOME_TAB_SELECT, mapRowToHomeTab, type HomeTabRow } from '@/lib/supabas
 import { toHomeTabErrorMessage, toQuickCategoryPatch, toHomeTabRow, validateHomeTabInput, type HomeTabWriteInput } from '@/lib/homeTabValidation';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
+// Admin must see disabled rows too; public RLS intentionally hides them.
+export async function GET() {
+  const { denied } = await requireAdmin();
+  if (denied) return denied;
+  const { data, error } = await supabaseAdmin.from('home_tabs').select(HOME_TAB_SELECT).order('sort_order').order('name');
+  if (error) return NextResponse.json({ error: 'Could not load Quick categories.' }, { status: 503 });
+  return NextResponse.json((data ?? []).map(row => mapRowToHomeTab(row as unknown as HomeTabRow)), { headers: { 'Cache-Control': 'no-store' } });
+}
+
 export async function POST(request: Request) {
   const { denied } = await requireAdmin();
   if (denied) return denied;

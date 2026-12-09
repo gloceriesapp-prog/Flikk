@@ -9,12 +9,14 @@ import { OrderRatingStars } from './OrderRatingStars';
 interface Props {
   orderId: string;
   storeName: string;
+  // Star tapped on the dock's rate card, so that tap isn't lost.
+  initialScore?: number;
   onClose: () => void;
 }
 
-export function RateOrderModal({ orderId, storeName, onClose }: Props) {
+export function RateOrderModal({ orderId, storeName, initialScore = 0, onClose }: Props) {
   useLanguageRender();
-  const [score, setScore] = useState(0);
+  const [score, setScore] = useState(initialScore);
   const [comment, setComment] = useState('');
   const rating = useOrderRating(orderId, true);
   if (!rating.visible) return null;

@@ -41,7 +41,7 @@ export function TopRatedStoresSection({ title = 'Top Rated Stores Near You', sub
   }));
 
   return (
-    <View className="pt-8">
+    <View className="mb-10 pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5">
@@ -54,6 +54,7 @@ export function TopRatedStoresSection({ title = 'Top Rated Stores Near You', sub
         ))}
       </ScrollView>
       <HomeSectionButton
+        hasMore={collection.length > 6}
         label={translateUI("ui.23f4710da9ef8e4f", undefined, "See all top-rated stores")}
         items={collection.slice(0, 3).map((store) => ({ id: store.id, imageUrl: store.photoUrl }))}
         onPress={() => navigation.navigate('HomeSectionCollection', { title, stores: collection })}

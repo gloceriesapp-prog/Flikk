@@ -30,7 +30,7 @@ import { ChevronRightIcon } from '@hugeicons/core-free-icons';
 import { Pressable, View } from 'react-native';
 import { stockLabel } from '../stockLabel';
 import { ProductPriceRow } from '../ProductPriceRow';
-import { GILROY } from '../../theme/fonts';
+import { APP_FONT } from '../../theme/fonts';
 import { AppImage as Image } from '../AppImage';
 import { AppIcon } from '../AppIcon';
 import { colors } from '../../theme/tokens';
@@ -104,7 +104,7 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
     <View className="gap-3 bg-[#f6f6f6] px-3 pb-4 pt-3">
       <View className="gap-3 rounded-2xl bg-[#FFFFFF] px-4 py-4">
         <View className="flex-row items-start justify-between gap-3">
-          <Text className="flex-1 text-[18px] leading-[24px] text-ink" style={{ fontFamily: GILROY.bold }}>
+          <Text className="flex-1 text-[18px] leading-[24px] text-ink" style={{ fontFamily: APP_FONT.bold }}>
             {displayName}
             {localName ? translateUI("ui.65de8fe2269137fb", {value1: localName}, " ({value1})") : ''}
           </Text>

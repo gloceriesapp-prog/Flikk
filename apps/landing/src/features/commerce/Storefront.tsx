@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import LocationModal from '@/components/location/LocationModal';
 import { commerceApi } from './api';
 import { ProductCard } from './ProductCard';
@@ -15,6 +15,15 @@ interface Page {
 }
 export function Storefront() {
   const params = useSearchParams();
+  const router = useRouter();
+  const [directory, setDirectory] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    commerceApi<{ id: string; name: string }[]>('/categories', { signal: controller.signal })
+      .then(setDirectory)
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [pin, setPin] = useState<Pin | null>(null),
     [location, setLocation] = useState('Choose delivery location'),
     [picker, setPicker] = useState(false),
@@ -151,6 +160,31 @@ export function Storefront() {
           <button className="web-primary">Search</button>
         </form>
       </section>
+      {directory.length > 0 && (
+        <label className="web-category-filter">
+          Shop by category
+          <select
+            aria-label="Shop by category"
+            value={category ?? ''}
+            onChange={(event) => {
+              setQuery('');
+              setSearch('');
+              router.push(
+                event.target.value
+                  ? `/shop?category=${encodeURIComponent(event.target.value)}`
+                  : '/shop',
+              );
+            }}
+          >
+            <option value="">All products</option>
+            {directory.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <section aria-live="polite">
         <div className="web-section-heading">
           <h2>

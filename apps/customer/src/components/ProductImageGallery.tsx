@@ -37,9 +37,9 @@ const CARD_DOT = 6;
 const FIT = { card: 'cover', hero: 'contain' } as const;
 // Detail photos must not reuse an early-resized thumbnail from the memory
 // cache. Decode the available source pixels for the hero; keep grid images
-// small and cached in memory, and keep offscreen gallery photos unmounted.
+// small with AppImage’s platform-safe caching, and keep offscreen photos unmounted.
 const IMAGE_POLICY = {
-  card: { enforceEarlyResizing: true, cachePolicy: 'memory-disk' },
+  card: { enforceEarlyResizing: true },
   hero: { enforceEarlyResizing: false, cachePolicy: 'disk' },
 } as const;
 

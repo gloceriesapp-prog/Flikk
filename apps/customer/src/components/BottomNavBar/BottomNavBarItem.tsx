@@ -23,8 +23,11 @@ const ICON_BY_TAB: Record<string, React.ComponentType<IconlyIconProps>> = {
 // Every glyph is drawn in a 24-unit box but fills a different share of it
 // (Home reaches ~21.5 units, Categories ~20.5, Store ~19.8, Pre-order ~19.5),
 // so the same size would look uneven. Each is scaled so the visible drawing
-// comes out the same, about 17 pt across.
-const ICON_SIZE: Record<string, number> = { home: 19, categories: 20, store: 20.7, 'pre-order': 21 };
+// comes out the same, about 19 pt across.
+const ICON_SIZE: Record<string, number> = { home: 21, categories: 22, store: 22.8, 'pre-order': 23 };
+
+// Filled icon colour of the selected tab (labels stay ink).
+export const ACTIVE_ICON_COLOR = '#8E1B2E';
 
 export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
   useLanguageRender();
@@ -39,7 +42,7 @@ export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
             : 'bg-transparent'
           }`}
       >
-        <Icon size={ICON_SIZE[tab.id] ?? 20} color={isActive ? '#101C10' : '#101C1099'} active={isActive} />
+        <Icon size={ICON_SIZE[tab.id] ?? 22} color={isActive ? ACTIVE_ICON_COLOR : '#101C1099'} active={isActive} />
 
         <Text
           numberOfLines={1}

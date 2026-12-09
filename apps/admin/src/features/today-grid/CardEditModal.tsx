@@ -199,7 +199,7 @@ export function CardEditModal({ id, item, onClose, onApply }: { id: ItemId; item
           <div className="flex flex-col items-center gap-2">
             <p className="text-xs font-medium text-muted">Preview</p>
             <MiniCard hero={facts.type === 'hero'} title={fill(draft.title, SAMPLE) ?? draft.title} tag={fill(draft.tag, SAMPLE) ?? draft.fallbackTag} line={draft.line}
-              accent={draft.accent} tagText={draft.tagText} width={facts.type === 'hero' ? 150 : 140} height={facts.type === 'hero' ? 300 : 190}
+              accent={draft.accent} tagText={draft.tagText} width={140} height={168}
               price={facts.type === 'hero' ? previewPrice : undefined} images={previewPhotos} />
             <p className="text-center text-[10px] text-muted">Sample numbers; live values on the phone. Fallback tag: “{draft.fallbackTag}”</p>
           </div>

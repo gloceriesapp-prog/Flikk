@@ -1,15 +1,12 @@
-import { useDeferredValue, useEffect, useState } from 'react';
-import { HEADER_SWITCH_MS } from '../header-theme/homeHeaderTheme';
+import { useDeferredValue, useState } from 'react';
 
-// Native section mounts cannot be interrupted once Fabric starts committing
-// them. Let the shared tint finish first, keeping the existing shelf visible.
-// Only the latest intent mounts; a hidden Home does no speculative UI work.
-export function useSettledHomeContent<T>(requested: T, focused: boolean) {
-  const [settled, setSettled] = useState(requested);
-  useEffect(() => {
-    if (!focused || Object.is(requested, settled)) return;
-    const timer = setTimeout(() => setSettled(requested), HEADER_SWITCH_MS + 40);
-    return () => clearTimeout(timer);
-  }, [focused, requested, settled]);
-  return useDeferredValue(settled);
+// No fixed delay: let React prepare expensive shelves at interruptible
+// priority. Hidden Home keeps its last selection until it becomes visible.
+export function useSettledHomeContent<T>(requested: T, focused: boolean, cached = false) {
+  const [visible, setVisible] = useState(requested);
+  if (focused && !Object.is(requested, visible)) setVisible(requested);
+  const deferred = useDeferredValue(visible);
+  // A ready destination can paint its cache immediately, avoiding the interim
+  // switching loader. Cold shelves still get interruptible preparation.
+  return focused && cached ? requested : deferred;
 }

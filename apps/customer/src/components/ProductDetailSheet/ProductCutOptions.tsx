@@ -15,14 +15,15 @@ interface Props {
   onSelect: (cut: CutSize) => void;
   bulkMinKg?: number;
   compact?: boolean;
+  horizontal?: boolean;
 }
 
-export function ProductCutOptions({ selected, onSelect, bulkMinKg, compact = false }: Props) {
+export function ProductCutOptions({ selected, onSelect, bulkMinKg, compact = false, horizontal = !compact }: Props) {
   useLanguageRender();
   return (
     <View className={compact ? 'gap-1.5' : 'gap-2.5'}>
       <Text className={`${compact ? 'text-[11px]' : 'text-[13px]'} font-semibold text-ink/60`}>{translateUI("ui.17af1ea55733828e", undefined, "Cut size")} · Required</Text>
-      <View className={compact ? 'gap-1' : 'flex-row gap-2'}>
+      <View className={horizontal ? 'flex-row gap-2' : 'gap-1'}>
         {CUT_SIZES.map((cut) => {
           const isSelected = cut === selected;
           return (
@@ -32,7 +33,7 @@ export function ProductCutOptions({ selected, onSelect, bulkMinKg, compact = fal
               accessibilityLabel={CUT_SIZE_LABEL[cut]}
               accessibilityState={{ selected: isSelected }}
               onPress={() => onSelect(cut)}
-              className={compact ? 'justify-center rounded-lg border px-2 py-2' : 'flex-1 gap-0.5 rounded-[14px] border px-2 py-2.5'}
+              className={compact ? `${horizontal ? 'flex-1 ' : ''}justify-center rounded-lg border px-2 py-2` : 'flex-1 gap-0.5 rounded-[14px] border px-2 py-2.5'}
               style={{ minHeight: 44, borderColor: isSelected ? '#2457F5' : '#DADADA', backgroundColor: isSelected ? '#F3F6FF' : '#FFFFFF' }}
             >
               <Text className="text-center text-[13px] font-semibold text-ink" numberOfLines={1}>{compact ? cut[0]!.toUpperCase() + cut.slice(1) : CUT_SIZE_LABEL[cut]}</Text>

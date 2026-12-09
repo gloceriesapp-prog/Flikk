@@ -11,7 +11,7 @@ import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
 import type { PaymentMethod } from '../../../payments/paymentMethod';
 import { WalletAccountForm } from './WalletAccountForm';
-import { colors, minTouchTarget } from '../../../theme/tokens';
+import { brandColors, colors, minTouchTarget } from '../../../theme/tokens';
 
 function WalletLogo({ code }: { code: WalletOption['code'] }) {
   useLanguageRender();
@@ -32,7 +32,7 @@ export function WalletOptions({ method, onSelect }: {
   const wallets = (query.data?.wallets ?? []).filter(wallet => wallet.code === 'mobikwik' || wallet.code === 'olamoney');
   return <View>
     <Text className="mb-2 px-1 text-[17px] font-semibold text-ink/90">{translateUI("ui.e7fd629133a10cf6", undefined, "Wallets")}</Text>
-    <View className="rounded-xl bg-white p-4">
+    <View className="rounded-[20px] bg-white p-4">
       {query.isPending ? <ScreenSkeleton layout="list" rows={1} label={translateUI("ui.865b270fc1b821f9", undefined, "Loading wallets")} />
         : query.isError ? <View>
           <Text className="text-[13px] text-ink/60">{translateUI("ui.0f6f411efde1a32f", undefined, "Couldn’t load wallets. Please try again.")}</Text>
@@ -52,7 +52,7 @@ export function WalletOptions({ method, onSelect }: {
                   <Pressable onPress={() => setExpanded(open ? null : wallet.code)} accessibilityRole="button"
                     accessibilityLabel={translateUI("ui.846c67d06e2102ac", {value1: wallet.name}, "Link {value1} account")} accessibilityState={{ expanded: open, selected }}
                     className="min-h-11 justify-center pl-2">
-                    <Text className="text-[13px] font-semibold" style={{ color: '#155DFC' }}>{open ? translateUI("ui.19766ed6ccb2f4a3", undefined, "Cancel") : translateUI("ui.040ec364eebaaaf1", undefined, "Link account")}</Text>
+                    <Text className="text-[13px] font-semibold" style={{ color: brandColors.fill }}>{open ? translateUI("ui.19766ed6ccb2f4a3", undefined, "Cancel") : translateUI("ui.040ec364eebaaaf1", undefined, "Link account")}</Text>
                   </Pressable>
                 </View>
                 {open && <WalletAccountForm key={wallet.code} walletName={wallet.name}

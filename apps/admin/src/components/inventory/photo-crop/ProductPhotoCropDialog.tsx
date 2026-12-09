@@ -60,7 +60,7 @@ function CropPreview({ file, crop, onChange, onReady }: {
   </div>;
 }
 
-export function ProductPhotoCropDialog({ files, onComplete }: { files: File[]; onComplete: (files: File[] | null) => void }) {
+export function ProductPhotoCropDialog({ files, notice, onComplete }: { files: File[]; notice?: string | null; onComplete: (files: File[] | null) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
   const [index, setIndex] = useState(0);
@@ -99,6 +99,7 @@ export function ProductPhotoCropDialog({ files, onComplete }: { files: File[]; o
       <button type="button" aria-label="Cancel photo crop" onClick={() => onComplete(null)} className="p-2 text-muted"><X size={18} /></button>
     </div>
     <div className="min-h-0 overflow-y-auto px-5">
+    {notice && <p role="status" className="mb-4 rounded-xl bg-brand/5 px-3 py-2 text-xs leading-5 text-ink">{notice}</p>}
     <fieldset disabled={busy}>
       <CropPreview key={index} file={files[index]!} crop={crops[index]!} onReady={setReady}
         onChange={crop => setCrops(previous => previous.map((value, i) => i === index ? crop : value))} />

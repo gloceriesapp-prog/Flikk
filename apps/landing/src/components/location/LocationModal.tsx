@@ -1,46 +1,43 @@
-"use client";
+'use client';
 
-import React, { useState } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
+import React, { useState } from 'react';
+import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Location01Icon,
   Search01Icon,
   Cancel01Icon,
   Target02Icon,
-} from "@hugeicons/core-free-icons";
+} from '@hugeicons/core-free-icons';
 
-import { geocode, checkServiceability } from "@/lib/serviceability";
+import { geocode, checkServiceability } from '@/lib/serviceability';
 
 interface LocationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectLocation: (
-    location: string,
-    coords?: { lat: number; lng: number },
-  ) => void;
+  onSelectLocation: (location: string, coords?: { lat: number; lng: number }) => void;
   currentLocation?: string;
   isFirstVisit?: boolean;
 }
 
 const SUGGESTIONS = [
-  "Kodialbail, Mangalore",
-  "Kadri, Mangalore",
-  "Bejai, Mangalore",
-  "Mangaladevi, Mangalore",
-  "Surathkal, Mangalore",
-  "Kankanady, Mangalore",
-  "Falnir, Mangalore",
-  "Manipal, Udupi",
+  'Kodialbail, Mangalore',
+  'Kadri, Mangalore',
+  'Bejai, Mangalore',
+  'Mangaladevi, Mangalore',
+  'Surathkal, Mangalore',
+  'Kankanady, Mangalore',
+  'Falnir, Mangalore',
+  'Manipal, Udupi',
 ];
 
 export default function LocationModal({
   isOpen,
   onClose,
   onSelectLocation,
-  currentLocation = "Kodialbail, Mangalore",
   isFirstVisit = false,
 }: LocationModalProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [locationError, setLocationError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [isLocating, setIsLocating] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   // Set to the resolved name when it's outside the service area — keeps the
@@ -50,17 +47,29 @@ export default function LocationModal({
   if (!isOpen) return null;
 
   const filteredSuggestions = SUGGESTIONS.filter((s) =>
-    s.toLowerCase().includes(searchQuery.toLowerCase().trim())
+    s.toLowerCase().includes(searchQuery.toLowerCase().trim()),
   );
 
   // Single exit point once a location has coords: check serviceability, and
   // only close on a covered area. Uncovered → persist it (badge shows "Coming
   // Soon") but keep the modal open showing the panel. No coords (geocode/GPS
-  // failed) → can't verify, so proceed as before.
+  // failed) stays unresolved and asks the customer to try again.
   const finalize = async (loc: string, coords?: { lat: number; lng: number }) => {
+    if (!coords) {
+      setLocationError(
+        'Could not locate that address. Search a more specific area or use your current location.',
+      );
+      setIsLocating(false);
+      return;
+    }
     if (coords) {
       const r = await checkServiceability(coords.lat, coords.lng);
-      if (r && !r.serviceable) {
+      if (!r) {
+        setLocationError('Delivery coverage could not be checked. Please try again.');
+        setIsLocating(false);
+        return;
+      }
+      if (!r.serviceable) {
         onSelectLocation(loc, coords);
         setUnavailableLoc(loc);
         setIsLocating(false);
@@ -74,14 +83,15 @@ export default function LocationModal({
 
   const handleDetectLocation = () => {
     setUnavailableLoc(null);
+    setLocationError('');
     setIsLocating(true);
-    if ("geolocation" in navigator) {
+    if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         async (position) => {
           try {
             const { latitude, longitude } = position.coords;
             const res = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+              `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
             );
             if (res.ok) {
               const data = await res.json();
@@ -93,36 +103,30 @@ export default function LocationModal({
                 address.subdistrict ||
                 address.town ||
                 address.village ||
-                "";
+                '';
               const city =
-                address.city ||
-                address.town ||
-                address.county ||
-                address.state_district ||
-                "Mangalore";
-              const formattedLoc = suburb ? `${suburb}, ${city}` : city;
+                address.city || address.town || address.county || address.state_district || '';
+              const formattedLoc = data.display_name || [suburb, city].filter(Boolean).join(', ');
+              if (!formattedLoc) throw new Error('Location label missing');
 
               await finalize(formattedLoc, { lat: latitude, lng: longitude });
               return;
             }
           } catch (err) {
-            console.error("Reverse geocoding error:", err);
+            console.error('Reverse geocoding error:', err);
           }
           setIsLocating(false);
-          onSelectLocation("Kodialbail, Mangalore");
-          onClose();
+          setLocationError('Could not get your address. Search for your area instead.');
         },
-        (error) => {
+        () => {
           setIsLocating(false);
-          onSelectLocation("Kodialbail, Mangalore");
-          onClose();
+          setLocationError('Could not get your address. Search for your area instead.');
         },
-        { enableHighAccuracy: true, timeout: 10000 }
+        { enableHighAccuracy: true, timeout: 10000 },
       );
     } else {
       setIsLocating(false);
-      onSelectLocation("Kodialbail, Mangalore");
-      onClose();
+      setLocationError('Location is unavailable in this browser. Search for your area instead.');
     }
   };
 
@@ -131,6 +135,7 @@ export default function LocationModal({
     if (target) {
       setUnavailableLoc(null);
       setIsLocating(true);
+      setLocationError('');
       const coords = await geocode(target);
       await finalize(target, coords ?? undefined);
     }
@@ -143,6 +148,15 @@ export default function LocationModal({
         if (!isFirstVisit) onClose();
       }}
     >
+      {locationError && (
+        <p
+          role="alert"
+          className="absolute top-4 left-4 right-4 rounded-xl bg-white p-4 text-sm text-red-700"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {locationError}
+        </p>
+      )}
       <div
         className="w-full max-w-[540px] bg-white rounded-2xl p-5 sm:p-6 shadow-2xl border border-slate-100 relative animate-in zoom-in-95 duration-200 flex flex-col gap-4"
         onClick={(e) => e.stopPropagation()}
@@ -182,9 +196,9 @@ export default function LocationModal({
           >
             <HugeiconsIcon
               icon={Target02Icon}
-              className={`w-4 h-4 text-white ${isLocating ? "animate-spin" : ""}`}
+              className={`w-4 h-4 text-white ${isLocating ? 'animate-spin' : ''}`}
             />
-            <span>{isLocating ? "Locating..." : "Detect my location"}</span>
+            <span>{isLocating ? 'Locating...' : 'Detect my location'}</span>
           </button>
 
           {/* OR Pill Divider */}
@@ -197,10 +211,7 @@ export default function LocationModal({
           {/* Search delivery location input */}
           <div className="flex-1 relative">
             <div className="flex items-center bg-white border border-slate-300 focus-within:border-[#008738] rounded-xl px-3.5 h-[44px] transition-all">
-              <HugeiconsIcon
-                icon={Search01Icon}
-                className="w-4 h-4 text-slate-400 shrink-0 mr-2"
-              />
+              <HugeiconsIcon icon={Search01Icon} className="w-4 h-4 text-slate-400 shrink-0 mr-2" />
               <input
                 type="text"
                 value={searchQuery}
@@ -210,14 +221,14 @@ export default function LocationModal({
                   setShowDropdown(true);
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === 'Enter') {
                     handleConfirmTypedLocation();
                   }
                 }}
                 placeholder="search delivery location"
                 className="w-full bg-transparent outline-none text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400"
               />
-              {searchQuery.trim() !== "" && (
+              {searchQuery.trim() !== '' && (
                 <button
                   type="button"
                   onClick={() => handleConfirmTypedLocation()}
@@ -229,7 +240,7 @@ export default function LocationModal({
             </div>
 
             {/* Instant Location Suggestions Dropdown */}
-            {showDropdown && searchQuery.trim() !== "" && (
+            {showDropdown && searchQuery.trim() !== '' && (
               <div className="absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl shadow-xl border border-slate-100 z-50 overflow-hidden py-1 max-h-[180px] overflow-y-auto scrollbar-none">
                 {filteredSuggestions.map((item) => (
                   <button
@@ -275,10 +286,9 @@ export default function LocationModal({
               Not in your lane yet
             </h3>
             <p className="text-sm font-medium text-slate-500 leading-relaxed max-w-[380px]">
-              Gloceries hasn&apos;t reached{" "}
-              <span className="text-slate-700 font-semibold">{unavailableLoc}</span>{" "}
-              yet. We&apos;re rolling out across coastal Karnataka — pick a nearby
-              area above, or check back soon.
+              Gloceries hasn&apos;t reached{' '}
+              <span className="text-slate-700 font-semibold">{unavailableLoc}</span> yet. We&apos;re
+              rolling out across coastal Karnataka — pick a nearby area above, or check back soon.
             </p>
           </div>
         )}

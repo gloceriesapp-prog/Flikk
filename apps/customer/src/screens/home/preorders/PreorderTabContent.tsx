@@ -33,8 +33,8 @@ export function PreorderTabContent() {
         <Text className="text-center text-sm text-ink/60">{translateUI("ui.09b6eac6313afb66", undefined, "We couldn’t load pre-orders. Please try again.")}</Text>
         <Pressable onPress={() => void refetch()} className="rounded-xl bg-primary px-5 py-3"><Text className="font-semibold text-white">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text></Pressable>
       </View> : isPending ? <SectionSkeleton /> : products.length ? (
-        <View className="mt-4 flex-row flex-wrap justify-between gap-y-5 px-4">
-          {products.map((product) => <ProductCard key={product.id} product={product} widthClassName="w-[31.5%]" />)}
+        <View className="mx-1 mt-4 flex-row flex-wrap gap-y-5">
+          {products.map((product) => <View key={product.id} className="px-1" style={{ width: '33.333333%' }}><ProductCard product={product} widthClassName="w-full" /></View>)}
         </View>
       ) : (
         <View className="items-center px-8 py-12">

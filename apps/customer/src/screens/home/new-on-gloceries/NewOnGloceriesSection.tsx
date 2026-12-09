@@ -40,7 +40,7 @@ export function NewOnGloceriesSection({ title = 'New on Gloceries', subtitle }: 
   }));
 
   return (
-    <View className="pt-8">
+    <View className="mb-10 pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5">
@@ -53,6 +53,7 @@ export function NewOnGloceriesSection({ title = 'New on Gloceries', subtitle }: 
         ))}
       </ScrollView>
       <HomeSectionButton
+        hasMore={collection.length > 6}
         label={translateUI("ui.a785940e37888699", undefined, "See all new stores")}
         items={collection.slice(0, 3).map((store) => ({ id: store.id, imageUrl: store.photoUrl }))}
         onPress={() => navigation.navigate('HomeSectionCollection', { title, stores: collection })}

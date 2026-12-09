@@ -1,4 +1,3 @@
-import { useHomeContentTranslations } from '../../../features/language/content/useHomeContentTranslations';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -77,6 +76,5 @@ export function useHomeContent() {
     refetchInterval: false,
     refetchOnReconnect: 'always',
   });
-  const data = useHomeContentTranslations(query.data);
-  return { ...query, data };
+  return query;
 }

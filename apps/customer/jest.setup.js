@@ -55,7 +55,12 @@ jest.mock('@react-native-community/netinfo', () => {
 });
 global.fetch = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => '' }));
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
-jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  // Reanimated's shipped mock omits this device hook. Expose a controllable
+  // default so loader tests can exercise the real Reduce Motion branch.
+  useReducedMotion: jest.fn(() => false),
+}));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 // OTA lifecycle is exercised through a download-only adapter in dedicated tests.

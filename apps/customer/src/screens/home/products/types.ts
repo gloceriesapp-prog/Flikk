@@ -66,6 +66,8 @@ export interface Product {
   // pre-order only (delivered at a time picked in the cart), 'optional' =
   // now or at a picked time. Absent = quick delivery only.
   slotDelivery?: 'optional' | 'required';
+  // Brand shown above the name on cards (products.brand_id -> brands.name).
+  brandName?: string;
   // "₹63.6/kg" for the default size, set only when the admin turned it on
   // for this product (products.show_unit_price; api/products.ts).
   unitPriceLabel?: string;
@@ -73,8 +75,8 @@ export interface Product {
   // Veg (true) / non-veg (false) as set in Admin. Absent when not set: the
   // cards then show no veg/non-veg mark at all.
   isVeg?: boolean;
-  // Only set on same-day-only perishables (dairy, etc.) — a ribbon badge,
-  // not present on shelf-stable goods where it'd be meaningless.
+  // Admin product badge saved in products.freshness_tag. Freshness presets
+  // retain their wording; merchandising presets use the blue card ribbon.
   freshnessTag?: string;
   // ProductDetailSheet-only fields — all optional, the sheet hides the
   // rows that need them (breadcrumb link, description paragraph, seller

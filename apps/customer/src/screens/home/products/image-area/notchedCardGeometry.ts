@@ -2,6 +2,7 @@ export const IMAGE_CORNER_RADIUS = 16;
 export const NOTCH_GAP = 1.5;
 export const NOTCH_FILLET = 8;
 export const CART_CONTROL_DURATION = 180;
+export const PHOTO_HEIGHT_RATIO = 0.96;
 
 export function notchedCardMetrics(width: number) {
   const diameter = Math.max(40, width * 0.28);
@@ -11,7 +12,8 @@ export function notchedCardMetrics(width: number) {
   const dy = radius - 4 - NOTCH_FILLET;
   // Preserve the bottom-left corner and space for the gallery dots on narrow cards.
   const maxExtension = Math.max(0, centerX - Math.sqrt((notch + NOTCH_FILLET) ** 2 - dy ** 2) - IMAGE_CORNER_RADIUS);
-  return { diameter, height: width * 4.5 / 4, pillWidth: diameter + Math.min(diameter * 1.25, maxExtension, Math.max(0, width - 31 - diameter)) };
+  // Photo height as a share of its width (PHOTO_HEIGHT_RATIO).
+  return { diameter, height: width * PHOTO_HEIGHT_RATIO, pillWidth: diameter + Math.min(diameter * 1.25, maxExtension, Math.max(0, width - 31 - diameter)) };
 }
 
 /** Clockwise tile outline, with tangent 8px fillets into a concave stadium. */
@@ -20,7 +22,8 @@ export function notchedCardPath(width: number, height: number, diameter: number,
   const r = IMAGE_CORNER_RADIUS;
   const start = `M${r} 0H${width - r}A${r} ${r} 0 0 1 ${width} ${r}`;
   const end = `H${r}A${r} ${r} 0 0 1 0 ${height - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
-  if (!notch) return `${start}V${height - r}A${r} ${r} 0 0 1 ${width - r} ${height}${end}`;
+  // No notch: rounded top (follows the card), square foot (meets the divider).
+  if (!notch) return `${start}V${height}H0V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
   const buttonRadius = diameter / 2;
   const R = buttonRadius + NOTCH_GAP;
   const f = NOTCH_FILLET;

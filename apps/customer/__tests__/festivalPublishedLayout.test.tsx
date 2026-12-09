@@ -3,6 +3,8 @@ import { useManagedHomeSectionItems } from '../src/screens/home/content/ManagedH
 import { DEFAULT_CONTENT, type HomeContentDocument } from '../src/screens/home/content/contracts';
 import { FestivalTab } from '../src/screens/home/festival/FestivalTab';
 
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
+
 let mockContent: HomeContentDocument;
 let mockInventoryLoading = false;
 const readyProducts = [{ id: 'wick', name: 'Cotton wick', category: 'Puja', store_id: 'store', price: 20, original_price: 25 }];

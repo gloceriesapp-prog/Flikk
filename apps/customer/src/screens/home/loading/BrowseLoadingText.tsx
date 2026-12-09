@@ -1,5 +1,4 @@
-import { View } from 'react-native';
-import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
+import { HomeTabSkeleton } from './HomeTabSkeleton';
 
 export const BROWSE_LOADING_COPY = {
   grocery: 'Picking your pantry favourites…',
@@ -13,5 +12,5 @@ export const BROWSE_LOADING_COPY = {
 
 // Keep the existing call sites while replacing visible loading copy everywhere.
 export function BrowseLoadingText({ message = BROWSE_LOADING_COPY.all }: { message?: string }) {
-  return <View style={{ width: '100%', paddingHorizontal: 20 }}><ScreenSkeleton label={message} /></View>;
+  return <HomeTabSkeleton label={message} />;
 }

@@ -1,19 +1,19 @@
+import Svg, { Path } from 'react-native-svg';
+import { merchandisingBadge } from './merchandisingBadge';
+import { ProductMerchandisingBadge } from './ProductMerchandisingBadge';
 import { useContentText } from "../../../features/language/content/ContentText";
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { memo, useContext, useLayoutEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { APP_FONT } from '../../../theme/fonts';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
 import { useSharedValue, withTiming, ReduceMotion, Easing } from 'react-native-reanimated';
 import { ProductCardWidthContext } from './ProductCardLayout';
 import { NotchedProductGallery } from './image-area/NotchedProductGallery';
-import { CART_CONTROL_DURATION, notchedCardMetrics } from './image-area/notchedCardGeometry';
+import { CART_CONTROL_DURATION, PHOTO_HEIGHT_RATIO, notchedCardMetrics } from './image-area/notchedCardGeometry';
 import { stockLabel } from '../../../components/stockLabel';
-import { ProductPriceRow } from '../../../components/ProductPriceRow';
-import { PriceHighlight } from './PriceHighlight';
 import { ProductCardCartControl } from './ProductCardCartControl';
-import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
-import { AppIcon } from '../../../components/AppIcon';
 import { discountPercentLabel } from '../../../components/priceComparison';
 import { cartLineId, quickAddCut, requiresProductSelection } from '../../../store/cartIdentity';
 import { useCartStore } from '../../../store/useCartStore';
@@ -21,9 +21,8 @@ import { addToCart } from '../../../store/addToCart';
 import { preorderMinimumLabel } from '../../../store/preorderQuantity';
 import { SlotDeliveryTag } from '../../../components/SlotDeliveryTag';
 import { useProductAvailability } from './useProductAvailability';
-import { EtaPill } from '../../../components/EtaPill';
 import { useCategoryWindows, useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
-import { deliveryWindowFor, productDeliveryCategories, type CategoryDeliveryWindow } from '../../../utils/deliveryWindow';
+import { type CategoryDeliveryWindow } from '../../../utils/deliveryWindow';
 import type { Product } from './types';
 
 interface Props {
@@ -33,6 +32,7 @@ interface Props {
   showImage?: boolean;
   // Smaller typography for narrow festival rails; actions keep one layout.
   compact?: boolean;
+  cartPreview?: boolean;
   // Festival panel sits on a dark maroon bg — switch the background-less
   // detail text (name/price/%OFF) to light treatments so it stays readable.
   // Everything with its own light chip/pill bg is left untouched.
@@ -54,13 +54,23 @@ interface Props {
   availabilityLabel?: string;
 }
 
-// The card's delivery pill: its category's range, else the one estimate.
-function etaRange(product: Product, minutes: number, windows?: CategoryDeliveryWindow[]) {
-  const window = deliveryWindowFor(productDeliveryCategories(product), minutes, windows);
-  return { minutes: window.min, maxMinutes: window.max };
-}
+// Discount badge (top-left of the photo) and price formatting.
+const DISCOUNT_BADGE = '#00A650';
+// Discount tag: a block with a zigzag foot (BADGE_TEETH points, BADGE_ZIG
+// deep); its top-left corner is rounded by the photo box's own clipping.
+const BADGE_W = 38;
+const BADGE_H = 34;
+const BADGE_ZIG = 4;
+const BADGE_TEETH = 4;
+const BADGE_PATH = (() => {
+  const step = BADGE_W / BADGE_TEETH;
+  let d = `M0 0H${BADGE_W}V${BADGE_H}`;
+  for (let k = BADGE_TEETH - 1; k >= 0; k--) d += `L${k * step + step / 2} ${BADGE_H + BADGE_ZIG}L${k * step} ${BADGE_H}`;
+  return `${d}Z`;
+})();
+const rupees = (value: number) => `₹${Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2)}`;
 
-function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
+function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, cartPreview = false, onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
   useLanguageRender();
   const {
     id,
@@ -69,7 +79,6 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
     price,
     originalPrice,
     imageUrl,
-    freshnessTag,
     storeId,
     storeName,
     isVeg,
@@ -84,6 +93,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
 
   const photos = useMemo(() => product.imageUrls?.length ? product.imageUrls : imageUrl ? [imageUrl] : [], [product.imageUrls, imageUrl]);
   const discount = discountPercentLabel(price, originalPrice);
+  const badge = merchandisingBadge(product.freshnessTag);
   const stockStatus = isAvailable
     ? stockLabel(product.availableQuantity, (product.availableQuantity ?? 0) < 5)
     : availabilityLabel ?? 'Unavailable';
@@ -97,87 +107,86 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const [measuredWidth, setImageWidth] = useState(0);
   const imageWidth = knownWidth ?? measuredWidth;
   const metrics = notchedCardMetrics(imageWidth || 120);
-  const expanded = quantity > 0 && !chooseOptions;
-  const buttonWidth = useSharedValue(expanded ? metrics.pillWidth : metrics.diameter);
+  const expanded = isAvailable && quantity > 0 && !chooseOptions;
+  // ADD sits in the price row at the right (about half the card wide), then
+  // the stepper. With a choice of packs/flavours it says "N options" under ADD.
+  const addWidth = cartPreview ? 34 : Math.round(Math.max(60, (imageWidth || 120) * 0.5));
+  const stepperWidth = cartPreview ? Math.min(84, Math.max(44, (imageWidth || 98) - 14)) : Math.max(84, addWidth);
+  const optionCount = chooseOptions ? Math.max(additionalSizeCount + 1, product.options?.length ?? 0) : 0;
+  const optionsLabel = optionCount > 1 ? translateUI('ui.product_card_options', { value1: optionCount }, '{value1} options') : undefined;
+  const mrp = originalPrice != null && originalPrice > price ? originalPrice : undefined;
+  const buttonWidth = useSharedValue(expanded ? stepperWidth : addWidth);
   useLayoutEffect(() => {
-    buttonWidth.value = withTiming(expanded ? metrics.pillWidth : metrics.diameter, { duration: CART_CONTROL_DURATION, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
-  }, [expanded, metrics.pillWidth, metrics.diameter, buttonWidth]);
+    buttonWidth.value = withTiming(expanded ? stepperWidth : addWidth, { duration: CART_CONTROL_DURATION, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
+  }, [expanded, stepperWidth, addWidth, buttonWidth]);
 
-  const cartControl = !isAvailable ? null : (
-    <ProductCardCartControl name={displayName} quantity={quantity} chooseOptions={chooseOptions} compact={compact} diameter={metrics.diameter} pillWidth={metrics.pillWidth} animatedWidth={buttonWidth}
+  const cartControl = (
+    <ProductCardCartControl iconOnly={cartPreview} disabled={!isAvailable} name={displayName} quantity={quantity} chooseOptions={chooseOptions} compact={compact} addWidth={addWidth} pillWidth={stepperWidth} animatedWidth={buttonWidth} optionsLabel={cartPreview ? undefined : optionsLabel}
       onAdd={() => {
+        if (!isAvailable) return;
         if (chooseOptions) { onAdd?.(); return; }
         addToCart({ isAvailable, id: lineId, productId: id, category: product.categoryLabel, variantId: product.defaultVariantId, cutSize, name, weight, price, originalPrice, storeId: storeId ?? '', storeName, imageUrl });
       }}
-      onIncrement={() => incrementItem(lineId)} onDecrement={() => decrementItem(lineId)} />
+      onIncrement={() => { if (isAvailable) incrementItem(lineId); }} onDecrement={() => decrementItem(lineId)} />
   );
 
+  const ink = onDark ? 'text-white' : 'text-[#1A1A1A]';
+  const muted = onDark ? 'text-white/70' : 'text-[#6B6F76]';
   return (
     <Pressable onPress={onPress} className={`${widthClassName} gap-0`}>
-
+      {/* Photo in a soft grey rounded box, product centred; discount badge
+          tucked into the top-left corner. */}
       {showImage && (
-        <View className="relative mb-1">
-          <View testID={`product-image-${id}`} className="relative w-full" style={{ aspectRatio: 4 / 4.5 }}
-            onLayout={event => {
-              if (knownWidth !== undefined) return;
-              const width = event.nativeEvent?.layout?.width;
-              if (width == null || !Number.isFinite(width) || width <= 0) return;
-              setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
-            }}>
-            {imageWidth > 0 && <NotchedProductGallery key={`${id}:${photos.join('|')}:${imageWidth}`}
-              images={photos} width={imageWidth} height={metrics.height}
-              diameter={metrics.diameter} buttonWidth={buttonWidth} available={isAvailable} />}
-            {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744' }}>
-              <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isVeg ? '#00A650' : '#E23744' }} />
-            </View>}
-            {cartControl && <View style={{ position: 'absolute', right: -4 - Math.max(0, 44 - metrics.diameter) / 2,
-              bottom: -4 - Math.max(0, 44 - metrics.diameter) / 2 }}>{cartControl}</View>}
-          </View>
-
+        <View testID={`product-image-${id}`} className={`relative w-full overflow-hidden rounded-[18px] ${onDark ? 'bg-white/10' : 'bg-[#F6F7F9]'}`}
+          style={{ aspectRatio: cartPreview ? 1 / 1.34 : 1 / PHOTO_HEIGHT_RATIO, ...(cartPreview ? { borderWidth: 1, borderColor: '#EEEEF2', borderRadius: 13, backgroundColor: '#F9F9F9' } : {}) }}
+          onLayout={event => {
+            if (knownWidth !== undefined) return;
+            const width = event.nativeEvent?.layout?.width;
+            if (width == null || !Number.isFinite(width) || width <= 0) return;
+            setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
+          }}>
+          {imageWidth > 0 && <NotchedProductGallery key={`${id}:${photos.join('|')}:${imageWidth}`}
+            images={photos} width={imageWidth} height={cartPreview ? imageWidth * 1.34 : metrics.height}
+            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? '#F9F9F9' : undefined} photoTint={cartPreview ? 'rgba(0,0,0,0.024)' : undefined} />}
+          {cartPreview && <View style={{ position: 'absolute', right: 7, bottom: 8 }}>{cartControl}</View>}
+          {badge ? <ProductMerchandisingBadge label={badge} cardWidth={imageWidth || 120} /> : discount && discount !== '<1' ? (
+            <View pointerEvents="none" accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}
+              className="absolute left-0 top-0 items-center" style={{ width: BADGE_W, height: BADGE_H + BADGE_ZIG, paddingTop: 5 }}>
+              <Svg width={BADGE_W} height={BADGE_H + BADGE_ZIG} style={{ position: 'absolute', left: 0, top: 0 }}>
+                <Path d={BADGE_PATH} fill={DISCOUNT_BADGE} />
+              </Svg>
+              <Text className="text-[12.5px] font-extrabold leading-[14px] text-white">{discount}%</Text>
+              <Text className="text-[11.5px] font-extrabold leading-[13px] text-white">OFF</Text>
+            </View>
+          ) : null}
+          {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744' }}>
+            <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isVeg ? '#00A650' : '#E23744' }} />
+          </View>}
         </View>
       )}
 
-      {/* Pricing, name and stock keep their existing hierarchy. */}
-      <View className="gap-1 px-0.5 pt-0">
-        {/* Pack size in a grey pill as wide as the photo; a down arrow when the
-            product has more sizes (tapping it opens the size picker). */}
-        {weight.trim() ? (
-          <Pressable disabled={!(additionalSizeCount > 0 && chooseOptions && onAdd)} accessibilityRole={additionalSizeCount > 0 ? 'button' : 'text'}
-            accessibilityLabel={additionalSizeCount > 0 ? translateUI("ui.fde5aa8899a6cfe3", {value1: weight, value2: additionalSizeCount, value3: additionalSizeCount === 1 ? 'size' : 'sizes'}, "{value1}, {value2} more {value3}") : weight}
-            onPress={event => { event.stopPropagation(); onAdd?.(); }}
-            className={`mt-1.5 h-[24px] w-full flex-row items-center justify-center gap-1 rounded-full px-2 ${onDark ? 'bg-white/15' : 'bg-[#F1F2F4]'}`}>
-            <Text numberOfLines={1} className={`shrink text-[12.5px] font-semibold ${onDark ? 'text-white' : 'text-[#1F2937]'}`}>{weight}</Text>
-            {additionalSizeCount > 0 && <AppIcon icon={ArrowDown01Icon} size={14} color={onDark ? '#FFFFFF' : '#1F2937'} strokeWidth={2.4} />}
-          </Pressable>
-        ) : null}
-
-        {/* Price and discount read as one block: no gap between them, and only
-            a small gap before the product name. The per-kg/litre price is not
-            shown on cards (it stays on the product page). */}
-        <View>
-          <ProductPriceRow price={price} originalPrice={originalPrice} size={17} onDark={onDark} showDiscount={false} />
-          {/* Discount and freshness tag share one line under the price (so the
-              price row never shrinks); with both, they take turns. */}
-          <PriceHighlight discount={discount} freshnessTag={freshnessTag} onDark={onDark} />
+      {/* Name and pack size; then MRP over price with ADD at the right.
+          Fixed name and MRP heights keep the details aligned across cards.
+          Extra notes go under the price. */}
+      <View className="px-0.5 pt-2.5">
+        <Text style={cardText.name} className={onDark ? 'text-white' : 'text-[#1E2026]'} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={cardText.weight} className={`${cartPreview ? 'mt-1' : 'mt-2'} ${onDark ? 'text-white/75' : 'text-[#86898F]'}`}
+          accessibilityLabel={weight.trim() && additionalSizeCount > 0 ? translateUI("ui.fde5aa8899a6cfe3", {value1: weight, value2: additionalSizeCount, value3: additionalSizeCount === 1 ? 'size' : 'sizes'}, "{value1}, {value2} more {value3}") : weight}>{weight.trim()}</Text>
+        <View className="mt-1.5 flex-row items-center justify-between gap-1">
+          <View className="min-w-0 flex-shrink">
+            {(!cartPreview || mrp != null) && <Text numberOfLines={1} className={`h-[15px] text-[11.5px] leading-[15px] line-through ${muted}`}>{mrp != null ? rupees(mrp) : ''}</Text>}
+            <Text numberOfLines={1} className={`text-[16px] font-extrabold leading-[21px] ${ink}`}>{rupees(price)}</Text>
+          </View>
+          {!cartPreview && cartControl}
         </View>
-
-        <Text className={`${Platform.OS === 'ios' ? 'text-[14px] leading-[18px]' : 'text-[13px] leading-[17px]'} font-semibold ${onDark ? 'text-white' : 'text-[#1F2937]'}`} numberOfLines={3}>
-          {displayName}
-        </Text>
-        {/* Pre-orders deliver in a booked slot, not in minutes. */}
-        {isAvailable && !product.preorder && product.slotDelivery !== 'required' && estimatedMinutes ? <EtaPill {...etaRange(product, estimatedMinutes, categoryWindows)} /> : null}
-        {product.slotDelivery ? <SlotDeliveryTag kind={product.slotDelivery} onDark={onDark} /> : null}
-        {stockStatus ? (
-          <Text className="text-[11px] font-semibold leading-[15px]" style={{ color: onDark ? '#FFB4AB' : '#D92D20' }}>{stockStatus}</Text>
-        ) : null}
-        {/* Preserve the pre-order minimum. */}
+        {product.slotDelivery === 'required' ? <View className="mt-1.5"><SlotDeliveryTag onDark={onDark} /></View> : null}
+        {stockStatus ? <Text className="mt-1 text-[11px] font-semibold leading-[15px]" style={{ color: onDark ? '#FFB4AB' : '#D92D20' }}>{stockStatus}</Text> : null}
         {product.preorder ? (
-          <View className={`self-start rounded-md px-1.5 py-0.5 ${onDark ? 'bg-white/15' : 'bg-[#F1EAF4]'}`}>
+          <View className={`mt-1.5 self-start rounded-md px-1.5 py-0.5 ${onDark ? 'bg-white/15' : 'bg-[#F1EAF4]'}`}>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className={`text-[10px] font-semibold ${onDark ? 'text-white' : 'text-[#4A2C5A]'}`}>{preorderMinimumLabel(product.preorder.minQty, product.weight)}</Text>
           </View>
         ) : null}
       </View>
-      {!showImage && cartControl && <View className="mt-2 self-end">{cartControl}</View>}
     </Pressable>
   );
 }
@@ -218,3 +227,10 @@ export function SelfServiceProductCardView(
     /><FlavourPickerSheet product={props.product} visible={pickerOpen} onClose={() => setPickerOpen(false)} isAvailable={availability.isAvailable} availabilityLabel={availability.label} /></>
   );
 }
+
+// One type treatment on both platforms: firm two-line names, quieter pack text.
+// Fixed text slots keep neighbouring card prices and Add controls aligned.
+const cardText = StyleSheet.create({
+  name: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 18, height: 36, letterSpacing: -0.15, includeFontPadding: false },
+  weight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, height: 18, includeFontPadding: false },
+});

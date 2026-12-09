@@ -3,7 +3,7 @@ import { detectInstalledUpiApps, matchNativeUpiApps } from '../src/payments/inst
 import { installedIosUpiApps } from '../src/payments/iosUpiCheckout';
 import { UPI_APPS } from '../src/payments/upiApps';
 import { availablePaymentMethod } from '../src/payments/paymentMethod';
-import { orderUpiApps } from '../src/screens/payment-method/components/PaymentMethodList';
+import { upiAppLabel } from '../src/screens/payment-method/components/PaymentMethodList';
 
 
 jest.mock('../src/payments/iosUpiCheckout', () => ({ installedIosUpiApps: jest.fn() }));
@@ -68,9 +68,9 @@ describe('installed UPI app detection', () => {
     }
   });
 
-  it('puts the last-used app first', () => {
-    expect(orderUpiApps([app('gpay'), app('phonepe'), app('paytm')], 'upi_app:paytm').map((a) => a.id)).toEqual(['paytm', 'gpay', 'phonepe']);
-    expect(orderUpiApps([app('gpay'), app('phonepe')], 'cod').map((a) => a.id)).toEqual(['gpay', 'phonepe']);
+  it('names each row as a UPI option', () => {
+    expect(['gpay', 'phonepe', 'paytm', 'amazonpay'].map((id) => upiAppLabel(UPI_APPS.find((a) => a.id === id)!)))
+      .toEqual(['Google Pay UPI', 'PhonePe UPI', 'Paytm UPI', 'Amazon Pay UPI']);
   });
 });
 
