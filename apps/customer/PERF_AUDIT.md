@@ -43,6 +43,17 @@ Status: OK = leave alone, ISSUE = fix, NOT SURE = needs a device.
 ## Startup
 - **OK: first paint waits for nothing.** It doesn't wait for fonts, and the splash hides on first layout (`App.tsx:103-111`).
 
+## Phase 1: images (done in code)
+- **Upload.** `packages/server-media/upload.cjs` writes `<id>-r.w160.webp` and `<id>-r.w400.webp` before the `<id>-r.webp` original, for the `products` and `stores` folders, when the caller passes `resize`. Admin and backend `publicImages.ts` pass a sharp resizer (WebP q75). A failed upload removes all three files.
+- **App.**
+  - `components/media/imageSizes.ts` picks the smallest copy covering the view's width × pixel ratio, allowing a 10% upscale.
+  - `AppImage` uses it whenever the style has a numeric width, falls back to the original if the copy fails, then uses the existing API recovery.
+  - The warm queue, `prefetchImages` and Home's ready prefetch warm the card-sized copy, matching what the cards display.
+- **Old photos.** URLs without `-r` are untouched and keep the 800 px file.
+- **Backfill.** `backend/scripts/backfill-image-sizes.mjs` is a dry run by default; `--apply` writes the R2 objects and updates the rows. Not run: waiting for "migrate it".
+- **Cloudflare.** No rule needed. R2 objects already carry `public, max-age=31536000, immutable`, Cloudflare already returns `HIT` on images.gloceries.com, and every file name is a unique UUID.
+- **Recovery path.** The backend `publicObjectKey` and the app's `publicImageFallback` now accept `-r` originals.
+
 ## Planned fixes
 1. **Images, Phase 1:**
    - `uploadPublicImage` writes `<id>-r.w160.webp` and `<id>-r.w400.webp` next to `<id>-r.webp` for the product and store folders.

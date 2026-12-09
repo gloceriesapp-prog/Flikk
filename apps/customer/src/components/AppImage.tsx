@@ -33,6 +33,7 @@ import { AppState } from 'react-native';
 import { API_BASE_URL } from '../api/baseUrl';
 import { ImageRequestPriorityContext } from './media/ImageRequestPriority';
 import { publicImageFallback } from './media/publicImageFallback';
+import { cardImageUri, sizedImageUri, styleWidth } from './media/imageSizes';
 import { imageDiagnosticsEnabled, recordImageCache } from './media/browseDiagnostics';
 
 cssInterop(ExpoImage, { className: 'style' });
@@ -61,9 +62,9 @@ interface Props extends Omit<ExpoImageProps, 'contentFit'> {
   contentFit?: ImageContentFit;
 }
 
-// Every upload is one 800px WebP (backend utils/image.ts) — there is no
-// thumbnail variant or resize endpoint to request a smaller file from — so
-// the saving has to happen at decode. Android's Glide already decodes to the
+// Newer product/store uploads have 160px and 400px copies, picked here from
+// the view's width (media/imageSizes.ts); older ones are one 800px WebP, so
+// for those the saving has to happen at decode. Android's Glide already decodes to the
 // view's size; iOS decodes the full 800x800 bitmap (~2.6 MB) and keeps that in
 // its memory cache unless enforceEarlyResizing asks SDWebImage for a
 // view-sized thumbnail (cached under its own size key). On by default because
@@ -74,9 +75,13 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
   const source = props.source;
   const uri = typeof source === 'string' ? source : source && typeof source === 'object' && !Array.isArray(source) && 'uri' in source ? source.uri : undefined;
   const [failedUri, setFailedUri] = useState<string>();
+  const [failedSize, setFailedSize] = useState<string>();
+  // A missing copy falls back to the original, then to API recovery below.
+  const sized = sizedImageUri(uri, styleWidth(props.style));
+  const usingSize = Boolean(sized && sized !== uri && failedSize !== sized);
   const fallback = publicImageFallback(uri, API_BASE_URL);
   const recovering = Boolean(uri && failedUri === uri && fallback);
-  const displayedUri = recovering ? fallback : uri;
+  const displayedUri = recovering ? fallback : usingSize ? sized : uri;
   return (
     // No `key` here: remounting per URI would throw away the native view each
     // time a FlashList cell is recycled. recyclingKey clears the old pixels
@@ -90,11 +95,12 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
       enforceEarlyResizing={enforceEarlyResizing}
       {...props}
       onLoad={imageDiagnosticsEnabled() ? event => { recordImageCache(event.cacheType); onLoad?.(event); } : onLoad}
-      source={recovering ? { uri: fallback } : source}
+      source={recovering ? { uri: fallback } : usingSize && source && typeof source === 'object' && !Array.isArray(source) ? { ...source, uri: sized } : usingSize ? { uri: sized } : source}
       // R2 uploads are WebP. Use expo-image's libwebp decoder consistently
       // instead of depending on the iOS system codec's format support.
       useAppleWebpCodec={props.useAppleWebpCodec ?? false}
       onError={event => {
+        if (usingSize) { setFailedSize(sized); return; }
         if (fallback && !recovering && uri) {
           setFailedUri(uri);
           if (__DEV__) console.warn('[AppImage] Public image failed; trying API recovery.', event.error);
@@ -114,6 +120,6 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
 // track since nothing here is rendered directly. Disk only: warming the
 // memory cache would decode every photo into RAM before it is ever shown.
 export function prefetchImages(uris: (string | undefined)[]) {
-  const real = uris.filter((uri): uri is string => Boolean(uri));
+  const real = uris.filter((uri): uri is string => Boolean(uri)).map(cardImageUri);
   if (real.length > 0) void ExpoImage.prefetch([...new Set(real)], 'disk').catch(() => { /* Prefetch is optional; rendering can retry normally. */ });
 }

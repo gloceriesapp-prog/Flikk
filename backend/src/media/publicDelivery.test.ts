@@ -18,6 +18,10 @@ it('only maps known public immutable R2 image URLs to API recovery', () => {
 });
 it('rejects private folders, arbitrary keys and traversal', () => {
   expect(publicObjectKey('products', file)).toBe(`products/${file}`);
+  // Sized uploads ("-r" originals) keep the recovery path; their copies need none.
+  const sized = file.replace('.webp', '-r.webp');
+  expect(publicObjectKey('products', sized)).toBe(`products/${sized}`);
+  expect(() => publicObjectKey('products', sized.replace('.webp', '.w160.webp'))).toThrow();
   for (const [folder, name] of [['rider-documents', file], ['products', '../secret'], ['stores', 'a.jpg']])
     expect(() => publicObjectKey(folder!, name!)).toThrow();
 });

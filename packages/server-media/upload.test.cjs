@@ -10,7 +10,7 @@ function fixture(fail = '') {
     config,
     db: { from: () => ({ insert: async value => { events.push('intent'); row = value; return { error: fail === 'insert' ? {} : null }; },
       update: value => ({ eq: async () => { events.push(value.status); return { error: fail === 'ready' && value.status === 'ready' ? {} : null }; } }) }) },
-    put: async key => { events.push('put'); assert.match(key, /^products\/[a-f0-9-]+\.webp$/); if (fail === 'put' || fail === 'remove') throw Error('secret provider error'); },
+    put: async key => { events.push('put'); assert.match(key, /^products\/[a-f0-9-]+(-r(\.w(160|400))?)?\.webp$/); if (fail === 'put' || fail === 'remove') throw Error('secret provider error'); },
     verifyDelivery: async () => { events.push('verify'); if (fail === 'delivery') throw new (require('./policy.cjs').MediaError)('MEDIA_DELIVERY_UNAVAILABLE', 'Public domain unavailable'); },
     remove: async () => { events.push('remove'); if (fail === 'remove') throw Error('delete failed'); },
   } };
@@ -58,4 +58,23 @@ test('public verification requires a successful image response', async () => {
   for (const status of [403,404,503]) await assert.rejects(verifyPublicImage('https://images.example.com/a.webp', async () => new Response(null, { status })), error => error.code === 'MEDIA_DELIVERY_UNAVAILABLE');
   await assert.rejects(verifyPublicImage('https://images.example.com/a.webp', async () => new Response(null, { status: 200, headers: { 'content-type': 'text/html' } })), /not publicly accessible/);
   await assert.rejects(verifyPublicImage('https://images.example.com/a.webp', async () => { throw Error('DNS failed'); }), /domain is unreachable/);
+});
+
+test('product photos get 160px and 400px copies under a -r key; other folders do not', async () => {
+  const f = fixture(); const widths = [];
+  const put = []; f.dependencies.put = async key => { put.push(key); };
+  f.dependencies.resize = async (input, width) => { widths.push(width); return input; };
+  const result = await uploadPublicImage(f.dependencies, { folder: 'products', bytes });
+  assert.match(result.objectKey, /^products\/[a-f0-9-]+-r\.webp$/);
+  assert.deepEqual(widths, [160, 400]);
+  assert.deepEqual(put, [result.objectKey.replace('.webp', '.w160.webp'), result.objectKey.replace('.webp', '.w400.webp'), result.objectKey]);
+  const banner = await uploadPublicImage(f.dependencies, { folder: 'banners', bytes });
+  assert.match(banner.objectKey, /^banners\/[a-f0-9-]+\.webp$/);
+});
+test('a failed sized upload removes the original and both copies', async () => {
+  const f = fixture('delivery'); const removed = [];
+  f.dependencies.put = async () => {}; f.dependencies.resize = async input => input;
+  f.dependencies.remove = async key => { removed.push(key); };
+  await assert.rejects(uploadPublicImage(f.dependencies, { folder: 'stores', bytes }));
+  assert.equal(removed.length, 3);
 });

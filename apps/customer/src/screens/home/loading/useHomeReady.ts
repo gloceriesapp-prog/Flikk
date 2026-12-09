@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { cardImageUri } from '../../../components/media/imageSizes';
 import { Image } from 'expo-image';
 import { useHomePicks } from '../sections/useHomePicks';
 
@@ -10,7 +11,7 @@ export function useHomeReady(storeReady: boolean): boolean {
     .map(product => product.imageUrl).filter(Boolean).join('|');
   useEffect(() => {
     if (!storeReady || !photosKey) return;
-    void Image.prefetch(photosKey.split('|'), 'disk').catch(() => false);
+    void Image.prefetch(photosKey.split('|').map(cardImageUri), 'disk').catch(() => false);
   }, [storeReady, photosKey]);
   return storeReady;
 }

@@ -6,7 +6,7 @@ export function publicImageFallback(uri: string | undefined, apiBaseUrl: string)
     const url = new URL(uri);
     if (url.protocol !== 'https:' || url.hostname !== 'images.gloceries.com' ||
         url.username || url.password || url.search || url.hash) return;
-    if (!/^\/(?:appsui|banners|categories|festivals|illustrations|products|stores)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i.test(url.pathname)) return;
+    if (!/^\/(?:appsui|banners|categories|festivals|illustrations|products|stores)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:-r)?\.webp$/i.test(url.pathname)) return;
     return `${apiBaseUrl}/media/public${url.pathname}`;
   } catch { return; }
 }
