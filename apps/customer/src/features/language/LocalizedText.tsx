@@ -15,10 +15,6 @@ export const REGIONAL_FONT_FILES = {
   'NotoKannada-500': require('../../../assets/fonts/noto/NotoSansKannada-500.ttf'),
   'NotoKannada-600': require('../../../assets/fonts/noto/NotoSansKannada-600.ttf'),
   'NotoKannada-700': require('../../../assets/fonts/noto/NotoSansKannada-700.ttf'),
-  'NotoDevanagari-400': require('../../../assets/fonts/noto/NotoSansDevanagari-400.ttf'),
-  'NotoDevanagari-500': require('../../../assets/fonts/noto/NotoSansDevanagari-500.ttf'),
-  'NotoDevanagari-600': require('../../../assets/fonts/noto/NotoSansDevanagari-600.ttf'),
-  'NotoDevanagari-700': require('../../../assets/fonts/noto/NotoSansDevanagari-700.ttf'),
 };
 function regionalStyle(locale: string, style: TextProps['style']) {
   if (locale === 'en') return undefined;
@@ -38,7 +34,7 @@ function regionalStyle(locale: string, style: TextProps['style']) {
   // NativeWind's explicit Gilroy family is replaced last. Monetary PriceText
   // deliberately continues to use the native Text and its existing numeral face.
   return {
-    fontFamily: `Noto${locale === 'hi' ? 'Devanagari' : 'Kannada'}-${weight}`,
+    fontFamily: `NotoKannada-${weight}`,
     fontWeight: 'normal' as const,
     ...fitScriptToLine(flat.fontSize, flat.lineHeight),
   };

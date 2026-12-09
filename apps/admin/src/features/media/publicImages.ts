@@ -1,6 +1,7 @@
 import { verifyPublicImage } from '../../../../../packages/server-media/delivery.cjs';
 import 'server-only';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import sharp from 'sharp';
 import { r2Config } from '../../../../../packages/server-media/policy.cjs';
 import { uploadPublicImage } from '../../../../../packages/server-media/upload.cjs';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -16,5 +17,7 @@ export function storePublicImage(input: Parameters<typeof uploadPublicImage>[1])
   return uploadPublicImage({ config, db: supabaseAdmin, verifyDelivery: verifyPublicImage,
     put: async (Key, Body) => { await transport.send(new PutObjectCommand({ Bucket: config.bucket, Key, Body, ContentType: 'image/webp', CacheControl: 'public, max-age=31536000, immutable' })); },
     remove: async Key => { await transport.send(new DeleteObjectCommand({ Bucket: config.bucket, Key })); },
+    // Smaller copies for tiles; the input is already a normalized WebP.
+    resize: (bytes, width) => sharp(bytes).resize({ width, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
   }, input);
 }
