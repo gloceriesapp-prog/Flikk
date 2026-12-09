@@ -273,11 +273,8 @@ function withOrderRingRegistration(config) {
   });
 }
 
-// USE_FULL_SCREEN_INTENT is deliberately not declared: Play restricts it to
-// calling/alarm apps behind a reviewed declaration. Without it Android shows
-// the ring as a heads-up (still looping, still on the lock screen). Add the
-// permission here, plus the Play declaration, to get the full-screen page.
 function withOrderRingManifest(config) {
+  config = AndroidConfig.Permissions.withPermissions(config, ['android.permission.USE_FULL_SCREEN_INTENT']);
   return withAndroidManifest(config, (config) => {
     const app = AndroidConfig.Manifest.getMainApplicationOrThrow(config.modResults);
     const name = '.orderring.OrderRingActivity';
