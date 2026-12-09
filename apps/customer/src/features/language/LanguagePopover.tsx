@@ -74,7 +74,7 @@ export function LanguagePopover({
                     className={`mb-1 min-h-[46px] flex-row items-center justify-between rounded-xl px-3 py-3 active:opacity-70 ${active ? 'bg-[#EDF4FF]' : 'bg-white'}`}
                   >
                     <Text
-                      style={language.script === 'Kannada' ? { fontFamily: 'NotoKannada-500' } : language.script === 'Devanagari' ? { fontFamily: 'NotoDevanagari-500' } : undefined}
+                      style={language.script === 'Kannada' ? { fontFamily: 'NotoKannada-500' } : undefined}
                       className={`text-[15px] font-medium ${active ? 'text-[#155DFC]' : 'text-ink/80'}`}
                     >
                       {language.nativeName}
