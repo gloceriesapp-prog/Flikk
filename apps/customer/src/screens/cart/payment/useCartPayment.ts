@@ -7,7 +7,7 @@ import type { CheckoutQuote } from '../../../api/checkout';
 import { fetchCheckoutQuote } from '../../../api/checkout';
 import { quotedCartItems, quoteHasPriceChanges, matchesQuotedLine } from '../quote/quoteItems';
 import type { CartItem } from '../../../store/useCartStore';
-import { checkoutItems, cartPurchaseSignature } from '../../../store/cartIdentity';
+import { attemptCartKey, checkoutItems, cartPurchaseSignature } from '../../../store/cartIdentity';
 import { Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createOrder } from '../../../api/orders';
@@ -149,7 +149,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           if (!stillOwner() || !email) return;
         }
       }
-      const cartKey = JSON.stringify({ items: checkoutItems(items), promo: promoCode ?? null, tip: tipAmount });
+      const cartKey = attemptCartKey(items, promoCode, tipAmount);
       let saved = await readAttempt();
       if (saved) {
         const committed = await findAttempt(saved.id);
