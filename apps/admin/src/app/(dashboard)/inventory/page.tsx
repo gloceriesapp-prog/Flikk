@@ -28,6 +28,7 @@ import { ShowOnHomeModal } from '@/components/home/ShowOnHomeModal';
 import { saveProductHomeSections } from '@/components/home/HomeSectionChecklist';
 import { toast } from '@/components/ui/Toast';
 import { AddProductModal } from '@/components/inventory/AddProductModal';
+import { ShadowBulkBar, ShadowToggleButton } from '@/components/inventory/ProductShadowControls';
 
 const STOCK_STYLES: Record<StockStatus, string> = {
   in_stock: 'bg-green-50 text-success',
@@ -55,6 +56,8 @@ export default function InventoryPage() {
   const [showingOnHome, setShowingOnHome] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
   const [fixingPhotos, setFixingPhotos] = useState(false);
+  // Products ticked for the shadow / background-removal bulk actions.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   // Two-step inline delete: first click arms, second click (while armed)
   // commits — no window.confirm. deleteError surfaces the 409 per row.
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
@@ -387,9 +390,14 @@ export default function InventoryPage() {
         </div>
       </div>
 
+      <ShadowBulkBar selected={products.filter(p => selectedIds.has(p.id))} onClear={() => setSelectedIds(new Set())}
+        onUpdated={changes => setProducts(list => list.map(p => { const change = changes.find(c => c.id === p.id); return change ? { ...p, ...change.patch } : p; }))} />
+
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {filtered.map((product) => (
           <div key={product.id} className="flex items-center gap-4 card p-3 pr-4">
+            <input type="checkbox" aria-label={`Select ${product.name}`} checked={selectedIds.has(product.id)}
+              onChange={() => setSelectedIds(ids => { const next = new Set(ids); if (!next.delete(product.id)) next.add(product.id); return next; })} />
             {/* The photo exactly as the customer app's product card shows it:
                 same 4:4.5 frame, #F9FAFB background, thin border and rounded
                 corners, photo filling the frame (the app's 'cover'), so what
@@ -426,6 +434,8 @@ export default function InventoryPage() {
                   <span className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold', STOCK_STYLES[product.stockStatus])}>
                     {STOCK_LABELS[product.stockStatus]}
                   </span>
+                  {product.imageUrl && <ShadowToggleButton product={product}
+                    onChange={enabled => setProducts(list => list.map(p => p.id === product.id ? { ...p, shadowEnabled: enabled } : p))} />}
                   {product.approvalStatus === 'pending' && (
                     <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
                       Pending approval

@@ -1,8 +1,9 @@
 """Product photo cut-out and fitting for the Gloceries catalogue.
 
 rembg removes the background; everything else (quality check, crop, scale,
-centre, background fill, export) is Pillow. Output is always an 800x1040 WebP
-filled edge to edge with #F9FAFB: no transparency, border, shadow or glow.
+centre, export) is Pillow. Output is always an 800x1040 WebP with a
+transparent background (the app's tile colour shows through, and the app draws
+the contact shadow): no border, baked shadow or glow.
 """
 from __future__ import annotations
 
@@ -12,7 +13,8 @@ from dataclasses import dataclass
 from PIL import Image, ImageDraw
 
 FRAME_W, FRAME_H = 800, 1040
-BACKGROUND = (0xF9, 0xFA, 0xFB)
+# Fully see-through: products get image_has_alpha and the app's contact shadow.
+BACKGROUND = (0, 0, 0, 0)
 # Safe box every product is scaled to touch on its longer side (90% x 82.5%).
 SAFE_W, SAFE_H = 720, 856
 # Pixels at or below this alpha are leftover haze: ignored for the crop and dropped.
@@ -102,7 +104,7 @@ def fit(cutout: Image.Image) -> Fit:
     product = product.resize((new_w, new_h), Image.Resampling.LANCZOS)
     left = (FRAME_W - new_w) // 2
     top = (FRAME_H - new_h) // 2
-    frame = Image.new("RGB", (FRAME_W, FRAME_H), BACKGROUND)
+    frame = Image.new("RGBA", (FRAME_W, FRAME_H), BACKGROUND)
     frame.paste(product, (left, top), product)
     reason = REASON_LOW_RES if scale > LOW_RES_SCALE else None
     return Fit(frame, scale, (left, top, left + new_w, top + new_h), reason, product)

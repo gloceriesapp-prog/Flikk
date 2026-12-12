@@ -1,4 +1,4 @@
-import { slotDeliveryColumn } from './quickTabScope';
+import { shadowColumns, slotDeliveryColumn } from './quickTabScope';
 // Maps between the real public.products (+ product_variants, + joined store
 // name/district) and this dashboard's own Product type (lib/types.ts), plus
 // the two client-side reads Inventory needs (fetchProducts,
@@ -56,6 +56,10 @@ export interface ProductRow {
   // live on its OLD image_url until admin approves/rejects this via
   // app/api/products/[id]/image-review. Null = nothing pending.
   pending_image_url: string | null;
+  // Contact shadow (migration 20261212090000); absent until it is applied.
+  image_has_alpha?: boolean;
+  shadow_enabled?: boolean;
+  original_image_url?: string | null;
   // Partner name/price edit to a live product awaiting review (migration 115).
   pending_changes: PendingChangesRow | null;
   pending_changes_at: string | null;
@@ -69,10 +73,12 @@ export interface ProductRow {
 }
 
 export const PRODUCT_SELECT =
-  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(id, unit_type, quantity, price, original_price, is_default, stock_quantity, platform_markup), product_options(stock_quantity, id, name, image_url, extra_image_urls, price_overrides, sort_order, is_available)';
+  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(id, unit_type, quantity, price, original_price, is_default, stock_quantity, platform_markup), product_options(stock_quantity, id, name, image_url, extra_image_urls, price_overrides, sort_order, is_available), image_has_alpha, shadow_enabled, original_image_url';
+const SHADOW_COLUMNS = ', image_has_alpha, shadow_enabled, original_image_url';
 
 export function productColumns(scoped: boolean) {
-  const columns = slotDeliveryColumn ? PRODUCT_SELECT : PRODUCT_SELECT.replace(' slot_delivery,', '');
+  const withSlot = slotDeliveryColumn ? PRODUCT_SELECT : PRODUCT_SELECT.replace(' slot_delivery,', '');
+  const columns = shadowColumns ? withSlot : withSlot.replace(SHADOW_COLUMNS, '');
   return scoped ? columns : columns.replace(', quick_tab_key', '');
 }
 
@@ -179,6 +185,9 @@ export function mapRowToProduct(row: ProductRow): Product {
     approvalStatus: row.approval_status,
     quickTabKey: row.quick_tab_key ?? undefined,
     pendingImageUrl: row.pending_image_url,
+    imageHasAlpha: row.image_has_alpha === true,
+    shadowEnabled: row.shadow_enabled !== false,
+    originalImageUrl: row.original_image_url ?? undefined,
     pendingChanges: mapPendingChanges(row.pending_changes),
     pendingChangesAt: row.pending_changes_at,
     // Falls back to a single variant built from the product row's own

@@ -1,5 +1,6 @@
 import { REGIONAL_FONT_FILES } from './src/features/language/LocalizedText';
 import { LanguageBootstrap } from './src/features/language/LanguageBootstrap';
+import { ProductShadowSwitchSync } from './src/components/ProductImage';
 import { CartSync } from './src/features/cart-reminders/cartSync';
 import { withCrashReporting } from './src/observability/crashReporting';
 import { detachNotifications } from './src/features/notifications/native';
@@ -133,6 +134,7 @@ function App() {
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <LanguageBootstrap />
+            <ProductShadowSwitchSync />
             <CartSync />
             {/* Must render BEFORE RootNavigator, not after — expo-status-bar
                 lets multiple StatusBar instances mount at once, and whichever

@@ -163,3 +163,20 @@ export async function productAreaIsSmall(input: Buffer): Promise<boolean> {
     .catch(() => open(input).toBuffer({ resolveWithObject: true }));
   return info.width < SMALL_PRODUCT_WIDTH && info.height < SMALL_PRODUCT_HEIGHT;
 }
+
+// A background-removed cut-out (transparent PNG from rembg), framed the way
+// the cut-out worker frames them (workers/image-cutout): transparent edges
+// trimmed, scaled to touch the 720x856 safe box on its longer side, centred
+// on a transparent 800x1040 canvas. Never filled: the app shows its tile
+// colour and contact shadow through it.
+export const CUTOUT_SAFE = { width: 720, height: 856 } as const;
+export async function frameCutout(cutout: Buffer): Promise<Buffer> {
+  const product = await sharp(cutout, { limitInputPixels: 20_000_000, animated: false }).timeout({ seconds: 8 }).ensureAlpha()
+    .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 10 })
+    .resize(CUTOUT_SAFE.width, CUTOUT_SAFE.height, { fit: 'inside' })
+    .png().toBuffer();
+  return sharp({ create: { width: PRODUCT_IMAGE_WIDTH, height: PRODUCT_IMAGE_HEIGHT, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite([{ input: product, gravity: 'center' }])
+    .webp({ quality: 82, alphaQuality: 100 })
+    .toBuffer();
+}

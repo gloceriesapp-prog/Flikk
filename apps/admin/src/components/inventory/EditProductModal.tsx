@@ -19,6 +19,7 @@ import { KannadaNameField } from './KannadaNameField';
 import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
 import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
+import { ProductShadowPanel } from './ProductShadowPanel';
 import { PhotoStatusBadge, usePhotoStatus } from './usePhotoStatus';
 import { ImageStyleChoiceField, PremiumImagePanel, type ImageStyleChoice } from './PremiumImagePanel';
 import type { PresetId } from '@/lib/photoroomPresets';
@@ -57,6 +58,7 @@ export function EditProductModal({
   // homeKeys: the Home sections to pick it in, or null when unchanged.
   onSave: (updated: Product, homeKeys: string[] | null) => Promise<void>;
 }) {
+  const [alphaOf, setAlphaOf] = useState({ url: product.imageUrl, value: product.imageHasAlpha === true });
   const [draft, setDraft] = useState<Product>({
     ...product,
     variants: product.variants.length > 0 ? product.variants : [emptyVariant()],
@@ -219,6 +221,17 @@ export function EditProductModal({
             onUploadingChange={setGalleryUploading}
             statusBadge={(url) => <PhotoStatusBadge state={photoStates.get(url)} />}
           />
+
+          {/* image_has_alpha belongs to a saved photo: a cover uploaded in this
+              edit is unknown (no shadow) until it is saved or cut out here. */}
+          <ProductShadowPanel productId={product.id} imageUrl={draft.imageUrl}
+            imageHasAlpha={draft.imageUrl === alphaOf.url && alphaOf.value}
+            shadowEnabled={draft.shadowEnabled !== false} originalImageUrl={draft.originalImageUrl}
+            onImageChange={({ imageUrl, imageHasAlpha, originalImageUrl }) => {
+              setAlphaOf({ url: imageUrl, value: imageHasAlpha });
+              setDraft(current => ({ ...current, imageUrl, imageHasAlpha, originalImageUrl }));
+            }}
+            onShadowChange={(shadowEnabled) => setDraft(current => ({ ...current, shadowEnabled }))} />
 
           <input
             value={draft.localName ?? ''}

@@ -19,6 +19,9 @@ export interface AppConfig {
   // Free-form UI strings keyed by stable ids (e.g. 'home.mostBought.title').
   copy: Record<string, string>;
   faqs: FaqEntry[];
+  // Master switch for product contact shadows (app_content). Off unless the
+  // API says true, so an older backend never shows shadows.
+  productShadows: boolean;
 }
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
@@ -27,6 +30,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   about: { title: 'About Gloceries', body: '' },
   copy: {},
   faqs: [],
+  productShadows: false,
 };
 
 export function mapFaqs(value: unknown): FaqEntry[] {
@@ -43,6 +47,7 @@ export async function fetchAppConfig(): Promise<AppConfig> {
     about: { ...DEFAULT_APP_CONFIG.about, ...data.about },
     copy: { ...data.copy },
     faqs: mapFaqs(data.faqs),
+    productShadows: data.productShadows === true,
   };
 }
 

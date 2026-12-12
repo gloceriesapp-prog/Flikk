@@ -29,6 +29,7 @@ export interface AppContentRow {
   about_title?: string | null;
   about_body?: string | null;
   copy?: unknown;
+  product_shadows_enabled?: boolean | null;
 }
 
 export interface AppReleaseRow {
@@ -64,6 +65,9 @@ export function toAppConfig(row: AppContentRow | null) {
     support: { phone: text(row?.support_phone), email: text(row?.support_email), whatsapp: text(row?.support_whatsapp) },
     about: { title: text(row?.about_title) ?? 'About Gloceries', body: typeof row?.about_body === 'string' ? row.about_body : '' },
     copy,
+    // Master switch for product contact shadows. Only an explicit true turns
+    // them on (a database not yet migrated has no column: no shadows).
+    productShadows: row?.product_shadows_enabled === true,
   };
 }
 
@@ -142,7 +146,9 @@ appConfigRouter.get('/', async (req, res, next) => {
     const [content, release, faqs] = await Promise.all([
       supabase
         .from('app_content')
-        .select('terms_url, privacy_url, refund_policy_url, support_phone, support_email, support_whatsapp, about_title, about_body, copy')
+        // '*' so a not-yet-added column (product_shadows_enabled) can't fail
+        // the whole response; toAppConfig exposes only the public fields.
+        .select('*')
         .eq('id', true)
         .maybeSingle(),
       readRelease(app),

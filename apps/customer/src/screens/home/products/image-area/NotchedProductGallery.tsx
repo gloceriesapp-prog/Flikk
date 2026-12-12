@@ -7,6 +7,7 @@ import Svg, { ClipPath, Defs, ForeignObject, G, Path } from 'react-native-svg';
 import Animated, { runOnJS, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useAdjacentImagePreload } from '../../../../components/media/useImageLookahead';
 import { AppImage } from '../../../../components/AppImage';
+import { ProductShadow } from '../../../../components/ProductImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../theme/placeholderImage';
 import { cardDotWindow } from '../../../../components/ProductImageGallery';
 import { notchedCardPath } from './notchedCardGeometry';
@@ -24,8 +25,9 @@ function AdjacentPhotoWarmer({ photos, index }: { photos: readonly string[]; ind
 // White (#FFF) under this reads as about #F6F7F9, the box's light grey.
 const PHOTO_TINT = 'rgba(30, 50, 90, 0.038)';
 
-export const NotchedProductGallery = memo(function NotchedProductGallery({ images, width, height, diameter, buttonWidth, notched, resizeMode = 'cover', surfaceColor = '#F6F7F9', photoTint = PHOTO_TINT }: {
+export const NotchedProductGallery = memo(function NotchedProductGallery({ images, width, height, diameter, buttonWidth, notched, resizeMode = 'cover', surfaceColor = '#F6F7F9', photoTint = PHOTO_TINT, showShadow = false }: {
   images: readonly string[]; width: number; height: number; diameter: number; buttonWidth: SharedValue<number>; notched: boolean; resizeMode?: 'cover' | 'contain'; surfaceColor?: string; photoTint?: string;
+  /** Contact shadow under the cover photo (the cut-out the flags describe). */ showShadow?: boolean;
 }) {
   useLanguageRender();
   const baseId = `product-clip-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -62,6 +64,7 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
         <AnimatedG animatedProps={slideProps}>
           {photos.map((uri, i) => i === 0 || swiped ? <ForeignObject key={`${i}:${uri}`} x={i * width} y={0} width={width} height={height}>
             <View style={{ width, height }}>
+              {showShadow && i === 0 && <ProductShadow width={width} height={height} />}
               {/* Photo fills the box edge to edge; a faint grey tint over it
                   turns a white photo background into the card's soft grey. */}
               <AppImage source={{ uri }} style={{ width, height }} resizeMode={resizeMode} transition={0} priority={i === index ? undefined : 'low'}

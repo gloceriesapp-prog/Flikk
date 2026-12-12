@@ -1,14 +1,15 @@
 # Product photo cut-out
 
 Makes every product photo look like a catalogue shot: background removed,
-product scaled to the same size and centred in an 800x1040 frame filled with
-`#F9FAFB`. No shadow, border, glow or transparency is ever baked in.
+product scaled to the same size and centred in an 800x1040 frame with a
+transparent background. The app's tile colour shows through and the app draws
+the contact shadow; no shadow, border or glow is ever baked in.
 
 - **rembg** removes the background (`isnet-general-use`, retried with
   `birefnet-general`). `bria-rmbg` models are never used: non-commercial licence.
 - **Pillow** does the rest: quality check, crop (alpha > 60), scale to touch the
   720x856 safe box on the longer side, centre (40px left/right, 92px top/bottom
-  when it touches both), fill, WebP q82.
+  when it touches both), WebP q82 with alpha.
 
 | Outcome | What happens |
 |---|---|

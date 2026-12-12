@@ -78,3 +78,10 @@ test('a failed sized upload removes the original and both copies', async () => {
   await assert.rejects(uploadPublicImage(f.dependencies, { folder: 'stores', bytes }));
   assert.equal(removed.length, 3);
 });
+test('records whether the photo is a cut-out when the caller can tell', async () => {
+  const f = fixture(); f.dependencies.hasAlpha = async () => true;
+  await uploadPublicImage(f.dependencies, { folder: 'products', bytes });
+  assert.equal(f.row.has_alpha, true);
+  const g = fixture(); await uploadPublicImage(g.dependencies, { folder: 'products', bytes });
+  assert.equal(g.row.has_alpha, false);
+});

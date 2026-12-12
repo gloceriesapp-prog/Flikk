@@ -22,7 +22,7 @@ class FitTest(unittest.TestCase):
     def assert_frame(self, result):
         img = result.image
         self.assertEqual(img.size, (800, 1040))
-        self.assertEqual(img.mode, "RGB")  # no transparency possible
+        self.assertEqual(img.mode, "RGBA")  # transparent: the app draws tile and shadow
         for xy in [(0, 0), (799, 0), (0, 1039), (799, 1039), (400, 0), (0, 520)]:
             self.assertEqual(img.getpixel(xy), c.BACKGROUND)
 

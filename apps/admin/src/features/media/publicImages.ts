@@ -4,6 +4,7 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client
 import sharp from 'sharp';
 import { r2Config } from '../../../../../packages/server-media/policy.cjs';
 import { uploadPublicImage } from '../../../../../packages/server-media/upload.cjs';
+import { hasTransparency } from '../../../../../packages/server-media/alpha.cjs';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 let client: S3Client | undefined;
@@ -19,5 +20,6 @@ export function storePublicImage(input: Parameters<typeof uploadPublicImage>[1])
     remove: async Key => { await transport.send(new DeleteObjectCommand({ Bucket: config.bucket, Key })); },
     // Smaller copies for tiles; the input is already a normalized WebP.
     resize: (bytes, width) => sharp(bytes).resize({ width, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
+    hasAlpha: bytes => hasTransparency(sharp, bytes),
   }, input);
 }

@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { AppError } from '../lib/errors.js';
 import { MediaError, r2Config } from '../../../packages/server-media/policy.cjs';
 import { uploadPublicImage } from '../../../packages/server-media/upload.cjs';
+import { hasTransparency } from '../../../packages/server-media/alpha.cjs';
 import { supabase } from '../db/supabase.js';
 
 let client: S3Client | undefined;
@@ -33,6 +34,7 @@ export async function storePublicImage(input: Parameters<typeof uploadPublicImag
       remove: async Key => { await transport.send(new DeleteObjectCommand({ Bucket: config.bucket, Key })); },
       // Smaller copies for tiles; the input is already a normalized WebP.
       resize: (bytes, width) => sharp(bytes).resize({ width, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
+      hasAlpha: bytes => hasTransparency(sharp, bytes),
     }, input);
   } catch (error) {
     if (error instanceof MediaError) throw new AppError(error.status, error.code, error.message);

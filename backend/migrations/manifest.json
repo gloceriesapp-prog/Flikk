@@ -984,6 +984,10 @@
     {
       "file": "20261209110000_search_normalize_explicit_punctuation.sql",
       "sha256": "6335bc5bcb095acf0408e089757bf5ca63c06b784ae760f4359500beb754a1ee"
+    },
+    {
+      "file": "20261212090000_product_image_shadow.sql",
+      "sha256": "1c8f8710e883c071edff285cee5b7639f27b5f3bc93d92a65b6754e905af45b4"
     }
   ]
 }

@@ -11,6 +11,7 @@ import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPic
 import { useSharedValue, withTiming, ReduceMotion, Easing } from 'react-native-reanimated';
 import { ProductCardWidthContext } from './ProductCardLayout';
 import { NotchedProductGallery } from './image-area/NotchedProductGallery';
+import { useShowProductShadow } from '../../../components/ProductImage';
 import { CART_CONTROL_DURATION, CART_PREVIEW_TILE, PHOTO_HEIGHT_RATIO, cartPreviewTileMetrics, notchedCardMetrics } from './image-area/notchedCardGeometry';
 import { stockLabel } from '../../../components/stockLabel';
 import { ProductCardCartControl } from './ProductCardCartControl';
@@ -103,6 +104,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const incrementItem = useCartStore((state) => state.incrementItem);
   const decrementItem = useCartStore((state) => state.decrementItem);
 
+  const showShadow = useShowProductShadow(product);
   const knownWidth = useContext(ProductCardWidthContext);
   const [measuredWidth, setImageWidth] = useState(0);
   const imageWidth = knownWidth ?? measuredWidth;
@@ -148,7 +150,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
           }}>
           {imageWidth > 0 && <NotchedProductGallery key={`${id}:${photos.join('|')}:${imageWidth}`}
             images={photos} width={imageWidth} height={cartPreview ? tile.height : metrics.height}
-            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
+            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} showShadow={showShadow && photos[0] === imageUrl} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
           {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}
           {badge ? <ProductMerchandisingBadge label={badge} cardWidth={imageWidth || 120} /> : discount && discount !== '<1' ? (
             <View pointerEvents="none" accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}

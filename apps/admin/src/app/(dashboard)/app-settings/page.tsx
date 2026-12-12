@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { confirmAction, toast } from '@/components/ui/Toast';
+import { ProductShadowsSwitch } from '@/components/settings/ProductShadowsSwitch';
 
 type AppKey = 'customer' | 'partner' | 'rider';
 interface ReleaseRow {
@@ -247,6 +248,7 @@ export default function AppSettingsPage() {
         <p className="text-sm text-muted">Required and available updates, maintenance mode, and the customer FAQ.</p>
       </div>
       {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
+      <ProductShadowsSwitch />
       {APPS.map(({ key, label }) => (
         <ReleaseCard key={`${key}-${version}`} app={key} label={label} row={releases.find((r) => r.app === key)} onSaved={load} />
       ))}

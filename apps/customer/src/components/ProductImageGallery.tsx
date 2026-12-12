@@ -18,6 +18,7 @@ import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSynthe
 // Only the first photo is mounted until the shopper starts a swipe.
 import { ScrollView } from 'react-native-gesture-handler';
 import { AppImage as Image } from './AppImage';
+import { ProductShadow } from './ProductImage';
 import { PLACEHOLDER_IMAGE_URI } from '../theme/placeholderImage';
 
 interface Props {
@@ -25,6 +26,8 @@ interface Props {
   // 'card': up to 3 round dots bottom-left, clear of the card's ADD button.
   // 'hero': larger dots centered along the bottom.
   variant?: 'card' | 'hero';
+  /** Contact shadow behind the cover photo (theme/productShadow.ts). */
+  showShadow?: boolean;
 }
 
 const HERO_DOT = { size: 6, active: 16, gap: 4 } as const;
@@ -43,23 +46,28 @@ const IMAGE_POLICY = {
   hero: { enforceEarlyResizing: false, cachePolicy: 'disk' },
 } as const;
 
-function ProductImageGalleryImpl({ images, variant = 'card' }: Props) {
+function ProductImageGalleryImpl({ images, variant = 'card', showShadow = false }: Props) {
   useLanguageRender();
+  const [box, setBox] = useState({ width: 0, height: 0 });
   if (images.length <= 1) {
-    return <Image source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} className="h-full w-full" resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />;
+    return <View className="h-full w-full" onLayout={event => setBox({ width: Math.round(event.nativeEvent.layout.width), height: Math.round(event.nativeEvent.layout.height) })}>
+      {showShadow && box.width > 0 && <ProductShadow width={box.width} height={box.height} />}
+      <Image source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} className="h-full w-full" resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />
+    </View>;
   }
   // Keyed by the list so a recycled list cell showing another product starts
   // again at its first photo instead of keeping the old scroll offset.
-  return <Pager key={images.join('|')} images={images} variant={variant} />;
+  return <Pager key={images.join('|')} images={images} variant={variant} showShadow={showShadow} />;
 }
 
-function Pager({ images, variant }: Required<Props>) {
+function Pager({ images, variant, showShadow }: Required<Props>) {
   useLanguageRender();
   const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
   const [index, setIndex] = useState(0);
   const [swiped, setSwiped] = useState(false);
 
-  const onLayout = (event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width));
+  const onLayout = (event: LayoutChangeEvent) => { setWidth(Math.round(event.nativeEvent.layout.width)); setHeight(Math.round(event.nativeEvent.layout.height)); };
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (width > 0) setIndex(Math.min(images.length - 1, Math.max(0, Math.round(event.nativeEvent.contentOffset.x / width))));
   };
@@ -80,7 +88,10 @@ function Pager({ images, variant }: Required<Props>) {
         >
           {images.map((uri, i) => (
             i === 0 || swiped
-              ? <Image key={`${i}:${uri}`} source={{ uri }} style={{ width, height: '100%' }} resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />
+              ? <View key={`${i}:${uri}`} style={{ width, height: '100%' }}>
+                {showShadow && i === 0 && height > 0 && <ProductShadow width={width} height={height} />}
+                <Image source={{ uri }} style={{ width, height: '100%' }} resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />
+              </View>
               : <View key={`${i}:${uri}`} style={{ width }} />
           ))}
         </ScrollView>

@@ -42,6 +42,10 @@ export interface Product {
   // products.extra_image_urls set in admin. ProductImageGallery swipes
   // through these when there is more than one.
   imageUrls?: string[];
+  // Contact shadow (theme/productShadow.ts): the cover photo is a real
+  // cut-out, and the product's own toggle. Missing means no shadow.
+  imageHasAlpha?: boolean;
+  shadowEnabled?: boolean;
   // Pastel color extracted from imageUrl at upload time (admin's
   // lib/bgColor.ts, products.bg_color) — the card's own image tile
   // background, so a no-background product photo sits on a color pulled

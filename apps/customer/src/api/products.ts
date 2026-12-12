@@ -45,6 +45,9 @@ export interface ApiProduct {
   image_url: string | null;
   // Optional: older cached rows and feeds from before the column existed.
   extra_image_urls?: string[] | null;
+  // Optional until migration 20261212090000 is applied everywhere.
+  image_has_alpha?: boolean;
+  shadow_enabled?: boolean;
   bg_color: string | null;
   cut_options_enabled?: boolean | null;
   bulk_min_kg?: number | string | null;
@@ -142,6 +145,8 @@ export function mapApiProduct(row: ApiProduct): Product {
     initialOptionId: row.matched_option_id ?? undefined,
     imageUrl: row.image_url ?? undefined,
     imageUrls: productImages(row),
+    imageHasAlpha: row.image_has_alpha === true,
+    shadowEnabled: row.shadow_enabled === true,
     options: row.product_options?.length
       ? [...row.product_options].sort((a, b) => a.sort_order - b.sort_order)
         .map((o) => ({ id: o.id, name: o.name, imageUrl: o.image_url ?? undefined, imageUrls: productImages(o), isAvailable: o.is_available && o.stock_quantity !== 0, availableQuantity: o.stock_quantity ?? undefined, prices: o.customer_prices ? Object.fromEntries(Object.entries(o.customer_prices).map(([key, value]) => [key, { price: value.price, originalPrice: value.original_price ?? undefined, unitPriceLabel: unitPrice(variants.find(v => v.id === key) ? { ...variants.find(v => v.id === key)!, price: value.price } : undefined) }])) : undefined }))

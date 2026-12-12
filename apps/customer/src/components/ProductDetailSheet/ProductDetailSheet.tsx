@@ -20,6 +20,7 @@ import { AppIcon } from '../AppIcon';
 import { IconlyArrowLeft, IconlySearch, IconlyUpload } from '../icons/iconly';
 import { IconlyBookmark, IconlyBookmarkFilled } from '../icons/IconlyBookmark';
 import { ProductImageGallery } from '../ProductImageGallery';
+import { useShowProductShadow } from '../ProductImage';
 import { CartBar } from '../CartBar/CartBar';
 import { colors } from '../../theme/tokens';
 import { selectCartTotalQuantity, useCartStore } from '../../store/useCartStore';
@@ -77,6 +78,8 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
   const [cartBarHeight, setCartBarHeight] = useState(0);
   const scrollY = useSharedValue(0);
   // The header title appears once ~30% of the photo has scrolled away.
+  // The flags describe the cover photo, so a flavour's own photo gets none.
+  const heroShadow = useShowProductShadow(product);
   const titleShowAt = (width - 2 * HERO_MARGIN) * 0.3;
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollY.value = Math.max(0, event.contentOffset.y);
@@ -149,7 +152,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
               product fitted whole inside (same frame language as the cards). */}
           <View style={{ backgroundColor: '#FFFFFF', paddingHorizontal: HERO_MARGIN, paddingTop: 4, paddingBottom: 12 }}>
           <View style={{ width: '100%', aspectRatio: 1, borderRadius: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: '#F2F3F3', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
-            <ProductImageGallery key={selectedOptionId} variant="hero" images={heroPhotos} />
+            <ProductImageGallery key={selectedOptionId} variant="hero" images={heroPhotos} showShadow={heroShadow && heroPhotos[0] === product.imageUrl} />
             {hasRatings && (
               <View className="absolute bottom-2.5 right-3 flex-row items-center gap-1 rounded-full bg-white/85 px-2 py-1">
                 <AppIcon icon={StarIcon} size={12} color={colors.success} fill={colors.success} strokeWidth={0} />

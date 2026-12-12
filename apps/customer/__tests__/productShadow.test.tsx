@@ -1,0 +1,59 @@
+import { render, renderHook, screen } from '@testing-library/react-native';
+import { ProductImage, ProductShadowSwitchSync, useProductShadowSwitch, useShowProductShadow } from '../src/components/ProductImage';
+import { productShadowEllipse, showProductShadow } from '../src/theme/productShadow';
+
+let mockShadows: boolean | undefined = true;
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ productShadows: mockShadows }) }));
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: Object.assign(() => <View testID="photo" />, { prefetch: jest.fn(), clearMemoryCache: jest.fn() }) };
+});
+
+const cutout = { imageHasAlpha: true, shadowEnabled: true };
+
+describe('showProductShadow', () => {
+  it('needs the master switch, a real cut-out and the product toggle', () => {
+    expect(showProductShadow(true, cutout)).toBe(true);
+    expect(showProductShadow(false, cutout)).toBe(false);
+    expect(showProductShadow(true, { ...cutout, imageHasAlpha: false })).toBe(false);
+    expect(showProductShadow(true, { ...cutout, shadowEnabled: false })).toBe(false);
+  });
+
+  it('treats anything missing (older API, older cache) as no shadow', () => {
+    expect(showProductShadow(undefined, cutout)).toBe(false);
+    expect(showProductShadow(true, {})).toBe(false);
+    expect(showProductShadow(true, { imageHasAlpha: true })).toBe(false);
+    expect(showProductShadow(true, undefined)).toBe(false);
+  });
+
+  it('reads the master switch that app config syncs at the app root', async () => {
+    mockShadows = true;
+    await render(<ProductShadowSwitchSync />);
+    expect((await renderHook(() => useShowProductShadow(cutout))).result.current).toBe(true);
+    mockShadows = false;
+    await render(<ProductShadowSwitchSync />);
+    expect((await renderHook(() => useShowProductShadow(cutout))).result.current).toBe(false);
+  });
+
+  it('is off before app config has loaded', async () => {
+    useProductShadowSwitch.setState({ enabled: false });
+    expect((await renderHook(() => useShowProductShadow(cutout))).result.current).toBe(false);
+  });
+});
+
+describe('ProductImage', () => {
+  it('draws the shadow behind the photo only when asked', async () => {
+    await render(<ProductImage showShadow width={100} height={130} source={{ uri: 'https://img.test/a.webp' }} />);
+    expect(screen.getByTestId('product-shadow')).toBeTruthy();
+    expect(screen.getByTestId('photo')).toBeTruthy();
+  });
+
+  it('draws only the photo without the flag', async () => {
+    await render(<ProductImage showShadow={false} width={100} height={130} source={{ uri: 'https://img.test/a.webp' }} />);
+    expect(screen.queryByTestId('product-shadow')).toBeNull();
+  });
+
+  it('places the ellipse per the spec: 70% wide, 11% tall, 2% above the bottom', () => {
+    expect(productShadowEllipse(100, 200)).toEqual({ cx: 50, cy: 196, rx: 35, ry: 11 });
+  });
+});
