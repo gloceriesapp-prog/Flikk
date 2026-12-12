@@ -11,14 +11,13 @@ import { usePrivateQueryScope } from '../../network/usePrivateQueryScope';
 
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, ScrollView, View } from 'react-native';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { HeadphonesIcon } from '@hugeicons/core-free-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';
 import { colors } from '../../theme/tokens';
 import { BottomNavBar } from '../../components/BottomNavBar/BottomNavBar';
-import { fetchCommission, fetchPayoutPage, COMMISSION_QUERY_KEY } from '../../api/payouts';
-import { CommissionRatesCard } from './components/CommissionRatesCard';
+import { fetchPayoutPage } from '../../api/payouts';
 import { toWeeklyPayout } from './data';
 import { CurrentWeekPayoutCard } from './components/CurrentWeekPayoutCard';
 import { PayoutStatusFilter, type PayoutStatusFilterValue } from './components/PayoutStatusFilter';
@@ -34,8 +33,6 @@ export function PayoutsScreen({ navigation }: Props) {
   const [statusFilter, setStatusFilter] = useState<PayoutStatusFilterValue>('all');
   const query = useInfiniteQuery({ queryKey: ['payouts', queryScope], initialPageParam: '', queryFn: ({ pageParam }) => fetchPayoutPage(pageParam || undefined), getNextPageParam: page => page.nextCursor ?? undefined, refetchOnWindowFocus: false });
   const { isLoading } = query;
-  // This store's real commission rate (GET /partner/commission).
-  const commission = useQuery({ queryKey: [...COMMISSION_QUERY_KEY, queryScope], queryFn: fetchCommission, refetchOnWindowFocus: false });
   const rows = query.data?.pages.flatMap(page => page.items);
   const realPayouts = (rows ?? []).map(toWeeklyPayout);
   const payouts = realPayouts;
@@ -90,7 +87,6 @@ export function PayoutsScreen({ navigation }: Props) {
 
           {currentWeek && <CurrentWeekPayoutCard payout={currentWeek} />}
 
-          {commission.data && <CommissionRatesCard commission={commission.data} />}
 
           <View className="mt-3 gap-3">
             <PayoutStatusFilter
