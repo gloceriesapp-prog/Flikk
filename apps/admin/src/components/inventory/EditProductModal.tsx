@@ -20,6 +20,7 @@ import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
 import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 import { ProductShadowPanel } from './ProductShadowPanel';
+import { BackgroundRemovalPanel } from './BackgroundRemovalPanel';
 import { PhotoStatusBadge, usePhotoStatus } from './usePhotoStatus';
 import { ImageStyleChoiceField, PremiumImagePanel, type ImageStyleChoice } from './PremiumImagePanel';
 import type { PresetId } from '@/lib/photoroomPresets';
@@ -59,10 +60,15 @@ export function EditProductModal({
   onSave: (updated: Product, homeKeys: string[] | null) => Promise<void>;
 }) {
   const [alphaOf, setAlphaOf] = useState({ url: product.imageUrl, value: product.imageHasAlpha === true });
+  // Ask "keep a shadow?" once, right after the background is removed here.
+  // A cut-out made by the automatic worker shows the same On/Off choice in the
+  // Shadow section (and the list's shadow icon) whenever the editor opens.
+  const [askShadow, setAskShadow] = useState(false);
   const [draft, setDraft] = useState<Product>({
     ...product,
     variants: product.variants.length > 0 ? product.variants : [emptyVariant()],
   });
+  const coverAlpha = draft.imageUrl === alphaOf.url && alphaOf.value;
   const [removeGeminiWatermark, setRemoveGeminiWatermark] = useState(false);
   const [imageStyle, setImageStyle] = useState<ImageStyleChoice>(() => premiumStart
     ? { style: 'premium', ...premiumStart }
@@ -222,16 +228,20 @@ export function EditProductModal({
             statusBadge={(url) => <PhotoStatusBadge state={photoStates.get(url)} />}
           />
 
-          {/* image_has_alpha belongs to a saved photo: a cover uploaded in this
-              edit is unknown (no shadow) until it is saved or cut out here. */}
-          <ProductShadowPanel productId={product.id} imageUrl={draft.imageUrl}
-            imageHasAlpha={draft.imageUrl === alphaOf.url && alphaOf.value}
-            shadowEnabled={draft.shadowEnabled !== false} originalImageUrl={draft.originalImageUrl}
-            onImageChange={({ imageUrl, imageHasAlpha, originalImageUrl }) => {
+          {/* Two separate choices: the background (original or removed), then
+              the shadow (only for a cut-out). image_has_alpha belongs to a saved
+              photo: a cover uploaded in this edit is unknown until saved. */}
+          <BackgroundRemovalPanel productId={product.id} imageUrl={draft.imageUrl}
+            imageHasAlpha={coverAlpha} originalImageUrl={draft.originalImageUrl}
+            onImageChange={({ imageUrl, imageHasAlpha, originalImageUrl, becameCutout }) => {
               setAlphaOf({ url: imageUrl, value: imageHasAlpha });
+              setAskShadow(becameCutout && imageHasAlpha);
               setDraft(current => ({ ...current, imageUrl, imageHasAlpha, originalImageUrl }));
-            }}
-            onShadowChange={(shadowEnabled) => setDraft(current => ({ ...current, shadowEnabled }))} />
+            }} />
+          <ProductShadowPanel productId={product.id} imageUrl={draft.imageUrl}
+            imageHasAlpha={coverAlpha} shadowEnabled={draft.shadowEnabled !== false} askAfterCutout={askShadow}
+            onShadowChange={(shadowEnabled) => setDraft(current => ({ ...current, shadowEnabled }))}
+            onAnswered={() => setAskShadow(false)} />
 
           <input
             value={draft.localName ?? ''}

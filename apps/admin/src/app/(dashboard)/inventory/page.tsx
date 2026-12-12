@@ -28,7 +28,7 @@ import { ShowOnHomeModal } from '@/components/home/ShowOnHomeModal';
 import { saveProductHomeSections } from '@/components/home/HomeSectionChecklist';
 import { toast } from '@/components/ui/Toast';
 import { AddProductModal } from '@/components/inventory/AddProductModal';
-import { ShadowBulkBar, ShadowToggleButton } from '@/components/inventory/ProductShadowControls';
+import { CutoutBadge, ShadowBulkBar, ShadowToggleButton } from '@/components/inventory/ProductShadowControls';
 
 const STOCK_STYLES: Record<StockStatus, string> = {
   in_stock: 'bg-green-50 text-success',
@@ -434,6 +434,7 @@ export default function InventoryPage() {
                   <span className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold', STOCK_STYLES[product.stockStatus])}>
                     {STOCK_LABELS[product.stockStatus]}
                   </span>
+                  <CutoutBadge product={product} />
                   {product.imageUrl && <ShadowToggleButton product={product}
                     onChange={enabled => setProducts(list => list.map(p => p.id === product.id ? { ...p, shadowEnabled: enabled } : p))} />}
                   {product.approvalStatus === 'pending' && (

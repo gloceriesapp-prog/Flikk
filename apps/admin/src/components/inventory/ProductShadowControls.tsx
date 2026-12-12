@@ -11,14 +11,23 @@ export function ShadowIcon({ on }: { on: boolean }) {
   </svg>;
 }
 
+// Background state of the cover photo: shown apart from the shadow toggle.
+export function CutoutBadge({ product }: { product: Product }) {
+  return product.imageHasAlpha
+    ? <span className="rounded-full bg-[#EEF4FF] px-2.5 py-1 text-[11px] font-semibold text-[#1D4ED8]" title="Background removed (transparent photo)">Cut-out</span>
+    : null;
+}
+
+// Shadow on/off for one product. Only a cut-out can have a shadow.
 export function ShadowToggleButton({ product, onChange }: { product: Product; onChange: (enabled: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const on = product.shadowEnabled !== false;
-  return <button type="button" disabled={busy} aria-pressed={on}
-    title={`${on ? 'Shadow on' : 'Shadow off'}${product.imageHasAlpha ? '' : ' (shows only on cut-out photos)'} — click to turn ${on ? 'off' : 'on'}`}
+  const available = product.imageHasAlpha === true;
+  return <button type="button" disabled={busy || !available} aria-pressed={available && on}
+    title={available ? `Shadow ${on ? 'on' : 'off'} — click to turn ${on ? 'off' : 'on'}` : 'No shadow: remove the background first'}
     onClick={async () => { setBusy(true); try { await setProductShadow([product.id], !on); onChange(!on); } finally { setBusy(false); } }}
-    className="rounded-full border border-gray-200 p-1.5 disabled:opacity-40">
-    <ShadowIcon on={on} />
+    className="rounded-full border border-gray-200 p-1.5 disabled:opacity-30">
+    <ShadowIcon on={available && on} />
   </button>;
 }
 
@@ -51,14 +60,22 @@ export function ShadowBulkBar({ selected, onUpdated, onClear }: {
   };
 
   const names = new Map(selected.map(p => [p.id, p.name]));
+  const cutouts = selected.filter(p => p.imageHasAlpha).length;
   return <div className="sticky top-2 z-20 flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-4">
       <span className="text-sm font-semibold text-ink">{selected.length} selected</span>
-      <button type="button" disabled={busy} onClick={() => void setShadow(true)} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40">Shadow on</button>
-      <button type="button" disabled={busy} onClick={() => void setShadow(false)} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40">Shadow off</button>
-      <button type="button" disabled={busy} onClick={() => void removeBackgrounds()} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40">
-        {progress ? `Removing backgrounds… ${progress.done}/${progress.total}` : 'Remove background for selected'}
-      </button>
+      {/* Background and shadow are separate choices: two groups. */}
+      <div className="flex items-center gap-2" role="group" aria-label="Background">
+        <span className="text-xs font-semibold text-muted">Background</span>
+        <button type="button" disabled={busy} onClick={() => void removeBackgrounds()} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40">
+          {progress ? `Removing backgrounds… ${progress.done}/${progress.total}` : 'Remove background'}
+        </button>
+      </div>
+      <div className="flex items-center gap-2" role="group" aria-label="Shadow">
+        <span className="text-xs font-semibold text-muted" title="Shows only on cut-out photos">Shadow ({cutouts} cut-out{cutouts === 1 ? '' : 's'})</span>
+        <button type="button" disabled={busy} onClick={() => void setShadow(true)} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40">On</button>
+        <button type="button" disabled={busy} onClick={() => void setShadow(false)} className="rounded-full border border-gray-200 px-3 py-1.5 text-xs font-semibold text-ink disabled:opacity-40">Off</button>
+      </div>
       <button type="button" disabled={busy} onClick={onClear} className="ml-auto text-xs font-semibold text-muted underline">Clear</button>
     </div>
     {failures.length > 0 && <ul className="text-xs text-danger" aria-label="Failed">
