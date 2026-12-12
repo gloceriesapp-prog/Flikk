@@ -8,7 +8,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Drafts don't run CI (billed minutes); marking one ready for review does.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -23,7 +25,7 @@ jobs:
   # Backend → Lightsail waits on main's run.
   changes:
     runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     permissions: {pull-requests: read}
     timeout-minutes: 5
     outputs:
@@ -317,7 +319,8 @@ jobs:
 
   # One stable check: filtering failures or unexpected skips cannot look green.
   ci-gate:
-    if: always()
+    # Skipped with the rest on a draft; a draft can't be merged anyway.
+    if: always() && !github.event.pull_request.draft
     needs: [changes, backend, commerce-security, customer, mobile-apps, web-apps]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
