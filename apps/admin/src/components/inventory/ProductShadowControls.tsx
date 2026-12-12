@@ -18,16 +18,17 @@ export function CutoutBadge({ product }: { product: Product }) {
     : null;
 }
 
-// Shadow on/off for one product. Only a cut-out can have a shadow.
+// Shadow on/off for one product: always saves the choice; the shadow itself
+// draws only on a cut-out (transparent) photo, so it's dimmed on others.
 export function ShadowToggleButton({ product, onChange }: { product: Product; onChange: (enabled: boolean) => void }) {
   const [busy, setBusy] = useState(false);
   const on = product.shadowEnabled !== false;
-  const available = product.imageHasAlpha === true;
-  return <button type="button" disabled={busy || !available} aria-pressed={available && on}
-    title={available ? `Shadow ${on ? 'on' : 'off'} — click to turn ${on ? 'off' : 'on'}` : 'No shadow: remove the background first'}
+  const cutout = product.imageHasAlpha === true;
+  return <button type="button" disabled={busy} aria-pressed={on}
+    title={`Shadow ${on ? 'on' : 'off'}${cutout ? '' : ' (shows once the background is removed)'} — click to turn ${on ? 'off' : 'on'}`}
     onClick={async () => { setBusy(true); try { await setProductShadow([product.id], !on); onChange(!on); } finally { setBusy(false); } }}
-    className="rounded-full border border-gray-200 p-1.5 disabled:opacity-30">
-    <ShadowIcon on={available && on} />
+    className={`rounded-full border border-gray-200 p-1.5 disabled:opacity-40 ${cutout ? '' : 'opacity-60'}`}>
+    <ShadowIcon on={on} />
   </button>;
 }
 

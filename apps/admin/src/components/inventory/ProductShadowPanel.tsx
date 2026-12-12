@@ -5,7 +5,7 @@ import { ProductImagePreview } from './ProductImagePreview';
 import { APP_BACKGROUNDS, APP_IMAGE_SIZES, showProductShadow } from '@/lib/productShadow';
 import { setProductShadow } from '@/features/product-shadow/client';
 
-export const NO_ALPHA_NOTE = 'Shadow appears only on images with a transparent background. Remove the background first.';
+export const NO_ALPHA_NOTE = 'The shadow appears only on images with a transparent background. Use Remove background above.';
 export const AFTER_CUTOUT_QUESTION = 'Background removed. Show a shadow under the product?';
 
 // SHADOW only: whether customers see the contact shadow under this product,
@@ -44,13 +44,17 @@ export function ProductShadowPanel({ productId, imageUrl, imageHasAlpha, shadowE
       <div>
         <h4 className="text-sm font-semibold text-ink">Shadow</h4>
         <p className="text-xs text-muted" data-testid="shadow-status">
-          {!imageHasAlpha ? 'Not available for this photo.' : shown ? 'Customers see a soft shadow under the product.' : 'No shadow for this product.'}
+          {!shadowEnabled ? 'Off: no shadow for this product.'
+            : !imageHasAlpha ? 'On: it will show once this photo has a transparent background.'
+              : shown ? 'On: customers see a soft shadow under the product.' : 'On for this product, but off for all products (App settings).'}
         </p>
       </div>
       <div className="flex rounded-full border border-gray-200 p-0.5" role="group" aria-label="Shadow for this product">
-        {[true, false].map(value => <button key={String(value)} type="button" aria-pressed={imageHasAlpha && shadowEnabled === value}
-          disabled={!imageHasAlpha || busy || (shadowEnabled === value && !askAfterCutout)} onClick={() => void choose(value)}
-          className={`rounded-full px-4 py-1.5 text-xs font-semibold disabled:opacity-60 ${imageHasAlpha && shadowEnabled === value ? 'bg-ink text-white' : 'text-ink'}`}>
+        {/* Always works: it saves this product's choice. The shadow itself
+            only draws on a transparent (cut-out) photo. */}
+        {[true, false].map(value => <button key={String(value)} type="button" aria-pressed={shadowEnabled === value}
+          disabled={busy || (shadowEnabled === value && !askAfterCutout)} onClick={() => void choose(value)}
+          className={`rounded-full px-4 py-1.5 text-xs font-semibold disabled:cursor-default ${shadowEnabled === value ? 'bg-ink text-white' : 'text-ink'}`}>
           {value ? 'On' : 'Off'}
         </button>)}
       </div>

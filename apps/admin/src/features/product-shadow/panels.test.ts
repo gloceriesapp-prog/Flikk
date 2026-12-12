@@ -30,11 +30,13 @@ test('background panel says what the photo is and offers the right action', () =
   assert.doesNotMatch(removed, />Remove background</);
 });
 
-test('shadow is unavailable until the background is removed', () => {
+test('the shadow choice works before the background is removed; it just does not draw yet', () => {
   const markup = shadow({ imageHasAlpha: false, shadowEnabled: true, askAfterCutout: false });
-  assert.match(markup, new RegExp(NO_ALPHA_NOTE.replace('.', '\\.')));
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 2, 'On and Off both disabled');
+  assert.match(markup, /it will show once this photo has a transparent background/);
+  assert.ok(markup.includes(NO_ALPHA_NOTE));
+  assert.equal((markup.match(/disabled=""/g) ?? []).length, 1, 'only the already-chosen On is inactive; Off can be clicked');
   assert.doesNotMatch(markup, /<ellipse/);
+  assert.match(shadow({ imageHasAlpha: false, shadowEnabled: false, askAfterCutout: false }), /Off: no shadow for this product/);
 });
 
 test('right after a cut-out it asks once whether to keep the shadow', () => {
