@@ -43,3 +43,19 @@ export function notchedCardPath(width: number, height: number, diameter: number,
     `A${R} ${R} 0 0 0 ${cx} ${cy - R}H${leftCx}` +
     `A${R} ${R} 0 0 0 ${exitX} ${exitY}A${f} ${f} 0 0 1 ${bottomX} ${height}${end}`;
 }
+
+// Cart "You may also like" tile, measured from the reference design (a 183 px
+// wide card): every size is a share of the tile width, so it holds on any phone.
+// Corners use iOS's continuous (squircle) curve; Android draws a plain arc.
+export const CART_PREVIEW_TILE = { background: '#FAFAFA', border: '#E5E5E6' } as const;
+export function cartPreviewTileMetrics(width: number) {
+  const add = Math.max(28, Math.round(width * 0.29));
+  return {
+    height: width * 1.3,
+    radius: Math.round(width * 0.14),
+    add,
+    addRadius: Math.round(add * 0.2),
+    right: Math.round(width * 0.08),
+    bottom: Math.round(width * 0.07),
+  };
+}

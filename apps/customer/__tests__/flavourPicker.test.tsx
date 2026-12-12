@@ -82,11 +82,11 @@ it('adds the chosen price/identity, retains the original, and blocks sold-out fl
   await fireEvent.press(view.getByRole('button', { name: 'Add Badam Milk, 170 ml to cart' }));
   expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ optionId: undefined, price: 20 }), undefined);
 });
-it('shows the reference ADD layout without counting flavours as pack sizes', async () => {
+it('shows the + tile layout without counting flavours as pack sizes', async () => {
   const view = await render(<ProductCardView product={product} onAdd={jest.fn()} onPress={jest.fn()} isAvailable />);
+  // Every card is the cart's tile: an icon-only + on the photo, no ADD text.
   expect(view.getByRole('button', { name: 'Add Badam Milk to cart' })).toBeTruthy();
-  expect(view.getByText('ADD')).toBeTruthy();
-  expect(view.getByText('2 options')).toBeTruthy();
+  expect(view.queryByText('ADD')).toBeNull();
   expect(view.queryByText(/\(\d+ options?\)/)).toBeNull();
   expect(view.getByText('170 ml')).toBeTruthy();
 });

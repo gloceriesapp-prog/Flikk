@@ -1,13 +1,13 @@
 'use client';
 
 // The "Text headline" background for a premium photo: the admin's words in
-// capitals, as large as fits, centred near the top of a 720x810 card, like a
+// capitals, as large as fits, centred near the top of an 800x1040 card, like a
 // poster. The product is placed over its lower part by Photoroom (the server
 // sends this as a static background, lib/photoroom.ts TEXT_PADDING). Drawn
 // here with the app's Gilroy Black so the server needs no fonts.
 
-const FRAME = { width: 720, height: 810 };
-const TEXT_BOX = { top: 56, width: 640, height: 290 };
+const FRAME = { width: 800, height: 1040 };
+const TEXT_BOX = { top: 72, width: 711, height: 372 };
 const LINE_HEIGHT = 0.9;
 let fontReady: Promise<void> | null = null;
 

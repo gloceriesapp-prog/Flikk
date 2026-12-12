@@ -33,6 +33,8 @@ import type { Product } from '../../screens/home/products/types';
 
 interface Props { product: Product; visible: boolean; onClose: () => void }
 
+const HERO_MARGIN = 12;
+
 export function ProductDetailSheet(props: Props) {
   useLanguageRender();
   if (!props.visible) return null;
@@ -75,7 +77,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
   const [cartBarHeight, setCartBarHeight] = useState(0);
   const scrollY = useSharedValue(0);
   // The header title appears once ~30% of the photo has scrolled away.
-  const titleShowAt = (width * 810 / 720) * 0.3;
+  const titleShowAt = (width - 2 * HERO_MARGIN) * 0.3;
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollY.value = Math.max(0, event.contentOffset.y);
   });
@@ -143,7 +145,10 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingTop: headerHeight }}
         >
-          <View style={{ width: '100%', aspectRatio: 720 / 810, borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' }}>
+          {/* The photo in a framed box: full width less a margin, square, the
+              product fitted whole inside (same frame language as the cards). */}
+          <View style={{ backgroundColor: '#FFFFFF', paddingHorizontal: HERO_MARGIN, paddingTop: 4, paddingBottom: 12 }}>
+          <View style={{ width: '100%', aspectRatio: 1, borderRadius: 18, borderCurve: 'continuous', borderWidth: 1, borderColor: '#F2F3F3', backgroundColor: '#FFFFFF', overflow: 'hidden' }}>
             <ProductImageGallery key={selectedOptionId} variant="hero" images={heroPhotos} />
             {hasRatings && (
               <View className="absolute bottom-2.5 right-3 flex-row items-center gap-1 rounded-full bg-white/85 px-2 py-1">
@@ -153,6 +158,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
                 </Text>
               </View>
             )}
+          </View>
           </View>
           <View>
             <ProductDetailInfo

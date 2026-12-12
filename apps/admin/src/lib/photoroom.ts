@@ -11,18 +11,18 @@ export * from './photoroomPresets';
 
 export const PHOTOROOM_URL = 'https://image-api.photoroom.com/v2/edit';
 // Same card frame and safe box as the rembg cut-out (workers/image-cutout
-// FRAME 720x810, SAFE 648x668): 36px left/right, 71px top/bottom.
-export const FRAME = { width: 720, height: 810 } as const;
-export const SAFE_PADDING = { left: 36, right: 36, top: 71, bottom: 71 } as const;
+// FRAME 800x1040, SAFE 720x856): 40px left/right, 92px top/bottom.
+export const FRAME = { width: 800, height: 1040 } as const;
+export const SAFE_PADDING = { left: 40, right: 40, top: 92, bottom: 92 } as const;
 // The edit request: background removed, product fitted (never stretched or
-// cropped) inside the safe box of a 720x810 frame.
+// cropped) inside the safe box of an 800x1040 frame.
 // - AI presets: background drawn from the preset prompt. AI backgrounds draw
 //   their own matching shadow, so no separate shadow option (Photoroom docs
 //   advise against combining them).
-// - text: the headline background (720x810, drawn in the admin) as a static
+// - text: the headline background (800x1040, drawn in the admin) as a static
 //   background with a soft AI shadow; the product sits lower, over the
 //   bottom of the headline (TEXT_PADDING, a part of the same safe box).
-export const TEXT_PADDING = { left: 60, right: 60, top: 280, bottom: 71 } as const;
+export const TEXT_PADDING = { left: 67, right: 67, top: 360, bottom: 92 } as const;
 
 // prompt: the admin's edited first part (cleanPromptBase); else the preset's.
 export interface EditOptions { preset: PresetId; color?: string | null; background?: Blob; prompt?: string | null }
@@ -101,7 +101,7 @@ export async function headlineBackground(dataUrl: unknown): Promise<Blob> {
   if (!match || match[1].length > 4_000_000) throw new PhotoroomError('The headline picture is missing or too large.');
   const input = Buffer.from(match[1], 'base64');
   const { width, height } = await sharp(input, { limitInputPixels: 1_000_000 }).metadata();
-  if (width !== FRAME.width || height !== FRAME.height) throw new PhotoroomError('The headline picture must be 720x810.');
+  if (width !== FRAME.width || height !== FRAME.height) throw new PhotoroomError('The headline picture must be 800x1040.');
   return new Blob([new Uint8Array(await sharp(input).png().toBuffer())], { type: 'image/png' });
 }
 

@@ -60,6 +60,7 @@ import { CheckoutSkeleton } from './components/CheckoutSkeleton';
 import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
 import { ScheduleChooser, scheduleChoiceValid } from './components/ScheduleChooser';
 import type { AppStackParamList } from '../../navigation/types';
+import { useIsOutsideOperatingHours, useReopenLabel } from '../../utils/useOperatingHours';
 import { CheckoutHeader, type CheckoutHeaderProps } from './components/CheckoutHeader';
 import { CheckoutScrollLayout } from './components/CheckoutScrollLayout';
 
@@ -248,11 +249,22 @@ export function CartScreen({ navigation, route }: Props) {
   }
 
 
+  const orderingHoursClosed = useIsOutsideOperatingHours();
+  const reopenLabel = useReopenLabel();
   const header: CheckoutHeaderProps = {
     hasItems: items.length > 0, window: deliveryWindow, quote,
     statusLabel: preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
       : storeClosed ? 'Store closed' : orderingClosedIssue ? 'Ordering unavailable'
       : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : undefined,
+    // Closed right now: the sign replaces the clock or the calendar line, even
+    // when the cart is booked for later (the slot stays in the chooser below).
+    // Only the server's own reopening time is shown; a closed shop sends none.
+    // A booked cart is checked as scheduled, so availability no longer says
+    // "closed": the live ordering hours (delivery settings) cover that case.
+    closed: storeClosed || orderingClosedIssue || orderingHoursClosed
+      ? { reopensAt: reopeningTime(orderingClosedIssue?.message) ?? (orderingHoursClosed
+        ? translateUI('ui.store_reopens_day_at', { value1: reopenLabel.day === 'today' ? translateUI('ui.today', undefined, 'today') : translateUI('ui.tomorrow', undefined, 'tomorrow'), value2: reopenLabel.time }, 'Opens {value1} at {value2}')
+        : undefined) } : undefined,
     onBack: () => navigation.goBack(), onWishlist: () => navigation.navigate('Wishlist'),
   };
 
@@ -444,4 +456,10 @@ export function CartScreen({ navigation, route }: Props) {
       )}
     </View>
   );
+}
+
+// "Ordering is closed. We reopen at 7:00 AM IST." -> "Opens at 7:00 AM".
+export function reopeningTime(message: string | undefined): string | undefined {
+  const time = message?.match(/reopen at (.+?)\s*IST/i)?.[1];
+  return time ? translateUI('ui.store_reopens_at', { value1: time }, 'Opens at {value1}') : undefined;
 }

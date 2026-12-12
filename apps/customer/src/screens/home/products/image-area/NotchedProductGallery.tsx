@@ -1,9 +1,10 @@
 import { translateUI , useLanguageRender} from "../../../../features/language/translate";
 /** @jsxImportSource react */
 import { memo, useId, useMemo, useState } from 'react';
-import { PanResponder, View } from 'react-native';
+import { View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { ClipPath, Defs, ForeignObject, G, Path } from 'react-native-svg';
-import Animated, { useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useAdjacentImagePreload } from '../../../../components/media/useImageLookahead';
 import { AppImage } from '../../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../theme/placeholderImage';
@@ -37,18 +38,22 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
   const photos = images.length ? images : [PLACEHOLDER_IMAGE_URI];
   const pathProps = useAnimatedProps(() => ({ d: notchedCardPath(width, height, diameter, Math.max(0, buttonWidth.value - diameter), notched) }));
   const slideProps = useAnimatedProps(() => ({ matrix: [1, 0, 0, 1, offset.value, 0] }));
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, gesture) => photos.length > 1 && Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3,
-    onPanResponderGrant: () => setSwiped(true),
-    onPanResponderMove: (_, gesture) => { offset.set(Math.min(0, Math.max(-(photos.length - 1) * width, -index * width + gesture.dx))); },
-    onPanResponderRelease: (_, gesture) => {
-      const delta = Math.abs(gesture.dx) > width * 0.2 || Math.abs(gesture.vx) > 0.4 ? (gesture.dx < 0 ? 1 : -1) : 0;
-      const next = Math.min(photos.length - 1, Math.max(0, index + delta));
-      setIndex(next); offset.set(withTiming(-next * width, { duration: 180 }));
-    },
-    onPanResponderTerminate: () => { offset.set(withTiming(-index * width, { duration: 180 })); },
-  }), [photos.length, index, width, offset]);
-  return <View testID="product-photo-pager" style={{ width, height }} {...pan.panHandlers}>
+  // Sideways drags page the photos on the UI thread; vertical drags still
+  // scroll the list and taps still reach the card (it never activates on them).
+  const pan = useMemo(() => Gesture.Pan()
+    .enabled(photos.length > 1)
+    .activeOffsetX([-10, 10])
+    .failOffsetY([-12, 12])
+    .withTestId('product-photo-pan')
+    .onStart(() => { runOnJS(setSwiped)(true); })
+    .onUpdate(event => { offset.set(Math.min(0, Math.max(-(photos.length - 1) * width, -index * width + event.translationX))); })
+    .onEnd(event => {
+      const flick = Math.abs(event.translationX) > width * 0.2 || Math.abs(event.velocityX) > 400;
+      const next = Math.min(photos.length - 1, Math.max(0, index + (flick ? (event.translationX < 0 ? 1 : -1) : 0)));
+      offset.set(withTiming(-next * width, { duration: 180 }));
+      runOnJS(setIndex)(next);
+    }), [photos.length, width, offset, index]);
+  return <GestureDetector gesture={pan}><View testID="product-photo-pager" style={{ width, height }}>
     <AdjacentPhotoWarmer photos={photos} index={index} />
     <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} accessible={false}>
       <Defs><ClipPath id={id}><AnimatedPath animatedProps={pathProps} /></ClipPath></Defs>
@@ -72,5 +77,5 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
       {cardDotWindow(photos.length, index).map(i => <View key={i} style={{ width: 6, height: 6, borderRadius: 3,
         borderWidth: 1, borderColor: '#738078', backgroundColor: i === index ? '#738078' : '#FFFFFF' }} />)}
     </View>}
-  </View>;
+  </View></GestureDetector>;
 });

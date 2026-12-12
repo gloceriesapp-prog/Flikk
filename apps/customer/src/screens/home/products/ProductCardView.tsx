@@ -11,7 +11,7 @@ import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPic
 import { useSharedValue, withTiming, ReduceMotion, Easing } from 'react-native-reanimated';
 import { ProductCardWidthContext } from './ProductCardLayout';
 import { NotchedProductGallery } from './image-area/NotchedProductGallery';
-import { CART_CONTROL_DURATION, PHOTO_HEIGHT_RATIO, notchedCardMetrics } from './image-area/notchedCardGeometry';
+import { CART_CONTROL_DURATION, CART_PREVIEW_TILE, PHOTO_HEIGHT_RATIO, cartPreviewTileMetrics, notchedCardMetrics } from './image-area/notchedCardGeometry';
 import { stockLabel } from '../../../components/stockLabel';
 import { ProductCardCartControl } from './ProductCardCartControl';
 import { discountPercentLabel } from '../../../components/priceComparison';
@@ -70,7 +70,7 @@ const BADGE_PATH = (() => {
 })();
 const rupees = (value: number) => `₹${Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2)}`;
 
-function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, cartPreview = false, onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
+function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, cartPreview = true, onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
   useLanguageRender();
   const {
     id,
@@ -107,10 +107,11 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const [measuredWidth, setImageWidth] = useState(0);
   const imageWidth = knownWidth ?? measuredWidth;
   const metrics = notchedCardMetrics(imageWidth || 120);
+  const tile = cartPreviewTileMetrics(imageWidth || 98);
   const expanded = isAvailable && quantity > 0 && !chooseOptions;
   // ADD sits in the price row at the right (about half the card wide), then
   // the stepper. With a choice of packs/flavours it says "N options" under ADD.
-  const addWidth = cartPreview ? 34 : Math.round(Math.max(60, (imageWidth || 120) * 0.5));
+  const addWidth = cartPreview ? tile.add : Math.round(Math.max(60, (imageWidth || 120) * 0.5));
   const stepperWidth = cartPreview ? Math.min(84, Math.max(44, (imageWidth || 98) - 14)) : Math.max(84, addWidth);
   const optionCount = chooseOptions ? Math.max(additionalSizeCount + 1, product.options?.length ?? 0) : 0;
   const optionsLabel = optionCount > 1 ? translateUI('ui.product_card_options', { value1: optionCount }, '{value1} options') : undefined;
@@ -121,7 +122,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   }, [expanded, stepperWidth, addWidth, buttonWidth]);
 
   const cartControl = (
-    <ProductCardCartControl iconOnly={cartPreview} disabled={!isAvailable} name={displayName} quantity={quantity} chooseOptions={chooseOptions} compact={compact} addWidth={addWidth} pillWidth={stepperWidth} animatedWidth={buttonWidth} optionsLabel={cartPreview ? undefined : optionsLabel}
+    <ProductCardCartControl iconOnly={cartPreview} iconRadius={cartPreview ? tile.addRadius : undefined} disabled={!isAvailable} name={displayName} quantity={quantity} chooseOptions={chooseOptions} compact={compact} addWidth={addWidth} pillWidth={stepperWidth} animatedWidth={buttonWidth} optionsLabel={cartPreview ? undefined : optionsLabel}
       onAdd={() => {
         if (!isAvailable) return;
         if (chooseOptions) { onAdd?.(); return; }
@@ -138,7 +139,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
           tucked into the top-left corner. */}
       {showImage && (
         <View testID={`product-image-${id}`} className={`relative w-full overflow-hidden rounded-[18px] ${onDark ? 'bg-white/10' : 'bg-[#F6F7F9]'}`}
-          style={{ aspectRatio: cartPreview ? 1 / 1.34 : 1 / PHOTO_HEIGHT_RATIO, ...(cartPreview ? { borderWidth: 1, borderColor: '#EEEEF2', borderRadius: 13, backgroundColor: '#F9F9F9' } : {}) }}
+          style={{ aspectRatio: cartPreview ? 1 / 1.3 : 1 / PHOTO_HEIGHT_RATIO, ...(cartPreview ? { borderWidth: 1, borderColor: CART_PREVIEW_TILE.border, borderRadius: tile.radius, borderCurve: 'continuous', backgroundColor: CART_PREVIEW_TILE.background } : {}) }}
           onLayout={event => {
             if (knownWidth !== undefined) return;
             const width = event.nativeEvent?.layout?.width;
@@ -146,9 +147,9 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
           }}>
           {imageWidth > 0 && <NotchedProductGallery key={`${id}:${photos.join('|')}:${imageWidth}`}
-            images={photos} width={imageWidth} height={cartPreview ? imageWidth * 1.34 : metrics.height}
-            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? '#F9F9F9' : undefined} photoTint={cartPreview ? 'rgba(0,0,0,0.024)' : undefined} />}
-          {cartPreview && <View style={{ position: 'absolute', right: 7, bottom: 8 }}>{cartControl}</View>}
+            images={photos} width={imageWidth} height={cartPreview ? tile.height : metrics.height}
+            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
+          {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}
           {badge ? <ProductMerchandisingBadge label={badge} cardWidth={imageWidth || 120} /> : discount && discount !== '<1' ? (
             <View pointerEvents="none" accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}
               className="absolute left-0 top-0 items-center" style={{ width: BADGE_W, height: BADGE_H + BADGE_ZIG, paddingTop: 5 }}>
@@ -168,17 +169,23 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
       {/* Name and pack size; then MRP over price with ADD at the right.
           Fixed name and MRP heights keep the details aligned across cards.
           Extra notes go under the price. */}
-      <View className="px-0.5 pt-2.5">
-        <Text style={cardText.name} className={onDark ? 'text-white' : 'text-[#1E2026]'} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={cardText.weight} className={`${cartPreview ? 'mt-1' : 'mt-2'} ${onDark ? 'text-white/75' : 'text-[#86898F]'}`}
+      <View className={cartPreview ? 'px-0.5 pt-2' : 'px-0.5 pt-2.5'}>
+        <Text style={cartPreview ? cardText.tileName : cardText.name} className={onDark ? 'text-white' : cartPreview ? 'text-[#1A1A1A]' : 'text-[#1E2026]'} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={cartPreview ? cardText.tileWeight : cardText.weight} className={`${cartPreview ? 'mt-1' : 'mt-2'} ${onDark ? 'text-white/75' : 'text-[#86898F]'}`}
           accessibilityLabel={weight.trim() && additionalSizeCount > 0 ? translateUI("ui.fde5aa8899a6cfe3", {value1: weight, value2: additionalSizeCount, value3: additionalSizeCount === 1 ? 'size' : 'sizes'}, "{value1}, {value2} more {value3}") : weight}>{weight.trim()}</Text>
-        <View className="mt-1.5 flex-row items-center justify-between gap-1">
+        {cartPreview ? (
+          // Tile card: price, then the struck MRP beside it on one line.
+          <View className="mt-1 flex-row items-baseline gap-1">
+            <Text numberOfLines={1} style={cardText.price} className={ink}>{rupees(price)}</Text>
+            {mrp != null && <Text numberOfLines={1} style={cardText.mrp} className={`flex-shrink line-through ${muted}`}>{rupees(mrp)}</Text>}
+          </View>
+        ) : <View className="mt-1.5 flex-row items-center justify-between gap-1">
           <View className="min-w-0 flex-shrink">
-            {(!cartPreview || mrp != null) && <Text numberOfLines={1} className={`h-[15px] text-[11.5px] leading-[15px] line-through ${muted}`}>{mrp != null ? rupees(mrp) : ''}</Text>}
+            <Text numberOfLines={1} className={`h-[15px] text-[11.5px] leading-[15px] line-through ${muted}`}>{mrp != null ? rupees(mrp) : ''}</Text>
             <Text numberOfLines={1} className={`text-[16px] font-extrabold leading-[21px] ${ink}`}>{rupees(price)}</Text>
           </View>
-          {!cartPreview && cartControl}
-        </View>
+          {cartControl}
+        </View>}
         {product.slotDelivery === 'required' ? <View className="mt-1.5"><SlotDeliveryTag onDark={onDark} /></View> : null}
         {stockStatus ? <Text className="mt-1 text-[11px] font-semibold leading-[15px]" style={{ color: onDark ? '#FFB4AB' : '#D92D20' }}>{stockStatus}</Text> : null}
         {product.preorder ? (
@@ -233,4 +240,10 @@ export function SelfServiceProductCardView(
 const cardText = StyleSheet.create({
   name: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 18, height: 36, letterSpacing: -0.15, includeFontPadding: false },
   weight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, height: 18, includeFontPadding: false },
+  // Tile card text, measured from the reference (2-line name, grey size,
+  // price with the struck MRP beside it). Fixed heights keep rows aligned.
+  tileName: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 17.5, height: 35, letterSpacing: -0.15, includeFontPadding: false },
+  tileWeight: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 17, height: 17, includeFontPadding: false },
+  price: { fontFamily: APP_FONT.extrabold, fontSize: 16, lineHeight: 21, includeFontPadding: false },
+  mrp: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 21, includeFontPadding: false },
 });

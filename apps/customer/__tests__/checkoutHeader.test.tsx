@@ -13,7 +13,8 @@ beforeEach(()=>jest.clearAllMocks());
 it.each([360,430])('shows the real ETA and server-bill savings at %s dp',async width=>{
  const view=await render(<View style={{width}}><CheckoutHeader {...props}/></View>);
  expect(view.getByRole('header',{name:'Estimated delivery in 35 minutes'})).toBeTruthy();
- expect(view.getByText('35',{includeHiddenElements:true})).toBeTruthy();
+ // The flip clock shows each digit of the upper bound on its own panel.
+  for (const digit of ['3','5']) expect(view.getAllByText(digit,{includeHiddenElements:true}).length).toBeGreaterThan(0);
  expect(view.getByText('Your savings on this order!')).toBeTruthy();
  expect(view.getByText('₹25')).toBeTruthy();
  expect(view.queryByText('22')).toBeNull();
@@ -21,7 +22,9 @@ it.each([360,430])('shows the real ETA and server-bill savings at %s dp',async w
 it('keeps the complete slower-category range rather than shortening the delivery promise',async()=>{
  const view=await render(<CheckoutHeader {...props} window={{min:45,max:60}}/>);
  expect(view.getByRole('header',{name:'Estimated delivery in 45–60 minutes'})).toBeTruthy();
- expect(view.getByText('45–60',{includeHiddenElements:true})).toBeTruthy();
+ // Never the shorter 45: the clock shows the upper bound, 60.
+  for (const digit of ['6','0']) expect(view.getAllByText(digit,{includeHiddenElements:true}).length).toBeGreaterThan(0);
+  expect(view.queryByText('4',{includeHiddenElements:true})).toBeNull();
 });
 it.each(['Store closed','Pre-order · Tomorrow morning','Choose a delivery time'])('shows %s instead of an immediate ETA',async statusLabel=>{
  const view=await render(<CheckoutHeader {...props} statusLabel={statusLabel}/>);

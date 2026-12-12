@@ -1,7 +1,8 @@
 export const HORIZONTAL_PRODUCT_CARD_GAP = 12;
 
-// About 2.9 cards per phone width: bigger cards and photos, with the next
-// card clearly peeking in from the right so the row reads as scrollable.
+// Three full cards and a slice of the fourth, so the row reads as
+// scrollable: (screen - 16 left padding - 3 gaps) / 3.25.
+export const HORIZONTAL_VISIBLE_CARDS = 3.25;
 export function horizontalProductCardWidth(viewportWidth: number): number {
-  return Math.min(134, Math.max(104, Math.floor((viewportWidth - 32) / 2.9)));
+  return Math.min(134, Math.max(96, Math.floor((viewportWidth - 16 - 3 * HORIZONTAL_PRODUCT_CARD_GAP) / HORIZONTAL_VISIBLE_CARDS)));
 }

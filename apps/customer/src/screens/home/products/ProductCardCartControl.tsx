@@ -15,6 +15,8 @@ interface Props {
   compact: boolean;
   disabled?: boolean;
   iconOnly?: boolean;
+  /** Corner radius of the square icon-only box (defaults to ADD_BOX_RADII). */
+  iconRadius?: number;
   addWidth?: number;
   pillWidth?: number;
   animatedWidth?: SharedValue<number>;
@@ -39,11 +41,11 @@ export const COMPACT_ADD_HEIGHT = 34;
 // every corner reads as the same clean curve.
 export const ADD_BOX_RADII = { borderRadius: 12, overflow: 'hidden' } as const;
 
-export const ProductCardCartControl = memo(function ProductCardCartControl({ name, quantity, chooseOptions, compact, iconOnly = false, disabled = false, addWidth: suppliedAddWidth, pillWidth: suppliedPillWidth, animatedWidth: sharedWidth, optionsLabel, onAdd, onIncrement, onDecrement }: Props) {
+export const ProductCardCartControl = memo(function ProductCardCartControl({ name, quantity, chooseOptions, compact, iconOnly = false, iconRadius, disabled = false, addWidth: suppliedAddWidth, pillWidth: suppliedPillWidth, animatedWidth: sharedWidth, optionsLabel, onAdd, onIncrement, onDecrement }: Props) {
   useLanguageRender();
   const expanded = !disabled && quantity > 0 && !chooseOptions;
   const strip = !disabled && !expanded && optionsLabel ? OPTIONS_STRIP : 0;
-  const height = iconOnly ? 34 : compact ? COMPACT_ADD_HEIGHT : ADD_HEIGHT;
+  const height = iconOnly ? suppliedAddWidth ?? 34 : compact ? COMPACT_ADD_HEIGHT : ADD_HEIGHT;
   const addWidth = suppliedAddWidth ?? (compact ? 56 : 64);
   const pillWidth = suppliedPillWidth ?? (compact ? 88 : 96);
   const localWidth = useSharedValue(expanded ? pillWidth : addWidth);
@@ -58,7 +60,7 @@ export const ProductCardCartControl = memo(function ProductCardCartControl({ nam
   // 44 pt touch target around the shorter box.
   const hitSlop = { top: Math.max(0, (44 - height) / 2), bottom: Math.max(0, (44 - height) / 2), left: 4, right: 4 };
 
-  return <Animated.View style={[{ height }, styles.lift, ADD_BOX_RADII, animatedStyle]}>
+  return <Animated.View style={[{ height }, styles.lift, ADD_BOX_RADII, iconRadius != null && { borderRadius: iconRadius }, animatedStyle]}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: disabled ? '#F1F2F4' : iconOnly && !expanded ? '#FFFFFF' : BRAND }]} />
     {expanded ? <View style={[styles.row, { paddingHorizontal: 3 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: name}, "Decrease quantity of {value1}")}
@@ -80,7 +82,7 @@ export const ProductCardCartControl = memo(function ProductCardCartControl({ nam
         <Text style={styles.optionsLabel} numberOfLines={1}>{optionsLabel}</Text>
       </View>}
     </Pressable>}
-    {!expanded && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.outline, { borderColor: disabled ? '#D9DBE0' : BRAND }]} />}
+    {!expanded && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.outline, { borderColor: disabled ? '#D9DBE0' : BRAND }, iconRadius != null && { borderRadius: iconRadius }]} />}
   </Animated.View>;
 });
 

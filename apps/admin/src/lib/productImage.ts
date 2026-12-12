@@ -1,14 +1,15 @@
-// Product photos use a 720x810 frame without generated coloured borders.
-// Prepared 8:9 artwork keeps its composition. Other photos lose plain outer
+// Product photos use an 800x1040 (10:13) frame, the app's product tile
+// (1 wide to 1.3 tall), without generated coloured borders.
+// Prepared 10:13 artwork keeps its composition. Other photos lose plain outer
 // borders first; then a photo close to the card's shape fills the card edge to
 // edge (centre-cropping at most a sliver), and anything else fits whole with
 // transparent gaps, so no colour band is ever baked in.
 import sharp from 'sharp';
 
-export const PRODUCT_IMAGE_WIDTH = 720;
-export const PRODUCT_IMAGE_HEIGHT = 810;
+export const PRODUCT_IMAGE_WIDTH = 800;
+export const PRODUCT_IMAGE_HEIGHT = 1040;
 const CARD_RATIO = PRODUCT_IMAGE_WIDTH / PRODUCT_IMAGE_HEIGHT;
-// Fill the card when the photo's shape is within 20% of 8:9: a square photo
+// Fill the card when the photo's shape is within 20% of 10:13: a square photo
 // loses ~6% on each side; a much wider or taller one is shown whole instead.
 export const FILL_MAX_RATIO_GAP = 0.2;
 
@@ -79,7 +80,7 @@ async function detectFrame(input: Buffer): Promise<{ left: number; top: number; 
   return box.width > width * 0.5 && box.height > height * 0.5 ? box : null;
 }
 
-// removeBand: also clean an image that is already 720x810 but has a solid
+// removeBand: also clean an image that is already 800x1040 but has a solid
 // band baked in (photos saved by an older upload step).
 export async function fitProductImage(input: Buffer, options: { removeBand?: boolean } = {}): Promise<Buffer> {
   const metadata = await open(input).metadata();

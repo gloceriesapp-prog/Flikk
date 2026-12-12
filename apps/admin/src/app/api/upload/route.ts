@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     // Content artwork retains more detail than thumbnail photographs.
     const maxDimension = ['appsui', 'banners', 'festivals', 'illustrations'].includes(folder) ? 2048 : 800;
     const input = Buffer.from(await file.arrayBuffer());
-    // Product photos are framed to the card's 720×810; other folders keep their shape.
+    // Product photos are framed to the card's 800×1040; other folders keep their shape.
     const webpBuffer = folder === 'products' ? await fitProductImage(input) : await sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'warning' })
       .timeout({seconds:8})
       .rotate()

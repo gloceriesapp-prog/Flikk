@@ -23,7 +23,8 @@ export async function normalizeImage(input: Buffer, format: 'webp' | 'jpeg'): Pr
     const metadata = await image.metadata();
     if (!['jpeg', 'png', 'webp', 'heif'].includes(metadata.format ?? '') || (metadata.pages ?? 1) > 1)
       throw new AppError(400, 'INVALID_IMAGE', 'Choose a JPG, PNG or WebP photo.');
-    image.rotate().resize(format === 'jpeg' ? 1600 : 800, format === 'jpeg' ? 1600 : 800, { fit: 'inside', withoutEnlargement: true });
+    // Photos fit the app's 800x1040 product tile (admin's frame); documents keep 1600px.
+    image.rotate().resize(format === 'jpeg' ? 1600 : 800, format === 'jpeg' ? 1600 : 1040, { fit: 'inside', withoutEnlargement: true });
     // Re-encoding strips metadata; documents stay private and retain legibility.
     return await (format === 'webp' ? image.webp({ quality: 80 }) : image.jpeg({ quality: 85 })).toBuffer();
   } catch (error) {

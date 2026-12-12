@@ -27,7 +27,7 @@ function CropPreview({ file, crop, onChange, onReady }: {
   const fill = crop.mode === 'fill';
   return <div className="grid gap-5 sm:grid-cols-[240px_1fr]">
     <div>
-      <div className="relative mx-auto aspect-[8/9] w-full max-w-60" aria-label="Product card crop preview">
+      <div className="relative mx-auto aspect-[10/13] w-full max-w-60" aria-label="Product card crop preview">
         <div className="absolute inset-0 overflow-hidden rounded-2xl border border-border bg-[#F9FAFB]">
         {photo && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}

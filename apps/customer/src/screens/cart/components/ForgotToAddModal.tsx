@@ -28,6 +28,7 @@ import { useState } from 'react';
 import { BlurView } from 'expo-blur';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/AppIcon';
 import { ProductCard } from '../../home/products/ProductCard';
@@ -65,7 +66,8 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1">
+      {/* A Modal is its own native root: card photo swipes need a gesture root here. */}
+      <GestureHandlerRootView className="flex-1">
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: topStripHeight }]}>
           <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
           <View className="absolute inset-0 bg-black/10" />
@@ -92,7 +94,7 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
             </View>
           </ScrollView>
         </View>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

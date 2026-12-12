@@ -100,19 +100,23 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
     || !!(product.options?.length && onSelectOption) || !!(product.preorder && onSelectPreorder)
     || !!(product.servingOptions?.length && onSelectServing);
 
+  // "Frozen · 100g": the size is the selected pack's when there are several.
+  const detailLine = [product.categoryLabel, selectedVariant?.label ?? weight].filter(Boolean).join(' • ');
+
   return (
     <View className="gap-3 bg-[#f6f6f6] px-3 pb-4 pt-3">
       <View className="gap-3 rounded-2xl bg-[#FFFFFF] px-4 py-4">
         <View className="flex-row items-start justify-between gap-3">
-          <Text className="flex-1 text-[18px] leading-[24px] text-ink" style={{ fontFamily: APP_FONT.bold }}>
+          <Text className="flex-1 text-[22px] leading-[28px] text-[#1A1A1A]" style={{ fontFamily: APP_FONT.bold }}>
             {displayName}
             {localName ? translateUI("ui.65de8fe2269137fb", {value1: localName}, " ({value1})") : ''}
           </Text>
         </View>
 
-        {/* The selected pack's live price sits directly below the title. */}
+        {/* Category and the selected pack's size, then its live price. */}
+        {detailLine ? <Text numberOfLines={1} className="-mt-1.5 text-[15px] leading-[20px] text-[#6B6F76]" style={{ fontFamily: APP_FONT.medium }}>{detailLine}</Text> : null}
         <View className="-mt-1 gap-1">
-          <ProductPriceRow price={displayPrice} originalPrice={displayOriginalPrice} size={18} showMrpLabel />
+          <ProductPriceRow price={displayPrice} originalPrice={displayOriginalPrice} size={22} discountStyle="pill" />
           {(selectedVariant?.unitPriceLabel ?? unitPriceLabel) ? (
             <Text className="text-[13px] text-ink/70">{selectedVariant?.unitPriceLabel ?? unitPriceLabel}</Text>
           ) : null}
@@ -129,8 +133,7 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
           />
         ) : null}
 
-        {requiresChickenCut(product) && !hasRealVariants ? <View>
-          <Text className="text-[14px] font-bold text-ink">{weight}</Text>
+        {requiresChickenCut(product) && !hasRealVariants && lowStock ? <View>
           {lowStock ? <Text className="mt-1 text-[11px] font-semibold leading-[16px] text-[#8A8F98]">{lowStock}</Text> : null}
         </View> : null}
         {requiresChickenCut(product) && onSelectCut ? (
@@ -149,10 +152,9 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
           <ProductServingOptions options={product.servingOptions} selected={selectedServing} onSelect={onSelectServing} />
         ) : null}
 
-        {!hasRealVariants && !requiresChickenCut(product) && <View className={hasOptions ? '' : '-mt-2'}>
-          <Text className="text-[14px] font-bold text-ink">{weight}</Text>
-          {lowStock ? <Text className="mt-1 text-[11px] font-semibold leading-[16px] text-[#8A8F98]">{lowStock}</Text> : null}
-        </View>}
+        {!hasRealVariants && !requiresChickenCut(product) && lowStock ? <View className={hasOptions ? '' : '-mt-2'}>
+          <Text className="text-[11px] font-semibold leading-[16px] text-[#8A8F98]">{lowStock}</Text>
+        </View> : null}
 
         {storeName && (
           <>

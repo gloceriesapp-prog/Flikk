@@ -1,7 +1,7 @@
 """Product photo cut-out and fitting for the Gloceries catalogue.
 
 rembg removes the background; everything else (quality check, crop, scale,
-centre, background fill, export) is Pillow. Output is always a 720x810 WebP
+centre, background fill, export) is Pillow. Output is always an 800x1040 WebP
 filled edge to edge with #F9FAFB: no transparency, border, shadow or glow.
 """
 from __future__ import annotations
@@ -11,10 +11,10 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageDraw
 
-FRAME_W, FRAME_H = 720, 810
+FRAME_W, FRAME_H = 800, 1040
 BACKGROUND = (0xF9, 0xFA, 0xFB)
 # Safe box every product is scaled to touch on its longer side (90% x 82.5%).
-SAFE_W, SAFE_H = 648, 668
+SAFE_W, SAFE_H = 720, 856
 # Pixels at or below this alpha are leftover haze: ignored for the crop and dropped.
 ALPHA_CUTOFF = 60
 LOW_RES_SCALE = 2.0  # enlarging more than this still ships, flagged for review

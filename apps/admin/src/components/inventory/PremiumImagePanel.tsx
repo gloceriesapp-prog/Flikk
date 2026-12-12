@@ -137,7 +137,7 @@ function HeadlineFields({ canvasRef, headline, background, color, onChange }: {
         </div>
       </div>
       <div className="relative w-[120px] shrink-0">
-        <canvas ref={canvasRef} className="aspect-[8/9] w-full rounded-xl border border-border" aria-label="Headline preview" />
+        <canvas ref={canvasRef} className="aspect-[10/13] w-full rounded-xl border border-border" aria-label="Headline preview" />
         {/* Where Photoroom places the product (TEXT_PADDING). */}
         <span className="pointer-events-none absolute rounded-md border border-dashed border-ink/30" style={{ left: '8.3%', right: '8.3%', top: '34.6%', bottom: '8.8%' }} />
       </div>
@@ -222,7 +222,7 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
 function Photo({ url, label }: { url: string | null; label: string }) {
   return (
     <figure className="flex flex-1 flex-col gap-1">
-      <div className="aspect-[8/9] overflow-hidden rounded-xl border border-border bg-[#F9FAFB]">
+      <div className="aspect-[10/13] overflow-hidden rounded-xl border border-border bg-[#F9FAFB]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {url ? <img src={url} alt="" className="h-full w-full object-contain" /> : <span className="flex h-full items-center justify-center text-[11px] text-muted">Not ready yet</span>}
       </div>
@@ -376,7 +376,7 @@ export function PremiumImagePanel({ productId, imageUrl, start, onApplied, hideS
               <div className="flex gap-3">
                 <Photo url={state.standardUrl} label="Standard (rembg)" />
                 {busy === 'generate'
-                  ? <div className="flex aspect-[8/9] flex-1 items-center justify-center rounded-xl border border-border"><Loader2 size={18} className="animate-spin text-muted" /></div>
+                  ? <div className="flex aspect-[10/13] flex-1 items-center justify-center rounded-xl border border-border"><Loader2 size={18} className="animate-spin text-muted" /></div>
                   : <Photo url={shown?.url ?? null} label={`Premium · ${shown ? label(shown) : ''}`} />}
               </div>
               {preview && busy === null && (
