@@ -38,8 +38,12 @@ export const ProductImage = memo(function ProductImage({ showShadow, width, heig
 // Off until app config says otherwise.
 export const useProductShadowSwitch = create<{ enabled: boolean }>(() => ({ enabled: false }));
 
+// Development builds only: EXPO_PUBLIC_PRODUCT_SHADOWS_PREVIEW=true turns the
+// switch on before the backend sends it. Release builds ignore it (__DEV__).
+const DEV_PREVIEW = __DEV__ && process.env.EXPO_PUBLIC_PRODUCT_SHADOWS_PREVIEW === 'true';
+
 export function ProductShadowSwitchSync() {
-  const enabled = useAppConfig().productShadows;
+  const enabled = useAppConfig().productShadows || DEV_PREVIEW;
   useEffect(() => { useProductShadowSwitch.setState({ enabled }); }, [enabled]);
   return null;
 }
