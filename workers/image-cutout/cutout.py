@@ -1,8 +1,8 @@
 """Product photo cut-out and fitting for the Gloceries catalogue.
 
 rembg removes the background; everything else (quality check, crop, scale,
-centre, export) is Pillow. Output is always an 800x1040 WebP with a
-transparent background (the app's tile colour shows through, and the app draws
+centre, export) is Pillow. Output is always an 800x800 WebP with a
+transparent background, the product standing on the 90% base line (the app's tile colour shows through, and the app draws
 the contact shadow): no border, baked shadow or glow.
 """
 from __future__ import annotations
@@ -12,11 +12,16 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageDraw
 
-FRAME_W, FRAME_H = 800, 1040
+# Same placement as packages/server-media/placeCutout.cjs: a square canvas,
+# product inside 8% top/side padding, BOTTOM-aligned so its lowest row ends on
+# the base line (90%), where the app centres its contact shadow: no gap.
+FRAME_W, FRAME_H = 800, 800
 # Fully see-through: products get image_has_alpha and the app's contact shadow.
 BACKGROUND = (0, 0, 0, 0)
-# Safe box every product is scaled to touch on its longer side (90% x 82.5%).
-SAFE_W, SAFE_H = 720, 856
+PADDING = 64  # 8% of 800
+BASE_LINE = 720  # 90% of 800
+# Box every product is scaled to touch on its limiting side.
+SAFE_W, SAFE_H = FRAME_W - 2 * PADDING, BASE_LINE - PADDING  # 672 x 656
 # Pixels at or below this alpha are leftover haze: ignored for the crop and dropped.
 ALPHA_CUTOFF = 60
 LOW_RES_SCALE = 2.0  # enlarging more than this still ships, flagged for review
@@ -103,7 +108,7 @@ def fit(cutout: Image.Image) -> Fit:
     new_h = min(SAFE_H, max(1, round(product.height * scale)))
     product = product.resize((new_w, new_h), Image.Resampling.LANCZOS)
     left = (FRAME_W - new_w) // 2
-    top = (FRAME_H - new_h) // 2
+    top = BASE_LINE - new_h  # bottom-aligned on the base line
     frame = Image.new("RGBA", (FRAME_W, FRAME_H), BACKGROUND)
     frame.paste(product, (left, top), product)
     reason = REASON_LOW_RES if scale > LOW_RES_SCALE else None

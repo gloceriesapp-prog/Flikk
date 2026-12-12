@@ -53,7 +53,10 @@ describe('ProductImage', () => {
     expect(screen.queryByTestId('product-shadow')).toBeNull();
   });
 
-  it('places the ellipse per the spec: 70% wide, 11% tall, 2% above the bottom', () => {
-    expect(productShadowEllipse(100, 200)).toEqual({ cx: 50, cy: 196, rx: 35, ry: 11 });
+  it('centres the ellipse on the base line (90%) of the square photo, so the product touches it', () => {
+    // Square box (detail screen): the photo fills it.
+    expect(productShadowEllipse(100, 100)).toEqual({ cx: 50, cy: 90, rx: 35, ry: 5.5 });
+    // Tall box (card tile, 1:1.3): the square photo sits centred, 15 px down.
+    expect(productShadowEllipse(100, 130)).toEqual({ cx: 50, cy: 105, rx: 35, ry: 5.5 });
   });
 });

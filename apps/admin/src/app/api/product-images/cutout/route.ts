@@ -1,15 +1,16 @@
 // Background removal for one product photo (edit page, upload toggle and the
 // bulk action). Takes a photo already in our public image store, sends it to
-// the rembg server (REMBG_URL, workers/rembg-server), frames the cut-out on a
-// transparent 800x1040 canvas and stores it as a NEW image. Nothing on the
+// the rembg server (REMBG_URL, workers/rembg-server), places the cut-out on
+// the shadow base line (placeCutout) and stores it as a NEW image. Nothing on the
 // product changes here: the admin then chooses "Use cutout" or "Keep original".
 
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { storePublicImage } from '@/features/media/publicImages';
-import { frameCutout } from '@/lib/productImage';
+import sharp from 'sharp';
 import { isOwnProductImage } from '@/lib/ownImageUrl';
 import { removeBackground } from '../../../../../../../packages/server-media/removeBackground.cjs';
+import { placeCutout } from '../../../../../../../packages/server-media/placeCutout.cjs';
 import { MediaError } from '../../../../../../../packages/server-media/policy.cjs';
 
 export async function POST(request: Request) {
@@ -25,7 +26,9 @@ export async function POST(request: Request) {
     if (!source.ok) return NextResponse.json({ error: 'Could not read that photo.' }, { status: 502 });
     const cutout = await removeBackground(Buffer.from(await source.arrayBuffer()));
     if (!cutout) return NextResponse.json({ error: 'Background removal failed for this photo. The original is unchanged.' }, { status: 502 });
-    const asset = await storePublicImage({ folder: 'products', bytes: await frameCutout(cutout) });
+    const placed = await placeCutout(sharp, cutout);
+    if (!placed) return NextResponse.json({ error: 'Background removal left nothing of the product. The original is unchanged.' }, { status: 502 });
+    const asset = await storePublicImage({ folder: 'products', bytes: placed });
     return NextResponse.json({ url: asset.url, sourceUrl });
   } catch (err) {
     if (err instanceof MediaError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });

@@ -4,21 +4,28 @@
 //
 // Drawing: a box the size of the image; behind the photo, one ellipse filled
 // with a radial gradient (black, centreOpacity -> edgeOpacity), centred
-// horizontally near the bottom. Static SVG only: no blur, no animation.
+// on the photo's base line. Static SVG only: no blur, no animation.
 export const productShadow = {
   widthRatio: 0.7, // ellipse width vs image width
   heightRatio: 0.11, // ellipse height vs image height
-  bottomOffsetRatio: 0.02, // ellipse centre, above the image bottom
+  baseLineRatio: 0.9, // ellipse centre: the line the product stands on
   centerOpacity: 0.18, // black at the centre
   edgeOpacity: 0, // fades to transparent
 } as const;
 
-export function productShadowEllipse(width: number, height: number) {
+// Cut-outs are square, with the product standing on the base line
+// (packages/server-media/placeCutout.cjs). The app shows them whole ('contain')
+// in boxes of any shape, so the ellipse follows the square photo as fitted in
+// the box: centred on its base line, its top half behind the product, so the
+// product touches its shadow with no gap.
+export function productShadowEllipse(boxWidth: number, boxHeight: number) {
+  const side = Math.min(boxWidth, boxHeight);
+  const top = (boxHeight - side) / 2;
   return {
-    cx: width / 2,
-    cy: height * (1 - productShadow.bottomOffsetRatio),
-    rx: (width * productShadow.widthRatio) / 2,
-    ry: (height * productShadow.heightRatio) / 2,
+    cx: boxWidth / 2,
+    cy: top + side * productShadow.baseLineRatio,
+    rx: (side * productShadow.widthRatio) / 2,
+    ry: (side * productShadow.heightRatio) / 2,
   };
 }
 

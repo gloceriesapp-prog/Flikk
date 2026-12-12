@@ -21,34 +21,34 @@ def product(w, h, canvas=(1000, 1000), hole=False):
 class FitTest(unittest.TestCase):
     def assert_frame(self, result):
         img = result.image
-        self.assertEqual(img.size, (800, 1040))
+        self.assertEqual(img.size, (800, 800))
         self.assertEqual(img.mode, "RGBA")  # transparent: the app draws tile and shadow
-        for xy in [(0, 0), (799, 0), (0, 1039), (799, 1039), (400, 0), (0, 520)]:
+        for xy in [(0, 0), (799, 0), (0, 799), (799, 799), (400, 0), (0, 400)]:
             self.assertEqual(img.getpixel(xy), c.BACKGROUND)
 
     def test_wide_product_touches_width_and_is_centred(self):
         r = c.fit(product(800, 400))
         self.assert_frame(r)
         left, top, right, bottom = r.box
-        self.assertEqual((left, 800 - right), (40, 40))
-        self.assertEqual(right - left, 720)
-        self.assertLessEqual(bottom - top, 856)
-        self.assertLessEqual(abs(top - (1040 - bottom)), 1)
+        self.assertEqual((left, 800 - right), (64, 64))
+        self.assertEqual(right - left, 672)
+        self.assertLessEqual(bottom - top, 656)
+        self.assertEqual(bottom, 720)  # stands on the base line
         self.assertAlmostEqual((right - left) / (bottom - top), 2.0, delta=0.01)
         self.assertIsNone(r.reason)
 
-    def test_tall_product_touches_height_and_is_centred(self):
+    def test_tall_product_touches_height_and_stands_on_the_base_line(self):
         r = c.fit(product(300, 900))
         self.assert_frame(r)
         left, top, right, bottom = r.box
-        self.assertEqual((top, 1040 - bottom), (92, 92))
-        self.assertEqual(bottom - top, 856)
+        self.assertEqual((top, bottom), (64, 720))
+        self.assertEqual(bottom - top, 656)
         self.assertLessEqual(abs(left - (800 - right)), 1)
         self.assertAlmostEqual((right - left) / (bottom - top), 300 / 900, delta=0.01)
 
-    def test_safe_box_shape_gives_40_and_92_margins(self):
-        r = c.fit(product(720, 856))
-        self.assertEqual(r.box, (40, 92, 760, 948))
+    def test_safe_box_shape_gives_8_percent_padding_and_the_base_line(self):
+        r = c.fit(product(672, 656))
+        self.assertEqual(r.box, (64, 64, 736, 720))
 
     def test_faint_pixels_do_not_widen_crop(self):
         img = product(400, 400)
@@ -58,15 +58,15 @@ class FitTest(unittest.TestCase):
         self.assertEqual(right - left, bottom - top)  # still the square, not the haze
 
     def test_two_x_upscale_is_low_resolution(self):
-        r = c.fit(product(250, 250))  # needs 2.88x
+        r = c.fit(product(250, 250))  # needs 2.62x
         self.assertEqual(r.reason, c.REASON_LOW_RES)
         self.assert_frame(r)
 
     def test_under_two_x_is_fine(self):
-        self.assertIsNone(c.fit(product(370, 370)).reason)  # 1.95x
+        self.assertIsNone(c.fit(product(370, 370)).reason)  # 1.77x
 
     def test_over_three_x_is_not_enlarged(self):
-        r = c.fit(product(200, 200))  # needs 3.6x
+        r = c.fit(product(200, 200))  # needs 3.28x
         self.assertEqual(r.reason, c.REASON_TOO_SMALL)
         self.assertIsNone(r.image)
 
@@ -75,8 +75,8 @@ class FitTest(unittest.TestCase):
         ImageDraw.Draw(img).ellipse([100, 300, 899, 699], fill=(200, 30, 30, 255))  # 800x400 oval
         r = c.fit(img)
         self.assertEqual(r.cutout.mode, "RGBA")
-        self.assertEqual(r.cutout.size, (720, 360))  # the product, no frame
-        self.assertEqual(r.cutout.getpixel((360, 180))[3], 255)  # middle opaque
+        self.assertEqual(r.cutout.size, (672, 336))  # the product, no frame
+        self.assertEqual(r.cutout.getpixel((336, 168))[3], 255)  # middle opaque
         self.assertEqual(r.cutout.getpixel((0, 0))[3], 0)  # corner see-through
         data = c.to_webp(r.cutout)
         from io import BytesIO

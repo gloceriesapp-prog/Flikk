@@ -42,7 +42,7 @@ import {
 import { requireActivePartner, requireApproved, requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { payoutAccountBudget, readPayoutAccount, writePayoutAccount } from '../lib/payoutAccount.js';
 import { validatePartnerUpi } from '../payouts/upiValidation.js';
-import { decodeImage, toWebp } from '../utils/image.js';
+import { decodeImage, toProductWebp } from '../utils/image.js';
 import { getStoreCommissionCard } from '../lib/commission.js';
 import { reverseGeocode } from '../lib/reverseGeocode.js';
 import { isValidFssaiFormat, isValidPanFormat } from '../lib/documentValidation.js';
@@ -644,7 +644,7 @@ partnerRouter.post('/product-photo', async (req: AuthedRequest, res, next) => {
     if (!base64) throw new AppError(400, 'MISSING_FIELDS', 'base64 is required.');
 
     const storeId = await ownStoreId(req.user!.id);
-    const webpBuffer = await toWebp(decodeImage(base64));
+    const webpBuffer = await toProductWebp(decodeImage(base64));
     const asset = await storePublicImage({ folder: 'products', bytes: webpBuffer, scope: storeId, uploadedBy: req.user!.id });
     res.status(201).json(asset);
   } catch (err) {
