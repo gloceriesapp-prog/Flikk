@@ -1,16 +1,16 @@
 # Product photo cut-out
 
 Makes every product photo look like a catalogue shot: background removed,
-product scaled to the same size on a transparent 800x800 square, standing on
-the 90% base line (8% padding on top and sides), the same placement as
-`packages/server-media/placeCutout.cjs`. The app's tile colour shows through and the app draws
+product centred on a transparent canvas sized to it (longer side 800, 8% padding
+at the sides, 10% above and below), standing on the 90% base line, the same
+placement as `packages/server-media/placeCutout.cjs`. The app's tile colour shows through and the app draws
 the contact shadow; no shadow, border or glow is ever baked in.
 
 - **rembg** removes the background (`isnet-general-use`, retried with
   `birefnet-general`). `bria-rmbg` models are never used: non-commercial licence.
 - **Pillow** does the rest: quality check, crop (alpha > 60), scale to touch the
-  672x656 box on its limiting side, centre horizontally, bottom on the base line
-  (y = 720), WebP q82 with alpha.
+  canvas sized to the product (8% sides, 10% top and bottom), centred both ways,
+  bottom on the 90% base line, WebP q82 with alpha.
 
 | Outcome | What happens |
 |---|---|

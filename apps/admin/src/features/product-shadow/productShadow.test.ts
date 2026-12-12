@@ -80,15 +80,18 @@ test('cut-out route only accepts photos from our own image store', () => {
   assert.equal(isOwnProductImage(photo('a'), ''), false);
 });
 
-test('a cut-out is placed square and transparent, standing on the shadow base line', async () => {
+test('a cut-out is placed centred both ways and transparent, standing on the shadow base line', async () => {
   const cutout = await sharp({ create: { width: 600, height: 600, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite([{ input: { create: { width: 200, height: 300, channels: 4, background: { r: 30, g: 120, b: 200, alpha: 1 } } }, left: 50, top: 100 }])
     .png().toBuffer();
   const placed = await placeCutout(sharp, cutout);
   const { data, info } = await sharp(placed!).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  assert.deepEqual([info.width, info.height], [800, 800]);
+  assert.equal(Math.max(info.width, info.height), 800);
   const alpha = (x: number, y: number) => data[(y * info.width + x) * 4 + 3];
+  const mid = Math.floor(info.width / 2);
   assert.equal(alpha(0, 0), 0, 'corner is see-through');
-  assert.equal(alpha(400, 719), 255, 'product reaches the base line (90%)');
-  assert.equal(alpha(400, 721), 0, 'nothing below the base line');
+  assert.equal(alpha(mid, 719), 255, 'product reaches the base line (90%)');
+  assert.equal(alpha(mid, 721), 0, 'nothing below the base line');
+  assert.equal(alpha(mid, 79), 0, 'top padding (10%) kept');
+  assert.equal(alpha(mid, 81), 255, 'product starts right after it: centred vertically');
 });

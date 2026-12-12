@@ -7,7 +7,7 @@ import Svg, { ClipPath, Defs, ForeignObject, G, Path } from 'react-native-svg';
 import Animated, { runOnJS, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useAdjacentImagePreload } from '../../../../components/media/useImageLookahead';
 import { AppImage } from '../../../../components/AppImage';
-import { ProductShadow } from '../../../../components/ProductImage';
+import { ProductShadow, aspectOf } from '../../../../components/ProductImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../theme/placeholderImage';
 import { cardDotWindow } from '../../../../components/ProductImageGallery';
 import { notchedCardPath } from './notchedCardGeometry';
@@ -36,6 +36,8 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
   const id = `${baseId}-${loaded.size}`;
   const [index, setIndex] = useState(0);
   const [swiped, setSwiped] = useState(false);
+  // The cover photo's real shape, for its shadow (cut-outs come in any shape).
+  const [coverAspect, setCoverAspect] = useState<number>();
   const offset = useSharedValue(0);
   const photos = images.length ? images : [PLACEHOLDER_IMAGE_URI];
   const pathProps = useAnimatedProps(() => ({ d: notchedCardPath(width, height, diameter, Math.max(0, buttonWidth.value - diameter), notched) }));
@@ -64,11 +66,11 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
         <AnimatedG animatedProps={slideProps}>
           {photos.map((uri, i) => i === 0 || swiped ? <ForeignObject key={`${i}:${uri}`} x={i * width} y={0} width={width} height={height}>
             <View style={{ width, height }}>
-              {showShadow && i === 0 && <ProductShadow width={width} height={height} />}
+              {showShadow && i === 0 && coverAspect !== undefined && <ProductShadow width={width} height={height} aspect={coverAspect} />}
               {/* Photo fills the box edge to edge; a faint grey tint over it
                   turns a white photo background into the card's soft grey. */}
               <AppImage source={{ uri }} style={{ width, height }} resizeMode={resizeMode} transition={0} priority={i === index ? undefined : 'low'}
-                onLoad={() => setLoaded(previous => previous.has(uri) ? previous : new Set([...previous, uri]))} />
+                onLoad={event => { if (i === 0) setCoverAspect(aspectOf(event) ?? 1); setLoaded(previous => previous.has(uri) ? previous : new Set([...previous, uri])); }} />
               <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, backgroundColor: photoTint }} />
             </View>
           </ForeignObject> : null)}

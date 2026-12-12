@@ -13,19 +13,23 @@ export const productShadow = {
   edgeOpacity: 0, // fades to transparent
 } as const;
 
-// Cut-outs are square, with the product standing on the base line
-// (packages/server-media/placeCutout.cjs). The app shows them whole ('contain')
-// in boxes of any shape, so the ellipse follows the square photo as fitted in
-// the box: centred on its base line, its top half behind the product, so the
-// product touches its shadow with no gap.
-export function productShadowEllipse(boxWidth: number, boxHeight: number) {
-  const side = Math.min(boxWidth, boxHeight);
-  const top = (boxHeight - side) / 2;
+// Cut-outs are centred with the product standing on the base line
+// (packages/server-media/placeCutout.cjs), and any shape. The app shows the
+// photo whole ('contain'), centred in its box, so the ellipse follows the photo
+// as fitted: centred on its base line, its top half behind the product, so the
+// product touches its shadow with no gap. imageAspect = photo width / height
+// (read when the photo loads); 1 until then.
+export function productShadowEllipse(boxWidth: number, boxHeight: number, imageAspect = 1) {
+  const aspect = imageAspect > 0 && Number.isFinite(imageAspect) ? imageAspect : 1;
+  const fitsWidth = boxWidth / boxHeight <= aspect;
+  const width = fitsWidth ? boxWidth : boxHeight * aspect;
+  const height = fitsWidth ? boxWidth / aspect : boxHeight;
+  const top = (boxHeight - height) / 2;
   return {
     cx: boxWidth / 2,
-    cy: top + side * productShadow.baseLineRatio,
-    rx: (side * productShadow.widthRatio) / 2,
-    ry: (side * productShadow.heightRatio) / 2,
+    cy: top + height * productShadow.baseLineRatio,
+    rx: (width * productShadow.widthRatio) / 2,
+    ry: (height * productShadow.heightRatio) / 2,
   };
 }
 

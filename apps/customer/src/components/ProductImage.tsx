@@ -1,4 +1,4 @@
-import { memo, useEffect, useId } from 'react';
+import { memo, useEffect, useId, useState } from 'react';
 import { create } from 'zustand';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
@@ -8,10 +8,18 @@ import { productShadow, productShadowEllipse, showProductShadow } from '../theme
 
 type AppImageProps = React.ComponentProps<typeof AppImage>;
 
+// Photo width / height from expo-image's load event; undefined if unknown.
+export function aspectOf(event: unknown): number | undefined {
+  const source = (event as { source?: { width?: number; height?: number } } | undefined)?.source;
+  return source?.width && source?.height ? source.width / source.height : undefined;
+}
+
 // The contact shadow alone, sized to its image box. Drawn behind the photo.
-export const ProductShadow = memo(function ProductShadow({ width, height }: { width: number; height: number }) {
+// aspect = the photo's width / height (cut-outs come in any shape); it
+// follows the photo as fitted ('contain') in the box.
+export const ProductShadow = memo(function ProductShadow({ width, height, aspect }: { width: number; height: number; aspect?: number }) {
   const id = `product-shadow-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const { cx, cy, rx, ry } = productShadowEllipse(width, height);
+  const { cx, cy, rx, ry } = productShadowEllipse(width, height, aspect);
   return <Svg pointerEvents="none" testID="product-shadow" width={width} height={height} style={StyleSheet.absoluteFill} accessible={false}>
     <Defs>
       <RadialGradient id={id} cx="50%" cy="50%" rx="50%" ry="50%">
@@ -24,11 +32,15 @@ export const ProductShadow = memo(function ProductShadow({ width, height }: { wi
 });
 
 // A product photo with the contact shadow behind it when showShadow is true.
+// The shadow assumes the photo is shown whole ('contain'), as product cut-outs are.
 // Same props, caching and recycling as AppImage; the box keeps the given size.
-export const ProductImage = memo(function ProductImage({ showShadow, width, height, ...props }: AppImageProps & { showShadow: boolean; width: number; height: number }) {
+export const ProductImage = memo(function ProductImage({ showShadow, width, height, onLoad, ...props }: AppImageProps & { showShadow: boolean; width: number; height: number }) {
+  // The shadow waits for the photo's real shape, so it never sits at a guess.
+  const [aspect, setAspect] = useState<number>();
   return <View style={{ width, height }}>
-    {showShadow && <ProductShadow width={width} height={height} />}
-    <AppImage {...props} style={[{ width, height }, props.style]} />
+    {showShadow && aspect !== undefined && <ProductShadow width={width} height={height} aspect={aspect} />}
+    <AppImage {...props} style={[{ width, height }, props.style]}
+      onLoad={event => { setAspect(aspectOf(event) ?? 1); onLoad?.(event); }} />
   </View>;
 });
 

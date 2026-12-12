@@ -5,8 +5,14 @@ import { productShadowEllipse, showProductShadow } from '../src/theme/productSha
 let mockShadows: boolean | undefined = true;
 jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ productShadows: mockShadows }) }));
 jest.mock('expo-image', () => {
+  const { useEffect } = jest.requireActual('react');
   const { View } = jest.requireActual('react-native');
-  return { Image: Object.assign(() => <View testID="photo" />, { prefetch: jest.fn(), clearMemoryCache: jest.fn() }) };
+  // Reports a 200x100 (wide) photo once it "loads", like expo-image's onLoad.
+  function Image({ onLoad }: { onLoad?: (event: unknown) => void }) {
+    useEffect(() => { onLoad?.({ cacheType: 'none', source: { width: 200, height: 100 } }); }, [onLoad]);
+    return <View testID="photo" />;
+  }
+  return { Image: Object.assign(Image, { prefetch: jest.fn(), clearMemoryCache: jest.fn() }) };
 });
 
 const cutout = { imageHasAlpha: true, shadowEnabled: true };
@@ -42,7 +48,7 @@ describe('showProductShadow', () => {
 });
 
 describe('ProductImage', () => {
-  it('draws the shadow behind the photo only when asked', async () => {
+  it('draws the shadow behind the photo, once the photo has loaded, only when asked', async () => {
     await render(<ProductImage showShadow width={100} height={130} source={{ uri: 'https://img.test/a.webp' }} />);
     expect(screen.getByTestId('product-shadow')).toBeTruthy();
     expect(screen.getByTestId('photo')).toBeTruthy();
@@ -53,10 +59,14 @@ describe('ProductImage', () => {
     expect(screen.queryByTestId('product-shadow')).toBeNull();
   });
 
-  it('centres the ellipse on the base line (90%) of the square photo, so the product touches it', () => {
-    // Square box (detail screen): the photo fills it.
+  it('centres the ellipse on the base line (90%) of the photo as fitted in its box', () => {
+    // Square photo in a square box (detail screen): fills it.
     expect(productShadowEllipse(100, 100)).toEqual({ cx: 50, cy: 90, rx: 35, ry: 5.5 });
-    // Tall box (card tile, 1:1.3): the square photo sits centred, 15 px down.
+    // Square photo in the card tile (1:1.3): centred, 15 px down.
     expect(productShadowEllipse(100, 130)).toEqual({ cx: 50, cy: 105, rx: 35, ry: 5.5 });
+    // Wide photo (2:1) in the tile: 100x50, centred 40 px down; base line at 40 + 45.
+    expect(productShadowEllipse(100, 130, 2)).toEqual({ cx: 50, cy: 85, rx: 35, ry: 2.75 });
+    // Tall photo (1:2) in a square box: 50x100, base line at 90.
+    expect(productShadowEllipse(100, 100, 0.5)).toEqual({ cx: 50, cy: 90, rx: 17.5, ry: 5.5 });
   });
 });

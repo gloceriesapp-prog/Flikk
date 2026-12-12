@@ -1,8 +1,8 @@
 """Product photo cut-out and fitting for the Gloceries catalogue.
 
 rembg removes the background; everything else (quality check, crop, scale,
-centre, export) is Pillow. Output is always an 800x800 WebP with a
-transparent background, the product standing on the 90% base line (the app's tile colour shows through, and the app draws
+centre, export) is Pillow. Output is a WebP (longer side 800) with a
+transparent background, the product centred and standing on the 90% base line (the app's tile colour shows through, and the app draws
 the contact shadow): no border, baked shadow or glow.
 """
 from __future__ import annotations
@@ -12,16 +12,15 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageDraw
 
-# Same placement as packages/server-media/placeCutout.cjs: a square canvas,
-# product inside 8% top/side padding, BOTTOM-aligned so its lowest row ends on
-# the base line (90%), where the app centres its contact shadow: no gap.
-FRAME_W, FRAME_H = 800, 800
+# Same placement as packages/server-media/placeCutout.cjs: a canvas sized to
+# the product (any shape), 8% padding at the sides and 10% above and below, so
+# the product is centred both ways and its lowest row ends on the base line
+# (90% of the height), where the app centres its contact shadow: no gap.
+SIZE = 800  # the canvas's longer side
+PADDING_X = 0.08
+BASE_LINE = 0.9  # top padding = 1 - BASE_LINE
 # Fully see-through: products get image_has_alpha and the app's contact shadow.
 BACKGROUND = (0, 0, 0, 0)
-PADDING = 64  # 8% of 800
-BASE_LINE = 720  # 90% of 800
-# Box every product is scaled to touch on its limiting side.
-SAFE_W, SAFE_H = FRAME_W - 2 * PADDING, BASE_LINE - PADDING  # 672 x 656
 # Pixels at or below this alpha are leftover haze: ignored for the crop and dropped.
 ALPHA_CUTOFF = 60
 LOW_RES_SCALE = 2.0  # enlarging more than this still ships, flagged for review
@@ -99,17 +98,21 @@ def fit(cutout: Image.Image) -> Fit:
     if not bbox:
         raise ValueError("cut-out is empty")
     product = rgba.crop(bbox)
-    scale = min(SAFE_W / product.width, SAFE_H / product.height)
+    canvas_w0 = product.width / (1 - 2 * PADDING_X)
+    canvas_h0 = product.height / (2 * BASE_LINE - 1)
+    scale = SIZE / max(canvas_w0, canvas_h0)
     if scale > MAX_SCALE:
         return Fit(None, scale, None, REASON_TOO_SMALL)
 
     # Keep the aspect ratio; round so the longer side lands exactly on the safe box.
-    new_w = min(SAFE_W, max(1, round(product.width * scale)))
-    new_h = min(SAFE_H, max(1, round(product.height * scale)))
+    new_w = max(1, round(product.width * scale))
+    new_h = max(1, round(product.height * scale))
+    frame_w = max(new_w, round(canvas_w0 * scale))
+    frame_h = max(new_h, round(canvas_h0 * scale))
     product = product.resize((new_w, new_h), Image.Resampling.LANCZOS)
-    left = (FRAME_W - new_w) // 2
-    top = BASE_LINE - new_h  # bottom-aligned on the base line
-    frame = Image.new("RGBA", (FRAME_W, FRAME_H), BACKGROUND)
+    left = (frame_w - new_w) // 2
+    top = round(frame_h * BASE_LINE) - new_h  # centred, bottom on the base line
+    frame = Image.new("RGBA", (frame_w, frame_h), BACKGROUND)
     frame.paste(product, (left, top), product)
     reason = REASON_LOW_RES if scale > LOW_RES_SCALE else None
     return Fit(frame, scale, (left, top, left + new_w, top + new_h), reason, product)

@@ -21,34 +21,45 @@ def product(w, h, canvas=(1000, 1000), hole=False):
 class FitTest(unittest.TestCase):
     def assert_frame(self, result):
         img = result.image
-        self.assertEqual(img.size, (800, 800))
+        self.assertEqual(max(img.size), 800)
         self.assertEqual(img.mode, "RGBA")  # transparent: the app draws tile and shadow
-        for xy in [(0, 0), (799, 0), (0, 799), (799, 799), (400, 0), (0, 400)]:
+        w, h = img.size
+        for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
             self.assertEqual(img.getpixel(xy), c.BACKGROUND)
 
-    def test_wide_product_touches_width_and_is_centred(self):
+    def assert_centred_on_base_line(self, result):
+        w, h = result.image.size
+        left, top, right, bottom = result.box
+        self.assertEqual(bottom, round(h * 0.9))  # stands on the base line
+        self.assertLessEqual(abs(top - (h - bottom)), 1)  # centred vertically
+        self.assertLessEqual(abs(left - (w - right)), 1)  # centred horizontally
+
+    def test_wide_product_is_centred_on_a_wide_canvas(self):
         r = c.fit(product(800, 400))
         self.assert_frame(r)
-        left, top, right, bottom = r.box
-        self.assertEqual((left, 800 - right), (64, 64))
-        self.assertEqual(right - left, 672)
-        self.assertLessEqual(bottom - top, 656)
-        self.assertEqual(bottom, 720)  # stands on the base line
-        self.assertAlmostEqual((right - left) / (bottom - top), 2.0, delta=0.01)
+        self.assert_centred_on_base_line(r)
+        self.assertEqual(r.image.size, (800, 420))
+        self.assertEqual(r.box, (64, 42, 736, 378))
         self.assertIsNone(r.reason)
 
-    def test_tall_product_touches_height_and_stands_on_the_base_line(self):
+    def test_tall_product_is_centred_on_a_tall_canvas(self):
         r = c.fit(product(300, 900))
         self.assert_frame(r)
+        self.assert_centred_on_base_line(r)
+        w, h = r.image.size
+        self.assertEqual(h, 800)
+        self.assertLess(w, h)
         left, top, right, bottom = r.box
-        self.assertEqual((top, bottom), (64, 720))
-        self.assertEqual(bottom - top, 656)
-        self.assertLessEqual(abs(left - (800 - right)), 1)
+        self.assertEqual((top, bottom), (80, 720))
         self.assertAlmostEqual((right - left) / (bottom - top), 300 / 900, delta=0.01)
 
-    def test_safe_box_shape_gives_8_percent_padding_and_the_base_line(self):
-        r = c.fit(product(672, 656))
-        self.assertEqual(r.box, (64, 64, 736, 720))
+    def test_square_product_keeps_the_padding(self):
+        r = c.fit(product(500, 500))
+        self.assert_centred_on_base_line(r)
+        w, h = r.image.size
+        left, top, right, bottom = r.box
+        self.assertEqual((top, h - bottom), (round(h * 0.1), round(h * 0.1)))
+        self.assertGreaterEqual(left, round(w * 0.08) - 1)
 
     def test_faint_pixels_do_not_widen_crop(self):
         img = product(400, 400)

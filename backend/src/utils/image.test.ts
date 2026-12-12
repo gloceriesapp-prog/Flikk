@@ -17,9 +17,9 @@ describe('toProductWebp', () => {
     .composite([{ input: { create: { width: 100, height: 200, channels: 4, background: { r: 200, g: 50, b: 50, alpha: 1 } } }, left: 100, top: 150 }])
     .png().toBuffer();
 
-  it('re-places a cut-out on the square shadow canvas', async () => {
+  it('re-places a cut-out: centred, longer side 800, transparent', async () => {
     const meta = await sharp(await toProductWebp(await png(0))).metadata();
-    expect([meta.width, meta.height, meta.hasAlpha]).toEqual([800, 800, true]);
+    expect([Math.max(meta.width!, meta.height!), meta.hasAlpha]).toEqual([800, true]);
   });
 
   it('leaves an opaque photo as the plain WebP', async () => {

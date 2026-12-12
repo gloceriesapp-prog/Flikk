@@ -19,30 +19,26 @@ async function opaqueRows(image: Buffer) {
   return { info, top, bottom, left, right };
 }
 
-const baseLine = Math.round(PLACEMENT.size * PLACEMENT.baseLine); // 720
-
 describe('placeCutout', () => {
   it.each([
     ['tall item', [900, 1400], [200, 900], [350, 120]],
     ['wide item', [1600, 900], [1100, 260], [80, 500]],
     ['small item', [300, 300], [40, 60], [10, 15]],
-  ] as const)('%s: square canvas, lowest opaque row on the 90%% base line, padding kept', async (_name, canvas, product, at) => {
+  ] as const)('%s: centred both ways, lowest opaque row on the 90%% base line', async (_name, canvas, product, at) => {
     const placed = await placeCutout(sharp, await cutout([...canvas], [...product], [...at]));
     const { info, top, bottom, left, right } = await opaqueRows(placed!);
-    expect([info.width, info.height]).toEqual([800, 800]);
-    expect(Math.abs(bottom + 1 - baseLine)).toBeLessThanOrEqual(1); // ends on the base line (±1px)
-    const pad = PLACEMENT.size * PLACEMENT.padding; // 64
-    expect(top).toBeGreaterThanOrEqual(pad - 1);
-    expect(left).toBeGreaterThanOrEqual(pad - 1);
-    expect(right).toBeLessThanOrEqual(PLACEMENT.size - pad);
-    expect(Math.abs((left + right + 1) / 2 - 400)).toBeLessThanOrEqual(1); // centred
+    expect(Math.max(info.width, info.height)).toBe(800);
+    expect(Math.abs(bottom + 1 - Math.round(info.height * PLACEMENT.baseLine))).toBeLessThanOrEqual(1); // on the base line
+    expect(Math.abs(top - (info.height - 1 - bottom))).toBeLessThanOrEqual(2); // centred vertically
+    expect(Math.abs(left - (info.width - 1 - right))).toBeLessThanOrEqual(2); // centred horizontally
+    expect(left).toBeGreaterThanOrEqual(Math.floor(info.width * PLACEMENT.padding) - 1); // side padding kept
   });
 
-  it('touches the padding on its limiting side', async () => {
+  it('keeps the product shape: a tall item makes a tall image, a wide item a wide one', async () => {
     const tall = await opaqueRows((await placeCutout(sharp, await cutout([900, 1400], [200, 900], [350, 120])))!);
-    expect(Math.abs(tall.top - 64)).toBeLessThanOrEqual(1);
+    expect(tall.info.height).toBeGreaterThan(tall.info.width);
     const wide = await opaqueRows((await placeCutout(sharp, await cutout([1600, 900], [1100, 260], [80, 500])))!);
-    expect([Math.abs(wide.left - 64) <= 1, Math.abs(wide.right + 1 - 736) <= 1]).toEqual([true, true]);
+    expect(wide.info.width).toBeGreaterThan(wide.info.height);
   });
 
   it('returns null for an image with nothing opaque', async () => {

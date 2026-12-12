@@ -18,7 +18,7 @@ import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSynthe
 // Only the first photo is mounted until the shopper starts a swipe.
 import { ScrollView } from 'react-native-gesture-handler';
 import { AppImage as Image } from './AppImage';
-import { ProductShadow } from './ProductImage';
+import { ProductShadow, aspectOf } from './ProductImage';
 import { PLACEHOLDER_IMAGE_URI } from '../theme/placeholderImage';
 
 interface Props {
@@ -49,10 +49,12 @@ const IMAGE_POLICY = {
 function ProductImageGalleryImpl({ images, variant = 'card', showShadow = false }: Props) {
   useLanguageRender();
   const [box, setBox] = useState({ width: 0, height: 0 });
+  const [aspect, setAspect] = useState<number>();
   if (images.length <= 1) {
     return <View className="h-full w-full" onLayout={event => setBox({ width: Math.round(event.nativeEvent.layout.width), height: Math.round(event.nativeEvent.layout.height) })}>
-      {showShadow && box.width > 0 && <ProductShadow width={box.width} height={box.height} />}
-      <Image source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} className="h-full w-full" resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />
+      {showShadow && box.width > 0 && aspect !== undefined && <ProductShadow width={box.width} height={box.height} aspect={aspect} />}
+      <Image source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} className="h-full w-full" resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]}
+        onLoad={event => setAspect(aspectOf(event) ?? 1)} />
     </View>;
   }
   // Keyed by the list so a recycled list cell showing another product starts
@@ -64,6 +66,7 @@ function Pager({ images, variant, showShadow }: Required<Props>) {
   useLanguageRender();
   const [width, setWidth] = useState(0);
   const [height, setHeight] = useState(0);
+  const [coverAspect, setCoverAspect] = useState<number>();
   const [index, setIndex] = useState(0);
   const [swiped, setSwiped] = useState(false);
 
@@ -89,8 +92,9 @@ function Pager({ images, variant, showShadow }: Required<Props>) {
           {images.map((uri, i) => (
             i === 0 || swiped
               ? <View key={`${i}:${uri}`} style={{ width, height: '100%' }}>
-                {showShadow && i === 0 && height > 0 && <ProductShadow width={width} height={height} />}
-                <Image source={{ uri }} style={{ width, height: '100%' }} resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]} />
+                {showShadow && i === 0 && height > 0 && coverAspect !== undefined && <ProductShadow width={width} height={height} aspect={coverAspect} />}
+                <Image source={{ uri }} style={{ width, height: '100%' }} resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]}
+                  onLoad={i === 0 ? event => setCoverAspect(aspectOf(event) ?? 1) : undefined} />
               </View>
               : <View key={`${i}:${uri}`} style={{ width }} />
           ))}

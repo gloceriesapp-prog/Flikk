@@ -50,7 +50,7 @@ def board(rows: list[tuple[str, Image.Image, Image.Image | None, str]], path: Pa
     cell_w, cell_h = 300, 338
     sheet = Image.new("RGB", (cell_w * 3 + 40, (cell_h + 40) * len(rows) + 50), "white")
     draw = ImageDraw.Draw(sheet)
-    for col, title in enumerate(["BEFORE (upload)", "AFTER (800x800)", "IN CARD + ADD"]):
+    for col, title in enumerate(["BEFORE (upload)", "AFTER (cut-out)", "IN CARD + ADD"]):
         draw.text((10 + col * (cell_w + 10), 15), title, fill="black")
     for i, (name, before, after, label) in enumerate(rows):
         y = 50 + i * (cell_h + 40)
