@@ -33,8 +33,19 @@ network. Until the admin moves next to it, either keep `REMBG_URL` unset (the
 button reports that removal is not configured) or put the service behind an
 access proxy (Cloudflare Access or an IP allowlist), not a bare public domain.
 
-## Local
+## Local (Mac)
+
+No Docker needed: the cut-out worker's Python environment already has rembg.
+
+    .venv-images/bin/pip install "rembg[cli]==2.0.87"          # once: the server extras
+    .venv-images/bin/rembg s --host 127.0.0.1 --port 7070        # keep it running
+    REMBG_URL=http://127.0.0.1:7070                              # in apps/admin/.env.local, then restart the admin
+
+Use 7070, not 7000: macOS AirPlay Receiver listens on 7000 and answers 403.
+`127.0.0.1` keeps it private to this Mac. The first request loads the model
+(about 5 s); later ones take a few seconds each.
+
+With Docker instead:
 
     docker build -t rembg-server workers/rembg-server
-    docker run --rm -p 7000:7000 rembg-server
-    REMBG_URL=http://localhost:7000   # in apps/admin/.env.local
+    docker run --rm -p 127.0.0.1:7070:7000 rembg-server
