@@ -275,8 +275,9 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);
       const selected = sections[freshMode];
-      // Shown under each choice title once nearby stock is known.
-      const counts = inventory.hasLocation && !inventory.isLoading && !inventory.isError
+      // Shown under each choice title once nearby stock is known. One shop
+      // failing to load still leaves the others' products to count.
+      const counts = inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length)
         ? { everyday: freshChoiceItemCount(sections.everyday, inventory.visibleProducts),
           fruits: freshChoiceItemCount(sections.fruits, inventory.visibleProducts),
           village: freshChoiceItemCount(sections.village, inventory.visibleProducts) }
