@@ -125,6 +125,9 @@ export interface ApiOrder {
   placed_at: string;
   packed_at: string | null;
   picked_up_at: string | null;
+  // Set once the delivery SLA told the customer it is running late
+  // (migration 20261213090000); absent before that migration.
+  sla_prompted_at?: string | null;
   rider_arrived_at?: string | null;
   delivered_at: string | null;
   // Set by an admin when the customer complained about this order
@@ -188,6 +191,14 @@ export function fetchOrder(orderId: string): Promise<ApiOrder> {
 // The backend rejects this outright once the order has moved past
 // 'packed' (rider has picked it up) — see that file's own
 // isValidTransition, not re-checked here so the two can never disagree.
+// "Cancel & refund" after the late-order message: same guarded cancel as the
+// delivery SLA (reason customer_cancel_delay), only before pickup.
+export async function cancelDelayedOrder(orderId: string): Promise<{ cancelled: string[] }> {
+  const result = await apiRequest<{ cancelled: string[] }>(`/orders/${orderId}/cancel-delayed`, { method: 'POST' });
+  invalidatePurchaseHistory();
+  return result;
+}
+
 export async function cancelOrder(orderId: string, reason: string): Promise<ApiOrder> {
   const result = await apiRequest<ApiOrder>(`/orders/${orderId}/status`, { method: 'PATCH', body: { status: 'cancelled', reason } });
   invalidatePurchaseHistory();

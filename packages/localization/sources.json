@@ -2445,6 +2445,9 @@
     "apps/customer/src/features/language/LanguageSettingsCard.tsx",
     "apps/customer/src/screens/home/top-header/HomeSearchActions.tsx"
   ],
+  "ui.b887d8f4b8d2ddf1": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
+  ],
   "ui.b8b1d894c6837252": [
     "apps/customer/src/screens/categories/CategoriesScreen.tsx"
   ],
@@ -2454,6 +2457,9 @@
   "ui.b8ed5279e897be5d": [
     "apps/customer/src/features/account-privacy/AccountPrivacyScreen.tsx",
     "apps/customer/src/screens/purchase/components/RateOrderModal.tsx"
+  ],
+  "ui.b9ad2e4e8954b13e": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
   ],
   "ui.ba3bbbe10d8bef66": [
     "apps/customer/src/screens/home/hometab/HomeTabTileGrid.tsx",
@@ -2522,6 +2528,9 @@
   ],
   "ui.bfd402b2f6f38125": [
     "apps/customer/src/features/customer-care/components/CareLayout.tsx"
+  ],
+  "ui.c004de14d480da1a": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
   ],
   "ui.c046526d47f069fe": [
     "apps/customer/src/screens/cart/CartScreen.tsx"
@@ -3242,6 +3251,9 @@
   ],
   "ui.f5fcb2b7fc2a1e69": [
     "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
+  ],
+  "ui.f65483e050f6c74b": [
+    "apps/customer/src/screens/track-order/TrackOrderScreen.tsx"
   ],
   "ui.f677eccdc84ac1bd": [
     "apps/customer/src/screens/cart/components/CartDeliveryAddressCard.tsx"

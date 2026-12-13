@@ -988,6 +988,10 @@
     {
       "file": "20261212090000_product_image_shadow.sql",
       "sha256": "1c8f8710e883c071edff285cee5b7639f27b5f3bc93d92a65b6754e905af45b4"
+    },
+    {
+      "file": "20261213090000_order_sla.sql",
+      "sha256": "070066a3d944d180aa86c9c427aa6212c8f974c311c19122be77015221b06cf1"
     }
   ]
 }

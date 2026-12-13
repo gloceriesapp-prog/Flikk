@@ -30,6 +30,7 @@ import { isRiderDeliveryFailureReasonCode } from '../lib/deliveryFailureReasons.
 import { PRODUCT_WITH_VARIANTS_SELECT } from './stores.js';
 import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib/buyItAgain.js';
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
+import { notifySlaCancelled, type SlaCancelled } from '../jobs/orderSla.js';
 import { assertPaymentMethodAvailable } from '../payments/availability.js';
 import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { resolvePreorder } from '../lib/preorders.js';
@@ -247,6 +248,23 @@ ordersRouter.get('/reorder-items', requireAuth, requireRole('customer'), async (
       .eq('approval_status', 'approved').eq('stores.is_active', true);
     if (productsError) throw productsError;
     res.json(applyCustomerPrices(reorderByRank(productIds, products ?? [])));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// "Cancel & refund" after the delay prompt (migration 20261213090000): the
+// SLA's guarded cancel, own order only, only before pickup.
+ordersRouter.post('/:id/cancel-delayed', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try {
+    const { data, error } = await supabase.rpc('customer_cancel_delayed_order', { p_order: req.params.id, p_customer: req.user!.id });
+    if (error?.code === 'P0404') throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    if (error?.code === 'P0409') throw new AppError(409, 'ORDER_NOT_CANCELLABLE', error.message);
+    if (error) throw error;
+    const cancelled = (data?.cancelled ?? []) as SlaCancelled[];
+    if (!cancelled.length) throw new AppError(409, 'ORDER_NOT_CANCELLABLE', 'Your order is already on its way');
+    void notifySlaCancelled(cancelled);
+    res.json({ cancelled: cancelled.map(c => c.order_id) });
   } catch (err) {
     next(err);
   }
