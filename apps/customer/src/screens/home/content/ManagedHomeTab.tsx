@@ -32,7 +32,7 @@ import { CHRISTMAS_CARDS_ID, withChristmasCards } from './contracts';
 import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
 import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
-import { FRESH_EMPTY_COPY, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
+import { FRESH_EMPTY_COPY, freshChoiceItemCount, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
 
 // Keep the published Egg Basket shelf at the same product-card size as the
 // other Non Veg grids. Use its stable identity so Admin title edits still work.
@@ -275,9 +275,15 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);
       const selected = sections[freshMode];
+      // Shown under each choice title once nearby stock is known.
+      const counts = inventory.hasLocation && !inventory.isLoading && !inventory.isError
+        ? { everyday: freshChoiceItemCount(sections.everyday, inventory.visibleProducts),
+          fruits: freshChoiceItemCount(sections.fruits, inventory.visibleProducts),
+          village: freshChoiceItemCount(sections.village, inventory.visibleProducts) }
+        : undefined;
       return [
         ...sections.intro.map(row),
-        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} /> },
+        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} counts={counts} /> },
         ...(selected.length ? selected.map(row) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
         ...sections.footer.map(row),
         ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),

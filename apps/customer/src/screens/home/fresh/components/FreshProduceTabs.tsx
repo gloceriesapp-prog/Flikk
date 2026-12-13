@@ -58,7 +58,7 @@ export function FreshHeading() {
   </View>;
 }
 
-export function FreshProduceTabs({ value, onChange, titles, images }: { value: FreshProduceMode; onChange: (mode: FreshProduceMode) => void; titles?: FreshTabs; images?: FreshTabImages }) {
+export function FreshProduceTabs({ value, onChange, titles, images, counts }: { value: FreshProduceMode; onChange: (mode: FreshProduceMode) => void; titles?: FreshTabs; images?: FreshTabImages; counts?: Record<FreshProduceMode, number> }) {
   useLanguageRender();
   const options = FRESH_CHOICES.map(id => {
     const title = freshTabTitle(titles, id);
@@ -93,6 +93,8 @@ export function FreshProduceTabs({ value, onChange, titles, images }: { value: F
             </View>}
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className="text-center text-[13px] font-semibold leading-[17px]"
               style={{ color: active ? BLUE : '#454B54' }}>{option.title}</Text>
+            {counts && <Text numberOfLines={1} className="-mt-1 text-center text-[11px] font-medium leading-[14px]" style={{ color: '#8A9099' }}>
+              {counts[option.id] === 1 ? '1 item' : `${counts[option.id]} items`}</Text>}
           </View>
         </Pressable>;
       })}

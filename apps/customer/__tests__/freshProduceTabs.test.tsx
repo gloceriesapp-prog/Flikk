@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { DEFAULT_CONTENT } from '../src/screens/home/content/contracts';
+import { DEFAULT_CONTENT, createSection } from '../src/screens/home/content/contracts';
 import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
-import { partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
+import { freshChoiceItemCount, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
 
 it('has three full-width choices with accessible selection', async () => {
@@ -62,4 +62,15 @@ it('renders published titles, using the default for a choice saved before it exi
   expect(view.getByRole('tab', { name: 'Fruits' })).toBeTruthy();
   expect(view.getByRole('tab', { name: 'Local Harvest', selected: true })).toBeTruthy();
   expect(view.getByText('Daily Veg')).toBeTruthy();
+});
+it('counts each nearby product of a choice once and shows it under the title', async () => {
+  const a = { ...createSection('products', 'a', 'A'), selection: { ...createSection('products', 'a', 'A').selection, mode: 'manual' as const, productIds: ['p1', 'p2'] } };
+  const b = { ...a, id: 'b', selection: { ...a.selection, productIds: ['p2', 'p3'] } };
+  const products = ['p1', 'p2', 'p3', 'p4'].map(id => ({ id, name: id, category: 'Vegetables', store_id: 's1', price: 10, original_price: null }));
+  expect(freshChoiceItemCount([a, b], products)).toBe(3);
+  expect(freshChoiceItemCount([], products)).toBe(0);
+  const view = await render(<FreshProduceTabs value="everyday" onChange={jest.fn()} counts={{ everyday: 12, fruits: 1, village: 0 }} />);
+  expect(view.getByText('12 items')).toBeTruthy();
+  expect(view.getByText('1 item')).toBeTruthy();
+  expect(view.getByText('0 items')).toBeTruthy();
 });
