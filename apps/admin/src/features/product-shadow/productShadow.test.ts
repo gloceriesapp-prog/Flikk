@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import sharp from 'sharp';
 import { ProductImagePreview } from '../../components/inventory/ProductImagePreview';
-import { productShadowEllipse, showProductShadow, APP_IMAGE_SIZES } from '../../lib/productShadow';
+import { productShadowLayers, showProductShadow, APP_IMAGE_SIZES } from '../../lib/productShadow';
 import { isOwnProductImage } from '../../lib/ownImageUrl';
 import { placeCutout } from '../../../../../packages/server-media/placeCutout.cjs';
 import { bulkRemoveBackground, makeCutout, setGlobalShadows, setProductImage, setProductShadow } from './client';
@@ -26,17 +26,19 @@ function fakeFetch(answer: (url: string, body: Record<string, unknown>) => { sta
 }
 
 test('preview draws the shadow only when all three flags allow it', () => {
-  assert.match(preview(showProductShadow(true, { imageHasAlpha: true, shadowEnabled: true })), /<ellipse/);
+  assert.match(preview(showProductShadow(true, { imageHasAlpha: true, shadowEnabled: true })), /data-testid="preview-shadow"/);
   for (const flags of [[false, true, true], [true, false, true], [true, true, false]] as const) {
     const markup = preview(showProductShadow(flags[0], { imageHasAlpha: flags[1], shadowEnabled: flags[2] }));
-    assert.doesNotMatch(markup, /<ellipse/);
+    assert.doesNotMatch(markup, /data-testid="preview-shadow"/);
   }
 });
 
-test('preview ellipse uses the same spec as the app', () => {
-  const { cx, cy, rx, ry } = productShadowEllipse(APP_IMAGE_SIZES.card.width, APP_IMAGE_SIZES.card.height);
+test('preview shadow is the photo silhouette with the same spec as the app', () => {
+  const { blurRadius, layers } = productShadowLayers(APP_IMAGE_SIZES.card.width, APP_IMAGE_SIZES.card.height);
   const markup = preview(true);
-  for (const value of [cx, cy, rx, ry]) assert.ok(markup.includes(`"${value}"`), `ellipse has ${value}`);
+  assert.equal(markup.match(/data-layer=/g)?.length, layers.length);
+  assert.ok(markup.includes(`brightness(0) blur(${blurRadius / 2}px)`));
+  for (const layer of layers) assert.ok(markup.includes(`translate(${layer.translateX}px, ${layer.translateY}px)`), `layer ${layer.name}`);
 });
 
 test('toggles call the right API', async () => {

@@ -66,7 +66,7 @@ export const NotchedProductGallery = memo(function NotchedProductGallery({ image
         <AnimatedG animatedProps={slideProps}>
           {photos.map((uri, i) => i === 0 || swiped ? <ForeignObject key={`${i}:${uri}`} x={i * width} y={0} width={width} height={height}>
             <View style={{ width, height }}>
-              {showShadow && i === 0 && coverAspect !== undefined && <ProductShadow width={width} height={height} aspect={coverAspect} />}
+              {showShadow && i === 0 && coverAspect !== undefined && <ProductShadow width={width} height={height} aspect={coverAspect} source={{ uri }} />}
               {/* Photo fills the box edge to edge; a faint grey tint over it
                   turns a white photo background into the card's soft grey. */}
               <AppImage source={{ uri }} style={{ width, height }} resizeMode={resizeMode} transition={0} priority={i === index ? undefined : 'low'}

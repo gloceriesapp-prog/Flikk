@@ -52,7 +52,7 @@ function ProductImageGalleryImpl({ images, variant = 'card', showShadow = false 
   const [aspect, setAspect] = useState<number>();
   if (images.length <= 1) {
     return <View className="h-full w-full" onLayout={event => setBox({ width: Math.round(event.nativeEvent.layout.width), height: Math.round(event.nativeEvent.layout.height) })}>
-      {showShadow && box.width > 0 && aspect !== undefined && <ProductShadow width={box.width} height={box.height} aspect={aspect} />}
+      {showShadow && box.width > 0 && aspect !== undefined && <ProductShadow width={box.width} height={box.height} aspect={aspect} source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} />}
       <Image source={{ uri: images[0] || PLACEHOLDER_IMAGE_URI }} className="h-full w-full" resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]}
         onLoad={event => setAspect(aspectOf(event) ?? 1)} />
     </View>;
@@ -92,7 +92,7 @@ function Pager({ images, variant, showShadow }: Required<Props>) {
           {images.map((uri, i) => (
             i === 0 || swiped
               ? <View key={`${i}:${uri}`} style={{ width, height: '100%' }}>
-                {showShadow && i === 0 && height > 0 && coverAspect !== undefined && <ProductShadow width={width} height={height} aspect={coverAspect} />}
+                {showShadow && i === 0 && height > 0 && coverAspect !== undefined && <ProductShadow width={width} height={height} aspect={coverAspect} source={{ uri }} />}
                 <Image source={{ uri }} style={{ width, height: '100%' }} resizeMode={FIT[variant]} {...IMAGE_POLICY[variant]}
                   onLoad={i === 0 ? event => setCoverAspect(aspectOf(event) ?? 1) : undefined} />
               </View>
