@@ -1,8 +1,6 @@
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
-import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
 import { Apple01Icon, CarrotIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../../components/AppIcon';
@@ -31,13 +29,8 @@ function GrowerIcon({ color = '#616871' }: { color?: string }) {
 
 // Admin's 3D icon: on a gray tile, or alone and grown when its choice is open.
 function ChoiceArtwork({ uri, active }: { uri: string; active: boolean }) {
-  const scale = useSharedValue(active ? 1.18 : 1);
-  useEffect(() => { scale.value = withSpring(active ? 1.18 : 1, { damping: 14, stiffness: 220 }); }, [active, scale]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: active ? 'transparent' : '#F4F5F2' }}>
-    <Animated.View style={style}>
-      <AppImage source={{ uri }} style={{ width: 46, height: 46 }} contentFit="contain" accessible={false} />
-    </Animated.View>
+    <AppImage source={{ uri }} style={{ width: 46, height: 46, transform: [{ scale: active ? 1.18 : 1 }] }} contentFit="contain" accessible={false} />
   </View>;
 }
 
