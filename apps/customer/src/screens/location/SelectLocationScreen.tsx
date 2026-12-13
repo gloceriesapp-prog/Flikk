@@ -51,7 +51,7 @@ export function SelectLocationScreen({navigation}:Props){
   try{const coords=await geocodeAddress(label);if(coords)navigation.navigate('LocationSearch',{...coords,addressLabel:label});else setError('No location found. Try a nearby landmark.');}
   catch{setError('Could not find this location. Please try again.');}finally{setResolving(false);}
  }
- async function useCurrent(){
+ async function selectCurrentLocation(){
   if(locating)return;
   setLocating(true);
   try{const coords=await getCurrentCoordinates();navigation.navigate('LocationSearch',{...coords,fromGps:true});}
@@ -76,7 +76,7 @@ export function SelectLocationScreen({navigation}:Props){
     <IconlySearch size={20} color="#737B91"/><Text style={styles.resultText}>{label}</Text></Pressable>):<Text style={styles.empty}>{translateCopy('No results found. Try another area or landmark.')}</Text>}
   </View>:<>
    <LocationSelectionActions onAdd={()=>navigation.navigate('LocationSearch',{...(location??{}),intent:'address-book'})} onShare={()=>void share()} onRequest={()=>void request()}/>
-   <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} disabled={locating} onPress={()=>void useCurrent()} style={styles.current}>
+   <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} disabled={locating} onPress={()=>void selectCurrentLocation()} style={styles.current}>
     {locating?<ActivityIndicator size="small"/>:<IconlySend size={18}/>}<Text style={styles.currentText}>{translateCopy('Use current location')}</Text></Pressable>
    <Text style={styles.section}>{translateCopy('All saved addresses')}</Text>
    {addresses.isLoading?<ActivityIndicator color="#F81947"/>:addresses.isError?<Pressable accessibilityRole="button" onPress={()=>void addresses.refetch()}><Text style={styles.error}>{translateCopy('Could not load addresses. Tap to retry.')}</Text></Pressable>:addresses.data?.length?<View>

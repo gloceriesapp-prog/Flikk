@@ -17,7 +17,7 @@ it('fills a sold-out newest-product feed from the cart store and caches the resu
  const view=await renderHook(()=>useCartRecommendationProducts(),{wrapper});
  await waitFor(()=>expect(view.result.current.data.some(product=>product.id==='stocked')).toBe(true));
  expect(apiRequest).toHaveBeenCalledWith('/stores/shop/products?limit=60',expect.objectContaining({auth:false}));
- await view.rerender();expect(apiRequest).toHaveBeenCalledTimes(1);
+ await view.rerender(undefined);expect(apiRequest).toHaveBeenCalledTimes(1);
  await view.unmount();client.clear();
 });
 it('uses the existing preview when enough eligible products are already cached',async()=>{

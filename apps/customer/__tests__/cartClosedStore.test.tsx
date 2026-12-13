@@ -6,7 +6,7 @@ import type { Product } from '../src/screens/home/products/types';
 import { StoreClosedNotice } from '../src/screens/cart/components/StoreClosedNotice';
 
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
-jest.mock('../src/api/appConfig', () => ({ useCopy: () => 'Proceed to Payment' }));
+jest.mock('../src/api/appConfig', () => ({ useCopy: () => 'Select payment method' }));
 
 it('blocks checkout for a closed store and otherwise proceeds to payment', async () => {
   const onProceed = jest.fn();

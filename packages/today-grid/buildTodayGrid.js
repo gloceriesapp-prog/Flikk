@@ -155,28 +155,34 @@ export function applyModifiers(base, clock, now, user, config, festival) {
 }
 // Next published slot or modifier boundary, always evaluated in India time.
 export function nextChangeAt(now, config) {
-  const clock = istClock(now);
-  const edges = new Set(config.slots.flatMap(slot => [slot.from, slot.to]).map(m => m % 1440));
-  const modifiers = config.modifiers;
-  const midnight = new Date(Date.parse(`${clock.date}T00:00:00+05:30`) + 86_400_000);
-  const tomorrow = istClock(midnight);
-  const monthActive = (day) => day >= modifiers.monthStart.fromDay && day <= modifiers.monthStart.toDay;
-  if (modifiers.monthStart.on && monthActive(clock.dayOfMonth) !== monthActive(tomorrow.dayOfMonth)) edges.add(0);
-  if (modifiers.weekendParty.on && modifiers.weekendParty.days.includes(clock.weekday)) {
-    if (clock.minute < modifiers.weekendParty.fromMinute) edges.add(modifiers.weekendParty.fromMinute);
-    else if (modifiers.weekendParty.fromMinute > 0 || !modifiers.weekendParty.days.includes(tomorrow.weekday)) edges.add(0);
-  }
-  if (modifiers.weekendParty.on && modifiers.weekendParty.fromMinute === 0 &&
-    modifiers.weekendParty.days.includes(clock.weekday) !== modifiers.weekendParty.days.includes(tomorrow.weekday)) edges.add(0);
-  const rainy = rainOn(config, now);
-  if (rainy) {
-    if (clock.minute < modifiers.rain.fromMinute) edges.add(modifiers.rain.fromMinute);
-    else if (modifiers.rain.fromMinute > 0) edges.add(0);
-  }
-  const minutes = Math.min(...[...edges].map(edge => (edge - clock.minute + 1440) % 1440 || 1440));
-  const boundary = now.getTime() - (now.getTime() % 60_000) + minutes * 60_000;
-  const rainExpiry = rainy && modifiers.rain.until ? Date.parse(modifiers.rain.until) : Infinity;
-  return new Date(Math.min(boundary, rainExpiry));
+    const clock = istClock(now);
+    const edges = new Set(config.slots.flatMap(slot => [slot.from, slot.to]).map(m => m % 1440));
+    const modifiers = config.modifiers;
+    const midnight = new Date(Date.parse(`${clock.date}T00:00:00+05:30`) + 86_400_000);
+    const tomorrow = istClock(midnight);
+    const monthActive = (day) => day >= modifiers.monthStart.fromDay && day <= modifiers.monthStart.toDay;
+    if (modifiers.monthStart.on && monthActive(clock.dayOfMonth) !== monthActive(tomorrow.dayOfMonth))
+        edges.add(0);
+    if (modifiers.weekendParty.on && modifiers.weekendParty.days.includes(clock.weekday)) {
+        if (clock.minute < modifiers.weekendParty.fromMinute)
+            edges.add(modifiers.weekendParty.fromMinute);
+        else if (modifiers.weekendParty.fromMinute > 0 || !modifiers.weekendParty.days.includes(tomorrow.weekday))
+            edges.add(0);
+    }
+    if (modifiers.weekendParty.on && modifiers.weekendParty.fromMinute === 0 &&
+        modifiers.weekendParty.days.includes(clock.weekday) !== modifiers.weekendParty.days.includes(tomorrow.weekday))
+        edges.add(0);
+    const rainy = rainOn(config, now);
+    if (rainy) {
+        if (clock.minute < modifiers.rain.fromMinute)
+            edges.add(modifiers.rain.fromMinute);
+        else if (modifiers.rain.fromMinute > 0)
+            edges.add(0);
+    }
+    const minutes = Math.min(...[...edges].map(edge => (edge - clock.minute + 1440) % 1440 || 1440));
+    const boundary = now.getTime() - (now.getTime() % 60_000) + minutes * 60_000;
+    const rainExpiry = rainy && modifiers.rain.until ? Date.parse(modifiers.rain.until) : Infinity;
+    return new Date(Math.min(boundary, rainExpiry));
 }
 // ---- the grid ------------------------------------------------------------
 export function buildTodayGrid({ now, user, availability: a, config, festival }) {
