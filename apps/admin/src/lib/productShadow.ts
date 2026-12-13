@@ -12,10 +12,10 @@
 // Offsets are fractions of the photo's fitted size, so it scales with the box.
 export const productShadow = {
   baseLineRatio: 0.9, // the line the product stands on (placeCutout.cjs)
-  blurRatio: 0.03, // blur radius vs the photo's fitted width (capped 2..25)
+  blurRatio: 0.02, // blur radius vs the photo's fitted width (capped 2..12)
   layers: [
-    { name: 'cast', dx: 0.025, dy: 0.05, opacity: 0.24 },
-    { name: 'contact', dx: 0.004, dy: 0.012, opacity: 0.28 },
+    { name: 'cast', dx: 0.01, dy: 0.02, opacity: 0.12 },
+    { name: 'contact', dx: 0, dy: 0.005, opacity: 0.18 },
   ],
 } as const;
 
@@ -32,7 +32,7 @@ export function fittedImage(boxWidth: number, boxHeight: number, imageAspect = 1
 // Where each shadow layer goes: the fitted photo, moved by its offset.
 export function productShadowLayers(boxWidth: number, boxHeight: number, imageAspect = 1) {
   const image = fittedImage(boxWidth, boxHeight, imageAspect);
-  const blurRadius = Math.min(25, Math.max(2, Math.round(image.width * productShadow.blurRatio)));
+  const blurRadius = Math.min(12, Math.max(2, Math.round(image.width * productShadow.blurRatio)));
   const round = (n: number) => Math.round(n * 10) / 10;
   return {
     image, blurRadius,

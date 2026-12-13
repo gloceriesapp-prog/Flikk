@@ -62,7 +62,7 @@ describe('ProductImage', () => {
   it('draws the shadow from the photo itself: two black, blurred silhouettes of the same image', async () => {
     await render(<ProductImage showShadow width={100} height={130} source={{ uri: 'https://img.test/a.webp' }} />);
     // Wide 2:1 photo fitted 100x50 -> blur 3% of 100 = 3; one blur for both layers (one decode).
-    expect(screen.getAllByTestId('silhouette-#000-3', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.getAllByTestId('silhouette-#000-2', { includeHiddenElements: true })).toHaveLength(2);
   });
 
   it('fits the photo whole and centred in its box', () => {
@@ -74,10 +74,10 @@ describe('ProductImage', () => {
   it('offsets the silhouette down and right: a soft cast layer and a darker contact layer', () => {
     const { image, blurRadius, layers } = productShadowLayers(100, 130);
     expect(image).toEqual({ left: 0, top: 15, width: 100, height: 100 });
-    expect(blurRadius).toBe(3);
+    expect(blurRadius).toBe(2);
     const [cast, contact] = layers;
-    expect(cast).toEqual({ name: 'cast', opacity: 0.24, translateX: 2.5, translateY: 5 });
-    expect(contact).toEqual({ name: 'contact', opacity: 0.28, translateX: 0.4, translateY: 1.2 });
+    expect(cast).toEqual({ name: 'cast', opacity: 0.12, translateX: 1, translateY: 2 });
+    expect(contact).toEqual({ name: 'contact', opacity: 0.18, translateX: 0, translateY: 0.5 });
     // Light from the upper left: both fall below and to the right.
     for (const layer of layers) { expect(layer.translateX).toBeGreaterThanOrEqual(0); expect(layer.translateY).toBeGreaterThan(0); }
     // The contact layer hugs the edge and is darker.
@@ -87,6 +87,6 @@ describe('ProductImage', () => {
 
   it('keeps the blur within what both platforms support', () => {
     expect(productShadowLayers(20, 20).blurRadius).toBe(2);
-    expect(productShadowLayers(2000, 2000).blurRadius).toBe(25);
+    expect(productShadowLayers(2000, 2000).blurRadius).toBe(12);
   });
 });
