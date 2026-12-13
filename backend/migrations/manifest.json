@@ -992,6 +992,10 @@
     {
       "file": "20261213090000_order_sla.sql",
       "sha256": "0250c0c8dad3400b7d1aecc78794484a12c10f08ffbf17d20d3b8278e024f714"
+    },
+    {
+      "file": "20261213120000_copy_product_to_stores.sql",
+      "sha256": "796e0e134ec00b3b201fbd96205aa2b7f7db77786bfa07b85690de020847f3d0"
     }
   ]
 }

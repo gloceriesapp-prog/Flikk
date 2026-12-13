@@ -20,6 +20,7 @@ import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
 import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 import { ProductShadowPanel } from './ProductShadowPanel';
+import { ProductStoresPanel } from './ProductStoresPanel';
 import { BackgroundRemovalPanel } from './BackgroundRemovalPanel';
 import { PhotoStatusBadge, usePhotoStatus } from './usePhotoStatus';
 import { ImageStyleChoiceField, PremiumImagePanel, type ImageStyleChoice } from './PremiumImagePanel';
@@ -278,7 +279,9 @@ export function EditProductModal({
             aria-label="Description"
           />
 
+          <label className="text-xs font-medium text-muted" htmlFor="product-store">Store{draft.storeId !== product.storeId ? ' (moves this product when you save)' : ''}</label>
           <select
+            id="product-store"
             value={draft.storeId}
             onChange={(e) => {
               const store = stores.find((s) => s.id === e.target.value);
@@ -294,6 +297,7 @@ export function EditProductModal({
               </option>
             ))}
           </select>
+          <ProductStoresPanel productId={product.id} currentStoreId={product.storeId} stores={stores} />
 
           <ProductVariantsEditor category={draft.category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
 

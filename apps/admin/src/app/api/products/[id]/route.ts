@@ -8,10 +8,21 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
 import { productColumns, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
 import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
 import { toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
+
+// Moving a product to another store waits until no order for it is in
+// progress: that order is packed and paid out at the store it was placed with.
+async function assertStoreMoveAllowed(productId: string, storeId: string) {
+  const { data: current, error } = await supabaseAdmin.from('products').select('store_id').eq('id', productId).maybeSingle();
+  if (error) throw error;
+  if (!current || current.store_id === storeId) return;
+  const { data: open, error: openError } = await supabaseAdmin.rpc('product_has_open_orders', { p_product: productId });
+  if (openError) throw openError;
+  if (open) throw new CatalogueSaveError(409, 'This product has an order in progress. Move it to another store after that order is delivered or cancelled.');
+}
 
 export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[id]'>) {
   const { denied } = await requireAdmin();
@@ -27,6 +38,7 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[
     // keeps its label; the edit form and approval still require filing it.
     if (input.subCategoryId) input.category = await resolveCatalogueCategory(input.subCategoryId);
     validateProductInput(input);
+    if (input.storeId) await assertStoreMoveAllowed(id, input.storeId);
 
     // toProductRow always writes image_url, so the admin's chosen image
     // supersedes any partner-submitted pending photo — clear it in the same
