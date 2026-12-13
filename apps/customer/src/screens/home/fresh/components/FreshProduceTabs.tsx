@@ -1,6 +1,8 @@
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { G, Path } from 'react-native-svg';
 import { Apple01Icon, CarrotIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../../components/AppIcon';
@@ -25,6 +27,18 @@ function GrowerIcon({ color = '#616871' }: { color?: string }) {
   return <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" accessible={false}>
     <Path d="M12 21V11M12 14C6 14 3 11 3 5c6 0 9 3 9 9ZM12 11c0-5 3-8 9-8 0 6-3 9-9 9" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>;
+}
+
+// Admin's 3D icon: on a gray tile, or alone and grown when its choice is open.
+function ChoiceArtwork({ uri, active }: { uri: string; active: boolean }) {
+  const scale = useSharedValue(active ? 1.18 : 1);
+  useEffect(() => { scale.value = withSpring(active ? 1.18 : 1, { damping: 14, stiffness: 220 }); }, [active, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <View className="h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: active ? 'transparent' : '#F4F5F2' }}>
+    <Animated.View style={style}>
+      <AppImage source={{ uri }} style={{ width: 46, height: 46 }} contentFit="contain" accessible={false} />
+    </Animated.View>
+  </View>;
 }
 
 // Small lime sprig either side of the heading (mirrored on the right).
@@ -57,10 +71,12 @@ export function FreshProduceTabs({ value, onChange, titles, images }: { value: F
     const title = freshTabTitle(titles, id);
     return { id, title, image: images?.[id] };
   });
+  // Taller row when any 3D icon is set, so the bigger tile clears the outline.
+  const rowHeight = options.some(option => option.image) ? 112 : 96;
   return <View className="w-full bg-white pt-8">
     <FreshHeading />
-    <View className="relative h-[96px] w-full flex-row">
-      <Svg width="100%" height={96} viewBox="0 0 600 96" preserveAspectRatio="none" accessible={false} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+    <View className="relative w-full flex-row" style={{ height: rowHeight }}>
+      <Svg width="100%" height={rowHeight} viewBox="0 0 600 96" preserveAspectRatio="none" accessible={false} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
         {options.map((option, index) => {
           const active = value === option.id;
           return <G key={option.id} transform={`translate(${index * 200}, 0)`}>
@@ -73,15 +89,15 @@ export function FreshProduceTabs({ value, onChange, titles, images }: { value: F
       {options.map(option => {
         const active = value === option.id;
         return <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={option.title}
-          accessibilityState={{ selected: active }} onPress={() => onChange(option.id)} className="h-[96px] min-w-0 flex-1 justify-center pt-2">
+          accessibilityState={{ selected: active }} onPress={() => onChange(option.id)} className="min-w-0 flex-1 justify-center pt-2" style={{ height: rowHeight }}>
           {/* Icon centred on top, title centred underneath. Admin artwork (a 3D
               icon) sits on a plain gray tile; without it, the line icon. */}
           <View className="w-full items-center justify-center gap-1.5 px-2">
-            <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: option.image ? '#F4F5F2' : active ? BLUE_SOFT : '#F4F5F2' }}>
-              {option.image ? <AppImage source={{ uri: option.image }} style={{ width: 34, height: 34 }} contentFit="contain" accessible={false} />
-                : option.id === 'village' ? <GrowerIcon color={active ? BLUE : '#616871'} />
+            {option.image ? <ChoiceArtwork uri={option.image} active={active} />
+              : <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: active ? BLUE_SOFT : '#F4F5F2' }}>
+              {option.id === 'village' ? <GrowerIcon color={active ? BLUE : '#616871'} />
                 : <AppIcon icon={option.id === 'fruits' ? Apple01Icon : CarrotIcon} size={24} color={active ? BLUE : '#616871'} />}
-            </View>
+            </View>}
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className="text-center text-[13px] font-semibold leading-[17px]"
               style={{ color: active ? BLUE : '#454B54' }}>{option.title}</Text>
           </View>
