@@ -178,14 +178,23 @@ BEGIN
 
  -- Stage 4: picked up and late. One admin alert at promised + 30 (not 29); never cancelled.
  c := pg_temp.mk(true, interval '2 hours');
- PERFORM pg_temp.shift(c, 'status=''out_for_delivery'', packed_at=now()-interval ''90 minutes'', picked_up_at=now()-interval ''80 minutes'', estimated_delivery_at=now()-interval ''29 minutes 30 seconds''');
+ PERFORM pg_temp.shift(c, 'status=''out_for_delivery'', packed_at=now()-interval ''90 minutes'', picked_up_at=now()-interval ''80 minutes'', estimated_delivery_at=now()-interval ''29 minutes 30 seconds'', rider_id=''00000000-0000-4000-8000-0000000a1ae1''');
  e := pg_temp.mk(true, interval '2 hours');
- PERFORM pg_temp.shift(e, 'status=''out_for_delivery'', packed_at=now()-interval ''90 minutes'', picked_up_at=now()-interval ''80 minutes'', estimated_delivery_at=now()-interval ''30 minutes 30 seconds''');
+ PERFORM pg_temp.shift(e, 'status=''out_for_delivery'', packed_at=now()-interval ''90 minutes'', picked_up_at=now()-interval ''80 minutes'', estimated_delivery_at=now()-interval ''30 minutes 30 seconds'', rider_id=''00000000-0000-4000-8000-0000000a1ae1''');
  UPDATE delivery_settings SET sla_mode='enforce';
  PERFORM run_order_sla(50);
  PERFORM run_order_sla(50);
  IF EXISTS(SELECT 1 FROM order_sla_events WHERE order_id=c AND action='overdue_alert') THEN RAISE EXCEPTION 'Overdue alert a minute early'; END IF;
  IF (SELECT count(*) FROM order_sla_events WHERE order_id=e AND action='overdue_alert') <> 1 OR (SELECT status FROM orders WHERE id=e) <> 'out_for_delivery' THEN RAISE EXCEPTION 'Overdue alert/never cancel'; END IF;
+ -- Admin ends the late picked-up order by hand: failed, refunded, store paid.
+ r := admin_fail_overdue_order(e, 'Rider unreachable, customer refunded', 'admin@test');
+ IF (SELECT status||'/'||cancel_reason||'/'||cancelled_by FROM orders WHERE id=e) <> 'failed/delivery_timeout/admin' THEN RAISE EXCEPTION 'Admin end: %', (SELECT status FROM orders WHERE id=e); END IF;
+ IF (SELECT target_paise FROM order_refund_jobs WHERE order_id=e) <> 12500 THEN RAISE EXCEPTION 'Admin end not fully refunded'; END IF;
+ IF (SELECT count(*) FROM store_ledger_entries WHERE order_id=e AND type='ADJUSTMENT') <> 1 THEN RAISE EXCEPTION 'Admin end: store not paid'; END IF;
+ BEGIN PERFORM admin_fail_overdue_order(e, 'Second try on same order', 'admin@test'); RAISE EXCEPTION 'Ended twice';
+ EXCEPTION WHEN SQLSTATE 'P0409' THEN NULL; END;
+ BEGIN PERFORM admin_fail_overdue_order(c, 'Too early to end', 'admin@test'); END;
+ IF (SELECT status FROM orders WHERE id=c) <> 'failed' THEN RAISE EXCEPTION 'Admin end on out_for_delivery order'; END IF;
  -- Assignment clock: stamped on assign, first assignment kept across re-assignment.
  d := pg_temp.mk(true, interval '1 minute');
  PERFORM pg_temp.shift(d, 'status=''packed'', packed_at=now()');

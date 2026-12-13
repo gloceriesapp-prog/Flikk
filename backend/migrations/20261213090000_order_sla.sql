@@ -11,10 +11,11 @@
 --                                      cancel 'rider_no_pickup' at
 --                                      rider_no_pickup_cancel_minutes after the FIRST assignment
 --   4  picked up                    -> never cancelled; admin alert at promised
---                                      time + delivery_overdue_alert_minutes. No admin
---                                      cancel either: out_for_delivery -> failed stays
---                                      rider-only (orderStateMachineAdminConsistency.test.ts);
---                                      the rider's failed delivery refunds as today.
+--                                      time + delivery_overdue_alert_minutes. Admin may
+--                                      then end it by hand (admin_fail_overdue_order):
+--                                      out_for_delivery -> failed, the same move a rider's
+--                                      failed delivery makes, so the existing refund
+--                                      trigger refunds an online payment.
 --   5  not picked up at the cutoff  -> cancel 'delivery_timeout' (or
 --                                      'store_not_packed') at final_pickup_cutoff_minutes
 -- The clock starts when the order reached the store (store_visible_at: COD at
@@ -41,6 +42,8 @@ ALTER TABLE public.delivery_settings
   -- Shown in the cancellation message ("within N days"). Unset = the message
   -- names no timeline. Fill it from your payment provider's refund time.
   ADD COLUMN IF NOT EXISTS sla_refund_days integer NULL CHECK (sla_refund_days IS NULL OR sla_refund_days BETWEEN 1 AND 60);
+-- Razorpay's normal refund reaches the customer in 5-7 working days.
+UPDATE public.delivery_settings SET sla_refund_days = 7 WHERE sla_refund_days IS NULL;
 
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS rider_assigned_at timestamptz NULL,
@@ -299,9 +302,43 @@ BEGIN
   RETURN jsonb_build_object('cancelled', sla_cancel_order(o.id, 'customer_cancel_delay', 'customer'));
 END $$;
 
+-- Stage 4 manual action: a picked-up order is late and the rider can't
+-- finish it. Admin ends it: out_for_delivery -> failed (the state machine's
+-- only exit besides delivered), reason delivery_timeout, by admin. The
+-- existing triggers refund an online payment (full total) and tell the
+-- customer. The store packed and handed over, so it is still paid. Single
+-- orders only: a trip's legs are delivered as one run and its shared payment
+-- is refunded through the trip failure flow.
+CREATE OR REPLACE FUNCTION public.admin_fail_overdue_order(p_order uuid, p_reason text, p_admin_email text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE o orders; why text := admin_assert_reason(p_reason); net bigint; paid boolean := false;
+BEGIN
+  SELECT * INTO o FROM orders WHERE id = p_order FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION USING errcode = 'P0404', message = 'Order not found'; END IF;
+  IF o.trip_id IS NOT NULL THEN
+    RAISE EXCEPTION USING errcode = 'P0409', message = 'Multi-shop trips can''t be ended here; use the trip failure refund'; END IF;
+  IF o.status <> 'out_for_delivery' THEN
+    RAISE EXCEPTION USING errcode = 'P0409', message = 'Only an order out for delivery can be ended here'; END IF;
+  UPDATE orders SET status = 'failed', cancel_reason = 'delivery_timeout', cancelled_by = 'admin'
+    WHERE id = o.id AND status = 'out_for_delivery';
+  net := snapshot_order_money(o.id);
+  IF coalesce(net, 0) > 0 THEN
+    INSERT INTO store_ledger_entries(store_id, order_id, type, amount_paise, payable_at, created_by, reference, idempotency_key, notes)
+    VALUES (o.store_id, o.id, 'ADJUSTMENT', net, store_close_after(o.store_id, now()), 'system', o.order_number,
+            'sla-paid:' || o.id, 'Ended by admin after pickup (late): store still paid')
+    ON CONFLICT (idempotency_key) DO NOTHING;
+    paid := true;
+  END IF;
+  PERFORM record_admin_order_action(o.id, NULL, 'cancel', 'out_for_delivery', 'failed', why, p_admin_email);
+  RETURN jsonb_build_object('outcome', 'failed', 'order_id', o.id, 'order_number', o.order_number,
+    'store_id', o.store_id, 'rider_id', o.rider_id, 'store_paid', paid);
+END $$;
+
 REVOKE ALL ON FUNCTION public.sla_cancel_order(uuid, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.run_order_sla(integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.customer_cancel_delayed_order(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.sla_cancel_order(uuid, text, text) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_fail_overdue_order(uuid, text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_fail_overdue_order(uuid, text, text) TO service_role;
 GRANT EXECUTE ON FUNCTION public.run_order_sla(integer) TO service_role;
 GRANT EXECUTE ON FUNCTION public.customer_cancel_delayed_order(uuid, uuid) TO service_role;

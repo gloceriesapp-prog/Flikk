@@ -25,10 +25,11 @@ import type { ActiveRider } from '@/lib/types';
 import { SERVING_LABEL } from '@/lib/types';
 import { toast } from '@/components/ui/Toast';
 
-type ActionKind = 'cancel' | 'packed' | 'out_for_delivery' | 'unassign' | 'reassign' | 'reissue' | 'complaint_mark' | 'complaint_clear';
+type ActionKind = 'cancel' | 'end_overdue' | 'packed' | 'out_for_delivery' | 'unassign' | 'reassign' | 'reissue' | 'complaint_mark' | 'complaint_clear';
 
 const ACTION_COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolean; needsReason: boolean }> = {
   cancel: { title: 'Cancel order', confirm: 'Cancel order', danger: true, needsReason: true },
+  end_overdue: { title: 'End late delivery and refund', confirm: 'End and refund', danger: true, needsReason: true },
   packed: { title: 'Mark packed', confirm: 'Mark packed', needsReason: true },
   out_for_delivery: { title: 'Mark picked up', confirm: 'Mark picked up', needsReason: true },
   unassign: { title: 'Remove rider', confirm: 'Remove rider', danger: true, needsReason: true },
@@ -119,6 +120,7 @@ export default function OrderDetailPage() {
     }
     const request: Record<ActionKind, [string, Record<string, unknown>]> = {
       cancel: [`/api/orders/${id}/cancel`, { reason }],
+      end_overdue: [`/api/orders/${id}/end-overdue`, { reason }],
       packed: [`/api/orders/${id}/status`, { to: 'packed', reason }],
       out_for_delivery: [`/api/orders/${id}/status`, { to: 'out_for_delivery', reason }],
       unassign: [`/api/orders/${id}/unassign-rider`, { reason }],
@@ -168,6 +170,8 @@ export default function OrderDetailPage() {
     { kind: 'unassign', show: canChangeRider },
     { kind: 'reissue', show: code.canReissue },
     { kind: 'cancel', show: canCancel },
+    // Picked up but late (delivery SLA alert): admin can end it and refund.
+    { kind: 'end_overdue', show: order.status === 'out_for_delivery' && !isTrip },
   ];
 
   return (
@@ -212,6 +216,7 @@ export default function OrderDetailPage() {
             {action === 'cancel' && (isTrip
               ? `This cancels the whole trip (${order.trip!.legs.length} shops), releases stock and starts one refund for the shared payment.`
               : 'Stock is released and, for an online payment, the refund starts automatically. The customer is notified.')}
+            {action === 'end_overdue' && 'The rider already has the order. It is marked failed, an online payment is refunded in full, and the customer is notified. The store is still paid. Call the rider first and ask them to return the items.'}
             {action === 'packed' && 'Use this when the shop packed the order but could not mark it in the app. Riders nearby are offered it next.'}
             {action === 'out_for_delivery' && 'Use this when the rider collected the order but their app could not record the pickup.'}
             {action === 'unassign' && (isTrip ? 'The rider is removed from every stop of this trip and it is offered to riders again.' : 'The rider is removed and the order is offered to riders again.')}

@@ -10,6 +10,9 @@ const DELIVERY_FAILURE_REASON_LABELS: Record<string, string> = {
   address_not_found: 'Address not found',
   customer_refused_delivery: 'Customer refused delivery',
   other: 'Other',
+  // Admin-only (not a rider choice): a late picked-up order ended by admin
+  // (admin_fail_overdue_order, migration 20261213090000).
+  delivery_timeout: 'Late; ended by admin and refunded',
 };
 
 // Code -> label; falls back to the raw code so an unknown/legacy value still
