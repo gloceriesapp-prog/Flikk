@@ -76,8 +76,8 @@ describe('ProductImage', () => {
     expect(image).toEqual({ left: 0, top: 15, width: 100, height: 100 });
     expect(blurRadius).toBe(2);
     const [cast, contact] = layers;
-    expect(cast).toEqual({ name: 'cast', opacity: 0.06, translateX: 1, translateY: 2 });
-    expect(contact).toEqual({ name: 'contact', opacity: 0.09, translateX: 0, translateY: 0.5 });
+    expect(cast).toEqual({ name: 'cast', opacity: 0.09, translateX: 1, translateY: 2 });
+    expect(contact).toEqual({ name: 'contact', opacity: 0.14, translateX: 0, translateY: 0.5 });
     // Light from the upper left: both fall below and to the right.
     for (const layer of layers) { expect(layer.translateX).toBeGreaterThanOrEqual(0); expect(layer.translateY).toBeGreaterThan(0); }
     // The contact layer hugs the edge and is darker.

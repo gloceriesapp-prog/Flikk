@@ -14,8 +14,8 @@ export const productShadow = {
   baseLineRatio: 0.9, // the line the product stands on (placeCutout.cjs)
   blurRatio: 0.02, // blur radius vs the photo's fitted width (capped 2..12)
   layers: [
-    { name: 'cast', dx: 0.01, dy: 0.02, opacity: 0.06 },
-    { name: 'contact', dx: 0, dy: 0.005, opacity: 0.09 },
+    { name: 'cast', dx: 0.01, dy: 0.02, opacity: 0.09 },
+    { name: 'contact', dx: 0, dy: 0.005, opacity: 0.14 },
   ],
 } as const;
 
