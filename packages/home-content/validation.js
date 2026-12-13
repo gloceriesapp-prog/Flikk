@@ -75,7 +75,7 @@ function validateSelection(raw, path) {
   };
 }
 export function validateContent(raw) {
-  const doc = object(raw, 'content', ['schemaVersion', 'tabTitle', 'headerImageUrl', 'enabled', 'sections', 'freshTabs']);
+  const doc = object(raw, 'content', ['schemaVersion', 'tabTitle', 'headerImageUrl', 'enabled', 'sections', 'freshTabs', 'freshTabImages']);
   if (doc.schemaVersion !== 1) fail('schemaVersion', 'unsupported version');
   const sections = unique(
     list(doc.sections, 'sections', 40).map((rawSection, index) => {
@@ -159,8 +159,16 @@ export function validateContent(raw) {
     const titles = [freshTabs.everyday, freshTabs.fruits, freshTabs.village].filter(Boolean).map(title => title.toLowerCase());
     if (new Set(titles).size !== titles.length) fail('freshTabs', 'use a different title for each choice');
   }
+  // Optional artwork per Fresh choice (a 3D icon); a blank one is dropped.
+  let freshTabImages;
+  if (doc.freshTabImages !== undefined) {
+    const images = object(doc.freshTabImages, 'freshTabImages', ['everyday', 'fruits', 'village']);
+    freshTabImages = Object.fromEntries(Object.entries(images)
+      .map(([choice, value]) => [choice, url(value, `freshTabImages.${choice}`)]).filter(([, value]) => value));
+  }
   return {
     ...(freshTabs ? { freshTabs } : {}),
+    ...(freshTabImages && Object.keys(freshTabImages).length ? { freshTabImages } : {}),
     schemaVersion: 1,
     tabTitle: text(doc.tabTitle, 'tabTitle', 32, true),
     ...(doc.headerImageUrl === undefined ? {} : { headerImageUrl: url(doc.headerImageUrl, 'headerImageUrl') }),

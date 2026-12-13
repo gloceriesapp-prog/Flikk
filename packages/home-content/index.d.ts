@@ -30,6 +30,7 @@ export type FreshPlacement = 'intro' | 'everyday' | 'fruits' | 'village' | 'both
 export type FreshChoice = 'everyday' | 'fruits' | 'village';
 // fruits is optional: titles saved before the third choice existed lack it.
 export interface FreshTabs { everyday: string; fruits?: string; village: string }
+export type FreshTabImages = Partial<Record<FreshChoice, string>>;
 export const FRESH_CHOICES: readonly FreshChoice[];
 export const DEFAULT_FRESH_TABS: Required<FreshTabs>;
 export function freshTabTitle(tabs: FreshTabs | undefined, choice: FreshChoice): string;
@@ -58,6 +59,7 @@ export interface HomeContentSection {
 }
 export interface HomeContentDocument {
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   schemaVersion: 1;
   tabTitle: string;
   headerImageUrl?: string;
@@ -66,6 +68,7 @@ export interface HomeContentDocument {
 }
 export interface HomeContentRecord {
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   freshSectionPlacements?: Record<string, FreshPlacement>;
   productImagesHiddenSectionIds?: string[];
   categoryCardStyles?: Record<string, CategoryCardStyle>;

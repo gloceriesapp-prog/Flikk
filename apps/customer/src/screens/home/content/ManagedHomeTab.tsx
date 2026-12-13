@@ -277,7 +277,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
       const selected = sections[freshMode];
       return [
         ...sections.intro.map(row),
-        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} /> },
+        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} /> },
         ...(selected.length ? selected.map(row) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
         ...sections.footer.map(row),
         ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),

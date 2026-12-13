@@ -4,8 +4,9 @@ import { Pressable, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 import { Apple01Icon, CarrotIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../../components/AppIcon';
+import { AppImage } from '../../../../components/AppImage';
 import { actionColors } from '../../../../theme/tokens';
-import { FRESH_CHOICES, freshTabTitle, type FreshTabs } from '../../content/contracts';
+import { FRESH_CHOICES, freshTabTitle, type FreshTabImages, type FreshTabs } from '../../content/contracts';
 import type { FreshProduceMode } from '../freshProduceSections';
 
 
@@ -50,11 +51,11 @@ export function FreshHeading() {
   </View>;
 }
 
-export function FreshProduceTabs({ value, onChange, titles }: { value: FreshProduceMode; onChange: (mode: FreshProduceMode) => void; titles?: FreshTabs }) {
+export function FreshProduceTabs({ value, onChange, titles, images }: { value: FreshProduceMode; onChange: (mode: FreshProduceMode) => void; titles?: FreshTabs; images?: FreshTabImages }) {
   useLanguageRender();
   const options = FRESH_CHOICES.map(id => {
     const title = freshTabTitle(titles, id);
-    return { id, title };
+    return { id, title, image: images?.[id] };
   });
   return <View className="w-full bg-white pt-8">
     <FreshHeading />
@@ -73,10 +74,12 @@ export function FreshProduceTabs({ value, onChange, titles }: { value: FreshProd
         const active = value === option.id;
         return <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={option.title}
           accessibilityState={{ selected: active }} onPress={() => onChange(option.id)} className="h-[96px] min-w-0 flex-1 justify-center pt-2">
-          {/* Icon centred on top, title centred underneath. */}
+          {/* Icon centred on top, title centred underneath. Admin artwork (a 3D
+              icon) sits on a plain gray tile; without it, the line icon. */}
           <View className="w-full items-center justify-center gap-1.5 px-2">
-            <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: active ? BLUE_SOFT : '#F4F5F2' }}>
-              {option.id === 'village' ? <GrowerIcon color={active ? BLUE : '#616871'} />
+            <View className="h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: option.image ? '#F4F5F2' : active ? BLUE_SOFT : '#F4F5F2' }}>
+              {option.image ? <AppImage source={{ uri: option.image }} style={{ width: 34, height: 34 }} contentFit="contain" accessible={false} />
+                : option.id === 'village' ? <GrowerIcon color={active ? BLUE : '#616871'} />
                 : <AppIcon icon={option.id === 'fruits' ? Apple01Icon : CarrotIcon} size={24} color={active ? BLUE : '#616871'} />}
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className="text-center text-[13px] font-semibold leading-[17px]"

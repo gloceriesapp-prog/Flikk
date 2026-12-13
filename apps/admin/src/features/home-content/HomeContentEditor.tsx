@@ -11,6 +11,7 @@ import {
   TAB_KEYS,
   DEFAULT_FRESH_TABS,
   FRESH_CHOICES,
+  freshTabTitle,
   validateContent,
   type HomeContentDocument,
   type HomeContentKey,
@@ -325,6 +326,15 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                   <input className={inputClass} maxLength={24} value={(draft.freshTabs ?? DEFAULT_FRESH_TABS)[mode] ?? DEFAULT_FRESH_TABS[mode]}
                     onChange={event => setDraft({ ...draft, freshTabs: { ...DEFAULT_FRESH_TABS, ...draft.freshTabs, [mode]: event.target.value } })} />
                 </Field>)}
+              </div>
+              <p className="text-sm text-slate-600">Choice icons: upload a square 3D icon with a transparent background, 256 × 256 px PNG. The app shows it on a light gray tile; leave blank to keep the line icon.</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {FRESH_CHOICES.map(mode => <div key={mode} className="space-y-2">
+                  <ProductImageUpload small bucket="categories" label={`${freshTabTitle(draft.freshTabs, mode)} icon`} imageUrl={draft.freshTabImages?.[mode] || undefined}
+                    onChange={url => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: url } })} />
+                  {draft.freshTabImages?.[mode] && <button type="button" className="text-sm font-medium text-blue-600"
+                    onClick={() => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: '' } })}>Remove icon</button>}
+                </div>)}
               </div>
             </div>
           )}
