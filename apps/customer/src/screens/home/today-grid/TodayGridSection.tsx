@@ -33,14 +33,14 @@ export function TodayGridSection() {
   const below = paletteForHeaderColor(useHomeHeaderThemeStore((state) => state.color ?? HOME_HEADER_COLOR)).below;
   const sky = below ? <LinearGradient testID="today-grid-sky" pointerEvents="none" colors={below}
     style={[StyleSheet.absoluteFill, { bottom: '50%' }]} /> : null;
-  if (!grid) return isPending ? <View className="mb-10 bg-white">{sky}<TodayGridSkeleton /></View> : null;
+  if (!grid) return isPending ? <View className="mb-4 bg-white">{sky}<TodayGridSkeleton /></View> : null;
   if (!grid.enabled || !grid.hero) return null;
   const hero = grid.hero;
   const onTap = (card: GridCard, position: number) => {
     trackTap({ cardId: card.id, slot, position, hero: hero.id });
     void tap(card);
   };
-  return <View className="mb-10 bg-white">{sky}<TodayGridView grid={{ ...grid, hero }} headerImageUrl={headerImageUrl} onTap={onTap} /></View>;
+  return <View className="mb-4 bg-white">{sky}<TodayGridView grid={{ ...grid, hero }} headerImageUrl={headerImageUrl} onTap={onTap} /></View>;
 }
 
 // The schedule for now, re-worked out at the next slot edge and whenever the

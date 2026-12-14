@@ -42,7 +42,7 @@ export function ProductSection({ title, subtitle, products, layout = 'grid', sho
   const horizontal = layout === 'horizontal';
 
   return (
-    <View className={title ? 'mb-10 pt-10' : undefined}>
+    <View className={title ? 'mb-4 pt-6' : undefined}>
       {title && <SectionTitle subtitle={subtitle}>{title}</SectionTitle>}
       {horizontal ? (
         <HorizontalProductRail products={products} cardWidth={cardWidth} renderProduct={renderProduct} />

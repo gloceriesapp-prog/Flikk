@@ -41,7 +41,7 @@ export function TopRatedStoresSection({ title = 'Top Rated Stores Near You', sub
   }));
 
   return (
-    <View className="mb-10 pt-10">
+    <View className="mb-4 pt-6">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-5">
