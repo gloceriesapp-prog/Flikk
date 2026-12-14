@@ -6,22 +6,29 @@ import { checkoutAvailability, deliveryDistanceKm, type EligibilityAddress, type
 import { getDeliverySettings } from './deliverySettings.js';
 import { parseOrderingHours } from './orderingHours.js';
 
-export async function loadCheckoutPricingSnapshot(input: unknown, customerId: string, addressId?: string) {
+function assertAddressId(addressId?: string) {
   if (addressId != null && (typeof addressId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(addressId))) {
     throw new AppError(400, 'INVALID_ADDRESS', 'Choose a valid saved address.');
   }
+}
+
+export async function loadCheckoutPricingSnapshot(input: unknown, customerId: string, addressId?: string) {
+  assertAddressId(addressId);
   const items = parseCheckoutItems(input);
-  const products = await readCheckoutCatalog(items) as EligibilityProduct[];
-  const storeIds = [...new Set(products.map((p) => p.store_id))];
-  const [addressResult, storeResult, settings] = await Promise.all([
+  // The address, delivery settings and catalogue do not depend on each other,
+  // so read them together; only the shop rows wait for the catalogue (they are
+  // keyed by its store ids). This saves one database round trip per quote.
+  const [products, addressResult, settings] = await Promise.all([
+    readCheckoutCatalog(items) as Promise<EligibilityProduct[]>,
     addressId ? supabase.from('addresses').select('id, zone_id, latitude, longitude, line1, recipient_name').eq('id', addressId)
       .eq('user_id', customerId).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null, error: null }),
-    supabase.from('stores').select('id, zone_id, is_active, admin_suspended, open_time, close_time, availability_override, availability_override_until, lat, lng, delivery_radius_km').in('id', storeIds),
     getDeliverySettings(),
   ]);
   if (addressResult.error) throw addressResult.error;
-  if (storeResult.error) throw storeResult.error;
   if (addressId && !addressResult.data) throw new AppError(403, 'ADDRESS_UNAVAILABLE', 'Choose one of your saved delivery addresses.');
+  const storeIds = [...new Set(products.map((p) => p.store_id))];
+  const storeResult = await supabase.from('stores').select('id, zone_id, is_active, admin_suspended, open_time, close_time, availability_override, availability_override_until, lat, lng, delivery_radius_km').in('id', storeIds);
+  if (storeResult.error) throw storeResult.error;
   const address = addressResult.data as EligibilityAddress | null;
   const stores = storeResult.data as EligibilityStore[];
   return { address, stores, products, settings,
@@ -32,9 +39,14 @@ export async function loadCheckoutPricingSnapshot(input: unknown, customerId: st
 // path reads service zones and evaluates stock, opening hours and orderability.
 export async function loadCheckoutAvailability(input: unknown, customerId: string, addressId?: string, options: { scheduled?: boolean } = {}) {
   const items = parseCheckoutItems(input);
-  const snapshot = await loadCheckoutPricingSnapshot(items, customerId, addressId);
+  // Reject bad input before any database read starts.
+  assertAddressId(addressId);
+  // Active zones do not depend on the cart, so read them alongside the snapshot.
+  const [snapshot, zoneResult] = await Promise.all([
+    loadCheckoutPricingSnapshot(items, customerId, addressId),
+    supabase.from('zones').select('id').eq('is_active', true),
+  ]);
   const { address, stores, products, settings } = snapshot;
-  const zoneResult = await supabase.from('zones').select('id').eq('is_active', true);
   if (zoneResult.error) throw zoneResult.error;
   const rules = { defaultRadiusKm: settings.defaultDeliveryRadiusKm, roadFactor: settings.roadDistanceFactor, maxStoreSpreadKm: settings.maxStoreSpreadKm,
     hours: parseOrderingHours(settings.orderingOpensMinute, settings.orderingClosesMinute) };
