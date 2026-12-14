@@ -36,7 +36,6 @@ function cartItemToProduct(item: CartItem): Product {
 
 interface Props {
   item: CartItem;
-  trimTop?: boolean;
   availability?: CartAvailability['lines'][number];
 }
 
@@ -44,7 +43,7 @@ interface Props {
 // stepper with the line total under it on the right. Out-of-stock lines never
 // reach here (the cart removes them, quote/outOfStock.ts); other problems
 // show one message without stock counts.
-export function CartItemRow({ item, availability, trimTop = false }: Props) {
+export function CartItemRow({ item, availability }: Props) {
   useLanguageRender();
   const removeItem = useCartStore((state) => state.removeItem);
   const incrementItem = useCartStore((state) => state.incrementItem);
@@ -63,7 +62,7 @@ export function CartItemRow({ item, availability, trimTop = false }: Props) {
     item.serving ? SERVING_LABEL[item.serving] : null].filter(Boolean).join(' · ');
 
   return (
-    <View style={[styles.row, trimTop && { paddingTop: 0 }]}>
+    <View style={styles.row}>
       <View style={styles.photo}>
         <Image source={{ uri: item.imageUrl || PLACEHOLDER_IMAGE_URI }}
           style={item.imageUrl ? styles.photoImage : StyleSheet.absoluteFill}
