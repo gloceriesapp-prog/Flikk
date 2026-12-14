@@ -43,7 +43,7 @@ import {
 } from '../header-theme/homeHeaderTheme';
 import { CategoryRowGradient } from '../header-theme/CategoryRowGradient';
 import { isUdupiTab } from '../mode-switch/useHomeModeStore';
-import { ActiveBurst, BURST_HEIGHT, ICON_CENTER, IconTile, ShowOnScroll, WAVE_HEIGHT, WAVE_JOIN_OVERLAP, WaveSegment, WaveTrack } from './CategoryTabDecor';
+import { ActiveBurst, BURST_HEIGHT, SCROLLED_ACTIVE, ICON_CENTER, IconTile, ShowOnScroll, WAVE_HEIGHT, WAVE_JOIN_OVERLAP, WaveSegment, WaveTrack } from './CategoryTabDecor';
 import {
   aimHomeCategoryTabs,
   categoryTabRestoreOffset,
@@ -88,6 +88,10 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
       [0, 1],
       [light ? '#101C10' : '#FFFFFF', '#101C10'],
     ),
+  }));
+  // Once the row is white the picked tab reads in brand pink, like its burst.
+  const activeLabelStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(fadeProgress(scroll.value), [0, 1], [light ? '#101C10' : '#FFFFFF', SCROLLED_ACTIVE]),
   }));
   const { data: allTabs = [] } = useHomeTabs();
   // Udupi has its own switch at the top of Home.
@@ -221,8 +225,8 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
           <ActiveBurst width={tabWidth} light={light} scroll={scroll} />
           <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
             <WaveSegment width={tabWidth} period={wavePeriod} color={light ? '#101C10' : '#FFFFFF'} />
-            {/* On dark headers the white wave would vanish once the row turns white. */}
-            {!light && <ShowOnScroll scroll={scroll}><WaveSegment width={tabWidth} period={wavePeriod} color="#101C10" /></ShowOnScroll>}
+            {/* Pink on the white row (the resting wave would vanish or read as ink). */}
+            <ShowOnScroll scroll={scroll}><WaveSegment width={tabWidth} period={wavePeriod} color={SCROLLED_ACTIVE} /></ShowOnScroll>
           </View>
         </Animated.View>
         {categories.map((category, index) => {
@@ -270,7 +274,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
                 className="text-[12px] leading-[16px]"
-                style={[inactiveLabelStyle, { opacity: selected ? 1 : 0.8 }]}
+                style={[selected ? activeLabelStyle : inactiveLabelStyle, { opacity: selected ? 1 : 0.8 }]}
               >
                 <Text style={{ fontWeight: selected ? '800' : '600' }}><CatalogueName entity="home_tab" id={category.id} name={category.label} /></Text>
               </Animated.Text>

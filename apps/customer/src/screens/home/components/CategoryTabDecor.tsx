@@ -58,10 +58,10 @@ export function wavePath(width: number, period: number, amplitude = WAVE_AMPLITU
 export const BADGE_HEIGHT = 56;
 
 // At rest a white glow on the header colour; once the row has faded to white
-// on scroll, the same cloud filled with the brand maroon so the picked tab
+// on scroll, the same cloud filled with the brand pink so the picked tab
 // still stands out. They cross-fade with the row.
-const SCROLLED_ACTIVE = '#8E1B2E';
-const SCROLLED_ACTIVE_LIGHT = '#C2304D';
+export const SCROLLED_ACTIVE = '#F81947';
+const SCROLLED_ACTIVE_LIGHT = '#F81947';
 export function ActiveBurst({ width, light, scroll }: { width: number; light: boolean; scroll?: SharedValue<number> }) {
   const w = Math.round(Math.min(width - 6, 76));
   const path = burstPath(w, BADGE_HEIGHT);
