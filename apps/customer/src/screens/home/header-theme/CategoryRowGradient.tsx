@@ -12,11 +12,11 @@ export function CategoryRowGradient({ scrollY }: { scrollY: SharedValue<number> 
   const color = useHomeHeaderThemeStore((state) => state.color ?? HOME_HEADER_COLOR);
   const palette = paletteForHeaderColor(color);
   const fadeOut = useAnimatedStyle(() => ({ opacity: 1 - fadeProgress(scrollY.value) }));
-  if (!palette.mid) return null;
+  if (!palette.mid && !palette.row) return null;
   return (
     <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, fadeOut]}>
-      <LinearGradient testID="category-row-gradient" colors={[palette.header, palette.mid, palette.bottom]}
-        locations={[0, MID_STOP, 1]} style={StyleSheet.absoluteFill} />
+      <LinearGradient testID="category-row-gradient" colors={palette.row?.colors ?? [palette.header, palette.mid ?? palette.bottom, palette.bottom]}
+        locations={palette.row?.locations ?? [0, MID_STOP, 1]} style={StyleSheet.absoluteFill} />
     </Animated.View>
   );
 }
