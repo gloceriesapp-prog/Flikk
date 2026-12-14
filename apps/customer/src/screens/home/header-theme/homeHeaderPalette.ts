@@ -7,6 +7,9 @@ export interface HomeHeaderPalette {
   // row continues from headerTo through row.colors down to white.
   headerTo?: string;
   row?: { colors: readonly [string, string, ...string[]]; locations: readonly [number, number, ...number[]] };
+  // Optional fade drawn behind the top half of the first Home section, from
+  // the row's end colour down to white.
+  below?: readonly [string, string, ...string[]];
   bottom: string;
   strip: string;
   accent: string;
@@ -26,8 +29,9 @@ export const MID_STOP = 0.45;
 // enough for ink text; the brand red (#F81947) is untouched.
 const SKY_HEADER = {
   header: '#65BCE3', headerTo: '#9DD9EF',
-  row: { colors: ['#9DD9EF', '#D2EDF7', '#F3FAFD', '#FFFFFF'], locations: [0, 0.45, 0.75, 1] },
-  bottom: '#FFFFFF', strip: '#3E9FCB', accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: false,
+  row: { colors: ['#9DD9EF', '#D2EDF7'], locations: [0, 1] },
+  below: ['#D2EDF7', '#F3FAFD', '#FFFFFF'],
+  bottom: '#D2EDF7', strip: '#3E9FCB', accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: false,
 } as const;
 export const HOME_TAB_PALETTES = {
   all: SKY_HEADER,

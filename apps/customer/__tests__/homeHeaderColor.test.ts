@@ -7,7 +7,7 @@ const contrast = (a: string, b: string) => {
   return (values[0] + 0.05) / (values[1] + 0.05);
 };
 it.each([
-  ['All', '#3E9FCB', '#65BCE3', '#FFFFFF', '#101C10'],
+  ['All', '#3E9FCB', '#65BCE3', '#D2EDF7', '#101C10'],
   ['Christmas', '#C8102E', '#E8505B', '#FFE6E8', '#101C10'],
   ['Grocery', '#D98C0B', '#F5A623', '#FFF1D9', '#101C10'],
   ['Fresh', '#5AA63A', '#72C150', '#E5FAD6', '#101C10'],
