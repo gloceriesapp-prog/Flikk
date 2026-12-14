@@ -1,3 +1,4 @@
+export { BAND_THEMES, BAND_THEME_NAMES } from './bandThemes.js';
 export { TAB_KEYS, SECTION_KINDS, createSection, createItem, isHomeContentKey, customContentKey, createCustomContent } from './model.js';
 export { DEFAULT_CONTENT } from './defaults.js';
 export { categoryCardStyle } from './model.js';
