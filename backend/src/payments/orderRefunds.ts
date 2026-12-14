@@ -3,6 +3,11 @@ import { logger } from '../lib/logger.js';
 import { RazorpayError, refundRequestKey } from './razorpayClient.js';
 import { createOrAdoptRefund, isDefinitiveRejection, LEGACY_REFUND_NOTE, listRefunds, refundSource } from './refundPayment.js';
 
+// Named so Sentry groups every rejected refund under one issue.
+export class RefundRejectedError extends Error {
+  constructor() { super('Order refund rejected by provider'); this.name = 'RefundRejectedError'; }
+}
+
 export interface OrderRefundJob {
   id: string;
   order_id: string;
@@ -56,10 +61,18 @@ export async function processOrderRefund(job: OrderRefundJob): Promise<void> {
       last_error: own?.status === 'failed' ? 'Provider refund failed' : null, release: true, next_attempt_at: new Date(Date.now() + 60000).toISOString() });
   }
   catch (error) {
-    logger.warn({ refundJobId: job.id, providerStatus: error instanceof RazorpayError ? error.providerStatus : undefined,
+    const rejected = isDefinitiveRejection(error);
+    const provider = { refundJobId: job.id, providerStatus: error instanceof RazorpayError ? error.providerStatus : undefined,
       providerCode: error instanceof RazorpayError ? error.providerCode : undefined,
-      providerReason: error instanceof RazorpayError ? error.providerReason : undefined }, 'Order refund reconciliation delayed');
-    await save(job, { status: isDefinitiveRejection(error) ? 'failed' : 'processing', last_error: error instanceof RazorpayError && error.providerReason ? `Provider reconciliation delayed (${error.providerReason})` : 'Provider reconciliation delayed', release: true,
+      providerReason: error instanceof RazorpayError ? error.providerReason : undefined };
+    // A definitive rejection parks the job as 'failed' until someone presses
+    // Retry on the admin Refunds page, so it must reach Sentry (error level
+    // with an err), not sit as a warning nobody reads. A customer is owed
+    // money until then.
+    if (rejected) logger.error({ ...provider, err: new RefundRejectedError() }, 'Order refund rejected by provider: retry it from the admin Refunds page');
+    else logger.warn(provider, 'Order refund reconciliation delayed');
+    const reason = error instanceof RazorpayError && error.providerReason ? ` (${error.providerReason})` : '';
+    await save(job, { status: rejected ? 'failed' : 'processing', last_error: rejected ? `Provider rejected the refund${reason}` : `Provider reconciliation delayed${reason}`, release: true,
       next_attempt_at: new Date(Date.now() + Math.min(900000, 15000 * 2 ** Math.min(job.attempts, 6))).toISOString() });
   }
 }
