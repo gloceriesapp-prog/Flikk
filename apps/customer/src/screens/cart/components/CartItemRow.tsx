@@ -40,7 +40,7 @@ interface Props {
   availability?: CartAvailability['lines'][number];
 }
 
-// Photo, name, pack size and a favourites link on the left; an outlined
+// Photo, name, pack size and a save-for-later link on the left; an outlined
 // stepper with the line total under it on the right. Out-of-stock lines never
 // reach here (the cart removes them, quote/outOfStock.ts); other problems
 // show one message without stock counts.
@@ -84,7 +84,7 @@ export function CartItemRow({ item, availability, trimTop = false }: Props) {
         <Pressable onPress={() => toggleWishlist(cartItemToProduct(item))} hitSlop={8} accessibilityRole="button"
           accessibilityState={{ selected: isSaved }} style={styles.favourite} className="active:opacity-60">
           <Text style={styles.favouriteText}>
-            {isSaved ? translateUI('cart.inFavourites', undefined, 'In favourites') : translateUI('cart.addToFavourites', undefined, 'Add to favourites')}
+            {isSaved ? translateUI('ui.b8e147563157a987', undefined, 'Saved for later') : translateUI('ui.ce3cf1fbf050b524', undefined, 'Save for later')}
           </Text>
         </Pressable>
       </View>
@@ -95,7 +95,7 @@ export function CartItemRow({ item, availability, trimTop = false }: Props) {
             accessibilityLabel={translateUI('ui.2fc7ef3c221af709', { value1: item.name }, 'Decrease quantity of {value1}')}
             onPress={() => decrementItem(item.id)} hitSlop={{ top: 6, bottom: 6 }}
             style={styles.quantityAction} className="active:opacity-60">
-            <AppIcon icon={MinusSignIcon} size={18} color={actionColors.fill} />
+            <AppIcon icon={MinusSignIcon} size={16} color={actionColors.fill} />
           </Pressable>
           <Text style={styles.quantity}>{item.quantity}</Text>
           <Pressable accessibilityRole="button"
@@ -103,7 +103,7 @@ export function CartItemRow({ item, availability, trimTop = false }: Props) {
             disabled={cannotIncrease} accessibilityState={{ disabled: cannotIncrease }}
             onPress={() => incrementItem(item.id)} hitSlop={{ top: 6, bottom: 6 }}
             style={[styles.quantityAction, cannotIncrease && styles.disabled]} className="active:opacity-60">
-            <AppIcon icon={Add01Icon} size={18} color={actionColors.fill} />
+            <AppIcon icon={Add01Icon} size={16} color={actionColors.fill} />
           </Pressable>
         </View>
         <RupeePrice amount={item.price * item.quantity} size={15} color="#101010" style={{ fontFamily: APP_FONT.bold }} />
@@ -128,10 +128,10 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: GREY },
   controls: { alignItems: 'flex-end', gap: 10 },
   stepper: {
-    width: 100, height: 40, flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1.5, borderColor: actionColors.fill, borderRadius: 12, backgroundColor: '#FFFFFF',
+    width: 88, height: 34, flexDirection: 'row', alignItems: 'center',
+    borderWidth: 1.5, borderColor: actionColors.fill, borderRadius: 10, backgroundColor: '#FFFFFF',
   },
   quantityAction: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  quantity: { minWidth: 24, fontFamily: APP_FONT.semibold, fontSize: 16, lineHeight: 20, textAlign: 'center', color: '#101010' },
+  quantity: { minWidth: 22, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 20, textAlign: 'center', color: '#101010' },
   disabled: { opacity: 0.35 },
 });
