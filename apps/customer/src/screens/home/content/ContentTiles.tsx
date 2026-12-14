@@ -73,7 +73,7 @@ export function ContentTiles({
         </View>
         <Text
           numberOfLines={2}
-          className="min-h-8 text-center text-[13px] font-bold leading-[17px] text-ink"
+          className="min-h-8 text-center text-[13px] font-semibold leading-[17px] tracking-[-0.1px] text-ink"
         >
           {item.title}
         </Text>
