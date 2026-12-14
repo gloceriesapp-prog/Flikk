@@ -69,7 +69,18 @@ const BADGE_PATH = (() => {
   for (let k = BADGE_TEETH - 1; k >= 0; k--) d += `L${k * step + step / 2} ${BADGE_H + BADGE_ZIG}L${k * step} ${BADGE_H}`;
   return `${d}Z`;
 })();
-const rupees = (value: number) => `₹${Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2)}`;
+const amount = (value: number) => Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2);
+
+// Rupee mark drawn from the brand SVG, cropped to the glyph and sized to the
+// price: slightly taller than the numerals so it reads at the same weight.
+function RupeeGlyph({ fontSize, color }: { fontSize: number; color: string }) {
+  const height = fontSize * 0.85;
+  return <Svg width={height * 0.706} height={height} viewBox="7.2 5.2 9.6 13.6" style={{ marginRight: 2 }} accessible={false}>
+    <Path d="M12.2485 9.49665C12.2485 7.97915 11.0178 6.74936 9.49972 6.75L7.99829 6.75C7.58408 6.75 7.24829 6.41421 7.24829 6C7.24829 5.58579 7.58408 5.25 7.99829 5.25L9.49909 5.25C11.8451 5.24918 13.7485 7.15004 13.7485 9.49665V9.49909C13.7485 11.7451 12.0065 13.5839 9.79935 13.7378L13.5313 17.4697C13.8242 17.7626 13.8242 18.2374 13.5313 18.5303C13.2384 18.8232 12.7635 18.8232 12.4706 18.5303L7.46877 13.5285C7.25428 13.314 7.19011 12.9914 7.30619 12.7112C7.42228 12.4309 7.69576 12.2482 7.9991 12.2482H9.50072C11.0185 12.2474 12.2485 11.017 12.2485 9.49909V9.49665Z" fill={color} />
+    <Path d="M7.24805 6.00293C7.24805 5.58872 7.58383 5.25293 7.99805 5.25293H16.0013C16.4155 5.25293 16.7513 5.58872 16.7513 6.00293C16.7513 6.41714 16.4155 6.75293 16.0013 6.75293H7.99805C7.58383 6.75293 7.24805 6.41714 7.24805 6.00293Z" fill={color} />
+    <Path d="M7.24805 9.36426C7.24805 8.95004 7.58383 8.61426 7.99805 8.61426H16.0013C16.4155 8.61426 16.7513 8.95004 16.7513 9.36426C16.7513 9.77847 16.4155 10.1143 16.0013 10.1143H7.99805C7.58383 10.1143 7.24805 9.77847 7.24805 9.36426Z" fill={color} />
+  </Svg>;
+}
 
 function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, cartPreview = true, onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
   useLanguageRender();
@@ -135,6 +146,15 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
 
   const ink = onDark ? 'text-white' : 'text-[#1A1A1A]';
   const muted = onDark ? 'text-white/70' : 'text-[#6B6F76]';
+  // ₹199 then the struck MRP number (no symbol), as in the reference card.
+  const priceRow = <View className="flex-row items-center gap-1.5"
+    accessible accessibilityLabel={mrp != null ? `₹${amount(price)}, MRP ₹${amount(mrp)}` : `₹${amount(price)}`}>
+    <View className="flex-row items-center">
+      <RupeeGlyph fontSize={cardText.price.fontSize} color={onDark ? '#FFFFFF' : '#1A1A1A'} />
+      <Text numberOfLines={1} style={cardText.price} className={ink}>{amount(price)}</Text>
+    </View>
+    {mrp != null && <Text numberOfLines={1} style={cardText.mrp} className={`flex-shrink line-through ${muted}`}>{amount(mrp)}</Text>}
+  </View>;
   return (
     <Pressable onPress={onPress} className={`${widthClassName} gap-0`}>
       {/* Photo in a soft grey rounded box, product centred; discount badge
@@ -177,15 +197,9 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
           accessibilityLabel={weight.trim() && additionalSizeCount > 0 ? translateUI("ui.fde5aa8899a6cfe3", {value1: weight, value2: additionalSizeCount, value3: additionalSizeCount === 1 ? 'size' : 'sizes'}, "{value1}, {value2} more {value3}") : weight}>{weight.trim()}</Text>
         {cartPreview ? (
           // Tile card: price, then the struck MRP beside it on one line.
-          <View className="mt-1 flex-row items-baseline gap-1">
-            <Text numberOfLines={1} style={cardText.price} className={ink}>{rupees(price)}</Text>
-            {mrp != null && <Text numberOfLines={1} style={cardText.mrp} className={`flex-shrink line-through ${muted}`}>{rupees(mrp)}</Text>}
-          </View>
+          <View className="mt-1">{priceRow}</View>
         ) : <View className="mt-1.5 flex-row items-center justify-between gap-1">
-          <View className="min-w-0 flex-shrink">
-            <Text numberOfLines={1} className={`h-[15px] text-[11.5px] leading-[15px] line-through ${muted}`}>{mrp != null ? rupees(mrp) : ''}</Text>
-            <Text numberOfLines={1} className={`text-[16px] font-extrabold leading-[21px] ${ink}`}>{rupees(price)}</Text>
-          </View>
+          <View className="min-w-0 flex-shrink">{priceRow}</View>
           {cartControl}
         </View>}
         {product.slotDelivery === 'required' ? <View className="mt-1.5"><SlotDeliveryTag onDark={onDark} /></View> : null}
@@ -245,7 +259,7 @@ const cardText = StyleSheet.create({
   // Tile card text, measured from the reference (2-line name, grey size,
   // price with the struck MRP beside it). Fixed heights keep rows aligned.
   tileName: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 17.5, height: 35, letterSpacing: -0.15, includeFontPadding: false },
-  tileWeight: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 17, height: 17, includeFontPadding: false },
-  price: { fontFamily: APP_FONT.extrabold, fontSize: 16, lineHeight: 21, includeFontPadding: false },
-  mrp: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 21, includeFontPadding: false },
+  tileWeight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 17, height: 17, includeFontPadding: false },
+  price: { fontFamily: APP_FONT.bold, fontSize: 16, lineHeight: 21, includeFontPadding: false },
+  mrp: { fontFamily: APP_FONT.regular, fontSize: 14, lineHeight: 21, includeFontPadding: false },
 });
