@@ -56,11 +56,15 @@ export function assertMinimumOrder(itemTotal: number, minOrderValue: number) {
 }
 export async function createCheckoutQuote(input: unknown, customerId: string, promoCode?: string, addressId?: string, tipAmount = 0, deviceSession?: string) {
   const [snapshot, controls] = await Promise.all([buildCheckoutSnapshot(input, customerId, promoCode, undefined, addressId, tipAmount, deviceSession, 'display'), getCheckoutControls()]);
-  // Slots the cart could be booked into instead of quick delivery.
-  const morningSlots = isMorningCart(snapshot.items) ? await activeMorningSlots() : [];
-  // Fish delivery types: whether the cart must/may be booked, and the slots.
+  // Slots the cart could be booked into instead of quick delivery, and for
+  // fish delivery types whether the cart must/may be booked. The two slot
+  // reads are independent, so they run together.
   const plan = cartSchedule(snapshot.items);
-  const schedule = plan.allowed ? { required: plan.required, leadDays: plan.leadDays, oneShop: plan.oneShop, slots: plan.oneShop ? await activeSlots('fish') : [] } : null;
+  const [morningSlots, fishSlots] = await Promise.all([
+    isMorningCart(snapshot.items) ? activeMorningSlots() : Promise.resolve([]),
+    plan.allowed && plan.oneShop ? activeSlots('fish') : Promise.resolve([]),
+  ]);
+  const schedule = plan.allowed ? { required: plan.required, leadDays: plan.leadDays, oneShop: plan.oneShop, slots: fishSlots } : null;
   return { ...issueQuote(snapshot, customerId, env.supabaseServiceRoleKey), minimumOrder: minimumOrder(snapshot.bill.itemTotal, controls.minOrderValue), morningSlots, schedule };
 }
 // scheduled: the order carries a delivery slot, so a shop that is closed right
