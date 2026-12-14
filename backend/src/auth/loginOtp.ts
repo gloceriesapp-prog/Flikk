@@ -11,7 +11,7 @@
 // Pending codes live in Postgres (public.login_otps: hashed, 10 minutes, 5
 // wrong tries, migration 20261030100000), so any API replica can check a code
 // another one sent, and deploys don't wipe codes people are typing in.
-// Delivery OTPs at the doorstep are separate (lib/deliveryOtp.ts).
+// There is no doorstep delivery code (removed 2026-12-14).
 import { createHmac, randomBytes, randomInt } from 'node:crypto';
 import { supabase, supabaseAuth } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';

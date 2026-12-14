@@ -189,7 +189,7 @@ function TrackingDetails({ navigation, route }: Props) {
         <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
           {delayPrompt}
           {/* On the way with a rider: the map, then the rider card (minutes,
-              call, delivery code), which replaces the status card. Delivered
+              call), which replaces the status card. Delivered
               by a rider: the delivered card (time taken, rating, call). Every other
               state keeps the status card above the map and the plain rider card. */}
           {order!.status === 'out_for_delivery' && order!.riders ? <>

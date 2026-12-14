@@ -133,11 +133,6 @@ export interface ApiOrder {
   // Set by an admin when the customer complained about this order
   // (migration 20261127090000); absent until that migration is applied.
   complaint_reported_at?: string | null;
-  // Real orders.delivery_otp (backend/migrations/049_delivery_otp.sql) — a
-  // 4-digit code the customer reads out to the rider at the door. Only set
-  // while the order is out_for_delivery (issued at pickup, nulled the instant
-  // the rider verifies it on delivery), null every other state.
-  delivery_otp: string | null;
   order_items: ApiOrderItem[];
   stores: { name: string; avg_prep_minutes: number | null } | null;
   // Only on GET /orders/:id (its own second lookup, no direct orders->

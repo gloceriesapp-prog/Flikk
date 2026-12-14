@@ -69,9 +69,9 @@ export async function fetchAssignments(): Promise<RawAssignment[]> {
   return result;
 }
 
-export async function updateOrderStatus(orderId: string, status: BackendOrderStatus, reason?: string, otp?: string): Promise<void> {
+export async function updateOrderStatus(orderId: string, status: BackendOrderStatus, reason?: string): Promise<void> {
   const { apiRequest } = await import('./client');
-  return apiRequest(`/orders/${orderId}/status`, { method: 'PATCH', body: { status, reason, otp } });
+  return apiRequest(`/orders/${orderId}/status`, { method: 'PATCH', body: { status, reason } });
 }
 
 export async function markOrderArrived(orderId: string): Promise<void> {

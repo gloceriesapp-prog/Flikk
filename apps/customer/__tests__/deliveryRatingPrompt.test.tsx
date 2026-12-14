@@ -21,7 +21,7 @@ function order(id: string, status: ApiOrder['status'], hour: string, store: stri
     total: 100, item_total: 100, delivery_fee: 0, commission_amount: 0, discount_amount: 0,
     promo_code_id: null, provider_payment_id: null, payment_method: 'cod',
     cancel_reason: null, refund_status: 'none', provider_refund_id: null, refunded_at: null,
-    packed_at: null, picked_up_at: null, delivery_otp: null,
+    packed_at: null, picked_up_at: null,
     placed_at: `2026-11-10T${hour}:00:00Z`,
     delivered_at: status === 'delivered' ? `2026-11-10T${hour}:30:00Z` : null,
     stores: { name: store, avg_prep_minutes: null },
