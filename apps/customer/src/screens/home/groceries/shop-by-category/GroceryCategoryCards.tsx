@@ -26,7 +26,7 @@ const sampleImage = (item: HomeContentItem) => `https://picsum.photos/seed/${enc
 // artwork below. Admin's category items decide how many cards show.
 export function GroceryCategoryCards({ items, imageForItem, onOpen }: Props) {
   useLanguageRender();
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 20, gap: 10 }}>
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4, gap: 10 }}>
     {items.map((item, index) => {
       const theme = CARD_THEMES[index % CARD_THEMES.length]!;
       return <Pressable key={item.id} testID="grocery-category-card" accessibilityRole="button"
