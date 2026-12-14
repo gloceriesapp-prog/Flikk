@@ -11,7 +11,7 @@ import { AppImage } from '../../../components/AppImage';
 import { useSectionHeading } from '../section-heading/SectionHeadingScope';
 
 export const SECTION_TITLE_TEXT_CLASS =
-  'text-[18px] leading-[22px] font-bold tracking-tight text-black';
+  'text-[20px] leading-[24px] font-bold tracking-tight text-black';
 
 // Optional image never reserves an empty box. The text column shrinks/wraps
 // before the action, preserving the 44dp tap target on small screens.
@@ -60,7 +60,7 @@ export function SectionTitle({
         {sub ? (
           <Text
             numberOfLines={2}
-            className="text-[14px] leading-[17px] text-[#6E7178]"
+            className="mt-1 text-[13.5px] leading-[18px] font-medium text-[#6E7178]"
           >
             {sub}
           </Text>
