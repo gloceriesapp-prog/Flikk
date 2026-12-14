@@ -11,7 +11,7 @@ import { AppImage } from '../../../components/AppImage';
 import { useSectionHeading } from '../section-heading/SectionHeadingScope';
 
 export const SECTION_TITLE_TEXT_CLASS =
-  'text-[20px] leading-[24px] font-bold tracking-tight text-[#293242]';
+  'text-[18px] leading-[22px] font-bold tracking-tight text-[#293242]';
 
 // Optional image never reserves an empty box. The text column shrinks/wraps
 // before the action, preserving the 44dp tap target on small screens.
