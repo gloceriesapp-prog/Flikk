@@ -80,12 +80,17 @@ const INITIAL_ALTITUDE = 300;
 // Kaup/outer Udupi — this app's only launch zone (CLAUDE.md) — is the
 // sensible default center when no real coords were handed in yet.
 const DEFAULT_CENTER = { latitude: 13.2167, longitude: 74.7469 };
-// The pin follows the live blue dot (until the person drags the map or
-// picks a search result) whenever the dot has moved more than this…
+// Lock-on, the way quick-commerce pickers behave: the pin lands on the first
+// fix at least this precise (coarser network fixes are never shown)…
+const LOCK_ACCURACY_M = 50;
+// …then moves only for a clearly better reading (a fix this much tighter
+// and this far away), and stops for good once it is this precise. GPS
+// jitter never drags the pin or reloads the address.
+const BETTER_FIX_RATIO = 0.6;
 const FOLLOW_MIN_MOVE_M = 4;
-// …but at most this often, so a stream of small refinements is one smooth
-// glide, not a jittery map.
-const FOLLOW_MIN_INTERVAL_MS = 1000;
+const SETTLED_ACCURACY_M = 15;
+// Stop waiting for a precise fix and show the map anyway.
+const LOCATE_TIMEOUT_MS = 10_000;
 // The address is looked up again only when the pin moved further than this
 // from the point the shown address belongs to. Smaller moves (dot
 // refinements, the map settling after the card resizes) keep the address,
@@ -198,6 +203,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     setMapLoaded(false);
     lastFollowMoveAt.current = 0;
     lastFollowCameraTarget.current = null;
+    placedAccuracy.current = Infinity;
     lastFollowPadding.current = null;
     setMapAttempt(attempt => attempt + 1);
   }
@@ -225,7 +231,19 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   const followDot = useRef(startingPoint.latitude == null || startingPoint.fromGps === true);
   const [followingDevice, setFollowingDevice] = useState(startingPoint.latitude == null || startingPoint.fromGps === true);
   const lastFollowMoveAt = useRef(0);
+  // Where the pin was placed from GPS, and how precise that reading was.
   const lastFollowCameraTarget = useRef<Coordinates | null>(null);
+  const placedAccuracy = useRef(Infinity);
+  // Opening on the person's position: cover the map until the pin is on a
+  // precise fix, so it never shows the default area and then flies away.
+  const [located, setLocated] = useState(!(startingPoint.latitude == null || startingPoint.fromGps === true));
+  const [permissionChecked, setPermissionChecked] = useState(false);
+  const [locateTimedOut, setLocateTimedOut] = useState(false);
+  useEffect(() => {
+    if (located) return;
+    const timer = setTimeout(() => setLocateTimedOut(true), LOCATE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [located]);
   const lastFollowPadding = useRef<number | null>(null);
   const selectedCenter = useRef(center);
   const cameraRequests = useRef(new LocationRequestGate());
@@ -265,7 +283,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   useEffect(() => {
     requestLocationPermission()
       .then(setHasLocationPermission)
-      .catch(() => setHasLocationPermission(false));
+      .catch(() => setHasLocationPermission(false))
+      .finally(() => setPermissionChecked(true));
   }, []);
 
   // Debounced (300ms) — firing a request on every keystroke would spam
@@ -458,6 +477,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       followDot.current = true;
       setFollowingDevice(true);
       lastFollowCameraTarget.current = coords;
+      placedAccuracy.current = coords.accuracy;
+      setLocated(true);
       // eslint-disable-next-line react-hooks/purity -- Read inside the explicit location action, never during render.
       lastFollowMoveAt.current = Date.now();
       moveCameraTo(coords, true);
@@ -533,29 +554,31 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // already schedule their own lookup via queueAddress.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFocused]);
-  // Keep the pin on the blue dot while following: the first fix centres
-  // the map on it, later (filtered) refinements glide it there.
+  // Place the pin on the person's position once, then only improve it.
   useEffect(() => {
     // onMapReady can precede the first rendered map and the address card's
     // layout. Camera commands issued then were lost on Android, leaving the
     // address at GPS but the map kilometres away until an explicit recenter.
     if (!liveFix || !followDot.current || !mapReady || !mapLoaded || !isFocused
       || cardHeight === 0 || mapAreaHeight <= bottomPadding) return;
-    const isFirstMove = lastFollowMoveAt.current === 0;
+    const placed = lastFollowCameraTarget.current;
     const paddingChanged = lastFollowPadding.current !== bottomPadding;
-    // Selection tracks every refinement, independently of camera throttling.
-    if (distanceMeters(selectedCenter.current, liveFix) > 0.01) queueAddress(liveFix);
-    if (!isFirstMove && !paddingChanged && lastFollowCameraTarget.current
-      && distanceMeters(lastFollowCameraTarget.current, liveFix) < FOLLOW_MIN_MOVE_M) return;
-    // eslint-disable-next-line react-hooks/purity -- Location-follow effect timestamp, never a render value.
-    const now = Date.now();
-    if (!isFirstMove && !paddingChanged && now - lastFollowMoveAt.current < FOLLOW_MIN_INTERVAL_MS) return;
+    const improves = placed
+      ? placedAccuracy.current > SETTLED_ACCURACY_M && liveFix.accuracy <= placedAccuracy.current * BETTER_FIX_RATIO
+        && distanceMeters(placed, liveFix) >= FOLLOW_MIN_MOVE_M
+      : liveFix.accuracy <= LOCK_ACCURACY_M;
+    // A resized card only re-centres the pin already placed.
+    if (!improves && !(placed && paddingChanged)) return;
+    const target = improves || !placed ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : placed;
+    const accuracy = liveFix.accuracy;
     const frame = requestAnimationFrame(() => {
       if (!focused.current || !followDot.current) return;
-      lastFollowMoveAt.current = now;
-      lastFollowCameraTarget.current = liveFix;
+      lastFollowMoveAt.current = Date.now();
+      lastFollowCameraTarget.current = target;
       lastFollowPadding.current = bottomPadding;
-      moveCameraTo(liveFix, isFirstMove);
+      if (improves) placedAccuracy.current = accuracy;
+      setLocated(true);
+      moveCameraTo(target, !placed);
     });
     return () => cancelAnimationFrame(frame);
   // Camera commands are triggered only by position/readiness changes.
@@ -646,6 +669,12 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           ) : null}
         </MapView>}
         {!mapLoaded && <MapLoadingState key={`loading-${mapAttempt}`} onRetry={retryMap} />}
+        {mapLoaded && followingDevice && !located && !locateTimedOut && !(permissionChecked && !hasLocationPermission) && (
+          <View testID="locating-cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#F4F5F7', alignItems: 'center', justifyContent: 'center', paddingBottom: bottomPadding }}>
+            <LocationPulse active />
+            <Text style={{ marginTop: 14, fontSize: 15, fontWeight: '600', color: '#202027' }}>{translateCopy('Finding your location…')}</Text>
+          </View>
+        )}
 
         {/* Subtle scrim over the whole map — pure decoration (masking, not a
             real map layer), keeps the pin/callout/sheet as the visual focus

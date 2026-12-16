@@ -66,7 +66,7 @@ export function SelectLocationScreen({navigation}:Props){
    {searching||resolvedQuery!==query.trim()?<ActivityIndicator color="#F81947"/>:suggestions.length?suggestions.map(label=><Pressable accessibilityRole="button" accessibilityLabel={label} key={label} disabled={resolving} onPress={()=>void search(label)} style={styles.result}>
     <IconlySearch size={20} color="#737B91"/><Text style={styles.resultText}>{label}</Text></Pressable>):<Text style={styles.empty}>{translateCopy('No results found. Try another area or landmark.')}</Text>}
   </View>:<>
-   <LocationSelectionActions onAdd={()=>navigation.navigate('LocationSearch',{...(location??{}),intent:'address-book'})} onShare={()=>void share()} onRequest={()=>void request()}/>
+   <LocationSelectionActions onAdd={()=>navigation.navigate('LocationSearch',{intent:'address-book'})} onShare={()=>void share()} onRequest={()=>void request()}/>
    <Text style={styles.section}>{translateCopy('All saved addresses')}</Text>
    {addresses.isLoading?<ActivityIndicator color="#F81947"/>:addresses.isError?<Pressable accessibilityRole="button" onPress={()=>void addresses.refetch()}><Text style={styles.error}>{translateCopy('Could not load addresses. Tap to retry.')}</Text></Pressable>:addresses.data?.length?<View>
     {addresses.data.map(address=><SavedDeliveryAddressCard key={address.id} address={address} selected={address.id===selected?.id} busy={false} selecting={false} onSelect={()=>select(address)} onEdit={edit} onShare={()=>void share(address)}
