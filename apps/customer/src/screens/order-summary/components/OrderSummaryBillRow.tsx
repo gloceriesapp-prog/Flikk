@@ -2,11 +2,11 @@ import { LocalizedText as Text } from "../../../features/language/LocalizedText"
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { View } from 'react-native';
 import { RupeePrice } from '../../../components/RupeePrice';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 
 // Same type scale as the cart's Bill details (BillDetailsCard): 15 px grey
 // label, 14 px semibold amount.
-const PRICE_STYLE = { fontFamily: GILROY.semibold };
+const PRICE_STYLE = { fontFamily: APP_FONT.semibold };
 
 interface Props {
   label: string;

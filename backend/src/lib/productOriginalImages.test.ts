@@ -40,3 +40,16 @@ it('keeps None disabled on an older database, and enables it after the queue upd
   state.ready = true;
   expect(await (await readiness.GET(new Request('http://admin.test/api/product-images/original'))).json()).toEqual({ enabled: true });
 });
+
+it('preserves the confirmed 1000×1250 crop instead of fitting or trimming it again', async () => {
+  const image = await sharp({ create: { width: 1000, height: 1250, channels: 4, background: '#00000000' } })
+    .composite([{ input: { create: { width: 140, height: 240, channels: 4, background: '#ff0000ff' } }, left: 0, top: 900 }]).png().toBuffer();
+  const form = new FormData(); form.set('file', new File([image], 'confirmed-card.png', { type: 'image/png' })); form.set('bucket', 'product-images');
+  const response = await upload.POST(new Request('https://admin.test/api/upload', { method: 'POST', body: form }));
+  expect(response.status).toBe(200);
+  const fitted = state.stored.find(entry => !entry.scope)!;
+  const { data, info } = await sharp(fitted.bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([1000, 1250]);
+  expect(data[(950 * info.width + 50) * 4 + 3]).toBe(255);
+  expect(data[(625 * info.width + 500) * 4 + 3]).toBe(0);
+});

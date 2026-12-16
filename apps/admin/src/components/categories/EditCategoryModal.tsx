@@ -102,7 +102,7 @@ export function EditCategoryModal({
             <span className="text-xs text-muted">(always listed in Categories)</span>
           </label>
 
-          <SubCategoryManager categoryId={category.id} />
+          <SubCategoryManager categoryId={category.id} categoryName={category.name} />
 
           {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
         </div>

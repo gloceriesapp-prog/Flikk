@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../products/ProductTitleLayout';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Pre-order catalogue: every product open for booking near the
@@ -22,7 +23,7 @@ export function PreorderTabContent() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const products = openPreorderProducts(data);
   return (
-    <View className="pb-6 pt-4">
+    <ProductTitleLayout products={products}><View className="pb-6 pt-4">
       <View className="mx-4 overflow-hidden rounded-3xl" style={{ backgroundColor: PREORDER_BACKGROUND }}>
         <AppImage source={{ uri: DEFAULT_PREORDER_BANNER }} style={{ width: '100%', aspectRatio: 3.4 }} resizeMode="cover" accessibilityLabel={translateUI("ui.c1e1d1a98b4adc2d", undefined, "Pre-order now")} />
       </View>
@@ -33,8 +34,8 @@ export function PreorderTabContent() {
         <Text className="text-center text-sm text-ink/60">{translateUI("ui.09b6eac6313afb66", undefined, "We couldn’t load pre-orders. Please try again.")}</Text>
         <Pressable onPress={() => void refetch()} className="rounded-xl bg-primary px-5 py-3"><Text className="font-semibold text-white">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text></Pressable>
       </View> : isPending ? <SectionSkeleton /> : products.length ? (
-        <View className="mt-4 flex-row flex-wrap justify-between gap-y-5 px-4">
-          {products.map((product) => <ProductCard key={product.id} product={product} widthClassName="w-[31.5%]" />)}
+        <View className="mx-1 mt-4 flex-row flex-wrap gap-y-5">
+          {products.map((product) => <View key={product.id} className="px-1" style={{ width: '33.333333%' }}><ProductCard product={product} widthClassName="w-full" /></View>)}
         </View>
       ) : (
         <View className="items-center px-8 py-12">
@@ -42,6 +43,6 @@ export function PreorderTabContent() {
           <Text className="mt-1 text-center text-[14px] font-medium text-ink/55">{translateUI("ui.07a2f95e02b87e2c", undefined, "Shops near you will list book-ahead items here.")}</Text>
         </View>
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

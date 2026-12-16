@@ -17,8 +17,9 @@ import { ProductGalleryEditor } from './ProductGalleryEditor';
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
 
-export function ProductFlavoursEditor({ options, variants = [], onChange, onBusyChange, preserveOriginal = false, onPhotoUploaded }: {
+export function ProductFlavoursEditor({ options, variants = [], onChange, onBusyChange, preserveOriginal = false, removeGeminiWatermark = false, onPhotoUploaded }: {
   preserveOriginal?: boolean;
+  removeGeminiWatermark?: boolean;
   onPhotoUploaded?: (photo: UploadedPhoto) => void;
   options: ProductOption[];
   variants?: ProductVariant[];
@@ -50,7 +51,7 @@ export function ProductFlavoursEditor({ options, variants = [], onChange, onBusy
           <div className="flex items-center gap-2">
             <ProductImageUpload
               small
-              preserveOriginal={preserveOriginal} onPhotoUploaded={onPhotoUploaded}
+              preserveOriginal={preserveOriginal} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={onPhotoUploaded}
               imageUrl={option.imageUrl}
               onUploadingChange={busy}
               onChange={(imageUrl) => update(keyOf(option), (current) => ({
@@ -83,7 +84,7 @@ export function ProductFlavoursEditor({ options, variants = [], onChange, onBusy
           </label>
           <FlavourPricesEditor prices={option.priceOverrides} variants={variants} onChange={(priceOverrides) => update(keyOf(option), () => ({ priceOverrides }))} />
           <ProductGalleryEditor
-            preserveOriginal={preserveOriginal} onPhotoUploaded={onPhotoUploaded}
+            preserveOriginal={preserveOriginal} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={onPhotoUploaded}
             urls={option.extraImageUrls ?? []}
             hasCover={!!option.imageUrl}
             onChange={(extraImageUrls) => update(keyOf(option), () => ({ extraImageUrls }))}

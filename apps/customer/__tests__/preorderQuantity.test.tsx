@@ -14,7 +14,9 @@ it('shows the chosen kg amount and total, but sends the real unit price to the c
   const view = await render(<ProductDetailFooter product={product} preorder={booking} />);
   await fireEvent.press(view.getByLabelText('Increase pre-order quantity'));
   expect(view.getByText('2 × 0.5 kg · minimum 1')).toBeTruthy();
-  expect(view.getByLabelText('₹200, MRP ₹240, 17% off')).toBeTruthy();
+  // Price and MRP in the price row; the % off sits on the line below it.
+  expect(view.getByLabelText('₹200, MRP ₹240')).toBeTruthy();
+  expect(view.getByText(/17% OFF/)).toBeTruthy();
   await fireEvent.press(view.getByText('Add pre-order'));
   expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ price: 100, weight: '0.5 kg', variantId: 'half' }), booking, 2);
 });

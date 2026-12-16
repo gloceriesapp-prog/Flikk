@@ -1,6 +1,7 @@
+import { useScreenImageReadiness } from './loading/ScreenImageReadiness';
 // Every remote/product/store photo in this app should load through here,
 // not react-native's own <Image> — expo-image gets three things RN's Image
-// doesn't: a real two-tier (memory+disk) cache so a photo already seen
+// doesn't: persistent disk caching (plus memory where safe) so a photo already seen
 // doesn't re-fetch on every screen revisit (Android has no HTTP image cache
 // of its own the way iOS does — this is the fix for that, not just an iOS
 // nicety), a fade-in transition instead of a hard pop-in, and — once a
@@ -29,7 +30,7 @@
 import { Image as ExpoImage, type ImageProps as ExpoImageProps, type ImageContentFit } from 'expo-image';
 import { cssInterop } from 'nativewind';
 import { useContext, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { API_BASE_URL } from '../api/baseUrl';
 import { ImageRequestPriorityContext } from './media/ImageRequestPriority';
 import { publicImageFallback } from './media/publicImageFallback';
@@ -69,7 +70,13 @@ interface Props extends Omit<ExpoImageProps, 'contentFit'> {
 // view-sized thumbnail (cached under its own size key). On by default because
 // nearly every image is a small tile; pass false for a view that animates its
 // size, where an early-resized bitmap would look soft once it grows.
-export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy = 'memory-disk', recyclingKey, enforceEarlyResizing = true, priority, onError, onLoad, ...props }: Props) {
+export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy, recyclingKey, enforceEarlyResizing = true, priority, onError, onLoad, ...props }: Props) {
+  // iOS can reuse a small early-resized decode under a larger view's key
+  // when the original URL is queried from memory (expo/expo#54408).
+  // Disk-only keeps original-byte prefetching useful and decodes for this
+  // view's physical pixel size, without retaining full-size bitmaps in RAM.
+  // Android keeps Glide's memory cache; callers can still opt out explicitly.
+  const resolvedCachePolicy = cachePolicy ?? (Platform.OS === 'ios' && enforceEarlyResizing ? 'disk' : 'memory-disk');
   const inheritedPriority = useContext(ImageRequestPriorityContext);
   const source = props.source;
   const uri = typeof source === 'string' ? source : source && typeof source === 'object' && !Array.isArray(source) && 'uri' in source ? source.uri : undefined;
@@ -77,6 +84,7 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
   const fallback = publicImageFallback(uri, API_BASE_URL);
   const recovering = Boolean(uri && failedUri === uri && fallback);
   const displayedUri = recovering ? fallback : uri;
+  const settleScreenImage = useScreenImageReadiness(displayedUri);
   return (
     // No `key` here: remounting per URI would throw away the native view each
     // time a FlashList cell is recycled. recyclingKey clears the old pixels
@@ -85,16 +93,17 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
       contentFit={contentFit ?? (resizeMode ? RESIZE_MODE_TO_CONTENT_FIT[resizeMode] : 'cover')}
       transition={transition}
       priority={priority ?? inheritedPriority}
-      cachePolicy={cachePolicy}
+      cachePolicy={resolvedCachePolicy}
       recyclingKey={recyclingKey ?? displayedUri}
       enforceEarlyResizing={enforceEarlyResizing}
       {...props}
-      onLoad={imageDiagnosticsEnabled() ? event => { recordImageCache(event.cacheType); onLoad?.(event); } : onLoad}
+      onLoad={event => { settleScreenImage(); if (imageDiagnosticsEnabled()) recordImageCache(event.cacheType); onLoad?.(event); }}
       source={recovering ? { uri: fallback } : source}
       // R2 uploads are WebP. Use expo-image's libwebp decoder consistently
       // instead of depending on the iOS system codec's format support.
       useAppleWebpCodec={props.useAppleWebpCodec ?? false}
       onError={event => {
+        settleScreenImage();
         if (fallback && !recovering && uri) {
           setFailedUri(uri);
           if (__DEV__) console.warn('[AppImage] Public image failed; trying API recovery.', event.error);

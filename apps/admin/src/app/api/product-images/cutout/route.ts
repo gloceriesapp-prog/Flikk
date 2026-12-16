@@ -1,0 +1,37 @@
+// Background removal for one product photo (edit page, upload toggle and the
+// bulk action). Takes a photo already in our public image store, sends it to
+// the rembg server (REMBG_URL, workers/rembg-server), places the cut-out on
+// a centred 1000×1250 transparent frame and stores it as a NEW image. Nothing on the
+// product changes here: the admin then chooses "Use cutout" or "Keep original".
+
+import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { storePublicImage } from '@/features/media/publicImages';
+import sharp from 'sharp';
+import { isOwnProductImage } from '@/lib/ownImageUrl';
+import { removeBackground } from '../../../../../../../packages/server-media/removeBackground.cjs';
+import { frameProductCard } from '../../../../../../../packages/server-media/productCardFrame.cjs';
+import { MediaError } from '../../../../../../../packages/server-media/policy.cjs';
+
+export async function POST(request: Request) {
+  const { denied } = await requireAdmin();
+  if (denied) return denied;
+  const body = (await request.json().catch(() => null)) as { sourceUrl?: unknown } | null;
+  const sourceUrl = typeof body?.sourceUrl === 'string' ? body.sourceUrl : '';
+  // Only our own product photos: this route fetches the URL server-side.
+  if (!isOwnProductImage(sourceUrl)) return NextResponse.json({ error: 'Choose a product photo from the image store.' }, { status: 400 });
+  if (!process.env.REMBG_URL) return NextResponse.json({ error: 'Background removal is not set up (REMBG_URL).', code: 'REMBG_UNSET' }, { status: 503 });
+  try {
+    const source = await fetch(sourceUrl, { signal: AbortSignal.timeout(15_000) });
+    if (!source.ok) return NextResponse.json({ error: 'Could not read that photo.' }, { status: 502 });
+    const cutout = await removeBackground(Buffer.from(await source.arrayBuffer()));
+    if (!cutout) return NextResponse.json({ error: 'Background removal failed for this photo. The original is unchanged.' }, { status: 502 });
+    const placed = await frameProductCard(sharp, cutout);
+    if (!placed) return NextResponse.json({ error: 'Background removal left nothing of the product. The original is unchanged.' }, { status: 502 });
+    const asset = await storePublicImage({ folder: 'products', bytes: placed });
+    return NextResponse.json({ url: asset.url, sourceUrl });
+  } catch (err) {
+    if (err instanceof MediaError) return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
+    return NextResponse.json({ error: 'Background removal failed for this photo. The original is unchanged.' }, { status: 502 });
+  }
+}

@@ -1,19 +1,16 @@
 # Cart payment and order placement
 
 `payment/useCartPayment.ts` owns cart/address checks, server order creation and
-payment flow. `components/CartPaymentBar.tsx` sits inside CartCheckoutFooter above the safe area:
-one horizontal row shows the payment selector on the left and a compact
-blue order button with the total on the right. Orders are placed directly
-from the cart. No intermediate checkout
-page is registered. Without a selection it opens the picker instead.
+payment flow. `CartCheckoutFooter` pins the compact address pill above payment.
+Without a method, its full-width #F81947 action opens Choose how to pay. Once a
+method is selected, Pay with / Change stays at the left and Place order with
+the matched server total stays at the right. Only that Cart confirmation starts
+checkout, retaining all quote, availability, address and single-tap guards.
 
-`../payment-method/PaymentMethodScreen.tsx` returns a serializable payment
-selection to the existing Cart route. An explicit Android UPI app selection
-also requests one checkout through `payment/usePaymentSelectionStart.ts`.
-Cart consumes that request before asynchronous work, waits for eligibility and
-quote checks, and retains its existing price-change confirmation. Rerenders or
-foregrounding cannot replay the request. Profile selections only save a
-preference; other payment methods return to Cart for confirmation.
+`../payment-method/PaymentMethodScreen.tsx` returns a serializable selection to
+the existing Cart route without creating an order or emitting an auto-pay intent.
+Netbanking still requires a bank; wallets still collect their required contact.
+Profile preferences and existing-payment recovery keep their separate flows.
 
 On entering the cart, installed UPI apps and the account's payment preference
 load independently. Manual selection takes priority over a late preference
@@ -156,10 +153,9 @@ wallet balance, linking token or persistent linked-account state is invented.
 
 ## Credit and debit cards
 
-Choosing Credit / Debit Card in the cart chooser requests one checkout through
-`usePaymentSelectionStart`. It consumes the navigation intent before payment
-work and checks current cart/address/quote eligibility; closed-store carts
-cannot start. Profile selection saves a preference only. Card checkout uses
+Choosing Credit / Debit Card returns to Cart for explicit Place order
+confirmation. Cart checks current address, quote and availability; closed-store
+carts cannot start checkout. Profile selection saves a preference only. Card checkout uses
 Razorpay Standard Checkout's cards-only display block, including when a saved
 email is absent. Card number, expiry, CVV and issuer verification remain in
 the native provider flow. Order amounts stay server-owned; signatures/capture
@@ -174,3 +170,17 @@ the replacement TestFlight build; Android success does not establish that result
 ### Cart pricing versus permission to order
 
 The backend quote display path prices existing packs without requiring an open store/platform, stock availability or order-schema readiness. Order confirmation independently re-runs strict eligibility and stock checks, then the database checks again at commit. Invalid/deleted packs or an unreachable server can still prevent a current quote; the local display estimate keeps Bill details visible. Availability errors retain their retry action and block payment. No failed availability check is treated as eligible.
+
+`CheckoutScrollLayout` keeps the expanded ETA artwork inside the cart scroller and reveals a compact Checkout / delivery / savings header after scrolling. Opacity and translation run on the UI thread. Only the visible header accepts taps or accessibility focus; both receive the same matched quote and category-aware ETA. The payment footer stays outside the scroller.
+
+
+Delivery preference cards reuse the existing tip amount and owned-address APIs.
+Tips are optional and included in the server quote. The explicit saved-tip
+checkbox stores only a customer-scoped local suggestion, which is never applied
+automatically to a future order. Custom tips accept whole rupees from 0 to 500.
+
+Delivery instruction drafts preserve existing address instructions. Saving uses
+`updateAddress`; failures keep the draft and offer retry or discard. Checkout is
+blocked while instruction edits are unsaved or saving. Recipient Change opens
+the existing address form. Saved address instructions continue into the order's
+existing delivery-address snapshot; no separate UI-only delivery promise is used.

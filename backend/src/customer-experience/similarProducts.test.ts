@@ -29,7 +29,7 @@ import { similarProductPage } from './similarProducts.js';
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const brand = uuid(99), subcategory = uuid(98), source = uuid(1);
 const row = (n: number, patch = {}) => ({ id: uuid(n), store_id: 'nearby', category: 'Drinks', sub_category_id: subcategory, brand_id: brand,
-  approval_status: 'approved', preorder_enabled: false, is_in_stock: true, stock_status: 'in_stock', image_url: 'https://cdn.example/a.webp', ...patch });
+  approval_status: 'approved', customer_visible: true, preorder_enabled: false, is_in_stock: true, stock_status: 'in_stock', image_url: 'https://cdn.example/a.webp', ...patch });
 beforeEach(() => { fixture.rows = [row(1), row(2, { brand_id: null }), row(3, { sub_category_id: uuid(97) }), row(4, { brand_id: uuid(96), sub_category_id: uuid(97) })]; });
 it('ranks the same brand first, then subcategory, then broader related category', async () => {
   const result = await similarProductPage({ exclude: source, limit: '6' }, ['nearby'], '*');
@@ -48,6 +48,12 @@ it('paginates across tier boundaries without duplicates or skipped related produ
     all.push(...result.products.map((r) => r.id)); after = result.nextCursor ?? undefined;
   } while (after);
   expect(all).toEqual([uuid(3), uuid(2), uuid(4)]);
+});
+it('excludes unpublished products before ranking and pagination', async () => {
+  fixture.rows.push(row(5, { customer_visible: false }));
+  const result = await similarProductPage({ exclude: source, limit: '6' }, ['nearby'], '*');
+  expect(result.products.map(r=>r.id)).not.toContain(uuid(5));
+  expect(result.products).toHaveLength(3);
 });
 it('handles missing brands/subcategories and empty delivery coverage', async () => {
   fixture.rows[0] = row(1, { brand_id: null, sub_category_id: null });

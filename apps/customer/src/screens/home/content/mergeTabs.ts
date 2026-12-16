@@ -18,8 +18,11 @@ export function mergeManagedTabs(
     }
     if (seen.has(config.tabKey)) continue;
     seen.add(config.tabKey);
+    // Sweets has a bespoke page. Publishing its artwork must not swap it
+    // for the generic custom-tab section renderer.
+    const keepSweetsTemplate = tab.name.trim().toLowerCase() === 'sweets' && config.tabKey.startsWith('custom-');
     if (config.content.enabled)
-      result.push({ ...tab, contentKey: config.tabKey, label: config.content.tabTitle, headerImageUrl: config.headerImageUrl || config.content.headerImageUrl || undefined });
+      result.push({ ...tab, contentKey: keepSweetsTemplate ? undefined : config.tabKey, label: config.content.tabTitle, headerImageUrl: config.headerImageUrl || config.content.headerImageUrl || undefined });
   }
   for (const config of content) {
     if (!config.tabKey.startsWith('custom-') && !seen.has(config.tabKey) && config.content.enabled)

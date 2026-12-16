@@ -23,7 +23,7 @@ import { PurchaseHistoryHeader } from './components/PurchaseHistoryHeader';
 import { usePurchaseClock } from './usePurchaseClock';
 import { getPurchaseArrivalDeadline } from './orderArrival';
 import type { AppStackParamList } from '../../navigation/types';
-import { GILROY } from '../../theme/fonts';
+import { APP_FONT } from '../../theme/fonts';
 import { useCopy } from '../../api/appConfig';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Purchase'>;
@@ -199,7 +199,7 @@ export function PurchaseScreen({ navigation }: Props) {
                   className="mt-6 h-56 w-full self-center" style={{ maxWidth: 280, opacity: 0.75 }} resizeMode="contain" />
                 <Text className="mt-5 px-8 text-center text-[17px] font-semibold text-ink">{emptyTitle}</Text>
                 <Text className="mt-2 px-8 text-center"
-                  style={{ fontFamily: GILROY.medium, fontSize: 14, lineHeight: 21, color: '#59645F' }}>
+                  style={{ fontFamily: APP_FONT.medium, fontSize: 14, lineHeight: 21, color: '#59645F' }}>
                   {isSearching
                     ? translateUI("ui.304590c8ea6171be", undefined, "No orders in this view yet.\nTry another tab or change your filters.")
                     : translateUI("ui.efdf1db02ffb9f53", undefined, "Your orders will appear here\nafter your first purchase.")}

@@ -10,16 +10,16 @@ jest.mock('../src/api/appConfig', () => ({ useCopy: () => 'Proceed to Payment' }
 
 it('blocks checkout for a closed store and otherwise proceeds to payment', async () => {
   const onProceed = jest.fn();
-  const view = await render(<CartPaymentBar total={26} busy={false} disabled={false} storeClosed onProceed={onProceed} />);
+  const view = await render(<CartPaymentBar total={26} busy={false} disabled={false} storeClosed paymentMethod="cod" onProceed={onProceed} />);
   await fireEvent.press(view.getByRole('button', { name: 'Store closed', disabled: true }));
   expect(onProceed).not.toHaveBeenCalled();
-  await view.rerender(<CartPaymentBar total={26} busy={false} disabled storeClosed={false} onProceed={onProceed} />);
-  await fireEvent.press(view.getByRole('button', { name: 'Proceed to Payment', disabled: true }));
+  await view.rerender(<CartPaymentBar total={26} busy={false} disabled paymentMethod="cod" storeClosed={false} onProceed={onProceed} />);
+  await fireEvent.press(view.getByRole('button', { name: 'Place order | ₹26', disabled: true }));
   expect(onProceed).not.toHaveBeenCalled();
-  await view.rerender(<CartPaymentBar total={26} busy={false} disabled={false} storeClosed={false} onProceed={onProceed} />);
-  expect(view.getByText('Total amount')).toBeTruthy();
-  expect(view.getByText('₹26')).toBeTruthy();
-  await fireEvent.press(view.getByRole('button', { name: 'Proceed to Payment' }));
+  await view.rerender(<CartPaymentBar total={26} busy={false} disabled={false} paymentMethod="cod" storeClosed={false} onProceed={onProceed} />);
+  expect(view.getByText('Pay with')).toBeTruthy();
+  expect(view.getByText('Cash')).toBeTruthy();
+  await fireEvent.press(view.getByRole('button', { name: 'Place order | ₹26' }));
   expect(onProceed).toHaveBeenCalledTimes(1);
 });
 

@@ -1,23 +1,27 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { LocalizedText as Text } from '../features/language/LocalizedText';
 import { translateUI, useLanguageRender } from '../features/language/translate';
+import { IconlyCalendar } from './icons/IconlyCalendar';
 
-// Fish delivery type on a product: tells the customer before adding that a
-// pre-order fish arrives at a time they pick in the cart (not in minutes),
-// and that a "now or later" fish can be scheduled there too.
-export function slotDeliveryLabel(kind: 'optional' | 'required'): string {
-  return kind === 'required'
-    ? translateUI('ui.slot_delivery_required', undefined, 'Pre-order · pick a time')
-    : translateUI('ui.slot_delivery_optional', undefined, 'Now or schedule');
+// Pre-order fish use the tomorrow label; other fish keep their usual ETA.
+export function slotDeliveryLabel(): string {
+  return translateUI('ui.slot_delivery_tomorrow', undefined, 'Tomorrow morning');
 }
 
-export function SlotDeliveryTag({ kind, onDark = false }: { kind: 'optional' | 'required'; onDark?: boolean }) {
+export function SlotDeliveryTag({ onDark = false }: { onDark?: boolean }) {
   useLanguageRender();
+  const color = onDark ? '#FFFFFF' : '#20252D';
   return (
-    <View className={`self-start rounded-md px-1.5 py-0.5 ${onDark ? 'bg-white/15' : kind === 'required' ? 'bg-[#F1EAF4]' : 'bg-[#EEF3FF]'}`}>
-      <Text numberOfLines={1} className={`text-[10px] font-semibold ${onDark ? 'text-white' : kind === 'required' ? 'text-[#4A2C5A]' : 'text-[#2457F5]'}`}>
-        {slotDeliveryLabel(kind)}
-      </Text>
+    <View className="self-stretch gap-1.5">
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        style={{ alignSelf: 'center', width: 32, height: StyleSheet.hairlineWidth, backgroundColor: onDark ? 'rgba(255,255,255,0.3)' : '#D8DBE1' }} />
+      <View className="flex-row items-center gap-1">
+        <IconlyCalendar size={16} color={color} />
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+          className="min-w-0 flex-shrink text-[12px] font-semibold leading-[17px]" style={{ color }}>
+          {slotDeliveryLabel()}
+        </Text>
+      </View>
     </View>
   );
 }

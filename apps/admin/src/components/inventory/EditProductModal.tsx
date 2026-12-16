@@ -18,6 +18,9 @@ import { BrandPicker } from './BrandPicker';
 import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
 import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
+import { ProductShadowPanel } from './ProductShadowPanel';
+import { ProductStoresPanel } from './ProductStoresPanel';
+import { BackgroundRemovalPanel } from './BackgroundRemovalPanel';
 import { PhotoStatusBadge, usePhotoStatus } from './usePhotoStatus';
 import { ImageStyleChoiceField, PremiumImagePanel, type ImageStyleChoice } from './PremiumImagePanel';
 import type { PresetId } from '@/lib/photoroomPresets';
@@ -56,10 +59,17 @@ export function EditProductModal({
   // homeKeys: the Home sections to pick it in, or null when unchanged.
   onSave: (updated: Product, homeKeys: string[] | null) => Promise<void>;
 }) {
+  const [alphaOf, setAlphaOf] = useState({ url: product.imageUrl, value: product.imageHasAlpha === true });
+  // Ask "keep a shadow?" once, right after the background is removed here.
+  // A cut-out made by the automatic worker shows the same On/Off choice in the
+  // Shadow section (and the list's shadow icon) whenever the editor opens.
+  const [askShadow, setAskShadow] = useState(false);
   const [draft, setDraft] = useState<Product>({
     ...product,
     variants: product.variants.length > 0 ? product.variants : [emptyVariant()],
   });
+  const coverAlpha = draft.imageUrl === alphaOf.url && alphaOf.value;
+  const [removeGeminiWatermark, setRemoveGeminiWatermark] = useState(false);
   const [imageStyle, setImageStyle] = useState<ImageStyleChoice>(() => premiumStart
     ? { style: 'premium', ...premiumStart }
     : { style: isOriginalProductImage(product.imageUrl ?? '') ? 'none' : 'standard' });
@@ -154,7 +164,7 @@ export function EditProductModal({
         // toProductRow, which the API route recomputes server-side anyway.
         price: sellingPrice(defaultVariant.price, defaultVariant.originalPrice),
         originalPrice: defaultVariant.originalPrice,
-        unit: formatVariantUnit(defaultVariant),
+        unit: formatVariantUnit(defaultVariant, draft.unit),
         // Sent as null when cleared, so the API removes the brand.
         brandId: draft.brandId ?? null,
       }, homeChoice.changedKeys);
@@ -180,7 +190,7 @@ export function EditProductModal({
         </div>
 
         <div className="flex flex-col gap-4 overflow-y-auto px-6 py-5">
-          <ImageStyleChoiceField value={imageStyle} category={draft.category} showPremiumSettings={false}
+          <ImageStyleChoiceField removeGeminiWatermark={removeGeminiWatermark} onRemoveGeminiWatermarkChange={setRemoveGeminiWatermark} value={imageStyle} category={draft.category} showPremiumSettings={false}
             disabled={photosUploading || submitting || styleLoading} onChange={changeImageStyle} />
           {styleLoading && <p role="status" className="text-xs text-muted">Loading saved photo styles…</p>}
           {styleError && <p role="alert" className="text-xs text-danger">{styleError}</p>}
@@ -194,7 +204,8 @@ export function EditProductModal({
           />}
 
           <ProductGalleryEditor
-            preserveOriginal={imageStyle.style === 'none'} onPhotoUploaded={rememberPhoto}
+            existingProductId={product.id}
+            preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto}
             coverUrl={draft.imageUrl}
             coverFields={
               <input
@@ -216,6 +227,21 @@ export function EditProductModal({
             onUploadingChange={setGalleryUploading}
             statusBadge={(url) => <PhotoStatusBadge state={photoStates.get(url)} />}
           />
+
+          {/* Two separate choices: the background (original or removed), then
+              the shadow (only for a cut-out). image_has_alpha belongs to a saved
+              photo: a cover uploaded in this edit is unknown until saved. */}
+          <BackgroundRemovalPanel productId={product.id} imageUrl={draft.imageUrl}
+            imageHasAlpha={coverAlpha} originalImageUrl={draft.originalImageUrl}
+            onImageChange={({ imageUrl, imageHasAlpha, originalImageUrl, becameCutout }) => {
+              setAlphaOf({ url: imageUrl, value: imageHasAlpha });
+              setAskShadow(becameCutout && imageHasAlpha);
+              setDraft(current => ({ ...current, imageUrl, imageHasAlpha, originalImageUrl }));
+            }} />
+          <ProductShadowPanel productId={product.id} imageUrl={draft.imageUrl}
+            imageHasAlpha={coverAlpha} shadowEnabled={draft.shadowEnabled !== false} askAfterCutout={askShadow}
+            onShadowChange={(shadowEnabled) => setDraft(current => ({ ...current, shadowEnabled }))}
+            onAnswered={() => setAskShadow(false)} />
 
           <input
             value={draft.localName ?? ''}
@@ -250,7 +276,9 @@ export function EditProductModal({
             aria-label="Description"
           />
 
+          <label className="text-xs font-medium text-muted" htmlFor="product-store">Store{draft.storeId !== product.storeId ? ' (moves this product when you save)' : ''}</label>
           <select
+            id="product-store"
             value={draft.storeId}
             onChange={(e) => {
               const store = stores.find((s) => s.id === e.target.value);
@@ -266,10 +294,11 @@ export function EditProductModal({
               </option>
             ))}
           </select>
+          <ProductStoresPanel productId={product.id} currentStoreId={product.storeId} stores={stores} />
 
           <ProductVariantsEditor category={draft.category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
 
-          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
+          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
 
           <ServingOptionsEditor value={draft.servingOptions ?? []} onChange={(servingOptions) => setDraft({ ...draft, servingOptions })} />
           {!product.quickTabKey && <PreorderEditor value={draft} onChange={(preorder) => setDraft({ ...draft, ...preorder })} variants={draft.variants} onVariantsChange={(variants) => setDraft({ ...draft, variants })} />}
@@ -311,16 +340,17 @@ export function EditProductModal({
               veg/non-veg mark. */}
           <VegChoice value={draft.isVeg} onChange={(isVeg) => setDraft({ ...draft, isVeg })} />
 
+          <label className="text-xs font-medium text-muted">Product badge (optional)</label>
           <select
             value={draft.freshnessTag ?? ''}
             onChange={(e) => setDraft({ ...draft, freshnessTag: e.target.value || undefined })}
             className={FIELD_CLASS}
-            aria-label="Freshness tag"
+            aria-label="Product badge"
           >
-            <option value="">No freshness tag</option>
-            {FRESHNESS_TAG_PRESETS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
+            <option value="">None</option>
+            {FRESHNESS_TAG_PRESETS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>

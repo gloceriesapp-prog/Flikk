@@ -1,110 +1,91 @@
+import { actionColors } from '../../../theme/tokens';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { DeliverySwitch, scheduleSlots, tomorrowDate, tomorrowSlots } from './delivery-switch';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateUI, useLanguageRender } from '../../../features/language/translate';
 import type { CheckoutQuote } from '../../../api/checkout';
-import { bookingDates, cartPreorder, dayCard, slotOpen, type CartPreorder, type PreorderSlot } from '../../../store/preorder';
+import { cartPreorder, dayCard, type CartPreorder } from '../../../store/preorder';
 
-// Fish delivery types (backend lib/preorders.ts cartSchedule). Pre-order fish
-// (required): the customer must pick a day and time; "now or schedule" fish
-// (optional): quick delivery or a picked time. Either way the whole cart,
-// groceries included, comes together at that time from one shop.
+export { scheduleChoiceValid, scheduleSlots } from './delivery-switch';
+
+// Delivery card's Now / Schedule switch (backend lib/preorders.ts
+// cartSchedule). Now = our quick estimate; Schedule = one of tomorrow's slots,
+// the whole cart together. Pre-order-only fish can't go Now; a cart from
+// several shops can't be scheduled. Either way the switch still shows, with
+// the side that doesn't apply greyed and a line saying why.
 type Schedule = NonNullable<CheckoutQuote['schedule']>;
 
-export function scheduleSlots(schedule: Schedule): PreorderSlot[] {
-  return schedule.slots.map((raw) => ({ id: raw.id, label: raw.label, startsMinute: raw.starts_minute, endsMinute: raw.ends_minute }));
-}
-// Days that still have a bookable slot (2 h+ ahead), today first.
-export function openDates(slots: PreorderSlot[], now = new Date()): string[] {
-  return bookingDates(now).filter((date) => slots.some((slot) => slotOpen(date, slot, now)));
-}
-// A chosen time is still valid for this cart: offered and not too soon.
-export function scheduleChoiceValid(schedule: Schedule, chosen: CartPreorder | null, now = new Date()): boolean {
-  if (!chosen) return !schedule.required;
-  const slot = scheduleSlots(schedule).find((s) => s.id === chosen.slotId);
-  return schedule.oneShop && !!slot && slotOpen(chosen.date, slot, now);
-}
+const BRAND = actionColors.fill;
 
-function Chip({ selected, disabled, onPress, children }: { selected: boolean; disabled?: boolean; onPress: () => void; children: React.ReactNode }) {
+function SlotChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="radio" accessibilityState={{ selected, disabled }}
-      className={`min-h-[44px] items-center justify-center rounded-xl border px-3 py-2 ${selected ? 'border-[#2457F5] bg-[#EEF3FF]' : 'border-gray-200 bg-white'} ${disabled ? 'opacity-40' : ''}`}>
-      {children}
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }}
+      className="min-h-[44px] items-center justify-center rounded-xl border px-3 py-2"
+      style={{ borderColor: selected ? BRAND : '#E5E7EB', backgroundColor: selected ? '#FFF0F3' : '#FFFFFF' }}>
+      <Text className="text-[13.5px] font-semibold" style={{ color: selected ? BRAND : '#1F2937' }}>{label}</Text>
     </Pressable>
   );
 }
 
-export function ScheduleChooser({ schedule, chosen, estimatedMinutes, onChoose, now = new Date() }: {
-  schedule: Schedule; chosen: CartPreorder | null; estimatedMinutes: number; onChoose: (slot: CartPreorder | null) => void; now?: Date;
+// nowClosed: the shop (or ordering) is closed right now, so only Schedule.
+export function ScheduleChooser({ schedule, chosen, estimatedMinutes, onChoose, nowClosed = false, now = new Date() }: {
+  schedule: Schedule; chosen: CartPreorder | null; estimatedMinutes: number; onChoose: (slot: CartPreorder | null) => void; nowClosed?: boolean; now?: Date;
 }) {
   useLanguageRender();
-  const slots = scheduleSlots(schedule);
-  const dates = openDates(slots, now);
+  const date = tomorrowDate(now);
+  const slots = tomorrowSlots(scheduleSlots(schedule), now);
+  const chosenSlot = chosen?.date === date ? slots.find((slot) => slot.id === chosen.slotId) : undefined;
   const [picking, setPicking] = useState(schedule.required || !!chosen);
-  const [day, setDay] = useState(chosen?.date ?? dates[0] ?? null);
-  const showTimes = schedule.required || picking;
+  const mustSchedule = schedule.required || nowClosed;
+  const showSlots = schedule.oneShop && (mustSchedule || picking);
 
-  if (!schedule.oneShop) {
-    return schedule.required ? (
+  if (!schedule.oneShop && schedule.required) {
+    return (
       <Text className="mt-3 rounded-xl bg-[#FFF4E5] px-3 py-2 text-[13px] font-semibold text-[#B45309]" testID="schedule-one-shop">
         {translateUI('ui.schedule_one_shop', undefined, 'Pre-order fish comes at a time you pick, from one shop. Remove items from other shops to book it.')}
       </Text>
-    ) : null;
+    );
   }
+  const card = dayCard(date, now);
+  const note = nowClosed && schedule.oneShop
+    ? translateUI('ui.schedule_now_closed', undefined, 'The shop is closed now. Schedule your delivery for tomorrow.')
+    : schedule.required
+    ? translateUI('ui.schedule_now_unavailable', undefined, 'Pre-order fish comes tomorrow. Remove it for delivery now.')
+    : !schedule.oneShop
+      ? translateUI('ui.schedule_one_shop_only', undefined, 'Scheduling works when all items are from one shop.')
+      : null;
   return (
-    <View className="mt-3" testID="schedule-chooser">
-      <Text className="text-[14px] font-bold text-ink">
-        {schedule.required
-          ? translateUI('ui.schedule_title_required', undefined, 'Pick a delivery time for your fish')
-          : translateUI('ui.schedule_title_optional', undefined, 'When should we deliver?')}
-      </Text>
-      <Text className="mt-0.5 text-[12.5px] font-medium text-ink/55">
-        {translateUI('ui.schedule_whole_cart', undefined, 'Everything in this cart comes together at that time.')}
-      </Text>
-      {!schedule.required && (
-        <View className="mt-2 flex-row gap-2" accessibilityRole="radiogroup">
-          <View className="flex-1"><Chip selected={!chosen && !picking} onPress={() => { setPicking(false); onChoose(null); }}>
-            <Text className="text-[14px] font-bold text-ink">{translateUI('ui.fe18013d93d22f4f', undefined, 'Now')}</Text>
-            <Text className="text-[12px] font-medium text-ink/55">{translateUI('ui.2c05f56843cb43f9', { value1: estimatedMinutes }, 'In {value1} mins')}</Text>
-          </Chip></View>
-          <View className="flex-1"><Chip selected={picking} onPress={() => setPicking(true)}>
-            <Text className="text-[14px] font-bold text-ink">{translateUI('ui.schedule_pick', undefined, 'Pick a time')}</Text>
-            <Text className="text-[12px] font-medium text-ink/55" numberOfLines={1}>{chosen?.label ?? translateUI('ui.schedule_pick_hint', undefined, 'Today or later')}</Text>
-          </Chip></View>
-        </View>
-      )}
-      {showTimes && (dates.length === 0 ? (
-        <Text className="mt-2 text-[13px] font-semibold text-[#B45309]">{translateUI('ui.schedule_none', undefined, 'No delivery times are open right now. Please try again later.')}</Text>
-      ) : (
-        <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2" contentContainerStyle={{ gap: 8 }} accessibilityRole="radiogroup">
-            {dates.map((date) => {
-              const card = dayCard(date, now);
-              return (
-                <Chip key={date} selected={day === date} onPress={() => setDay(date)}>
-                  <Text className="text-[11px] font-semibold uppercase text-ink/55">{card.top}</Text>
-                  <Text className="text-[15px] font-bold text-ink">{card.day} {card.month}</Text>
-                </Chip>
-              );
-            })}
-          </ScrollView>
-          {day && (
+    <View style={{ marginVertical: 8 }} testID="schedule-chooser">
+      <DeliverySwitch scheduled={showSlots} nowMinutes={estimatedMinutes}
+        laterHint={chosenSlot?.label ?? translateUI('ui.schedule_hint_tomorrow', undefined, 'TMRW')}
+        nowDisabled={mustSchedule} laterDisabled={!schedule.oneShop}
+        onNow={() => { setPicking(false); onChoose(null); }} onLater={() => setPicking(true)} />
+      {note ? <Text className="mt-2 text-[12.5px] font-medium text-ink/60" testID="schedule-note">{note}</Text> : null}
+      {showSlots && (
+        <View className="mt-3" testID="schedule-slots">
+          <Text className="text-[13px] font-semibold text-ink/60">
+            {translateUI('ui.schedule_tomorrow_heading', { value1: card.day, value2: card.month }, 'Tomorrow, {value1} {value2} · everything in this cart comes together')}
+          </Text>
+          {slots.length === 0 ? (
+            <Text className="mt-2 text-[13px] font-semibold text-[#B45309]">
+              {translateUI('ui.schedule_none', undefined, 'No delivery times are open right now. Please try again later.')}
+            </Text>
+          ) : (
             <View className="mt-2 flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
               {slots.map((slot) => (
-                <Chip key={slot.id} selected={chosen?.date === day && chosen.slotId === slot.id} disabled={!slotOpen(day, slot, now)}
-                  onPress={() => onChoose(cartPreorder(day, slot, now))}>
-                  <Text className="text-[13.5px] font-semibold text-ink">{slot.label}</Text>
-                </Chip>
+                <SlotChip key={slot.id} label={slot.label} selected={chosenSlot?.id === slot.id}
+                  onPress={() => onChoose(cartPreorder(date, slot, now))} />
               ))}
             </View>
           )}
-          {schedule.required && !chosen && (
+          {mustSchedule && !chosenSlot && (
             <Text className="mt-2 text-[12.5px] font-semibold text-[#B45309]" testID="schedule-needed">
               {translateUI('ui.schedule_needed', undefined, 'Choose a time to continue.')}
             </Text>
           )}
-        </>
-      ))}
+        </View>
+      )}
     </View>
   );
 }

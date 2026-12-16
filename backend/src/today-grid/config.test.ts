@@ -83,3 +83,13 @@ describe('readConfig (endpoint, lenient)', () => {
     expect(c.modifiers.newUsers.threshold).toBe(2);
   });
 });
+
+it('accepts five scheduled cards plus the hero and rejects a seventh tile', () => {
+  const slots = structuredClone(DEFAULT_CONFIG.slots);
+  slots[0]!.cards.push('daily-essentials');
+  const checked = validateConfig({ slots });
+  expect(checked.errors).toEqual([]);
+  expect(readConfig({ slots }).slots[0]!.cards).toHaveLength(5);
+  slots[0]!.cards.push('snack-time');
+  expect(messages({ slots })).toMatch(/1–5 cards/);
+});

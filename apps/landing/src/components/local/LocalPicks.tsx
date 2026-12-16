@@ -32,9 +32,9 @@ export default function LocalPicks({ products }: { products: LandingProduct[] })
         <ul className="flex min-w-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {products.map((p) => (
             <li key={p.id} className="w-[44%] shrink-0 snap-start sm:w-[184px]">
-              <a href={`/shop?product=${encodeURIComponent(p.id)}`} className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]">
+              <a href={`/shop?q=${encodeURIComponent(p.name)}`} className="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]">
                 <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#F3F5F9]">
-                  <Image src={p.image} alt={p.name} fill sizes="184px" className="object-contain p-4 transition-transform duration-500 group-hover:scale-[1.04]" />
+                  <Image src={p.image || "/product-placeholder.svg"} alt={p.name} fill sizes="184px" className="object-contain p-4 transition-transform duration-500 group-hover:scale-[1.04]" />
                   {p.discount && (
                     <span className="absolute right-2 top-2 rounded-md bg-[#155DFC] px-2 py-0.5 text-[12px] font-semibold text-white">{p.discount}</span>
                   )}

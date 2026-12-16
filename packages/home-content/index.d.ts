@@ -1,3 +1,16 @@
+export type BandTheme = 'leafy' | 'cool' | 'localFav' | 'season' | 'vGreens' | 'vRoots' | 'nati' | 'catch' | 'eggs';
+export interface BandPalette { top: string; bottom: string; title: string; sub: string; accent: string }
+export const BAND_THEMES: Readonly<Record<BandTheme, BandPalette>>;
+export const BAND_THEME_NAMES: Readonly<Record<BandTheme, string>>;
+export interface ResolvedSectionStyle {
+  section: HomeContentSection; style: 'plain' | 'band'; reason?: string; count?: number;
+  showViewAll: boolean; gridGroup?: string; columns?: 2;
+}
+export function sectionDesign(section: HomeContentSection): HomeContentSection;
+export function resolveSectionStyles(sections: HomeContentSection[], counts?: Record<string, number | undefined>): ResolvedSectionStyle[];
+export function orderSectionProducts<T extends { is_in_stock?: boolean; isAvailable?: boolean; stock_status?: string; stock_quantity?: number | null }>(products: T[]): T[];
+export function createPremiumSections(tab: 'fresh' | 'meat'): HomeContentSection[];
+export function addMissingPremiumSections(document: HomeContentDocument, tab: 'fresh' | 'meat'): HomeContentDocument;
 export type BuiltinHomeContentKey = 'grocery' | 'fresh' | 'regional' | 'festivals' | 'meat';
 export type HomeContentKey = BuiltinHomeContentKey | `custom-${string}`;
 export function isHomeContentKey(value: unknown): value is HomeContentKey;
@@ -30,11 +43,15 @@ export type FreshPlacement = 'intro' | 'everyday' | 'fruits' | 'village' | 'both
 export type FreshChoice = 'everyday' | 'fruits' | 'village';
 // fruits is optional: titles saved before the third choice existed lack it.
 export interface FreshTabs { everyday: string; fruits?: string; village: string }
+export type FreshTabImages = Partial<Record<FreshChoice, string>>;
 export const FRESH_CHOICES: readonly FreshChoice[];
 export const DEFAULT_FRESH_TABS: Required<FreshTabs>;
 export function freshTabTitle(tabs: FreshTabs | undefined, choice: FreshChoice): string;
 export function freshSectionPlacement(section: HomeContentSection, sections: HomeContentSection[]): FreshPlacement;
 export interface HomeContentSection {
+  style?: 'plain' | 'band';
+  bandTheme?: BandTheme;
+  textColor?: string;
   freshPlacement?: FreshPlacement;
   id: string;
   kind: SectionKind;
@@ -58,6 +75,7 @@ export interface HomeContentSection {
 }
 export interface HomeContentDocument {
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   schemaVersion: 1;
   tabTitle: string;
   headerImageUrl?: string;
@@ -65,7 +83,9 @@ export interface HomeContentDocument {
   sections: HomeContentSection[];
 }
 export interface HomeContentRecord {
+  sectionDesigns?: Record<string, { style?: 'plain' | 'band'; bandTheme?: BandTheme; textColor?: string }>;
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   freshSectionPlacements?: Record<string, FreshPlacement>;
   productImagesHiddenSectionIds?: string[];
   categoryCardStyles?: Record<string, CategoryCardStyle>;

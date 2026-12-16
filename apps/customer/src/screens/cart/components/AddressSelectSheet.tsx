@@ -1,16 +1,14 @@
-import { LocalizedText as Text } from "../../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../../features/language/translate";
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
-import { Cancel01Icon } from '@hugeicons/core-free-icons';
-import { AppIcon } from '../../../components/AppIcon';
-import { HomeIcon } from '../../../components/icons/HomeIcon';
-import { PlusBoxIcon } from '../../../components/icons/PlusBoxIcon';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { translateCopy, translateUI, useLanguageRender } from '../../../features/language/translate';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { IconlyChevronRight } from '../../../components/icons/iconly';
-import { mapAddressLabel } from '../../../features/delivery-address/mapAddress';
-import { colors } from '../../../theme/tokens';
+import { actionColors } from '../../../theme/tokens';
+import { APP_FONT } from '../../../theme/fonts';
+import { SavedDeliveryAddressCard } from './SavedDeliveryAddressCard';
 import type { ApiAddress } from '../../../api/addresses';
 
-const ACCENT = '#155DFC';
 interface Props {
   visible: boolean;
   addresses: ApiAddress[];
@@ -19,41 +17,58 @@ interface Props {
   onClose: () => void;
   onSelect: (id: string) => void;
   onAddNew: () => void;
+  onEdit?: (address: ApiAddress) => void;
 }
 
-// This sheet only selects a delivery pin; address details stay in the address book.
-export function AddressSelectSheet({ visible, addresses, selectedId, selectingId, onClose, onSelect, onAddNew }: Props) {
+// Presentation only: Cart owns saved-pin selection, repricing and availability.
+export function AddressSelectSheet({ visible, addresses, selectedId, selectingId, onClose, onSelect, onAddNew, onEdit }: Props) {
   useLanguageRender();
   const busy = selectingId !== null;
-  return <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
-    <Pressable accessible={false} className="flex-1 justify-end bg-black/50" onPress={onClose}>
-      <Pressable accessible={false} accessibilityViewIsModal onPress={event => event.stopPropagation()} className="rounded-t-2xl bg-white px-5 pb-safe-offset-4 pt-4" style={{ maxHeight: '75%' }}>
-        <View className="mb-1 flex-row items-center gap-3">
-          <Text accessibilityRole="header" className="flex-1 text-[20px] font-semibold text-ink">{translateUI("ui.ab80062b3d72609b", undefined, "Where Should We Deliver?")}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.7d9eb7acb13e2462", undefined, "Close")} onPress={onClose} hitSlop={8} className="h-10 w-10 items-center justify-center">
-            <AppIcon icon={Cancel01Icon} size={22} color={colors.ink} />
-          </Pressable>
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const close = () => { if (!busy) onClose(); };
+  return (
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={close}>
+      <View style={styles.overlay}>
+        <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Close address selector')}
+          disabled={busy} onPress={close} style={StyleSheet.absoluteFill} />
+        <View accessibilityViewIsModal style={[styles.panel, { height: Math.min(height * 0.8, height - insets.top - 20), marginBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={styles.heading}>
+            <Text accessibilityRole="header" style={styles.title}>{translateCopy('Select delivery location')}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Close')} disabled={busy} onPress={close} style={styles.close}>
+              <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="m6 6 12 12M6 18 18 6" stroke="#525866" strokeWidth={1.8} strokeLinecap="round" /></Svg>
+            </Pressable>
+          </View>
+          <Text style={styles.notice}>{translateCopy('Changing address may affect cart items. Please review.')}</Text>
+          <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI('ui.5e5716158247750f', undefined, 'Add new address')}
+              accessibilityState={{ disabled: busy }} disabled={busy} onPress={onAddNew} style={[styles.add, busy && styles.disabled]}>
+              <Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M12 5v14M5 12h14" stroke={actionColors.fill} strokeWidth={2} strokeLinecap="round" /></Svg>
+              <Text style={styles.addText}>{translateCopy('Add new address')}</Text>
+              <IconlyChevronRight size={20} color={actionColors.fill} />
+            </Pressable>
+            {addresses.map(address => <SavedDeliveryAddressCard key={address.id} address={address}
+              selected={selectedId === undefined ? address.is_default : address.id === selectedId}
+              busy={busy} selecting={selectingId === address.id} onSelect={onSelect} onEdit={onEdit} />)}
+            {addresses.length === 0 && <Text style={styles.empty}>{translateCopy('No saved addresses yet. Add a delivery address to continue.')}</Text>}
+          </ScrollView>
         </View>
-        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false}>
-          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.5e5716158247750f", undefined, "Add new address")} disabled={busy} onPress={onAddNew}
-            className="min-h-[76px] flex-row items-center gap-3 border-b border-gray-200 py-4">
-            <View className="h-11 w-11 items-center justify-center"><PlusBoxIcon color={ACCENT} /></View>
-            <Text className="text-[16px] font-semibold" style={{ color: ACCENT }}>{translateUI("ui.5e5716158247750f", undefined, "Add new address")}</Text>
-          </Pressable>
-          {addresses.map((address, index) => <Pressable key={address.id} accessibilityRole="button"
-            accessibilityLabel={translateUI("ui.83fdc50c5f93f8a8", {value1: address.label}, "Deliver to {value1}")}
-            accessibilityState={{ selected: selectedId === undefined ? address.is_default : address.id === selectedId, disabled: busy }}
-            onPress={() => onSelect(address.id)} disabled={busy}
-            className={`min-h-[80px] flex-row items-center gap-3 bg-white py-4 ${index < addresses.length - 1 ? 'border-b border-gray-100' : ''}`}>
-            <View className="h-11 w-11 items-center justify-center rounded-lg bg-gray-100"><HomeIcon size={24} /></View>
-            <View className="min-w-0 flex-1 gap-1">
-              <Text numberOfLines={1} ellipsizeMode="tail" className="text-[16px] font-semibold text-ink">{address.label}</Text>
-              <Text numberOfLines={1} ellipsizeMode="tail" className="text-[14px] leading-5 text-ink/60">{mapAddressLabel(address)}</Text>
-            </View>
-            {selectingId === address.id ? <ActivityIndicator color={ACCENT} /> : <IconlyChevronRight size={20} color="#6B7280" />}
-          </Pressable>)}
-        </ScrollView>
-      </Pressable>
-    </Pressable>
-  </Modal>;
+      </View>
+    </Modal>
+  );
 }
+
+const styles = StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
+  panel: { marginHorizontal: 12, borderRadius: 22, backgroundColor: '#F8F8FB', paddingTop: 15, paddingHorizontal: 14, overflow: 'hidden' },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { flex: 1, fontFamily: APP_FONT.bold, fontSize: 22, lineHeight: 28, color: '#1B2027' },
+  close: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  notice: { fontFamily: APP_FONT.regular, fontSize: 14, lineHeight: 21, color: '#E66A00', marginBottom: 20 },
+  scroll: { flex: 1 },
+  content: { paddingBottom: 20 },
+  add: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 15, backgroundColor: '#FFFFFF', borderRadius: 18, paddingHorizontal: 17, marginBottom: 14 },
+  addText: { flex: 1, fontFamily: APP_FONT.semibold, fontSize: 17, color: actionColors.fill },
+  disabled: { opacity: 0.5 },
+  empty: { fontFamily: APP_FONT.regular, fontSize: 14, lineHeight: 21, color: '#626774', padding: 12 },
+});

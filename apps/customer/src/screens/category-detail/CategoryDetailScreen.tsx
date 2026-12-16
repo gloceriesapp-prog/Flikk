@@ -53,14 +53,21 @@ export function CategoryDetailContent({
   const subCategories = useRealSubCategories(categoryId);
   const realSubCategories = subCategories.data ?? [];
 
-  const sidebarItems = [ALL_TAB, ...realSubCategories];
-  // If an admin removes a selected subcategory, fall back to All immediately.
-  const activeSubId = (subCategories.isPending && selectedSubId !== 'all') || sidebarItems.some((item) => item.id === selectedSubId)
-    ? selectedSubId
-    : sidebarItems[0]?.id ?? 'all';
-  const categoryProducts = useCategoryProducts(isReal && activeSubId === 'all' ? categoryId : '', filters);
-  const subProducts = useSubCategoryProducts(isReal && activeSubId !== 'all' ? activeSubId : undefined, filters);
-  const activeQuery = activeSubId === 'all' ? categoryProducts : subProducts;
+  const sidebarItems: DetailSubCategory[] = [
+    {...ALL_TAB,imageUrl:realSubCategories[0]?.pageImageUrl},
+    ...realSubCategories,
+  ];
+  // Honour a direct subgroup link while its labels load. Once loaded, a
+  // removed/ineligible subgroup falls back to All without another screen.
+  const selectedItem=sidebarItems.find(item=>item.id===selectedSubId||item.legacyIds?.includes(selectedSubId));
+  const activeSubId = subCategories.isPending ? selectedSubId : selectedItem?.id??'all';
+  const browsingCategory = activeSubId === 'all';
+  const appliedFilters = filters;
+  const categoryProducts = useCategoryProducts(isReal && browsingCategory ? categoryId : '', appliedFilters);
+  const subProducts = useSubCategoryProducts(isReal && !browsingCategory ? activeSubId : undefined, appliedFilters);
+  const activeQuery = browsingCategory ? categoryProducts : subProducts;
+  const changeFilters = (next: ProductFilters) => setFilters(next);
+  const selectSubcategory = (id: string) => setSelectedSubId(id);
   const products = useMemo(() => [...new Map((activeQuery.data?.pages.flatMap(page => page.products) ?? []).map(product => [product.id, product])).values()], [activeQuery.data?.pages]);
   const facets = activeQuery.data?.pages[0]?.facets;
   const retry = () => {
@@ -72,9 +79,9 @@ export function CategoryDetailContent({
   return (
     <View className="flex-1 bg-white pt-safe">
       <StatusBar style="dark" />
-      <CategoryDetailHeader title={label} onBack={onBack} onSearch={onSearch} />
+      <CategoryDetailHeader title={realSubCategories[0]?.pageLabel??label} onBack={onBack} onSearch={onSearch} />
       <View className="flex-1 flex-row">
-        <SubCategorySidebar items={sidebarItems} selectedId={activeSubId} onSelect={setSelectedSubId} />
+        {(sidebarItems.length > 1||(isReal&&subCategories.isPending)) && <SubCategorySidebar items={sidebarItems} selectedId={activeSubId} onSelect={selectSubcategory} bottomPadding={productBottomPadding} loading={subCategories.isPending} />}
         <CategoryProductPane
           key={activeSubId}
           products={products}
@@ -82,15 +89,17 @@ export function CategoryDetailContent({
           isError={isReal && (activeQuery.isError || subCategories.isError)}
           onRetry={retry}
           previewOnly={false}
-          filters={filters}
+          filters={appliedFilters}
           showFilters={showFilters}
           columns={productColumns}
           bottomPadding={productBottomPadding}
-          onFiltersChange={setFilters}
+          onFiltersChange={changeFilters}
           serverTypes={facets?.types}
           serverBrands={facets?.brands}
           onLoadMore={() => { if (activeQuery.hasNextPage && !activeQuery.isFetching && !activeQuery.isFetchNextPageError) void activeQuery.fetchNextPage({ cancelRefetch: false }); }}
           loadingMore={activeQuery.isFetchingNextPage}
+          loadMoreError={activeQuery.isFetchNextPageError}
+          onRetryMore={() => { if (!activeQuery.isFetching) void activeQuery.fetchNextPage({ cancelRefetch: false }); }}
         />
       </View>
     </View>

@@ -43,7 +43,7 @@ export function QuickCategorySettings({ tab, categories, subcategories, onSaved 
 
   return <section className="mb-5 rounded-2xl border border-border bg-[#F9FAFB] p-4" aria-labelledby="quick-category-settings">
     <h2 id="quick-category-settings" className="text-sm font-semibold text-ink">Home Quick category</h2>
-    <p className="mb-4 mt-1 text-xs text-muted">Uses this category’s name and card image above. Choose its visibility, order and destination without changing catalogue products.</p>
+    <p className="mb-4 mt-1 text-xs text-muted">Home shortcuts: All, Grocery, Fresh, Icecream, Meat and Snacks. All is permanent. Uses this category’s name and card image above. Choose its visibility, order and destination without changing catalogue products.</p>
     <fieldset disabled={busy} className="grid gap-3 disabled:opacity-60 sm:grid-cols-2">
       <label className="flex flex-col gap-1 text-xs font-medium text-ink">Show in Quick categories
         <select value={visibility} onChange={event => setVisibility(event.target.value)} className={INPUT}>

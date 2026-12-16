@@ -4,18 +4,20 @@ import { mapApiProduct, type ApiProduct } from '../../api/products';
 import { useLocationStore } from '../../store/useLocationStore';
 import type { DetailSubCategory } from './types';
 import { DEFAULT_FILTERS, isRealCategoryId, type ProductFilters } from './filters/productFilters';
-interface ApiSubCategory { id: string; name: string; image_url: string | null }
+interface ApiSubCategory { id: string; name: string; image_url: string | null; item_count?:number; page_name?:string; page_image_url?:string|null; legacy_ids?:string[] }
 export function useRealSubCategories(categoryId: string) {
-  return useQuery({ queryKey: ['category-detail', 'subcategories', categoryId], enabled: isRealCategoryId(categoryId), staleTime: 60000,
+  const location=useLocationStore(s=>s.location);
+  return useQuery({ queryKey: ['category-detail', 'subcategories', categoryId, 'grouped-sidebar-v2',location?.latitude,location?.longitude], enabled: !!location && isRealCategoryId(categoryId), staleTime: 60000,
     queryFn: async () => (await apiRequest<ApiSubCategory[]>(`/categories/${categoryId}/subcategories`, { auth: false }))
-      .map((row): DetailSubCategory => ({ id: row.id, label: row.name, imageUrl: row.image_url ?? undefined })) });
+      .map((row): DetailSubCategory => ({ id: row.id, label: row.name, imageUrl: row.image_url ?? undefined,itemCount:row.item_count,pageLabel:row.page_name,pageImageUrl:row.page_image_url??undefined,legacyIds:row.legacy_ids })) });
 }
 interface BrowsePage { products: ApiProduct[]; nextCursor: string | null; facets: { types: string[]; brands: string[] } }
 function useProducts(categoryId: string | undefined, subcategoryId: string | undefined, filters: ProductFilters) {
   const location = useLocationStore(s => s.location);
   return useInfiniteQuery({
-    queryKey: ['category-detail', 'products', categoryId, subcategoryId, filters, location?.latitude, location?.longitude],
+    queryKey: ['category-detail', 'products', categoryId, subcategoryId, filters, location?.latitude, location?.longitude, 'grouped-sidebar-v1'],
     enabled: Boolean(location && (isRealCategoryId(categoryId ?? '') || isRealCategoryId(subcategoryId ?? ''))),
+    staleTime: 60_000, gcTime: 30 * 60_000,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({ sort: filters.sort, type: filters.type, brand: filters.brand,

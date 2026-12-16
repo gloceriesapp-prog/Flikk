@@ -40,6 +40,8 @@ it('refreshes payment policy and checkout quotes on an admin configuration chang
   const predicate = options[0]?.predicate;
   expect(predicate?.({ queryKey: ['payment-availability'] } as never)).toBe(true);
   expect(predicate?.({ queryKey: ['checkout-quote', 'customer'] } as never)).toBe(true);
+  expect(predicate?.({ queryKey: ['category-sections', 'eight-pages-v1'] } as never)).toBe(true);
+  expect(predicate?.({ queryKey: ['category-detail', 'subcategories', 'page'] } as never)).toBe(true);
   expect(predicate?.({ queryKey: ['orders'] } as never)).toBe(false);
   expect(options[1]).toEqual({ cancelRefetch: false });
   stop();

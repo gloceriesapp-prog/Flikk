@@ -1,3 +1,4 @@
+import { APP_FONT } from '../../../theme/fonts';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { useHeaderDeliveryStatus } from './headerDeliveryStatus';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -63,7 +64,7 @@ export function HomeHeaderNotice({ isClosed = false }: { isClosed?: boolean }) {
             </Svg>
           </View>
         </View>
-        <Text style={{ flex: 1, fontFamily: 'Gilroy-Medium', fontSize: 13, lineHeight: 18, color: '#234B83' }}>{message || lastMessage}</Text>
+        <Text style={{ flex: 1, fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 18, color: '#234B83' }}>{message || lastMessage}</Text>
       </View>
     </Animated.View>
   );

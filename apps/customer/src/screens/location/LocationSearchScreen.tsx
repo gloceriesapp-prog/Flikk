@@ -1,5 +1,5 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../features/language/translate";
+import { translateCopy, translateUI, useLanguageRender } from "../../features/language/translate";
 // A coordinate-anchored pin follows live GPS. Panning switches to a fixed
 // centre pin so the map can move underneath it for manual delivery selection.
 //
@@ -16,20 +16,19 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // of SDK 52+, this screen requires a development build (`npx expo run:ios` /
 // EAS dev client) to actually render. See src/screens/location/README.md.
 
-import { GpsSignal01Icon } from '@hugeicons/core-free-icons';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
 import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AppIcon } from '../../components/AppIcon';
+import { IconlySend } from '../../components/icons/IconlySend';
+import { LocationPulse } from './components/LocationPulse';
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import {
   distanceKm,
@@ -46,7 +45,7 @@ import { usesGoogleMaps } from '../../location/mapProvider';
 import { LocationRequestGate } from '../../location/requestGate';
 import { useLiveLocation } from '../../location/useLiveLocation';
 import { getDeviceLocationFix } from '../../location/deviceLocation';
-import { DeliveryPinArtwork, DELIVERY_PIN_SIZE, DELIVERY_PIN_TIP, LiveLocationPin, LiveLocationHalo } from './components/LiveLocationPin';
+import { DeliveryPinArtwork, DELIVERY_PIN_SIZE, DELIVERY_PIN_TIP, LiveLocationHalo } from './components/LiveLocationPin';
 import { withDeadline } from '../../utils/deadline';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useLocationStore } from '../../store/useLocationStore';
@@ -54,13 +53,14 @@ import { useRecentSearchesStore } from '../../store/useRecentSearchesStore';
 import { colors } from '../../theme/tokens';
 import type { AppStackParamList } from '../../navigation/types';
 import { MapLoadingState } from './components/MapLoadingState';
-import { LocationCardIcon } from './components/LocationCardIcon';
+import { addressFlowReturnCount } from '../address/details/addressDetailsModel';
+import { MapDeliveryPanel, type PinCoverage } from './components/MapDeliveryPanel';
+import { nearbyStoresQuery } from '../home/nearby-stores/nearbyStoresQuery';
 import { LocationSearchField } from './components/LocationSearchField';
 import { IconlyArrowLeft, IconlySearch } from '../../components/icons/iconly';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'LocationSearch'>;
 
-const BUTTON_ACCENT = '#1447e6';
 
 // Straight-down (pitch 0), not tilted — an earlier pass tried a 45°
 // pitch to get Google's real 3D building EXTRUSION, but that's exactly
@@ -287,6 +287,17 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   }, [query]);
 
   const distanceFromCurrent = liveFix ? distanceKm(liveFix, center) : null;
+  // Reuse Home's coordinate-scoped coverage cache after the pin settles. An
+  // empty successful response means outside coverage; network errors do not.
+  const coverageQuery = useQuery({
+    ...nearbyStoresQuery({ ...center, addressLabel, city }),
+    enabled: isFocused && hasSelectedPin && !resolving && !addressFailed,
+  });
+  const coverage: PinCoverage = resolving || !hasSelectedPin ? 'checking'
+    : coverageQuery.isError ? 'error'
+    : !coverageQuery.isSuccess ? 'checking'
+    : coverageQuery.data.length > 0 ? 'available' : 'unavailable';
+
 
   // Shared by mapPadding (below) and the pin's own vertical anchor — this
   // MUST be the same number in both places. mapPadding tells Google's
@@ -454,7 +465,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   }
 
   async function handleConfirm() {
-    if (resolving || confirming || !hasSelectedPin || !resolvedAt.current || addressFailed
+    if (coverage !== 'available' || resolving || confirming || !hasSelectedPin || !resolvedAt.current || addressFailed
       || distanceMeters(resolvedAt.current, selectedCenter.current) >= REGEOCODE_MIN_MOVE_M) return;
     setConfirming(true);
     const owner = useAuthStore.getState().sessionEpoch;
@@ -464,15 +475,22 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       && distanceMeters(center, selectedCenter.current) < REGEOCODE_MIN_MOVE_M;
     try {
       if (intent === 'address-book') {
+        if (route.params?.returnToAddressForm && route.params.editingAddress) {
+          navigation.popTo('AddressForm', { ...center, addressLabel, city, address: route.params.editingAddress }, { merge: true });
+          return;
+        }
         const addresses = await fetchAddresses();
         if (!currentConfirmation()) return;
-        const existing = matchSavedAddress(addresses, center);
+        const chosen = addresses.find(address => address.id === route.params?.selectedAddressId);
+        const existing = (chosen ? matchSavedAddress([chosen], center) : null) ?? matchSavedAddress(addresses, center);
         if (existing) {
           await setDefaultAddress(existing.id);
           if (!currentConfirmation()) return;
           await setLocation({ ...center, addressLabel, city, source: 'manual' });
           await queryClient.invalidateQueries({ queryKey: ['addresses', useAuthStore.getState().customerId] });
-          navigation.goBack();
+          const names = navigation.getState?.().routes.map(item => item.name) ?? [];
+          const count = addressFlowReturnCount(names);
+          if (count > 1) navigation.pop(count); else navigation.goBack();
           return;
         }
         // A real saved address, not the ambient "what area am I browsing"
@@ -480,7 +498,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         // landmark/label/instructions) and is the one that actually POSTs
         // it. Pushed, not reset — Checkout (further back in this same
         // stack) is where this flow needs to land afterward.
-        navigation.navigate('AddressForm', { ...center, addressLabel, city });
+        if (route.params?.returnToAddressForm) navigation.popTo('AddressForm', { ...center, addressLabel, city }, { merge: true });
+        else navigation.navigate('AddressForm', { ...center, addressLabel, city });
         return;
       }
       await setLocation({ ...center, addressLabel, city, source: followingDevice ? 'device' : 'manual' });
@@ -547,13 +566,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     <DismissKeyboardView>
       <View className="flex-1 bg-white">
         <StatusBar style="dark" />
-        {/* Map area is its own flex:1 box now, not a full-screen layer the
-            sheet floats on top of — per an explicit ask, the map must
-            never render underneath the sheet at all. Every overlay below
-            (scrims, pin, callout, header, search bar, error, current-
-            location pill) is a child of THIS box, not the outer screen,
-            so `top: '50%'`-style centering keeps resolving against the
-            map's own actual visible area instead of the whole screen. */}
+        {/* Full-height map; search and address controls float over it. */}
         <View testID="map-area" className="flex-1 bg-[#F4F5F7]" onLayout={(e) => {
           setMapAreaHeight(e.nativeEvent.layout.height);
           setMapAreaWidth(e.nativeEvent.layout.width);
@@ -621,8 +634,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           // recurs, it's this prop, not mapStyle.ts, to revisit.
           showsBuildings
         >
-          {followingDevice && dotCoordinate && <LiveLocationPin coordinate={dotCoordinate} />}
-          {liveFix && dotCoordinate ? (
+          {liveFix && dotCoordinate && !followingDevice ? (
             <LiveLocationHalo coordinate={dotCoordinate} />
           ) : null}
         </MapView>}
@@ -641,21 +653,6 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           className="absolute inset-0"
         />
 
-        {/* Solid white header panel — per a later explicit ask/reference,
-            replacing the earlier translucent map-shows-through wash (that
-            was legible but read as unfinished/patchy). Square bottom edge,
-            no shadow/card-like corner — a CSS-mask-style fade (solid white
-            block, then a short gradient dissolving to transparent) blends
-            it straight into the map instead of cutting a hard rounded line,
-            which is what actually reads as premium rather than a floating
-            card stacked on top of the map. */}
-        <View pointerEvents="none" style={{ height: insets.top + 44 }} className="absolute left-0 right-0 top-0 bg-white" />
-        <LinearGradient
-          pointerEvents="none"
-          colors={['#FFFFFF', 'rgba(255,255,255,0)']}
-          style={{ position: 'absolute', left: 0, right: 0, top: insets.top + 44, height: 28 }}
-        />
-
         {/* The pin itself, anchored by its TIP (not its center) to the
             map's own visually-centered point — see this file's own
             bottomPadding/pinAnchorTop note above for why that's
@@ -663,8 +660,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             mapPadding is zero). marginTop shifts the box up by
             PIN_TIP_RATIO's own fraction of its height on top of that,
             same reasoning as before. */}
-        {mapLoaded && (!followingDevice || !dotCoordinate) && <View
-          testID="manual-location-pin"
+        {mapLoaded && <View
+          testID={followingDevice && dotCoordinate ? "live-location-pin" : "manual-location-pin"}
           pointerEvents="none"
           style={{
             position: 'absolute',
@@ -676,7 +673,19 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             marginTop: -PIN_SIZE * PIN_TIP_RATIO,
           }}
         >
+          {followingDevice && dotCoordinate && <View style={{ position: 'absolute', left: PIN_SIZE / 2 - 42, top: PIN_SIZE * PIN_TIP_RATIO - 42 }}>
+            <LocationPulse active={isFocused} />
+          </View>}
           <DeliveryPinArtwork />
+        </View>}
+
+        {mapLoaded && hasSelectedPin && <View pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
+          <View style={{ maxWidth: '100%', backgroundColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Text style={{ fontSize: 14, color: coverage === 'unavailable' ? '#CF174C' : '#111111', textAlign: 'center' }}>
+              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? 'Your order will be delivered here' : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
+            </Text>
+          </View>
+          <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
         </View>}
 
         {/* Title is its own absolutely-centered layer (not a flex sibling
@@ -737,144 +746,23 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
-        {/* Centered horizontally now (left-0 right-0 + items-center on
-            this wrapper), not right-4 — per an explicit reference. bottom-8
-            is a fixed offset off the MAP AREA's own bottom edge, not
-            sheetHeight-derived, since the sheet is no longer an overlay
-            floating on top of the map (it's a normal-flow sibling below
-            this whole box now), so there's nothing left to measure/avoid
-            overlapping. White pill, blue icon+text directly (no separate
-            icon badge) — matches the reference's plain "Use my current
-            location" pill exactly. */}
-        <View
-          pointerEvents="box-none"
-          style={{ bottom: cardHeight + insets.bottom + 16 + 16 }}
-          className="absolute left-0 right-0 items-center"
-        >
-          <Pressable
-            onPress={handleGoToCurrentLocation}
-            className="flex-row items-center gap-2 rounded-2xl bg-white px-4 py-3 shadow-sm shadow-black/15"
-          >
-            <AppIcon icon={GpsSignal01Icon} size={18} color={BUTTON_ACCENT} />
-            <Text className="text-sm font-semibold" style={{ color: BUTTON_ACCENT }}>
-              {translateUI("ui.dc9080f6a572140b", undefined, "Use my current location")}{liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? translateUI("ui.1e939cea56076ba3", {value1: Math.round(liveFix.accuracy)}, " (±{value1} m)") : ''}
-            </Text>
-          </Pressable>
-        </View>
         </View>
 
-        {/* Floating card again — per a later explicit ask/reference (the
-            Zepto-style card that floats over the map with visible margin
-            and map peeking around all four edges), overriding the earlier
-            full-bleed/normal-flow version this file used to have. All four
-            corners rounded (not just the top), positioned absolute with
-            real left/right/bottom margin instead of sitting flush against
-            the screen edges. */}
-        <View
-          testID="location-address-card"
-          // Only grows: every change moves mapPadding and the camera, so a
-          // card that shrank and grew with each address re-centred the map
-          // (and re-loaded the address) again and again.
-          onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setCardHeight((prev) => (h > prev ? h : prev)); }}
-          className="absolute bottom-0 left-4 right-4 overflow-hidden rounded-3xl shadow-lg shadow-black/25"
-          style={{ marginBottom: insets.bottom + 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.5)' }}
-        >
-          {/* Real "liquid glass" — expo-blur's native BlurView (already a
-              dependency, works on both platforms unlike iOS-only UIBlurEffect
-              tricks) blurs the map showing through underneath, then a light
-              translucent white wash on top keeps text legible without going
-              fully opaque. A plain semi-transparent bg-white alone (no real
-              blur) would just look like dirty glass, not frosted glass — the
-              blur is what actually sells the effect. */}
-          <BlurView intensity={45} tint="light" style={StyleSheet.absoluteFill} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.35)' }]} />
-
-          {/* Header band is a slightly darker glass strip across the card's
-              own top, not plain white — that's what gives the card its
-              layered look in the reference instead of reading as one flat
-              block. */}
-          <View className="border-b border-white/40 px-5 py-3.5" style={{ backgroundColor: 'rgba(0,0,0,0.04)' }}>
-            <Text className="text-[14.5px] font-semibold text-ink/60">{translateUI("ui.4491541b2b1a015b", undefined, "Order will be delivered here")}</Text>
-          </View>
-
-          <View className="gap-4 px-5 pb-5 pt-4">
-            {/* One single white card now, not two separate rounded boxes
-                stacked with a gap — the address row and the distance line
-                are one visual unit, not two unrelated pieces of info. */}
-            <View className="rounded-2xl bg-white p-3">
-              <View className="flex-row items-center gap-3">
-                <View className="h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F3F4F6]">
-                  <LocationCardIcon size={28} />
-                </View>
-                <View className="min-w-0 flex-1">
-                  {/* Text stays mounted through a resolve — previously this
-                      swapped the whole block out for a plain "Locating…"
-                      Text while resolving was true, which fired on every
-                      single drag-settle and is exactly the visible
-                      title/subtitle "blink" this was asked to fix. The
-                      previous settle's real text now stays on screen
-                      un-swapped while the next one resolves; the small
-                      spinner below is the only thing that comes and goes. */}
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="flex-1 text-[17px] font-bold text-ink" numberOfLines={1}>
-                      {shortName || 'Move the pin to your location'}
-                    </Text>
-                    {resolving ? <ActivityIndicator size="small" color={colors.ink} /> : null}
-                  </View>
-                  {/* Full address below — geocoding.ts's own
-                      reverseGeocode result, not a slice of it (shortName
-                      above already carries the headline; this line
-                      shows the complete real address, same as Blinkit/
-                      Instamart's own confirm card). Only rendered when
-                      there's real content — Google's reverse-geocode
-                      sometimes returns just a single short place name
-                      with no more to add (sparse rural data, this
-                      file's own note on Plus-Code fallbacks elsewhere),
-                      and an empty subtitle line still took up its own
-                      row, reading as "the address is broken" rather
-                      than "there's just nothing more to show". */}
-                  {/* Fixed two-line height so the card keeps its size
-                      whichever address is shown. */}
-                  <Text className="text-[14px] leading-[19px] text-ink/45" numberOfLines={2} style={{ height: 38 }}>
-                    {resolving ? translateUI("ui.fd85c1d7dd89a2e6", undefined, "Finding the address for this pin…") : addressLabel || 'Choose your current location or search an address.'}
-                  </Text>
-                </View>
-                <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.4523dea422682aa1", undefined, "Change delivery location")}
-                  onPress={() => searchInputRef.current?.focus()}
-                  hitSlop={6}
-                  className="h-11 min-w-[80px] shrink-0 items-center justify-center rounded-xl border border-[#D9E4FF] bg-[#EEF3FF] px-3"
-                >
-                  <Text className="text-[14px] font-semibold" style={{ color: BUTTON_ACCENT }}>
-                    {translateUI("ui.c0bf75bd78bf9572", undefined, "Change")}</Text>
-                </Pressable>
-              </View>
-
-              {distanceFromCurrent !== null && distanceFromCurrent > FAR_FROM_DEVICE_KM ? (
-                <Text className="mt-2.5 text-[12.5px] font-medium text-red-600">
-                  {translateUI("ui.6a5931a3e05ea4c4", undefined, "This pin is ")}{formatDistance(distanceFromCurrent)} {translateUI("ui.a9dfa694e61aad4a", undefined, " from your current location")}</Text>
-              ) : null}
-            </View>
-
-            {addressFailed ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6c2d271a4052b925", undefined, "Retry address lookup")}
-                onPress={() => queueAddress(selectedCenter.current, true)}>
-                <Text className="text-center text-sm font-semibold" style={{ color: BUTTON_ACCENT }}>{translateUI("ui.6c2d271a4052b925", undefined, "Retry address lookup")}</Text>
-              </Pressable>
-            ) : null}
-
-            <Pressable
-              onPress={handleConfirm}
-              disabled={resolving || confirming || !hasSelectedPin || addressFailed}
-              className="flex-row items-center justify-center gap-2 rounded-2xl py-4"
-              style={{ backgroundColor: resolving || confirming || !hasSelectedPin || addressFailed ? `${BUTTON_ACCENT}80` : BUTTON_ACCENT }}
-            >
-              {confirming ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text className="text-lg font-semibold text-white">{translateUI("ui.77e34dbfc560a691", undefined, "Confirm Location")}</Text>
-              )}
+        <View testID="location-address-card"
+          onLayout={event => { const height = Math.round(event.nativeEvent.layout.height); setCardHeight(previous => Math.abs(height - previous) > 1 ? height : previous); }}
+          style={{ position: 'absolute', bottom: insets.bottom + 12, left: 12, right: 12, gap: 8 }}>
+          <View style={{ alignItems: 'center' }} pointerEvents="box-none">
+            <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} onPress={handleGoToCurrentLocation}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 28, backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 12 }}>
+              <IconlySend size={20} />
+              <Text className="text-[16px] font-semibold text-black">{translateCopy('Current location')}{liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? ` (±${Math.round(liveFix.accuracy)} m)` : ''}</Text>
             </Pressable>
           </View>
+          <MapDeliveryPanel coverage={coverage} title={shortName} address={resolving ? translateCopy('Finding the address for this pin…') : addressLabel}
+            distance={distanceFromCurrent !== null && distanceFromCurrent > FAR_FROM_DEVICE_KM ? formatDistance(distanceFromCurrent) : undefined}
+            disabled={resolving || !hasSelectedPin || coverage !== 'available'} busy={confirming} addressFailed={addressFailed} addressBook={isAddressBookIntent}
+            onConfirm={handleConfirm} onSearch={() => searchInputRef.current?.focus()}
+            onRetry={() => { if (addressFailed) queueAddress(selectedCenter.current, true); else void coverageQuery.refetch(); }} />
         </View>
       </View>
     </DismissKeyboardView>

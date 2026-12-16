@@ -2,7 +2,7 @@
 
 // Photos to review — product photos the cut-out pipeline (workers/image-cutout)
 // would not publish on its own. Before (the upload) and after (cut out, on
-// #F9FAFB, 720x810) side by side, with the reason and the decision buttons.
+// #F9FAFB, 800x1040) side by side, with the reason and the decision buttons.
 
 import { useCallback, useEffect, useState } from 'react';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
@@ -20,9 +20,9 @@ function Photo({ url, label }: { url: string | null; label: string }) {
       <figcaption className="text-xs font-medium text-muted">{label}</figcaption>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="aspect-[8/9] w-44 rounded-xl border border-border bg-[#F9FAFB] object-contain" />
+        <img src={url} alt="" className="aspect-[10/13] w-44 rounded-xl border border-border bg-[#F9FAFB] object-contain" />
       ) : (
-        <div className="flex aspect-[8/9] w-44 items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted">No processed photo</div>
+        <div className="flex aspect-[10/13] w-44 items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted">No processed photo</div>
       )}
     </figure>
   );

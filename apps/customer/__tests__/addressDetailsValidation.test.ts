@@ -2,7 +2,7 @@ import { addressDetailsReady } from '../src/screens/address/addressDetailsValida
 const details = { building: '4B, Shanti Nivas', street: 'Temple Road, Yenna Gudde', landmark: 'Opposite school', instructions: 'Ground floor, blue gate', recipientName: 'Customer', recipientPhone: '+919000000000', label: 'Home' };
 it('requires the address and receiver details before confirmation', () => {
   expect(addressDetailsReady(details)).toBe(true);
-  for (const field of Object.keys(details).filter(field => field !== 'instructions')) expect(addressDetailsReady({ ...details, [field]: '  ' })).toBe(false);
+  for (const field of Object.keys(details).filter(field => field !== 'instructions' && field !== 'landmark')) expect(addressDetailsReady({ ...details, [field]: '  ' })).toBe(false);
 });
 it('rejects unusable receiver numbers and oversized delivery details', () => {
   for (const recipientPhone of ['123', '1234567890', '+91900000000a']) expect(addressDetailsReady({ ...details, recipientPhone })).toBe(false);
@@ -20,3 +20,5 @@ it('accepts a longer map locality while keeping the complete saved address withi
   expect(addressDetailsReady({ ...details, street: 'x'.repeat(160) })).toBe(true);
   expect(addressDetailsReady({ ...details, building: 'x'.repeat(150), street: 'x'.repeat(149) })).toBe(false);
 });
+
+it('allows an optional landmark and still limits its length',()=>{expect(addressDetailsReady({...details,landmark:''})).toBe(true);expect(addressDetailsReady({...details,landmark:'x'.repeat(201)})).toBe(false);});

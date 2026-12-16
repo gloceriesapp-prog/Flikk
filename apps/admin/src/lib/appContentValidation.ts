@@ -1,9 +1,13 @@
+import { readRootPromotion } from '../../../../packages/home-content/rootPromotion.js';
 // app_content singleton (backend/migrations/100_app_content.sql) — shared
 // shape + server-side validation mirroring the DB CHECKs, so a bad save is a
 // readable 400 instead of a raw constraint violation. The customer app reads
 // this through the backend's GET /app-config.
 
+import { isQuickCategoryBannerImageKey } from '../../../../packages/home-content/quickCategoryBanners.js';
+import { isSectionHeadingImageKey } from '../../../../packages/home-content/sectionHeadings.js';
 import { COPY_KEYS } from '../../../../packages/home-content/copyKeys.js';
+import {isNavigationImageKey} from '../../../../packages/category-navigation/settings.cjs';
 
 export interface AppContent {
   termsUrl: string | null;
@@ -93,7 +97,7 @@ export function validateAppContentInput(body: unknown) {
     if (typeof value !== 'string') throw new Error(`Value for "${key}" must be text.`);
     if (value.length > COPY_VALUE_MAX) throw new Error(`Value for "${key}" must be ${COPY_VALUE_MAX} characters or fewer.`);
     // Bento artwork has its own editor instead of a generic App content field.
-    const image = COPY_KEYS[key]?.kind === 'image' || key === 'home.todayGrid.headerImageUrl';
+    const image = COPY_KEYS[key]?.kind === 'image' || key === 'home.todayGrid.headerImageUrl' || isSectionHeadingImageKey(key) || isQuickCategoryBannerImageKey(key) || isNavigationImageKey(key);
     if (image && value.trim() && !HTTPS_URL.test(value.trim())) throw new Error(`"${key}" must be an https:// image link.`);
     if (COPY_KEYS[key]?.kind === 'toggle' && !['', 'true', 'false'].includes(value)) throw new Error(`"${key}" must be true or false.`);
     const choices = COPY_KEYS[key]?.options;
@@ -102,6 +106,7 @@ export function validateAppContentInput(body: unknown) {
     if (key === 'legal.grievanceOfficer.email' && value.trim() && !EMAIL.test(value.trim())) throw new Error('Enter a valid public grievance email.');
     copy[key] = image ? value.trim() : value;
   }
+  if (copy['app.rootPromotion.enabled'] === 'true' && !readRootPromotion(copy)) throw new Error('Root promotion needs a valid campaign ID, an HTTPS poster image and an optional HTTPS button link.');
   if (new TextEncoder().encode(JSON.stringify(copy)).length >= 60000) throw new Error('UI copy is too large.');
 
   return {

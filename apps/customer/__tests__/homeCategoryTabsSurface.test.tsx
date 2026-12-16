@@ -11,46 +11,85 @@ jest.mock('../src/components/AppImage', () => ({ AppImage: () => null }));
 jest.mock('../src/screens/home/data/useHomeTabs', () => ({ useHomeTabs: () => ({ data: [
   { id: 'fresh', name: 'Fresh', tiles: [], banners: [] },
   { id: 'grocery', name: 'Grocery', tiles: [], banners: [] },
+  { id: 'meat', name: 'Non Veg', tiles: [], banners: [] },
+  { id: 'dairy', name: 'Dairy', tiles: [], banners: [] },
+  { id: 'household', name: 'Household', tiles: [], banners: [] },
+  { id: 'udupi', name: 'Udupi', contentKey: 'regional', tiles: [], banners: [] },
 ] }) }));
 jest.mock('../src/screens/home/mode-switch/useHomeModeStore', () => ({ isUdupiTab: () => false }));
 jest.mock('../src/screens/home/quick-categories/data', () => ({ quickCategoryArtwork: () => ({}), GROCERY_QUICK_CATEGORY_IMAGE: '' }));
 jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({
-  useHeaderTint: () => ({ value: '#155DFC' }),
+  useHeaderTint: () => ({ value: '#CFE4FF' }),
+  useHeaderIsLight: () => true,
   useTintToWhite: () => ({}),
   fadeProgress: (y: number) => Math.min(1, y / 100),
+  HOME_HEADER_COLOR: '#FDEE00',
+  useHomeHeaderThemeStore: (select: (state: { color: string | null }) => unknown) => select({ color: null }),
 }));
 
-it('keeps curves mounted before measurement, during rapid selections and after scrolling', async () => {
+it('keeps one sliding selection surface during rapid selections and after scrolling', async () => {
   const select = jest.fn();
   const prepare = jest.fn();
   const scroll = { value: 0 } as SharedValue<number>;
   const screen = (activeId: string) => <HomeCategoryTabs activeId={activeId} onSelect={select} onPrepare={prepare} scrollY={scroll} />;
   const view = await render(screen('all'));
-  // No onLayout has fired: the former rectangle fallback is never needed.
-  const curves = view.getAllByTestId('category-tab-curve');
-  expect(curves).toHaveLength(4);
+  const indicator = view.getByTestId('quick-tab-selection');
+  expect(view.queryAllByTestId('quick-tab-active-card')).toHaveLength(1);
+  expect(view.queryByTestId('category-tab-burst')).toBeNull();
   await fireEvent(view.getByRole('tab', { name: 'Fresh' }), 'pressIn');
   expect(prepare).toHaveBeenCalledWith('fresh');
   for (const [label, id] of [['Fresh', 'fresh'], ['Grocery', 'grocery'], ['All', 'all']]) {
     await fireEvent.press(view.getByRole('tab', { name: label }));
     await view.rerender(screen(id));
-    expect(view.getAllByTestId('category-tab-curve')[0]).toBe(curves[0]);
+    expect(view.getByTestId('quick-tab-selection')).toBe(indicator);
     expect(view.getByRole('tab', { name: label }).props.accessibilityState.selected).toBe(true);
   }
   expect(select.mock.calls.map(call => call[0])).toEqual(['fresh', 'grocery', 'all']);
   scroll.value = 200;
   await view.rerender(screen('all'));
-  expect(view.getAllByTestId('category-tab-curve')[0]).toBe(curves[0]);
+  expect(view.getByTestId('quick-tab-selection')).toBe(indicator);
 });
 
-it('records tab measurements without re-rendering the row for every tab', async () => {
+it.each([360, 430])('shows five compact tabs plus a half-tab preview on a %s dp viewport', async (width) => {
+  const {evenTabWidth}=jest.requireActual('../src/screens/home/components/HomeCategoryTabs');
+  expect(evenTabWidth(width,4)).toBe(width/4);
+  const view = await render(<HomeCategoryTabs activeId="all" onSelect={jest.fn()} />);
+  const row = view.getByTestId('quick-tab-strip');
+  await fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
+  for (const tab of view.getAllByRole('tab')) expect(tab.props.style.width).toBe(width / 5.5);
+  expect(view.getByTestId('quick-tab-strip').props.scrollEnabled).toBe(true);
+  expect(view.getByTestId('quick-tab-strip').props.snapToInterval).toBe(width / 5.5);
+});
+
+it('records scrolling without React commits or fading icon artwork', async () => {
   const commit = jest.fn();
   const view = await render(<Profiler id="tabs" onRender={commit}>
     <HomeCategoryTabs activeId="all" onSelect={jest.fn()} />
   </Profiler>);
   const initial = commit.mock.calls.length;
-  for (const [index, tab] of view.getAllByRole('tab').entries()) {
-    await fireEvent(tab, 'layout', { nativeEvent: { layout: { x: index * 80, width: 80, height: 75 } } });
-  }
+  const row = view.getByTestId('quick-tab-strip');
+  for (const x of [20, 50, 100]) await fireEvent.scroll(row, { nativeEvent: { contentOffset: { x, y: 0 } } });
   expect(commit).toHaveBeenCalledTimes(initial);
+});
+
+it('keeps the bottom open without a divider or native content insets', async () => {
+  const view = await render(<HomeCategoryTabs activeId="all" onSelect={jest.fn()} />);
+  const strip = view.getByTestId('quick-tab-strip');
+  expect(strip.props.contentInsetAdjustmentBehavior).toBe('never');
+  expect(strip.props.automaticallyAdjustContentInsets).toBe(false);
+  expect(view.queryByTestId('quick-category-divider')).toBeNull();
+  expect(view.queryByTestId('quick-category-wave-surface')).toBeNull();
+});
+
+it('keeps selected icons and cards the same size and leaves hidden categories hidden', async () => {
+  const select = jest.fn();
+  const view = await render(<HomeCategoryTabs activeId="all" onSelect={select} />);
+  expect(view.queryByRole('tab', { name: 'Udupi' })).toBeNull();
+  await fireEvent.press(view.getByRole('tab', { name: 'Fresh' }));
+  expect(select).toHaveBeenCalledWith('fresh');
+  await view.rerender(<HomeCategoryTabs activeId="fresh" onSelect={select} />);
+  expect(view.getByTestId('quick-tab-icon-fresh').props.style).toEqual(view.getByTestId('quick-tab-icon-all').props.style);
+  expect(view.getByTestId('quick-tab-active-card')).toHaveStyle({top:4});
+  await fireEvent.press(view.getByRole('tab', { name: 'All' }));
+  expect(select).toHaveBeenLastCalledWith('all');
 });

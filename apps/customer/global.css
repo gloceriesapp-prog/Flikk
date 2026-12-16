@@ -9,36 +9,31 @@
    component, which doesn't inherit defaultProps set on the raw RN Text. */
 @layer base {
   * {
-    font-family: 'Gilroy-Medium';
+    font-family: 'Figtree-Medium';
   }
 }
 
-/* Tailwind's font-weight utilities (font-bold, font-semibold, etc.) only
-   set numeric fontWeight, which RN can't use to pick a different Gilroy
-   file — each weight is its own separate font file. Gilroy ships the full
-   static range, so every step the app uses maps to its own real face, no
-   aliasing (steps lighter than medium fall back to Regular since the app
-   never uses them). */
+/* Each weight utility selects its own bundled Figtree face. */
 @layer utilities {
   .font-thin,
   .font-extralight,
   .font-light,
   .font-normal {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
   .font-medium {
-    font-family: 'Gilroy-Medium';
+    font-family: 'Figtree-Medium';
   }
   .font-semibold {
-    font-family: 'Gilroy-SemiBold';
+    font-family: 'Figtree-SemiBold';
   }
   .font-bold {
-    font-family: 'Gilroy-Bold';
+    font-family: 'Figtree-Bold';
   }
   .font-extrabold {
-    font-family: 'Gilroy-ExtraBold';
+    font-family: 'Figtree-ExtraBold';
   }
   .font-black {
-    font-family: 'Gilroy-ExtraBold';
+    font-family: 'Figtree-ExtraBold';
   }
 }

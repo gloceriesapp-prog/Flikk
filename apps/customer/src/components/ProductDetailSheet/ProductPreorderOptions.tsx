@@ -7,7 +7,7 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // item goes in at its bulk minimum.
 
 import { useState } from 'react';
-import { GILROY } from '../../theme/fonts';
+import { APP_FONT } from '../../theme/fonts';
 import { Pressable, View } from 'react-native';
 import { bookingDates, cartPreorder, dayCard, dayOpen, slotOpen, type CartPreorder } from '../../store/preorder';
 import { usePreorders } from '../../screens/home/preorders/usePreorders';
@@ -45,8 +45,8 @@ export function ProductPreorderOptions({ minQty, unitLabel, leadDays, value, onC
     <View className="gap-3">
       <View style={{ backgroundColor: '#EAF2FF', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}
-        style={{ fontFamily: GILROY.medium, fontSize: 14, lineHeight: 20, color: '#68716B' }}>
-        <Text style={{ fontFamily: GILROY.semibold, color: '#101C10' }}>{translateUI("ui.4ced86a0426f95e8", undefined, "Note: ")}</Text>
+        style={{ fontFamily: APP_FONT.medium, fontSize: 14, lineHeight: 20, color: '#68716B' }}>
+        <Text style={{ fontFamily: APP_FONT.semibold, color: '#101C10' }}>{translateUI("ui.4ced86a0426f95e8", undefined, "Note: ")}</Text>
         {translateUI("ui.3e72fbecb283bbb2", undefined, "Minimum ")}{unitLabel ? (minQty === 1 ? unitLabel : translateUI("ui.24dabfd00d919de8", {value1: minQty, value2: unitLabel}, "{value1} × {value2}")) : translateUI("ui.4040b7c06c4e8773", {value1: minQty, value2: minQty === 1 ? 'unit' : 'units'}, "{value1} {value2}")}
         {leadDays > 0 ? translateUI("ui.5b1c5b2d73e5eae0", {value1: leadDays}, " · {value1}-day advance booking.") : translateUI("ui.a94b047d5fb92c06", undefined, " · choose a delivery slot.")}
       </Text>

@@ -1,3 +1,4 @@
+import { BAND_THEMES } from './bandThemes.js';
 import { createSection, createItem, SECTION_KINDS, createSelection as selection } from './model.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -75,12 +76,16 @@ function validateSelection(raw, path) {
   };
 }
 export function validateContent(raw) {
-  const doc = object(raw, 'content', ['schemaVersion', 'tabTitle', 'headerImageUrl', 'enabled', 'sections', 'freshTabs']);
+  const doc = object(raw, 'content', ['schemaVersion', 'tabTitle', 'headerImageUrl', 'enabled', 'sections', 'freshTabs', 'freshTabImages']);
   if (doc.schemaVersion !== 1) fail('schemaVersion', 'unsupported version');
   const sections = unique(
     list(doc.sections, 'sections', 40).map((rawSection, index) => {
       const path = `sections[${index}]`,
-        s = object(rawSection, path, [...Object.keys(createSection('products', 'new')), 'categoryCardStyle', 'showProductImages', 'freshPlacement']);
+        s = object(rawSection, path, [...Object.keys(createSection('products', 'new')), 'categoryCardStyle', 'showProductImages', 'freshPlacement', 'style', 'textColor', 'bandTheme']);
+      if (s.bandTheme !== undefined && (s.kind !== 'products' || !Object.hasOwn(BAND_THEMES, s.bandTheme))) fail(path + '.bandTheme', 'choose a supported band theme');
+      if (s.style !== undefined && (s.kind !== 'products' || !['plain', 'band'].includes(s.style)))
+        fail(path + '.style', 'choose plain or band for a product section');
+      if (s.textColor !== undefined && s.kind !== 'products') fail(path + '.textColor', 'only product sections support this setting');
       if (s.freshPlacement !== undefined && (s.kind === 'footer' || !['intro', 'everyday', 'fruits', 'village', 'both'].includes(s.freshPlacement)))
         fail(path + '.freshPlacement', 'choose a valid Fresh section placement');
       if (!SECTION_KINDS.includes(s.kind)) fail(path + '.kind', 'invalid section type');
@@ -101,6 +106,9 @@ export function validateContent(raw) {
       )
         fail(path + '.imageAspectRatio', 'use a number from 0.3 to 5');
       return {
+        ...(s.style === undefined ? {} : { style: s.style }),
+        ...(s.bandTheme === undefined ? {} : { bandTheme: s.bandTheme }),
+        ...(s.textColor === undefined ? {} : { textColor: color(s.textColor, path + '.textColor') }),
         ...(s.freshPlacement === undefined ? {} : { freshPlacement: s.freshPlacement }),
         id: key(s.id, path + '.id'),
         kind: s.kind,
@@ -159,8 +167,16 @@ export function validateContent(raw) {
     const titles = [freshTabs.everyday, freshTabs.fruits, freshTabs.village].filter(Boolean).map(title => title.toLowerCase());
     if (new Set(titles).size !== titles.length) fail('freshTabs', 'use a different title for each choice');
   }
+  // Optional artwork per Fresh choice (a 3D icon); a blank one is dropped.
+  let freshTabImages;
+  if (doc.freshTabImages !== undefined) {
+    const images = object(doc.freshTabImages, 'freshTabImages', ['everyday', 'fruits', 'village']);
+    freshTabImages = Object.fromEntries(Object.entries(images)
+      .map(([choice, value]) => [choice, url(value, `freshTabImages.${choice}`)]).filter(([, value]) => value));
+  }
   return {
     ...(freshTabs ? { freshTabs } : {}),
+    ...(freshTabImages && Object.keys(freshTabImages).length ? { freshTabImages } : {}),
     schemaVersion: 1,
     tabTitle: text(doc.tabTitle, 'tabTitle', 32, true),
     ...(doc.headerImageUrl === undefined ? {} : { headerImageUrl: url(doc.headerImageUrl, 'headerImageUrl') }),

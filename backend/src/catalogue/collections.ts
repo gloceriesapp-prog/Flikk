@@ -35,7 +35,7 @@ async function products(storeId: string, tabKey: string, rules: BrowseRule[], af
   for (let offset = 0; offset < selected.length; offset += 100) {
     const { data, error: hydrateError } = await supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
       .in('id', selected.slice(offset, offset + 100).map(row => row.id)).eq('store_id', storeId)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false).order('id');
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false).order('id');
     if (hydrateError) throw hydrateError;
     hydrated.push(...(data ?? []));
   }
@@ -47,8 +47,10 @@ collectionRouter.get('/:id/home-preview', async (req, res, next) => {
     if (!UUID.test(req.params.id!)) throw new AppError(400, 'INVALID_STORE', 'Invalid store.');
     const content = await contentFor(req.query.tab);
     const rules: BrowseRule[] = [];
+    // One extra candidate lets the shelf prove overflow without a separate
+    // count request. Keep the selector's existing per-rule and total caps.
     for (const section of content.sections.filter(s => s.enabled)) {
-      if (['products', 'hero', 'stores'].includes(section.kind)) rules.push({ selection: section.selection, limit: section.kind === 'stores' ? 3 : section.limit });
+      if (['products', 'hero', 'stores'].includes(section.kind)) rules.push({ selection: section.selection, limit: section.kind === 'stores' ? 3 : Math.min(section.limit + 1, 24) });
       for (const item of section.items.filter(i => i.enabled && (section.kind !== 'categories' || hasContentSelection(i.selection)))) rules.push({ selection: item.selection, limit: 1 });
     }
     // Config is bounded by validation. A single RPC selects only requested
@@ -132,7 +134,7 @@ collectionRouter.get('/:id/catalogue-categories', async (req, res, next) => {
       .select('id, name, image_url, sub_categories!inner(products!inner(id))')
       .eq('is_active', true).eq('sub_categories.is_active', true)
       .eq('sub_categories.products.store_id', req.params.id!)
-      .eq('sub_categories.products.approval_status', 'approved')
+      .eq('sub_categories.products.approval_status', 'approved').eq('sub_categories.products.customer_visible', true)
       .is('sub_categories.products.quick_tab_key', null)
       .eq('sub_categories.products.preorder_enabled', false)
       .limit(1, { referencedTable: 'sub_categories.products' })
@@ -151,7 +153,7 @@ collectionRouter.get('/:id/catalogue-subcategories', async (req, res, next) => {
     const { data, error } = await supabase.from('sub_categories')
       .select('id, name, image_url, categories!inner(is_active), products!inner(id)')
       .eq('category_id', categoryId).eq('is_active', true).eq('categories.is_active', true)
-      .eq('products.store_id', req.params.id!).eq('products.approval_status', 'approved')
+      .eq('products.store_id', req.params.id!).eq('products.approval_status', 'approved').eq('products.customer_visible', true)
       .is('products.quick_tab_key', null)
       .eq('products.preorder_enabled', false).limit(1, { referencedTable: 'products' })
       .order('sort_order').order('name').limit(60);

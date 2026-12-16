@@ -1,15 +1,9 @@
-# Product photo framing
+# Product image crop review
 
-ProductGalleryEditor and product-only ProductImageUpload use the same crop review.
-The file batch is reviewed before any network upload; cancelling resolves with no
-files and leaves the existing product draft unchanged. Selection order is retained.
+All product cover/gallery uploads use `useProductPhotoCrop` before upload. Gemini cleanup, when selected, remains before the crop review.
 
-Each photo starts with a centred 8:9 crop. Position and zoom are stored separately
-per photo. The preview and 1440×1620 canvas export share productPhotoCropRect, so
-framing does not depend on preview size. Keep full original returns the input file.
-Image style (None / Standard / Premium) remains a separate choice after framing.
+The default **Centre product · 4:5** exports a transparent 1000 × 1250 canvas. The preview and export share the draw plan in `lib/productPhotoCrop.ts`. Alpha bounds exclude empty transparent borders; the visible product is contained without distortion and centred on both axes. Default size occupies up to 88% of the frame. Size adjustments keep the same centre. Opaque photos retain their whole scene; subject isolation remains the separate manual background-removal action.
 
-Native dialog supplies focus trapping and Escape handling. Object URLs and canvas
-buffers are released; exports run sequentially to limit memory. Existing upload
-compression, main-first ordering, gallery concurrency and background-style handling
-remain in their current upload components. Non-product uploads skip crop review.
+**Fill frame · 4:5** allows manual crop position and zoom. **Keep full original** bypasses client re-encoding. Photos are reviewed per file and exported sequentially; cancelling a batch uploads nothing.
+
+The upload route preserves confirmed 1000 × 1250 framing. The manual cutout route uses `packages/server-media/productCardFrame.cjs` to trim transparent margins and centre the result in the same frame, while retaining the existing preview/Use cutout confirmation. Existing stored photos and the legacy automatic worker placement are unchanged.

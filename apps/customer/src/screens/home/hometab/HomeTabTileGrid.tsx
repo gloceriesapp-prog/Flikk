@@ -71,9 +71,11 @@ function TabProducts({ target }: { target?: HomeTabTileLink }) {
   return (
     <View className="pt-6">
       <SectionTitle>{title}</SectionTitle>
-      <View className="flex-row flex-wrap gap-x-2.5 gap-y-5 px-5">
+      <View className="mx-1 flex-row flex-wrap gap-y-5">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} widthClassName="w-[31%]" showDiscountBadge />
+          <View key={product.id} className="px-1" style={{ width: '33.333333%' }}>
+            <ProductCard product={product} widthClassName="w-full" showDiscountBadge />
+          </View>
         ))}
       </View>
       {query.hasNextPage && (
@@ -118,7 +120,7 @@ export function HomeTabExtras({ tab, categoryStyle = 'default', showCategoryTile
                 >
                   <Image source={{ uri: tile.imageUrl || PLACEHOLDER_IMAGE_URI }} className={isMeat ? 'h-[84%] w-[94%]' : 'h-full w-full'} resizeMode={isMeat ? 'contain' : 'cover'} />
                 </View>
-                <Text className={isMeat ? 'mt-2 text-center text-[13px] font-bold leading-[17px] text-ink' : 'text-center text-sm font-medium leading-4 text-ink'} numberOfLines={2}>
+                <Text className={isMeat ? 'mt-2 text-center text-[13px] font-semibold leading-[17px] tracking-[-0.1px] text-black' : 'text-center text-sm font-semibold leading-4 tracking-[-0.1px] text-black'} numberOfLines={2}>
                   {tile.name}
                 </Text>
               </Pressable>

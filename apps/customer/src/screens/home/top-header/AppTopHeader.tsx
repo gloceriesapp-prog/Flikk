@@ -1,5 +1,5 @@
 /** @jsxImportSource react */
-// Shared mode and delivery/location header. Home and Store pin their search
+// Shared delivery/location header. Home and Store pin their search
 // sheets separately; only Home includes quick categories.
 
 import { useContext } from 'react';
@@ -15,11 +15,11 @@ import { HeaderBackgroundGradient } from '../components/HeaderBackgroundGradient
 import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 // import { HomeHeaderNotice } from '../components/HomeReveal';
 import { HomeSearchSheet } from './HomeSearchSheet';
-import { HomeModeSwitch } from '../mode-switch/HomeModeSwitch';
-import { useHeaderTint } from '../header-theme/homeHeaderTheme';
+import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
+import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 
-export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: boolean }) {
+export function AppTopHeader({ scrollWithPage = false, videoBackground = false }: { scrollWithPage?: boolean; videoBackground?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const insets = useSafeAreaInsets();
   const fallbackScroll = useSharedValue(0);
@@ -27,31 +27,36 @@ export function AppTopHeader({ scrollWithPage = false }: { scrollWithPage?: bool
   const scrollY = scrollWithPage ? fallbackScroll : publishedScroll ?? fallbackScroll;
   const isClosed = useIsOutsideOperatingHours();
   const gradient = useActiveHeaderGradient('all', false);
-  // Both entry points use the same mode store, so selection stays in sync.
+  // Home and Store retain the same browsing palette without a mode toggle.
   const routeName = useRoute().name;
-  const showModeSwitch = routeName === 'Home' || routeName === 'Store';
+  const usesHomePalette = routeName === 'Home' || routeName === 'Store';
   // On Home the header wears the browsing colour (header-theme/); the
   // search sheet starts in it and whitens on scroll.
   const tint = useHeaderTint();
-  const headerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
+  const lightHeader=useHeaderIsLight();
+  // The animated value owns the native background. A static transparent style
+  // cannot override Reanimated's tint updates on the delivery/address band.
+  const headerStyle = useAnimatedStyle(() => ({ backgroundColor: videoBackground ? 'transparent' : tint.value }));
 
   return (
-    <Animated.View style={[styles.container, showModeSwitch || scrollWithPage ? headerStyle : undefined]}>
-      {showModeSwitch && <HomeModeSwitch scrollY={scrollY} includeSafeArea={!scrollWithPage} />}
-      <View style={showModeSwitch || scrollWithPage ? undefined : { paddingTop: insets.top }}>
-        {!showModeSwitch && !scrollWithPage && <HeaderBackgroundGradient colors={gradient.colors} />}
+    <Animated.View style={[styles.container, usesHomePalette || scrollWithPage ? headerStyle : undefined]}>
+      {usesHomePalette && !scrollWithPage && <Animated.View testID="home-header-safe-area" style={[{ height: insets.top }, headerStyle]} />}
+      <View style={usesHomePalette || scrollWithPage ? undefined : { paddingTop: insets.top }}>
+        {!videoBackground && (usesHomePalette || scrollWithPage) && <HomeHeaderGradient />}
+        {!usesHomePalette && !scrollWithPage && <HeaderBackgroundGradient colors={gradient.colors} />}
         {/* Paused for now: notice above the delivery estimate.
         <HomeHeaderNotice isClosed={isClosed} />
         */}
         <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
+            light={videoBackground || lightHeader}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}
           />
         </View>
-        {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={showModeSwitch} />}
+        {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={usesHomePalette} />}
       </View>
     </Animated.View>
   );

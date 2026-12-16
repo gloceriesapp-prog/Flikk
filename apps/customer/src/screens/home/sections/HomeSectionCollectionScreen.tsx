@@ -28,7 +28,7 @@ export function HomeSectionCollectionScreen({
           data={collection.products}
           numColumns={3}
           keyExtractor={(product) => product.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom }}
+          contentContainerStyle={{ paddingHorizontal: 4, paddingTop: 12, paddingBottom }}
           renderItem={({ item }) => (
             <View className="flex-1 px-1 pb-5">
               <ProductCard product={item} widthClassName="w-full" showDiscountBadge={collection.showDiscountBadge} />

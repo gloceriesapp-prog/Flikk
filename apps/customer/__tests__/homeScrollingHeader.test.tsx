@@ -1,3 +1,7 @@
+let mockHomeVideoVisible = true;
+beforeEach(() => { mockHomeVideoVisible = true; });
+jest.mock('@react-navigation/native',()=>({useRoute:()=>({name:'Home'})}));
+jest.mock('../src/screens/home/top-header/EmeraldNightBackground',()=>({EmeraldNightBackground:()=>null}));
 import { fireEvent, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { HomeScrollingHeader } from '../src/screens/home/top-header/HomeScrollingHeader';
@@ -5,10 +9,11 @@ import { TopHeaderScrollContext } from '../src/screens/home/top-header/topHeader
 import type { SharedValue } from 'react-native-reanimated';
 
 jest.mock('../src/screens/home/top-header/AppTopHeader', () => ({ AppTopHeader: () => null }));
-jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ useHeaderTint: () => ({ value: '#0C1413' }) }));
+jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ HOME_HEADER_COLOR: '#87AADD', useHomeHeaderThemeStore: (select:(state:{homeVideoVisible:boolean})=>unknown)=>select({homeVideoVisible:mockHomeVideoVisible}), fadeProgress: (y:number)=>Math.max(0,Math.min(1,y/120)), useHeaderTint: () => ({ value: '#0C1413' }) }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, default: { View: jest.requireActual('react-native').View },
   useAnimatedStyle: (factory: () => unknown) => factory(),
+  interpolateColor: (value:number,_range:number[],colours:string[])=>colours[value<=0?0:1],
 }));
 
 it('moves a stable native header out while passing empty-space taps through', async () => {
@@ -20,6 +25,8 @@ it('moves a stable native header out while passing empty-space taps through', as
   const view = await render(screen());
   const movingStyle = () => StyleSheet.flatten(view.getByTestId('home-moving-header').props.style);
   const windowStyle = () => StyleSheet.flatten(view.getByTestId('home-header-window').props.style);
+  expect(StyleSheet.flatten(view.getByTestId('home-emerald-header-background').props.style)).toMatchObject({top:0,height:214});
+  expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#07544300');
   expect(movingStyle().transform).toEqual([{ translateY: 0 }]);
   expect(windowStyle().height).toBe(190);
   expect(view.getByTestId('home-header-window').props.collapsable).toBe(false);
@@ -30,6 +37,8 @@ it('moves a stable native header out while passing empty-space taps through', as
     scroll.value = y;
     await view.rerender(screen());
     expect(movingStyle().transform).toEqual([{ translateY: -190 }]);
+    expect(StyleSheet.flatten(view.getByTestId('home-emerald-header-background').props.style).opacity).toBe(0);
+    expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#075443');
     expect(windowStyle().height).toBe(190);
     expect(windowStyle().position).toBe('absolute');
   }
@@ -40,10 +49,18 @@ it('moves a stable native header out while passing empty-space taps through', as
   scroll.value = 90;
   await view.rerender(screen());
   expect(movingStyle().transform).toEqual([{ translateY: -90 }]);
+  expect(StyleSheet.flatten(view.getByTestId('home-emerald-header-background').props.style).transform).toEqual([{translateY:-90}]);
   expect(windowStyle().height).toBe(190);
   expect(view.getByTestId('home-header-window').props.pointerEvents).toBe('box-none');
   expect(view.getByTestId('home-moving-header').props.pointerEvents).toBe('box-none');
   scroll.value = -20;
   await view.rerender(screen());
   expect(movingStyle().transform).toEqual([{ translateY: 0 }]);
+});
+
+it('removes Emerald Night and restores the section header surface outside All', async () => {
+  mockHomeVideoVisible = false;
+  const view = await render(<HomeScrollingHeader top={24} height={190} onLayout={jest.fn()} />);
+  expect(view.queryByTestId('home-emerald-header-background')).toBeNull();
+  expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#0C1413');
 });

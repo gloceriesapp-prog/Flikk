@@ -82,8 +82,9 @@ it('adds the chosen price/identity, retains the original, and blocks sold-out fl
   await fireEvent.press(view.getByRole('button', { name: 'Add Badam Milk, 170 ml to cart' }));
   expect(addToCart).toHaveBeenLastCalledWith(expect.objectContaining({ optionId: undefined, price: 20 }), undefined);
 });
-it('shows the reference ADD layout without counting flavours as pack sizes', async () => {
+it('shows the + tile layout without counting flavours as pack sizes', async () => {
   const view = await render(<ProductCardView product={product} onAdd={jest.fn()} onPress={jest.fn()} isAvailable />);
+  // Every card is the cart's tile: an icon-only + on the photo, no ADD text.
   expect(view.getByRole('button', { name: 'Add Badam Milk to cart' })).toBeTruthy();
   expect(view.queryByText('ADD')).toBeNull();
   expect(view.queryByText(/\(\d+ options?\)/)).toBeNull();
@@ -106,8 +107,12 @@ it('keeps single-pack quick add and out-of-stock behavior', async () => {
   await fireEvent.press(view.getByRole('button', { name: 'Add Badam Milk to cart' }), { stopPropagation: jest.fn() });
   expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ variantId: 'small', price: 20, weight: '170 ml' }));
   await view.rerender(<ProductCardView product={plain} isAvailable={false} availabilityLabel="Out of stock" />);
-  expect(view.queryByRole('button', { name: 'Add Badam Milk to cart' })).toBeNull();
-  expect(view.getByText('₹20')).toBeTruthy();
+  const disabledAdd = view.getByRole('button', { name: 'Add Badam Milk to cart' });
+  expect(disabledAdd).toBeDisabled();
+  jest.mocked(addToCart).mockClear();
+  await fireEvent.press(disabledAdd, { stopPropagation: jest.fn() });
+  expect(addToCart).not.toHaveBeenCalled();
+  expect(view.getByLabelText('₹20')).toBeTruthy();
   expect(view.getByText('Out of stock')).toBeTruthy();
 });
 

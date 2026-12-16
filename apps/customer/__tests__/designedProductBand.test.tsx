@@ -1,0 +1,46 @@
+import { fireEvent, render } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { DesignedProductBand } from '../src/screens/home/content/DesignedProductBand';
+import { createSection } from '../src/screens/home/content/contracts';
+
+jest.mock('../src/components/AppImage', () => ({ AppImage: jest.requireActual('react-native').Image }));
+jest.mock('../src/screens/home/section-heading/SectionHeadingScope', () => ({
+  useSectionHeading: () => ({ settings: { showSeeAll: true }, action: jest.fn() }),
+}));
+const section = { ...createSection('products', 'catch', 'Today’s Catch'), style: 'band' as const, backgroundColor: '#CBE6F2' };
+
+it('shows one footer destination and opens the complete collection', async () => {
+  const open = jest.fn();
+  const view = await render(<DesignedProductBand section={section} onSeeAll={open}><Text>Products</Text></DesignedProductBand>);
+  expect(view.getAllByRole('button')).toHaveLength(1);
+  await fireEvent.press(view.getByLabelText('View all Today’s Catch'));
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(view.getByText('Products')).toBeTruthy();
+});
+it('omits View All when every product is already visible', async () => {
+  const view = await render(<DesignedProductBand section={section}><Text>All products</Text></DesignedProductBand>);
+  expect(view.queryByText('View All')).toBeNull();
+  expect(view.getByText('All products')).toBeTruthy();
+});
+it('uses the default illustration for the stable Non Veg section and preserves it after a rename', async () => {
+  const renamed = { ...section, id: 'section-7f8b6c4e-dba6-423a-9c86-c0ab76c894b4', title: 'Country favourites' };
+  const view = await render(<DesignedProductBand section={renamed}><Text>Products</Text></DesignedProductBand>);
+  expect(view.getByTestId('band-header-artwork')).toBeTruthy();
+});
+it('prefers the Admin image and restores the bundled illustration if that image fails', async () => {
+  const custom = { ...section, id: 'section-df2b81ae-8f89-4103-b5a9-19d648b5f416', imageUrl: 'https://images.example.com/my-boat.webp' };
+  const view = await render(<DesignedProductBand section={custom}><Text>Products</Text></DesignedProductBand>);
+  expect(view.getByTestId('band-header-artwork').props.source).toEqual({ uri: custom.imageUrl });
+  await fireEvent(view.getByTestId('band-header-artwork'), 'error');
+  expect(view.getByTestId('band-header-artwork').props.source).not.toEqual({ uri: custom.imageUrl });
+});
+it('renders a premium gradient without any placeholder image and uses the count destination', async () => {
+  const premium = { ...section, id: 'section-7f8b6c4e-dba6-423a-9c86-c0ab76c894b4', bandTheme: 'leafy' as const };
+  const open = jest.fn();
+  const view = await render(<DesignedProductBand section={premium} productCount={12} onSeeAll={open}><Text>Products</Text></DesignedProductBand>);
+  expect(view.getByTestId('premium-designed-band')).toBeTruthy();
+  expect(view.queryByTestId('band-header-artwork')).toBeNull();
+  expect(view.queryByTestId('premium-band-artwork')).toBeNull();
+  await fireEvent.press(view.getByLabelText('View all 12 Today’s Catch'));
+  expect(open).toHaveBeenCalledTimes(1);
+});

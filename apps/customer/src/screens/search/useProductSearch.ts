@@ -20,5 +20,6 @@ export function useProductSearch(query: string, storeId?: string) {
     },
     getNextPageParam: page => page.nextCursor ?? undefined,
   });
+
   return { ...result, isDebouncing: query.trim() !== debouncedQuery, data: result.data?.pages.flatMap(p => p.products) };
 }

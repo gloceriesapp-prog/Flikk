@@ -14,7 +14,7 @@ async function load(): Promise<CommissionSettings> {
   const [settings, rates, categories] = await Promise.all([
     supabaseAdmin.from('platform_settings').select('commission_rate, commission_cap_per_order').limit(1).single(),
     supabaseAdmin.from('category_commission_rates').select('category, commission_rate'),
-    supabaseAdmin.from('categories').select('name').order('sort_order').order('name'),
+    supabaseAdmin.from('categories').select('name').eq('is_active',true).order('sort_order').order('name'),
   ]);
   if (settings.error) throw settings.error;
   if (rates.error) throw rates.error;
@@ -23,7 +23,7 @@ async function load(): Promise<CommissionSettings> {
   return {
     defaultRate: Number(row.commission_rate),
     capPerOrder: row.commission_cap_per_order == null ? null : Number(row.commission_cap_per_order),
-    categories: withAllCategories((rates.data ?? []) as { category: string; commission_rate: unknown }[],
+    categories: withAllCategories((rates.data ?? []).filter(rate=>(categories.data??[]).some(category=>category.name.toLowerCase()===rate.category.toLowerCase())) as { category: string; commission_rate: unknown }[],
       ((categories.data ?? []) as { name: string }[]).map((row) => row.name.trim()).filter(Boolean)),
   };
 }

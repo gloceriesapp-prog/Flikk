@@ -1,3 +1,4 @@
+import { SESSION_EXPIRED } from './auth/sessionEvents';
 export class CommerceError extends Error {
   constructor(
     public status: number,
@@ -20,7 +21,9 @@ export async function commerceApi<T>(
     signal: options.signal ?? AbortSignal.timeout(20000),
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok)
+  if (!response.ok) {
+    if (response.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/otp/'))
+      window.dispatchEvent(new Event(SESSION_EXPIRED));
     throw new CommerceError(
       response.status,
       data?.error?.code ?? data?.code ?? 'REQUEST_FAILED',
@@ -30,5 +33,6 @@ export async function commerceApi<T>(
             data?.message ??
             'Could not complete this request. Please try again.'),
     );
+  }
   return data as T;
 }

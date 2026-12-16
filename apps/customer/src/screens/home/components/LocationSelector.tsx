@@ -24,10 +24,8 @@ import { useHomeModeStore } from '../mode-switch/useHomeModeStore';
 // white from that era and read as invisible against the light bg.
 //
 // isClosed (10:30 PM–6:00 AM IST, utils/operatingHours.ts) swaps both
-// lines: "Delivering to" becomes the reopen time (the actual answer to
-// "when can I order" instead of a label that's momentarily false), and the
-// address becomes a short, deliberate two-word closed statement instead of
-// silently keeping the address visible as if ordering were still live.
+// lines: a clear Store closed heading followed by the configured next
+// opening time. Today/tomorrow is computed in IST, including midnight.
 // Location is still tappable/changeable underneath either way — this is
 // just what the header SAYS while closed.
 
@@ -66,12 +64,16 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
 
   return (
     <Pressable onPress={onPress} className="w-full">
-      {isClosed ? <Text className={`text-[18px] font-extrabold ${primaryText}`}>
-        {translateUI("ui.e6ed1c364a284fcd", {value1: reopen.time, value2: reopen.day}, "Opens {value1} {value2}")}
+      {isClosed ? <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
+        {translateUI("home.closed.title", undefined, "Store closed")}
       </Text> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
       <View className="flex-row items-center gap-0.5">
-        <Text className={`shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
-          {isClosed ? translateUI("ui.d28d35035deb2d26", undefined, "Closed for now") : label}
+        <Text className={isClosed
+          ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`
+          : `shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
+          {isClosed ? (reopen.day === 'today'
+            ? translateUI("home.closed.opensToday", { time: reopen.time }, "Opens today at {time}")
+            : translateUI("home.closed.opensTomorrow", { time: reopen.time }, "Opens tomorrow at {time}")) : label}
         </Text>
         {!isClosed && <AppIcon icon={ChevronDownIcon} size={16} color={iconColor} strokeWidth={2.2} />}
       </View>

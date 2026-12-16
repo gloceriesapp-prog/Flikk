@@ -12,7 +12,9 @@ async function uploadPublicImage(dependencies, input) {
   const url = `${dependencies.config.publicBaseUrl}/${objectKey}`;
   const row = { id, provider: 'r2', bucket: dependencies.config.bucket, object_key: objectKey, public_url: url, purpose: folder,
     content_type: 'image/webp', byte_size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'),
-    uploaded_by: input.uploadedBy || null, status: 'pending', cleanup_pending: false };
+    uploaded_by: input.uploadedBy || null, status: 'pending', cleanup_pending: false,
+    // A real cut-out (some see-through pixels): products copy it to image_has_alpha.
+    has_alpha: typeof dependencies.hasAlpha === 'function' ? await dependencies.hasAlpha(bytes) : false };
   // Durable intent precedes the object write. If R2 times out after accepting
   // a PUT, the exact key remains discoverable for compensation/reconciliation.
   let pending;

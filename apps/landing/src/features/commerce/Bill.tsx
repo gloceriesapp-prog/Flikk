@@ -38,7 +38,7 @@ export function Bill({ quote }: { quote: Quote }) {
           {money(quote.minimumOrder.value)} minimum.
         </p>
       )}
-      <small>Includes applicable taxes. The server checks every price before ordering.</small>
+      <small>Includes applicable taxes. Final prices are confirmed before ordering.</small>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { packLabel } from '../../../../packages/product-options/pack-label.cjs';
 // Shared mapping from the backend's real product+variant+store rows
 // (routes/stores.ts: /stores/products/deals, /stores/products/catalog,
 // /stores/products/similar — same products.product_variants rows a founder
@@ -45,6 +46,9 @@ export interface ApiProduct {
   image_url: string | null;
   // Optional: older cached rows and feeds from before the column existed.
   extra_image_urls?: string[] | null;
+  // Optional until migration 20261212090000 is applied everywhere.
+  image_has_alpha?: boolean;
+  shadow_enabled?: boolean;
   bg_color: string | null;
   cut_options_enabled?: boolean | null;
   bulk_min_kg?: number | string | null;
@@ -59,6 +63,8 @@ export interface ApiProduct {
   preorder_lead_days?: number | null;
   // Fish delivery type; absent on older feeds.
   slot_delivery?: 'none' | 'optional' | 'required' | null;
+  // Brand name; absent on feeds that don't join brands.
+  brands?: { name: string | null } | null;
   is_veg: boolean | null;
   freshness_tag: string | null;
   product_variants: ApiVariant[];
@@ -84,10 +90,8 @@ export interface ApiProduct {
   } | null;
 }
 
-const UNIT_LABEL: Record<ApiVariant['unit_type'], string> = { g: 'g', kg: 'kg', ml: 'ml', l: 'L', pc: 'pc' };
-
-function formatVariant(variant: ApiVariant): string {
-  return `${variant.quantity} ${UNIT_LABEL[variant.unit_type]}`;
+function formatVariant(variant: ApiVariant, retailLabel?: string): string {
+  return packLabel(variant.unit_type, Number(variant.quantity), retailLabel);
 }
 
 // Unconfirmed legacy inventory is different from confirmed depletion.
@@ -124,7 +128,7 @@ export function mapApiProduct(row: ApiProduct): Product {
     id: row.id,
     name: row.name,
     localName: row.local_name ?? '',
-    weight: defaultVariant ? formatVariant(defaultVariant) : (row.unit ?? ''),
+    weight: defaultVariant ? formatVariant(defaultVariant, row.unit) : (row.unit ?? ''),
     price: defaultVariant?.price ?? row.price,
     originalPrice: (defaultVariant ? defaultVariant.original_price : row.original_price) ?? undefined,
     defaultVariantId: defaultVariant?.id,
@@ -140,26 +144,29 @@ export function mapApiProduct(row: ApiProduct): Product {
     initialOptionId: row.matched_option_id ?? undefined,
     imageUrl: row.image_url ?? undefined,
     imageUrls: productImages(row),
+    imageHasAlpha: row.image_has_alpha === true,
+    shadowEnabled: row.shadow_enabled === true,
     options: row.product_options?.length
       ? [...row.product_options].sort((a, b) => a.sort_order - b.sort_order)
         .map((o) => ({ id: o.id, name: o.name, imageUrl: o.image_url ?? undefined, imageUrls: productImages(o), isAvailable: o.is_available && o.stock_quantity !== 0, availableQuantity: o.stock_quantity ?? undefined, prices: o.customer_prices ? Object.fromEntries(Object.entries(o.customer_prices).map(([key, value]) => [key, { price: value.price, originalPrice: value.original_price ?? undefined, unitPriceLabel: unitPrice(variants.find(v => v.id === key) ? { ...variants.find(v => v.id === key)!, price: value.price } : undefined) }])) : undefined }))
       : undefined,
     servingOptions: SERVINGS.filter((s) => row.serving_options?.includes(s)),
     preorder: row.preorder_enabled ? { minQty: Math.max(1, Number(row.preorder_min_qty ?? 1)), leadDays: Math.max(0, Number(row.preorder_lead_days ?? 0)) } : undefined,
+    brandName: row.brands?.name?.trim() || undefined,
     slotDelivery: row.slot_delivery === 'optional' || row.slot_delivery === 'required' ? row.slot_delivery : undefined,
     bgColor: row.bg_color ?? undefined,
     cutOptions: isChickenProduct({ category: row.category, name: row.name, cutOptionsEnabled: row.cut_options_enabled }) || undefined,
     bulkMinKg: row.cut_options_enabled && row.bulk_min_kg != null && Number(row.bulk_min_kg) > 0 ? Number(row.bulk_min_kg) : undefined,
     isVeg: row.is_veg ?? undefined,
     freshnessTag: row.freshness_tag ?? undefined,
-    sizeOptions: variants.length > 0 ? variants.map(formatVariant) : undefined,
+    sizeOptions: variants.length > 0 ? variants.map(variant => formatVariant(variant, row.unit)) : undefined,
     // Only set when there's genuinely more than one real size to choose
     // between — ProductVariantOptions.tsx's own guard also checks this,
     // but not setting it here at all keeps a single-variant product's
     // Product object identical to how it looked before this field existed.
     variants:
       variants.length > 1
-        ? variants.map((v) => ({ availableQuantity: v.stock_quantity ?? (row.stock_tracking_enabled ? row.stock_quantity ?? undefined : undefined), isAvailable: inventoryIssue(row, v) === undefined, unavailableReason: inventoryIssue(row, v), id: v.id, label: formatVariant(v), price: v.price, originalPrice: v.original_price ?? undefined, unitPriceLabel: unitPrice(v) }))
+        ? variants.map((v) => ({ availableQuantity: v.stock_quantity ?? (row.stock_tracking_enabled ? row.stock_quantity ?? undefined : undefined), isAvailable: inventoryIssue(row, v) === undefined, unavailableReason: inventoryIssue(row, v), id: v.id, label: formatVariant(v, row.unit), price: v.price, originalPrice: v.original_price ?? undefined, unitPriceLabel: unitPrice(v) }))
         : undefined,
     description: row.description ?? undefined,
     categoryLabel: row.category,

@@ -19,11 +19,12 @@ it('does not reuse proof sessions across account epochs', () => {
   setWelcomeDeviceSession(1,null);
   expect(welcomeDeviceSession(1)).toBeUndefined();
 });
-it('preserves the cart and blue action while hiding ineligible welcome advertising', async () => {
-  const view=await render(<CartBarCard width={360} quantity={2} itemTotal={100} previews={[]} onPress={jest.fn()} />);
+it('preserves the cart button while hiding ineligible welcome advertising', async () => {
+  const view=await render(<CartBarCard width={360} quantity={2} onPress={jest.fn()} />);
   expect(view.queryByText(/free deliveries/)).toBeNull();
-  expect(view.getByText('2 items')).toBeTruthy();
+  expect(view.getByText('Cart')).toBeTruthy();
+  expect(view.getByText('2', { includeHiddenElements: true })).toBeTruthy();
   expect(view.getByLabelText('View cart, 2 items')).toBeTruthy();
-  await view.rerender(<CartBarCard width={360} quantity={2} itemTotal={100} previews={[]} onPress={jest.fn()} welcomeMessage="2 free deliveries · Handling applies" />);
+  await view.rerender(<CartBarCard width={360} quantity={2} onPress={jest.fn()} welcomeMessage="2 free deliveries · Handling applies" />);
   expect(view.getByText('2 free deliveries · Handling applies')).toBeTruthy();
 });

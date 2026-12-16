@@ -7,7 +7,7 @@ import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, View, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { IconlyArrowLeft } from '../icons/iconly';
-import { GILROY } from '../../theme/fonts';
+import { APP_FONT } from '../../theme/fonts';
 import { SelfServiceProductCardView } from '../../screens/home/products/ProductCardView';
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../screens/home/products/horizontalProductLayout';
 import type { Product } from '../../screens/home/products/types';
@@ -37,7 +37,7 @@ export function SimilarProductsRow({ product, onSelect }: Props) {
         style={{ position: 'absolute', top: -16, left: 0, right: 0 }}>
         <Path d="M0 10 C55 0 100 0 150 7 C215 17 270 1 325 4 C360 6 380 11 400 6 L400 18 L0 18 Z" fill="#FFFFFF" />
       </Svg>
-      <Text accessibilityRole="header" className="mb-4 text-[18px] leading-[25px] text-ink" style={{ fontFamily: GILROY.bold }}>{translateUI("ui.925a46fefcd19d1a", undefined, "You may also like")}</Text>
+      <Text accessibilityRole="header" className="mb-4 text-[18px] leading-[25px] text-ink" style={{ fontFamily: APP_FONT.bold }}>{translateUI("ui.925a46fefcd19d1a", undefined, "You may also like")}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1"
         contentContainerClassName="items-start pb-4"
         contentContainerStyle={{ gap: HORIZONTAL_PRODUCT_CARD_GAP, paddingLeft: 4, paddingRight: 10 }}
@@ -56,7 +56,7 @@ export function SimilarProductsRow({ product, onSelect }: Props) {
       ) : null}
       {products.length > 6 || query.hasNextPage ? (
         <Pressable accessibilityRole="button" onPress={() => setShowAll(true)} className="items-center rounded-xl bg-[#F3F4F5] px-4 py-3">
-          <Text className="text-[14px] text-ink" style={{ fontFamily: GILROY.bold }}>{translateUI("ui.0a7988dac6799234", undefined, "See all recommendations")}</Text>
+          <Text className="text-[14px] text-ink" style={{ fontFamily: APP_FONT.bold }}>{translateUI("ui.0a7988dac6799234", undefined, "See all recommendations")}</Text>
         </Pressable>
       ) : null}
       <Modal visible={showAll} animationType="slide" onRequestClose={() => setShowAll(false)}>
@@ -65,7 +65,7 @@ export function SimilarProductsRow({ product, onSelect }: Props) {
             <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.640173c2be8ce6c5", undefined, "Back to product")} onPress={() => setShowAll(false)} className="h-10 w-10 items-center justify-center rounded-full bg-white">
               <IconlyArrowLeft size={24} />
             </Pressable>
-            <Text className="ml-2 flex-1 text-[18px] text-ink" style={{ fontFamily: GILROY.bold }}>{translateUI("ui.925a46fefcd19d1a", undefined, "You may also like")}</Text>
+            <Text className="ml-2 flex-1 text-[18px] text-ink" style={{ fontFamily: APP_FONT.bold }}>{translateUI("ui.925a46fefcd19d1a", undefined, "You may also like")}</Text>
           </View>
           <FlatList
             data={products}

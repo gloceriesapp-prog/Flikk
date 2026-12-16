@@ -1,3 +1,8 @@
+import { resolveManagedGroup } from './resolveManagedGroup';
+import { DesignedProductBand } from './DesignedProductBand';
+import { freshSectionBand } from '../../../../../../packages/home-content/freshCatalogueBands.js';
+import { FreshCatalogueBand } from '../fresh/components/FreshCatalogueBand';
+import { BrandFooter } from '../../../components/BrandFooter';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { Fragment, memo, useMemo, useState } from 'react';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
@@ -5,6 +10,7 @@ import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
+import { SectionHeadingScope } from '../section-heading/SectionHeadingScope';
 import { SectionTitle } from '../components/SectionTitle';
 import { SeeAllProductsButton } from '../groceries/components/SeeAllProductsButton';
 import { GroceryStorePreviewCard } from '../groceries/shops-you-know/GroceryStorePreviewCard';
@@ -12,6 +18,8 @@ import { RegionalShopCard } from '../regional/nearby-shops/RegionalShopCard';
 import { useNearbyGroceryInventory } from '../groceries/useNearbyGroceryInventory';
 import { useHomeContent } from './useHomeContent';
 import {
+  orderSectionProducts,
+  type ResolvedSectionStyle,
   selectContentProducts,
   type HomeContentKey,
   type HomeContentSection,
@@ -30,23 +38,36 @@ import { CHRISTMAS_CARDS_ID, withChristmasCards } from './contracts';
 import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
 import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
-import { FRESH_EMPTY_COPY, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
+import { FRESH_EMPTY_COPY, freshChoiceItemCount, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
 
+// Keep the published Egg Basket shelf at the same product-card size as the
+// other Non Veg grids. Use its stable identity so Admin title edits still work.
+const EGG_BASKET_SECTION_ID = 'section-80688108-ac12-43ba-9ab2-247e40182db0';
 type Inventory = ReturnType<typeof useNearbyGroceryInventory>;
 const ManagedSection = memo(function ManagedSection({
   tabKey,
   section,
   inventory,
+  resolved,
 }: {
   tabKey: HomeContentKey;
   section: HomeContentSection;
   inventory: Inventory;
+  resolved?: ResolvedSectionStyle;
 }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const products = useMemo(() => selectContentProducts(
-    inventory.visibleProducts, section.selection, section.limit,
-  ).map(mapContentProduct), [inventory.visibleProducts, section.selection, section.limit]);
+  const productSection = tabKey === 'meat' && section.id === EGG_BASKET_SECTION_ID && section.layout === 'grid'
+    ? { ...section, columns: 3 as const }
+    : section;
+  const products = useMemo(() => {
+    const rows = selectContentProducts(inventory.visibleProducts, section.selection);
+    return (resolved ? orderSectionProducts(rows) : rows).map(mapContentProduct);
+  }, [inventory.visibleProducts, section.selection, resolved]);
   if (section.kind === 'brands') return <ContentPopularBrands section={section} tabKey={tabKey} />;
+  // Every tab uses Grocery's shelf rules: show up to the admin limit, and
+  // offer See all only when there are more products than that.
+  const hasMoreProducts = products.length > section.limit;
+  const previewProducts = products.slice(0, section.limit);
   const openCollection = (itemId?: string) =>
     navigation.navigate('HomeContentCollection', { tabKey, sectionId: section.id, itemId });
   const items = section.items.filter(
@@ -105,7 +126,7 @@ const ManagedSection = memo(function ManagedSection({
   // block collapses cleanly when there's nothing to show.
   if (section.kind === 'festival')
     return (
-      <View className="mt-8" style={{ backgroundColor: section.backgroundColor || undefined }}>
+      <View className="mb-10 mt-10" style={{ backgroundColor: section.backgroundColor || undefined }}>
         {section.imageUrl ? (
           <View className="mx-5 mb-1 overflow-hidden rounded-[28px]">
             <ContentImage section={section} />
@@ -116,7 +137,7 @@ const ManagedSection = memo(function ManagedSection({
     );
   const heading =
     section.title || section.subtitle ? (
-      <SectionTitle subtitle={section.subtitle}>{section.title}</SectionTitle>
+      (tabKey === 'fresh' && section.style === undefined && freshSectionBand(section.id) ? <FreshCatalogueBand band={freshSectionBand(section.id)!} title={section.title} subtitle={section.subtitle} onSeeAll={hasMoreProducts ? () => openCollection() : undefined} /> : <SectionTitle subtitle={section.subtitle} onSeeAll={hasItems && (section.kind === 'products' ? hasMoreProducts : ['categories', 'stores'].includes(section.kind)) ? () => openCollection() : undefined}>{section.title}</SectionTitle>)
     ) : null;
   const state = (
     <ContentState
@@ -128,12 +149,14 @@ const ManagedSection = memo(function ManagedSection({
       }
     />
   );
-  const button = section.buttonEnabled ? (
+  const productShelf = ['products', 'hero'].includes(section.kind);
+  const bottomProductAction = productShelf && hasMoreProducts;
+  const button = (productShelf ? bottomProductAction : section.kind === 'banner' && section.buttonEnabled && hasMoreProducts) ? (
     <View className="px-5">
       <SeeAllProductsButton
-        products={products}
+        products={previewProducts}
         sectionTitle={section.title || 'products'}
-        label={section.buttonLabel}
+        label={bottomProductAction ? 'See all' : section.buttonLabel}
         avatarCount={section.showProductImages === false ? 0 : section.kind === 'hero' ? 2 : 3}
         onPress={() => openCollection()}
       />
@@ -141,7 +164,7 @@ const ManagedSection = memo(function ManagedSection({
   ) : null;
   if (section.kind === 'banner')
     return (
-      <View className="mx-5 mt-8 items-center">
+      <View className="mx-5 mb-10 mt-10 items-center">
         <View
           className="w-full overflow-hidden rounded-t-[28px]"
           style={{ maxWidth: 420, backgroundColor: section.backgroundColor || '#FFFFFF' }}
@@ -159,26 +182,31 @@ const ManagedSection = memo(function ManagedSection({
         </View>
       </View>
     );
+  if (section.kind === 'products' && section.style === 'band') {
+    return <DesignedProductBand section={section} productCount={products.length} onSeeAll={hasMoreProducts ? () => openCollection() : undefined}>
+      {products.length ? <ContentProducts products={previewProducts} section={productSection} /> : state}
+    </DesignedProductBand>;
+  }
   if (section.kind === 'hero')
     return (
       <View
-        className="relative mt-8 overflow-hidden pb-6"
+        className="relative mb-10 mt-10 overflow-hidden pb-6"
         style={{ backgroundColor: section.backgroundColor || '#FFFFFF' }}
       >
         {section.id === 'home-grown-nearby' && (
           <HomeGrownBackground color={section.backgroundColor || '#FFFFFF'} />
         )}
-        <ContentHeroHeader section={section} />
-        {products.length ? <ContentProducts products={products} section={section} /> : state}
+        <ContentHeroHeader section={section} onSeeAll={hasMoreProducts ? () => openCollection() : undefined} />
+        {products.length ? <ContentProducts products={previewProducts} section={productSection} /> : state}
         {button}
       </View>
     );
   return (
-    <View className="pt-8" style={{ backgroundColor: section.backgroundColor || undefined }}>
+    <View className={section.kind === 'categories' ? (tabKey === 'grocery' ? 'pt-3' : 'pt-8') : 'mb-10 pt-10'} style={{ backgroundColor: section.backgroundColor || undefined }}>
       {heading}
       {section.kind === 'products' && (
         <>
-          {products.length ? <ContentProducts products={products} section={section} /> : state}
+          {products.length ? <ContentProducts products={previewProducts} section={productSection} /> : state}
           {button}
         </>
       )}
@@ -257,22 +285,34 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey): HomeBrowseIt
     // their rows immediately; each product shelf owns its loading state and
     // can reveal products as the first shop responds.
     const content = record.content;
-    const row = (section: HomeContentSection): HomeBrowseItem => ({ key: section.id,
+    const row = (section: HomeContentSection, resolved?: ResolvedSectionStyle): HomeBrowseItem => ({ key: section.id,
       getImageUrls: () => sectionPreviewImages(section, inventory.visibleProducts),
-      node: <ManagedSection tabKey={tabKey} section={section} inventory={inventory} /> });
+      node: <SectionHeadingScope scope={tabKey} id={section.id} actionPlacement="heading"><ManagedSection tabKey={tabKey} section={resolved ? { ...section, ...(section.style ? { style: resolved.style } : {}) } : section} resolved={resolved} inventory={inventory} /></SectionHeadingScope> });
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);
-      const selected = sections[freshMode];
+      const stockReady = inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length);
+      const selected = resolveManagedGroup(sections[freshMode], inventory.visibleProducts, stockReady);
+      // Shown under each choice title once nearby stock is known. One shop
+      // failing to load still leaves the others' products to count.
+      const counts = inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length)
+        ? { everyday: freshChoiceItemCount(sections.everyday, inventory.visibleProducts),
+          fruits: freshChoiceItemCount(sections.fruits, inventory.visibleProducts),
+          village: freshChoiceItemCount(sections.village, inventory.visibleProducts) }
+        : undefined;
       return [
-        ...sections.intro.map(row),
-        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} /> },
-        ...(selected.length ? selected.map(row) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
-        ...sections.footer.map(row),
+        ...sections.intro.map(section => row(section)),
+        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} counts={counts} /> },
+        ...(selected.length ? selected.map(item => row(item.section, item)) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
+        ...sections.footer.map(section => row(section)),
         ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),
       ];
     }
     const sections = (tabKey === 'festivals' ? withChristmasCards(content.sections) : content.sections).filter(section => section.enabled);
-    return [...sections.map(row), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
+    if (tabKey === 'meat') return [
+      ...resolveManagedGroup(sections.filter(section => section.kind !== 'footer'), inventory.visibleProducts, inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length)).map(item => row(item.section, item)),
+      { key: 'meat-brand-footer', node: <BrandFooter /> },
+    ];
+    return [...sections.map(section => row(section)), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
   }, [record, inventory, tabKey, freshMode, isPending, isError, refetch]);
 }
 

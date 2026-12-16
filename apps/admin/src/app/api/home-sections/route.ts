@@ -13,7 +13,8 @@ import { withNewForYouSection } from '../../../../../../packages/home-content/ne
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { acceptsPins, isCustomSection, newCustomSectionKey, parseSourceCategoryId, scheduleToIso } from '@/lib/homeSectionPins';
+import { acceptsPins, isCustomSection, supportsBand, newCustomSectionKey, parseSourceCategoryId, scheduleToIso } from '@/lib/homeSectionPins';
+import { BAND_THEMES } from '../../../../../../packages/home-content/bandThemes.js';
 import { defaultHomeProductLayout, supportsHomeBanner, isHomeProductLayout, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
 interface HomeSectionRow {
@@ -32,9 +33,13 @@ interface HomeSectionRow {
   use_premium_images: boolean;
   starts_at: string | null;
   ends_at: string | null;
+  // Designed band (migration 20261214150000): theme, else bg_color.
+  band: boolean;
+  band_theme: string | null;
+  text_color: string | null;
 }
 
-const SELECT = 'key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, use_premium_images, starts_at, ends_at, display_layout, banner_image_url, source_category_id';
+const SELECT = 'key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, use_premium_images, starts_at, ends_at, display_layout, banner_image_url, source_category_id, band, band_theme, text_color';
 
 function clean(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -63,6 +68,16 @@ function parseSectionBanner(value: unknown): string | null {
   return url.href;
 }
 
+function parseBand(key: string, r: Record<string, unknown>) {
+  const band = Boolean(r.band);
+  if (band && !supportsBand(key)) throw new Error('Only product sections can use a designed band.');
+  const theme = clean(r.band_theme);
+  if (theme && !Object.hasOwn(BAND_THEMES, theme)) throw new Error('Choose a supported band theme.');
+  const text = clean(r.text_color);
+  if (text && !/^#[0-9a-f]{6}$/i.test(text)) throw new Error('Band text colour must be a six-digit hex such as #7A2E10.');
+  return { band, band_theme: band ? theme : null, text_color: band ? text : null };
+}
+
 async function listSections() {
   const [{ data, error }, { data: pins, error: pinsError }] = await Promise.all([
     supabaseAdmin.from('home_sections').select(SELECT).order('sort_index', { ascending: true }),
@@ -77,6 +92,7 @@ async function listSections() {
     enabled: true, sort_index: 0, bg_color: null, is_custom: false,
     pinned_only: false, use_premium_images: false, starts_at: null, ends_at: null,
     display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
+    band: false, band_theme: null, text_color: null,
   })).map((row, index) => ({ ...row, sort_index: index * 10 }));
 }
 
@@ -121,7 +137,8 @@ export async function PUT(request: Request) {
           enabled: Boolean(r.enabled),
           sort_index: i * 10,
           bg_color: clean(r.bg_color),
-          ...(supportsHomeBanner(key) && r.banner_image_url !== undefined
+          // A band's header image also lives in banner_image_url.
+          ...((supportsHomeBanner(key) || (r.band === true && supportsBand(key))) && r.banner_image_url !== undefined
             ? { banner_image_url: parseSectionBanner(r.banner_image_url) } : {}),
           ...(r.display_layout === undefined ? {} : { display_layout: parseLayout(key, r.display_layout) }),
           // Sent so the upsert's insert half satisfies home_sections_custom_key_check.
@@ -131,6 +148,7 @@ export async function PUT(request: Request) {
           ...(sourceCategoryId === undefined ? {} : { source_category_id: sourceCategoryId }),
           starts_at: scheduleToIso(r.starts_at),
           ends_at: scheduleToIso(r.ends_at),
+          ...parseBand(key, r),
         };
       });
 

@@ -97,7 +97,7 @@ export async function apiRequest<T>(path: string, options?: ApiRequestOptions): 
   const requestLocale = useLanguageStore.getState().locale;
   const device = welcomeDeviceSession(snapshot.sessionEpoch);
   const pin = useLocationStore.getState().location;
-  const scoped = /^\/(?:browse\/|stores(?:\?|$)|stores\/products\/|categories\/.+\/products|orders\/(?:buy-it-again|reorder-items)|home\/today-grid)/.test(path);
+  const scoped = /^\/(?:browse\/|stores(?:\?|$)|stores\/products\/|categories\/.+\/(?:products|subcategories)(?:\?|$)|orders\/(?:buy-it-again|reorder-items)|home\/today-grid)/.test(path);
   if (scoped && pin) path += `${path.includes('?') ? '&' : '?'}lat=${pin.latitude}&lng=${pin.longitude}`;
   const client = createApiClient({
     baseUrl: API_BASE_URL,

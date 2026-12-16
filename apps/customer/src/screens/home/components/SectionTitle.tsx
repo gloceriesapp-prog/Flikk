@@ -1,33 +1,83 @@
-import { LocalizedText as Text } from "../../../features/language/LocalizedText";
-// One title style for every Home "All" section heading — so titles don't
-// drift (they had ranged 17px–20px, semibold/bold, text-ink vs text-black/80,
-// mb-3 vs mb-4). Bumped to text-xl (20px) for mobile readability per an
-// explicit ask. Carries its own px-4 gutter + mb-4 gap, so a section wrapper
-// should NOT also add px-4 (double-pads) — only ProductSection/DealsSection/
-// CategorySectionGroup keep a wrapper px-4 for their grid math and pass their
-// title's inset differently (see those files).
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import {
+  translateCopy,
+  useLanguageRender,
+} from '../../../features/language/translate';
+import { createContext, useContext, useState } from 'react';
+import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { AppImage } from '../../../components/AppImage';
+import { SectionViewAll } from './SectionViewAll';
+import { useSectionHeading } from '../section-heading/SectionHeadingScope';
 
-import { translateCopy, useLanguageRender } from '../../../features/language/translate';
-import { Platform, View } from 'react-native';
+// Inside a Home designed band the band draws the heading on its colour, so
+// the section's own title steps aside.
+export const BandHeadingContext = createContext(false);
 
-// iOS renders the same point size visibly smaller than Android, so iOS gets +2px.
-const TITLE_SIZE = Platform.OS === 'ios' ? 'text-[20px]' : 'text-[18px]';
-export const SECTION_TITLE_TEXT_CLASS = `${TITLE_SIZE} font-bold tracking-tight text-ink/90`;
+export const SECTION_TITLE_TEXT_CLASS =
+  'text-[20px] leading-[24px] font-bold tracking-tight text-black';
 
-// Optional `subtitle` — admin-driven per-section sub-copy (useHomeSections).
-// When set, the title gets a muted line under it and the group keeps the same
-// mb-4 gap; when unset it renders exactly as before (single title line).
-export function SectionTitle({ children, subtitle }: { children: React.ReactNode; subtitle?: string | null }) {
+// Optional image never reserves an empty box. The text column shrinks/wraps
+// before the action, preserving the 44dp tap target on small screens.
+export function SectionTitle({
+  children,
+  subtitle,
+  imageUrl,
+  onSeeAll,
+  textColor,
+  showAction = true,
+}: {
+  children: React.ReactNode;
+  subtitle?: string | null;
+  imageUrl?: string;
+  onSeeAll?: () => void;
+  textColor?: string;
+  showAction?: boolean;
+}) {
   useLanguageRender();
-  const title = typeof children === 'string' ? translateCopy(children) : children;
-  const sub = subtitle ? translateCopy(subtitle) : subtitle;
-  if (!subtitle) {
-    return <Text accessibilityRole="header" className={`mb-4 px-4 ${SECTION_TITLE_TEXT_CLASS}`}>{title}</Text>;
-  }
+  const { settings, action } = useSectionHeading();
+  const rawTitle = settings?.title || children;
+  const rawSub = settings?.subtitle || subtitle;
+  const title = typeof rawTitle === 'string' ? translateCopy(rawTitle) : rawTitle;
+  const sub = rawSub ? translateCopy(rawSub) : undefined;
+  const image = settings?.imageUrl || imageUrl;
+  const [failed, setFailed] = useState<string>();
+  const inBand = useContext(BandHeadingContext);
+  const open = !showAction || settings?.showSeeAll === false ? undefined : (onSeeAll ?? action);
+  if (inBand) return null;
   return (
-    <View className="mb-4 px-4">
-      <Text accessibilityRole="header" className={SECTION_TITLE_TEXT_CLASS}>{title}</Text>
-      <Text className="mt-0.5 text-[13px] font-medium text-ink/50">{sub}</Text>
+    <View className="mb-5 flex-row items-center gap-2 px-4">
+      {image && failed !== image ? (
+        <LinearGradient
+          colors={['#ECECF5', '#B4B8CD']}
+          style={{ width: 44, height: 44, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}
+        >
+          <AppImage
+            source={{ uri: image }}
+            style={{ width: 44, height: 44 }}
+            resizeMode="contain"
+            contentPosition="bottom center"
+            accessible={false}
+            transition={0}
+            onError={() => setFailed(image)}
+          />
+        </LinearGradient>
+      ) : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text accessibilityRole="header" numberOfLines={2} className={SECTION_TITLE_TEXT_CLASS} style={textColor ? { color: textColor } : undefined}>
+          {title}
+        </Text>
+        {sub ? (
+          <Text
+            numberOfLines={2}
+            style={textColor ? { color: textColor } : undefined}
+            className="mt-1 text-[13.5px] leading-[18px] font-medium text-[#6E7178]"
+          >
+            {sub}
+          </Text>
+        ) : null}
+      </View>
+      {open ? <SectionViewAll onPress={open} /> : null}
     </View>
   );
 }

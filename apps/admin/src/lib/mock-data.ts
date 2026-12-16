@@ -19,4 +19,14 @@ export const ATTENTION_THRESHOLD_MINUTES = 20;
 // ProductCard ribbon (apps/customer/src/screens/home/products/ProductCard.tsx)
 // never ends up with a dozen near-duplicate strings across stores. "None"
 // isn't a real option here — omit freshnessTag entirely for that.
-export const FRESHNESS_TAG_PRESETS = ["Today's Fresh", 'Fresh Catch', 'Farm Fresh', 'Fresh Baked'];
+// Keep persisted values stable so existing products stay selected when edited.
+export const FRESHNESS_TAG_PRESETS = [
+  { value: 'Fresh', label: 'Fresh' },
+  { value: 'Chilled', label: 'Chilled' },
+  { value: 'Frozen', label: 'Frozen' },
+  { value: "Today's Fresh", label: 'Today' },
+  { value: 'Fresh Catch', label: 'Catch' },
+  { value: 'Farm Fresh', label: 'Harvest' },
+  { value: 'Fresh Baked', label: 'Baked' },
+  { value: 'Best Seller', label: 'Bestseller' },
+];

@@ -2,7 +2,7 @@ import { LocalizedText as Text } from "../../../../features/language/LocalizedTe
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { View } from 'react-native';
 import type { OrderDeliveryAddress } from '../../../../api/orders';
-import { GILROY } from '../../../../theme/fonts';
+import { APP_FONT } from '../../../../theme/fonts';
 import { maskRecipientPhone } from './utils/maskRecipientPhone';
 
 interface Props {
@@ -33,7 +33,7 @@ export function DeliveryDetailsSection({ address, titleInside = false }: Props) 
           <>
             <View className="gap-1">
               {!!address.label && <Text className="text-[14px] font-semibold text-[#737579]">{address.label}</Text>}
-              <Text className="text-[15px] leading-[22px] text-[#505257]" style={{ fontFamily: GILROY.semibold }}>
+              <Text className="text-[15px] leading-[22px] text-[#505257]" style={{ fontFamily: APP_FONT.semibold }}>
                 {address.line1}
                 {/* No map location: the landmark follows the house line instead. */}
                 {!hasMapAddress && landmark}
@@ -48,7 +48,7 @@ export function DeliveryDetailsSection({ address, titleInside = false }: Props) 
               )}
             </View>
             <View className="gap-1 border-t border-gray-100 pt-4">
-              <Text className="text-[15px] text-ink" style={{ fontFamily: GILROY.semibold }}>{address.recipient_name || 'Recipient name unavailable'}</Text>
+              <Text className="text-[15px] text-ink" style={{ fontFamily: APP_FONT.semibold }}>{address.recipient_name || 'Recipient name unavailable'}</Text>
               <Text className="text-[14px] font-medium text-[#737579]">{phone ?? 'Contact number unavailable'}</Text>
             </View>
           </>

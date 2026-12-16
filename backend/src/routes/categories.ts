@@ -1,4 +1,7 @@
-import { deliveryStores } from '../customer-experience/browse.js';
+import { eligibleFilterChips } from '../../../packages/category-navigation/chips.cjs';
+import { deliveryStores,hydrateBrowse } from '../customer-experience/browse.js';
+import {groupedDirectory,pageProducts,resolvePage,resolveGroup,sidebarGroups,groupedMatches,navigationCopy} from '../customer-experience/categoryPages.js';
+import {PRODUCT_WITH_VARIANTS_SELECT} from './stores.js';
 // Customer-facing category browse — real rows a founder manages via
 // admin's own Categories screen (apps/admin/src/app/(dashboard)/categories),
 // not the static CATEGORY_SECTIONS mock apps/customer used to render.
@@ -74,14 +77,8 @@ categoriesRouter.get('/popular-brands/all', async (req, res, next) => {
 
 categoriesRouter.get('/', async (req, res, next) => {
   try {
-    const { data, error } = await supabase
-      .from('categories')
-      .select('id, name, image_url, sort_order')
-      .eq('is_active', true)
-      .order('sort_order')
-      .order('name').limit(60);
-    if (error) throw error;
-    res.json(data);
+    const [products,copy]=await Promise.all([pageProducts(),navigationCopy()]);
+    res.json(groupedDirectory(products,copy).flatMap(section=>section.categories));
   } catch (err) {
     next(err);
   }
@@ -99,19 +96,21 @@ categoriesRouter.get('/', async (req, res, next) => {
 // it a single query that returns no product rows.
 categoriesRouter.get('/:id/subcategories', async (req, res, next) => {
   try {
-    const { data, error } = await supabase
-      .from('sub_categories')
-      .select('id, name, image_url, sort_order, products!inner(id)')
-      .eq('category_id', req.params.id)
-      .eq('is_active', true)
-      .eq('products.approval_status', 'approved')
-      .is('products.quick_tab_key', null)
-      .not('products.image_url', 'is', null)
-      .limit(1, { referencedTable: 'products' })
-      .order('sort_order')
-      .order('name').limit(60);
+    const stores = await deliveryStores(req.query);
+    if (!stores.length) { res.json([]); return; }
+    const products=await pageProducts(stores);
+    const page=resolvePage(req.params.id,products);
+    if(page){res.json(sidebarGroups(page,products,await navigationCopy()));return;}
+    const { data, error } = await supabase.from('sub_categories')
+      .select('id,name,image_url,sort_order,categories!inner(name,is_active),products!inner(count)')
+      .eq('category_id',req.params.id).eq('is_active',true).eq('categories.is_active',true)
+      .eq('products.approval_status','approved').eq('products.customer_visible',true)
+      .eq('products.preorder_enabled',false).is('products.quick_tab_key',null)
+      .in('products.store_id',stores)
+      .order('sort_order').order('name').limit(101);
     if (error) throw error;
-    res.json((data ?? []).map(({ products: _products, ...sub }) => sub));
+    const rows=(data??[]) as unknown as {id:string;name:string;image_url:string|null;categories:{name:string};products:{count:number}[]}[];
+    res.json(eligibleFilterChips(rows,rows[0]?.categories.name??''));
   } catch (err) {
     next(err);
   }
@@ -124,6 +123,8 @@ categoriesRouter.get('/:id/subcategories', async (req, res, next) => {
 // narrows the products query, not just the joined row shape.
 categoriesRouter.get('/:id/products', async (req, res, next) => {
   try {
+    const stores=await deliveryStores(req.query),metadata=await pageProducts(stores),page=resolvePage(req.params.id,metadata);
+    if(page){const ids=groupedMatches(metadata,page.id).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).slice(0,60);res.json(applyCustomerPrices(await hydrateBrowse(ids,stores,PRODUCT_WITH_VARIANTS_SELECT)));return;}
     const { data, error } = await supabase
       .from('products')
       .select(
@@ -131,8 +132,8 @@ categoriesRouter.get('/:id/products', async (req, res, next) => {
       )
       .eq('sub_categories.category_id', req.params.id)
       .is('quick_tab_key', null)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
-      .in('store_id', await deliveryStores(req.query))
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
+      .in('store_id', stores)
       .order('name').limit(60);
     if (error) throw error;
     res.json(applyCustomerPrices(data));
@@ -152,13 +153,15 @@ categoriesRouter.get('/:id/products', async (req, res, next) => {
 // this backend is self-contained, same convention as the rest of it.
 categoriesRouter.get('/subcategories/:id/products', async (req, res, next) => {
   try {
+    const stores=await deliveryStores(req.query),metadata=await pageProducts(stores),target=resolveGroup(req.params.id,metadata);
+    if(target){const ids=groupedMatches(metadata,target.page.id,target.group.name).sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).slice(0,60);res.json(applyCustomerPrices(await hydrateBrowse(ids,stores,PRODUCT_WITH_VARIANTS_SELECT)));return;}
     const { data, error } = await supabase
       .from('products')
       .select('*, stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), product_options(stock_quantity, id, name, image_url, extra_image_urls, sort_order, is_available, price_overrides)')
       .eq('sub_category_id', req.params.id)
       .is('quick_tab_key', null)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
-      .in('store_id', await deliveryStores(req.query))
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
+      .in('store_id', stores)
       .order('name').limit(60);
     if (error) throw error;
     res.json(applyCustomerPrices(data));

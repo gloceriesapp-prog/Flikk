@@ -14,11 +14,14 @@ interface Props {
   location?: DeliveryLocation | null;
   onChange: () => void;
   onAdd: () => void;
+  // The matched address lacks house details or a name: ask for them.
+  incomplete?: boolean;
+  onComplete?: () => void;
 }
 
 // Keep the recipient details, but display the address resolved for this
 // delivery pin rather than the separately typed rider directions.
-export function CartDeliveryAddressCard({ loading, address, location, onChange, onAdd }: Props) {
+export function CartDeliveryAddressCard({ loading, address, location, onChange, onAdd, incomplete = false, onComplete }: Props) {
   useLanguageRender();
   const name = address?.recipient_name.trim() || address?.label || 'Delivery address';
   const addressText = address ? mapAddressLabel(address, location) : '';
@@ -38,6 +41,12 @@ export function CartDeliveryAddressCard({ loading, address, location, onChange, 
         </Pressable>
       </View>
       <Text className="text-[13px] font-medium leading-[19px] text-[#333333]">{addressText}</Text>
+      {incomplete && <Pressable accessibilityRole="button" onPress={onComplete} testID="cart-address-incomplete"
+        className="mt-0.5 rounded-xl px-3 py-2" style={{ backgroundColor: '#FCEEF0' }}>
+        <Text className="text-[13px] font-semibold" style={{ color: '#8E1B2E' }}>
+          {translateUI('ui.cart_address_incomplete', undefined, 'Add your house details and name so the rider can find you. Tap to complete.')}
+        </Text>
+      </Pressable>}
       {phone ? <View className="flex-row items-center gap-2">
         <AppIcon icon={Call02Icon} size={17} color="#505257" />
         <Text className="text-[13px] font-medium text-[#505257]">{phone}</Text>

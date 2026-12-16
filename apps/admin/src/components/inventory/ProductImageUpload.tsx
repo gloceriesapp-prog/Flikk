@@ -17,10 +17,12 @@ export function ProductImageUpload({
   onUploadingChange,
   badge,
   preserveOriginal = false,
+  removeGeminiWatermark = false,
   onPhotoUploaded,
 }: {
   label?: string;
   preserveOriginal?: boolean;
+  removeGeminiWatermark?: boolean;
   onPhotoUploaded?: (photo: UploadedPhoto) => void;
   imageUrl: string | undefined;
   onChange: (url: string, bgColor: string | null) => void | Promise<void>;
@@ -30,7 +32,7 @@ export function ProductImageUpload({
   badge?: React.ReactNode;
   bucket?: 'appsui' | 'banners' | 'categories' | 'festivals' | 'illustrations' | 'products' | 'stores' | 'product-images' | 'store-images' | 'category-images' | 'home-tab-images' | 'home-tab-banner-images';
 }) {
-  const { preparePhotos, cropDialog } = useProductPhotoCrop();
+  const { preparePhotos, cropDialog, processingNotice } = useProductPhotoCrop(removeGeminiWatermark);
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -77,6 +79,7 @@ export function ProductImageUpload({
   return (
     <div className="shrink-0">
       {cropDialog}
+      {processingNotice && <p role="status" className="text-xs text-muted">{processingNotice}</p>}
       <button
         type="button"
         onClick={() => inputRef.current?.click()}

@@ -7,12 +7,12 @@ import { IconlyClose } from '../../../components/icons/IconlyClose';
 import { IconlyReceipt } from '../../../components/icons/IconlyReceipt';
 import type { CheckoutQuote } from '../../../api/checkout';
 import { originalBillTotal } from '../quote/billComparison';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 
 interface Props { quote: Pick<CheckoutQuote, 'bill'>; itemCount: number }
 
-const PRICE_STYLE = { fontFamily: GILROY.semibold };
-const ORIGINAL_PRICE_STYLE = { fontFamily: GILROY.medium };
+const PRICE_STYLE = { fontFamily: APP_FONT.semibold };
+const ORIGINAL_PRICE_STYLE = { fontFamily: APP_FONT.medium };
 const formatAmount = (amount: number) => amount.toFixed(2);
 
 // Why each fee exists, shown when its dotted label is tapped.

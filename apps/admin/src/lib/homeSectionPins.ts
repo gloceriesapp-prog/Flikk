@@ -6,6 +6,8 @@ export const MAX_PINS = 30;
 export const isCustomSection = isCustomHomeSection;
 // New for you is automatically newest-first; manual pins must not reorder it.
 export const acceptsPins = (key: string) => key !== 'new-for-you' && (FIXED_PIN_CAPACITY.has(key) || homeProductLayout(key) !== null);
+// Product rails (and New for you) can be drawn as a designed band.
+export const supportsBand = (key: string) => key === 'new-for-you' || acceptsPins(key);
 export function pinCapacity(key: string, displayLayout?: unknown) {
   const layout = homeProductLayout(key, displayLayout);
   return layout ? homePreviewLimit(layout) : (FIXED_PIN_CAPACITY.get(key) ?? 0);

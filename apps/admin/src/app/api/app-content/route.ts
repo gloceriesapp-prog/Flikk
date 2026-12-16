@@ -27,11 +27,19 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid input.' }, { status: 400 });
   }
 
-  const { data, error } = await supabaseAdmin
-    .from('app_content')
-    .upsert({ id: true, ...row, updated_at: new Date().toISOString(), updated_by: user.id })
-    .select(APP_CONTENT_SELECT)
-    .single();
+  // The section-heading editor shares this singleton with legal/support copy.
+  // A revision fence prevents a stale editor from overwriting newer content.
+  const revision = request.headers.get('X-Content-Revision');
+  if (revision !== null && revision !== 'new' && (revision.length > 40 || !Number.isFinite(Date.parse(revision))))
+    return NextResponse.json({ error: 'Send a valid content revision.' }, { status: 400 });
+  const write = revision === null
+    ? supabaseAdmin.from('app_content').upsert({ id: true, ...row, updated_at: new Date().toISOString(), updated_by: user.id })
+    : revision === 'new'
+      ? supabaseAdmin.from('app_content').insert({ id: true, ...row, updated_at: new Date().toISOString(), updated_by: user.id })
+      : supabaseAdmin.from('app_content').update({ ...row, updated_at: new Date().toISOString(), updated_by: user.id }).eq('id', true).eq('updated_at', revision);
+  const { data, error } = await write.select(APP_CONTENT_SELECT).maybeSingle();
+  if (revision !== null && ((!error && !data) || error?.code === '23505'))
+    return NextResponse.json({ error: 'App content changed in another editor. Reload before saving.' }, { status: 409 });
   if (error) {
     console.error('App content save failed', { code: error.code });
     return NextResponse.json({ error: 'Could not save app content. Please try again.' }, { status: 500 });

@@ -8,7 +8,7 @@
 //   GET  ?productId=   enabled, usage, cap, current style, attempts
 //   POST {action:'generate', productId, preset, color?, prompt?}
 //        prompt: the edited first part; the safety text is always added
-//        text preset: + headline, textColor, background (720x810 PNG data URL
+//        text preset: + headline, textColor, background (800x1040 PNG data URL
 //        drawn in the admin from the headline)
 //   POST {action:'use', productId, attemptId|null, placement?}   null = standard
 //        placement: 'gallery' (default) | 'main'

@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { GroceryCategoryGrid } from '../src/screens/home/groceries/shop-by-category/GroceryCategoryGrid';
+import { CARD_THEMES, GroceryCategoryCards } from '../src/screens/home/groceries/shop-by-category/GroceryCategoryCards';
 import { createItem } from '../src/screens/home/content/contracts';
 import { categoryTileProducts } from '../src/screens/home/content/categoryTileProducts';
 import type { ApiProduct } from '../src/api/products';
@@ -8,21 +8,18 @@ jest.mock('../src/components/AppImage', () => ({ AppImage: (props: unknown) => {
   return <View {...props as object} testID="category-artwork" />;
 } }));
 
-it('uses four equal standard category cards per row, including the first and partial rows', async () => {
+it('shows every category as a horizontal card, cycling colours, and opens the tapped one', async () => {
   const items = Array.from({ length: 5 }, (_, i) => createItem(`tile-${i}`, i === 0 ? 'Rice & Atta' : `Tile ${i}`));
   const onOpen = jest.fn();
-  const view = await render(<GroceryCategoryGrid items={items} imageForItem={() => 'https://images.gloceries.com/rice.png'} onOpen={onOpen} />);
-  expect(view.getAllByTestId('grocery-category-cell').map(cell => cell.props.style.width)).toEqual(['25%', '25%', '25%', '25%', '25%']);
-  const image = view.getAllByTestId('category-artwork')[0]!;
-  expect(image.props.resizeMode).toBe('contain');
-  expect(image.props.style).toMatchObject({ width: '90%', height: '90%' });
-  expect(image.parent!.props.style).toMatchObject({ backgroundColor: '#F2F2F2', borderRadius: 18 });
-  for (const photo of view.getAllByTestId('category-artwork')) {
-    expect(photo.parent!.props.style.aspectRatio).toBe(0.95);
-  }
+  const view = await render(<GroceryCategoryCards items={items} imageForItem={item => item.id === 'tile-0' ? 'https://images.gloceries.com/rice.png' : undefined} onOpen={onOpen} />);
+  const cards = view.getAllByTestId('grocery-category-card');
+  expect(cards).toHaveLength(5);
+  expect(cards[4]!.props.style).toMatchObject({ borderColor: CARD_THEMES[0].ring });
+  const art = view.getAllByTestId('category-artwork');
+  expect(art[0]!.props.source.uri).toBe('https://images.gloceries.com/rice.png');
+  expect(art[1]!.props.source.uri).toContain('picsum.photos/seed/tile-1');
   await fireEvent.press(view.getByRole('button', { name: 'Shop Rice & Atta' }));
   expect(onOpen).toHaveBeenCalledWith(items[0]);
-
 });
 it('matches chosen catalogue scope rather than the custom title and never leaks unrelated products', () => {
   const products = [

@@ -36,6 +36,17 @@ describe('published Fresh choices', () => {
     // Titles saved before Fruits existed stay valid.
     expect(validateContent({ ...draft, freshTabs: { everyday: 'Veg', village: 'Village' } }).freshTabs).toEqual({ everyday: 'Veg', village: 'Village' });
   });
+  it('keeps choice icons outside the wire content and drops blank ones', () => {
+    const icon = 'https://images.gloceries.com/categories/carrot.webp';
+    const withIcons = validateContent({ ...draft, freshTabImages: { everyday: icon, village: '' } });
+    expect(withIcons.freshTabImages).toEqual({ everyday: icon });
+    const publicRow = publicHomeContent(withIcons);
+    expect(publicRow.freshTabImages).toEqual({ everyday: icon });
+    expect(publicRow.content).not.toHaveProperty('freshTabImages');
+    expect(validateContent({ ...draft, freshTabImages: { everyday: '' } })).not.toHaveProperty('freshTabImages');
+    expect(() => validateContent({ ...draft, freshTabImages: { everyday: 'http://x.test/a.png' } })).toThrow();
+    expect(() => validateContent({ ...draft, freshTabImages: { meat: icon } })).toThrow();
+  });
   it('never fills a curated section with unselected vegetables', () => {
     const products = [productId, '00000000-0000-4000-8000-000000000002'].map(id => ({ id, name: 'Tomato', category: 'Vegetables' }));
     expect(selectContentProducts(products, shelf.selection).map(p => p.id)).toEqual([productId]);

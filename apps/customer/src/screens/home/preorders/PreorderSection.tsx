@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../products/ProductTitleLayout';
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../products/horizontalProductLayout';
 import { useState } from 'react';
@@ -5,6 +6,7 @@ import { ScrollView, View , useWindowDimensions } from 'react-native';
 import { DEFAULT_PREORDER_BANNER } from '../../../../../../packages/home-content/sectionLayout.js';
 import { AppImage } from '../../../components/AppImage';
 import { HomeProductCollectionButton } from '../components/HomeSectionButton';
+import { SectionTitle } from '../components/SectionTitle';
 import { ProductCard } from '../products/ProductCard';
 import { usePreorders } from './usePreorders';
 import { openPreorderProducts } from './openPreorders';
@@ -25,7 +27,8 @@ export function PreorderSection({ title, bannerImageUrl }: { title: string; bann
   const preview = products.slice(0, PREVIEW_LIMIT);
 
   return (
-    <View className="mx-4 mt-7 overflow-hidden rounded-3xl pb-4" style={{ backgroundColor: PREORDER_BACKGROUND }}>
+    <ProductTitleLayout products={preview}><View className="mx-4 mb-4 mt-6 overflow-hidden rounded-3xl pb-4" style={{ backgroundColor: PREORDER_BACKGROUND }}>
+      <View className="pt-4"><SectionTitle>{title}</SectionTitle></View>
       <AppImage
         source={{ uri: banner }}
         style={{ width: '100%', aspectRatio: 3.4 }}
@@ -59,6 +62,6 @@ export function PreorderSection({ title, bannerImageUrl }: { title: string; bann
           plain
         />
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

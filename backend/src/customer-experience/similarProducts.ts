@@ -13,7 +13,7 @@ export async function similarProductPage(query: Request['query'], stores: string
   if (!stores.length) return { products: [], nextCursor: null };
   const { data: source, error: sourceError } = await supabase.from('products')
     .select('id, category, brand_id, sub_category_id').eq('id', sourceId)
-    .eq('approval_status', 'approved').in('store_id', stores).maybeSingle();
+    .eq('approval_status', 'approved').eq('customer_visible', true).in('store_id', stores).maybeSingle();
   if (sourceError) throw sourceError;
   if (!source) return { products: [], nextCursor: null };
   const page = browsePage(query, ['similar-v2', sourceId, source.category, source.brand_id, source.sub_category_id, [...stores].sort()]);
@@ -24,7 +24,7 @@ export async function similarProductPage(query: Request['query'], stores: string
   for (const tier of [0, 1, 2]) {
     if (tier < (page.after?.score ?? 0) || (tier === 0 && !source.brand_id) || (tier === 1 && !source.sub_category_id)) continue;
     let request = supabase.from('products').select(fields)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
       .is('quick_tab_key', null)
       .in('store_id', stores).eq('category', source.category).neq('id', sourceId)
       .eq('is_in_stock', true).neq('stock_status', 'out_of_stock')

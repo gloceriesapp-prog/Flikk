@@ -17,6 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { View } from 'react-native';
 import type { AppStackParamList } from '../../navigation/types';
 import { HomeSectionButton } from '../../screens/home/components/HomeSectionButton';
+import { SectionHeadingScope } from '../../screens/home/section-heading/SectionHeadingScope';
 import { CategorySectionGroup } from './CategorySectionGroup';
 import { useCategorySections } from './useCategorySections';
 
@@ -33,7 +34,7 @@ export function CategorySections({ homeOnly = false }: { homeOnly?: boolean }) {
   return (
     <View>
       {nonEmptySections.map((section) => (
-        <CategorySectionGroup key={section.id} section={section} />
+        homeOnly ? <SectionHeadingScope key={section.id} scope="categories" id={section.id}><CategorySectionGroup section={section} homeOnly onSeeAll={() => navigation.navigate('Categories')} /></SectionHeadingScope> : <CategorySectionGroup key={section.id} section={section} />
       ))}
       {homeOnly && nonEmptySections.length > 0 && (
         <HomeSectionButton

@@ -9,16 +9,22 @@ export function SectionComposer({ sections, selectedId, onAdd }: {
   sections: HomeContentSection[]; selectedId: string;
   onAdd: (section: HomeContentSection, placement: SectionPlacement) => void;
 }) {
-  const [kind, setKind] = useState<SectionKind>('products');
+  const [kind, setKind] = useState<SectionKind | 'band'>('products');
   const [title, setTitle] = useState('');
   const [placement, setPlacement] = useState<SectionPlacement>('after');
   const selected = sections.find(section => section.id === selectedId);
   const effectivePlacement = selected ? placement : 'end';
   const full = sections.length >= 40;
-  function add(nextKind: SectionKind) {
+  function add(nextKind: SectionKind | 'band') {
     if (full) return;
     const heading = nextKind === 'banner' ? (nextKind === kind ? title.trim() : '') : title.trim() || 'New section';
-    const section = createSection(nextKind, `section-${crypto.randomUUID()}`, heading);
+    const section = createSection(nextKind === 'band' ? 'products' : nextKind, `section-${crypto.randomUUID()}`, heading);
+    if (nextKind === 'band') {
+      section.style = 'band';
+      section.backgroundColor = '#FBE0C2';
+      section.textColor = '#7A2E10';
+      section.imageAspectRatio = 1;
+    }
     if (nextKind === 'hero') {
       section.backgroundColor = '#F3EBD9';
       section.imageAspectRatio = 1;
@@ -32,7 +38,8 @@ export function SectionComposer({ sections, selectedId, onAdd }: {
   return <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
     <h3 className="text-sm font-semibold text-slate-900">Add content</h3>
     <Field label="Section type">
-      <select aria-label="New section type" value={kind} onChange={event => setKind(event.target.value as SectionKind)} className={inputClass}>
+      <select aria-label="New section type" value={kind} onChange={event => setKind(event.target.value as SectionKind | 'band')} className={inputClass}>
+        <option value="band">Designed band · colour + artwork + products</option>
         {SECTION_KINDS.map(value => <option key={value} value={value}>{SECTION_KIND_LABELS[value]}</option>)}
       </select>
     </Field>

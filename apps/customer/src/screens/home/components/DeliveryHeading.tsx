@@ -6,7 +6,7 @@ import { useIsFocused } from '@react-navigation/native';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { HeaderDeliveryStatus } from './headerDeliveryStatus';
 import { HighDemandBadge, RainNearbyBadge } from './HighDemandBadge';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 
 // Shared across Home/category header mounts; a new app launch resets it.
 let introPlayed = false;
@@ -23,7 +23,7 @@ export function DeliveryHeading({ minutes, maxMinutes, light, highDemand = false
   if (status === 'on_hold' || status === 'unavailable') return <Text accessibilityRole="header" style={[styles.text, { color: light ? '#000000' : '#FFFFFF' }]}>{status === 'on_hold' ? translateUI("ui.abb83fdc04ce86b9", undefined, "Delivery on hold") : translateUI("ui.3848efcfecee07a6", undefined, "Currently unavailable")}</Text>;
   return <View>
     <View testID="home-delivery-status-row" style={[styles.heading, Platform.OS === 'android' && styles.androidHeading]}>
-    <View testID="home-delivery-estimate" style={[styles.estimate, Platform.OS === 'android' && styles.androidEstimate, { width: introComplete && estimateWidth > 0 ? estimateWidth : '100%' }]}><DeliveryEstimate minutes={minutes} maxMinutes={maxMinutes} light={light} onIntroComplete={finishIntro} onFullWidth={measureEstimate} /></View>
+    <View testID="home-delivery-estimate" style={[styles.estimate, Platform.OS === 'android' && styles.androidEstimate, { width: introComplete && estimateWidth > 0 ? estimateWidth : '100%' }]}><DeliveryEstimate minutes={minutes} maxMinutes={maxMinutes} light={light} settled={introComplete} onIntroComplete={finishIntro} onFullWidth={measureEstimate} /></View>
     {highDemand && introComplete && estimateWidth > 0 && <HighDemandBadge />}
     {rainNearby && !extraRainRow && introComplete && estimateWidth > 0 && <RainNearbyBadge />}
     </View>
@@ -31,7 +31,7 @@ export function DeliveryHeading({ minutes, maxMinutes, light, highDemand = false
   </View>;
 }
 
-function DeliveryEstimate({ minutes, maxMinutes, light, onIntroComplete, onFullWidth }: { minutes: number; maxMinutes?: number; light: boolean; onIntroComplete: () => void; onFullWidth: (width: number) => void }) {
+function DeliveryEstimate({ minutes, maxMinutes, light, settled, onIntroComplete, onFullWidth }: { minutes: number; maxMinutes?: number; light: boolean; settled: boolean; onIntroComplete: () => void; onFullWidth: (width: number) => void }) {
   useLanguageRender();
   const focused = useIsFocused();
   const reducedMotion = useReducedMotion();
@@ -41,11 +41,11 @@ function DeliveryEstimate({ minutes, maxMinutes, light, onIntroComplete, onFullW
   const fullWidth = useSharedValue(0);
   const [sizes, setSizes] = useState({ brand: 0, short: 0, full: 0, available: 0 });
   const ready = sizes.brand > 0 && sizes.short > 0 && sizes.full > 0 && sizes.available > 0;
-  const fits = sizes.brand + sizes.short <= sizes.available;
+  const fits = Math.max(sizes.brand + sizes.short, sizes.full) <= sizes.available;
   const color = light ? '#000000' : '#FFFFFF';
   const minuteLabel = maxMinutes && maxMinutes > minutes ? `${minutes}–${maxMinutes}` : minutes;
   const shortLabel = `in ${minuteLabel} min`;
-  const fullLabel = `In ${minuteLabel} minutes`;
+  const fullLabel = translateUI('home.delivery.justMinutesAway', { minutes: minuteLabel }, 'Just {minutes} mins away');
 
 
   useEffect(() => {
@@ -85,19 +85,19 @@ function DeliveryEstimate({ minutes, maxMinutes, light, onIntroComplete, onFullW
   const measure = (key: 'brand' | 'short' | 'full' | 'available', width: number) => {
     if (key === 'brand') brandWidth.value = width;
     if (key === 'short') shortWidth.value = width;
-    if (key === 'full') { fullWidth.value = width; onFullWidth(width); }
+    if (key === 'full') { fullWidth.value = width; onFullWidth(Math.ceil(width) + 2); }
     setSizes(previous => Math.abs(previous[key] - width) < 0.5 ? previous : { ...previous, [key]: width });
   };
 
   return (
-    <View testID="home-delivery-heading" accessible accessibilityLabel={translateUI("ui.7b88ce865e7cd665", {value1: minuteLabel}, "Delivery in {value1} minutes")}
+    <View testID="home-delivery-heading" accessible accessibilityLabel={fullLabel}
       onLayout={event => measure('available', event.nativeEvent.layout.width)} style={styles.container}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measurements}>
         <Text style={styles.text} onLayout={event => measure('brand', event.nativeEvent.layout.width)}>{translateUI("ui.2360c6072a08b4ce", undefined, "Gloceries ")}</Text>
         <Text style={styles.text} onLayout={event => measure('short', event.nativeEvent.layout.width)}>{shortLabel}</Text>
         <Text style={styles.text} onLayout={event => measure('full', event.nativeEvent.layout.width)}>{fullLabel}</Text>
       </View>
-      {ready && fits ? <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {ready && fits && !settled ? <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={[styles.clip, brandClip]}>
           <Animated.Text numberOfLines={1} style={[styles.text, { color, width: sizes.brand }, brandText]}>{translateUI("ui.2360c6072a08b4ce", undefined, "Gloceries ")}</Animated.Text>
         </Animated.View>
@@ -105,7 +105,7 @@ function DeliveryEstimate({ minutes, maxMinutes, light, onIntroComplete, onFullW
           <Animated.Text numberOfLines={1} style={[styles.text, { color, width: sizes.short }, shortOpacity]}>{shortLabel}</Animated.Text>
           <Animated.Text numberOfLines={1} style={[styles.text, styles.overlap, { color, width: sizes.full }, fullOpacity]}>{fullLabel}</Animated.Text>
         </Animated.View>
-      </View> : <Text numberOfLines={1} adjustsFontSizeToFit={Platform.OS === 'android'} minimumFontScale={0.75} style={[styles.text, { color }]}>{introPlayed || reducedMotion || (ready && !fits) ? fullLabel : translateUI("ui.6412ec0e79f2ea03", {value1: shortLabel}, "Gloceries {value1}")}</Text>}
+      </View> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.text, { color }]}>{settled || introPlayed || reducedMotion || !ready || !fits ? fullLabel : translateUI("ui.6412ec0e79f2ea03", {value1: shortLabel}, "Gloceries {value1}")}</Text>}
     </View>
   );
 }
@@ -119,8 +119,8 @@ const styles = StyleSheet.create({
   androidEstimate: { flexShrink: 1, minWidth: 0 },
   extraStatus: { alignSelf: 'flex-start', marginTop: 4 },
   container: { width: '100%', minHeight: 28 },
-  text: { fontFamily: GILROY.extrabold, fontSize: 22, lineHeight: 28, includeFontPadding: false },
-  measurements: { position: 'absolute', opacity: 0, alignItems: 'flex-start' },
+  text: { fontFamily: APP_FONT.extrabold, fontSize: 22, lineHeight: 28, includeFontPadding: false },
+  measurements: { position: 'absolute', opacity: 0, width: 1000, alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center' },
   clip: { overflow: 'hidden', flexShrink: 0 },
   overlap: { position: 'absolute', left: 0, top: 0 },

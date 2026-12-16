@@ -18,3 +18,9 @@ Edit a scheduled hero under Cards, then choose **Hero content → Product carous
 Each slide has optional **Store price (display)**, **MRP (display)** and **Selling price (display)** fields. Blank fields use catalogue values. The customer hero shows selling price and a crossed-out MRP when higher. Store price is retained in the editor. Display values never change catalogue, cart or checkout prices. Edit catalogue product saves separately.
 
 Static artwork is retained when switching modes. Unavailable products are skipped. Apply to draft → Save draft → Publish activates changes. Mode, images and display prices use the existing versioned JSON config; no migration is needed.
+
+### Six-card Home layout
+
+Home displays the featured card followed by up to five regular cards in three equal columns and two rows. Under **Time slots**, existing scheduled cards retain their order. The server fills remaining spaces using **Backups** in order, applying the same visibility, stock and customer eligibility checks. Disabled or duplicate cards are skipped; missing eligible content is never fabricated. The loading state uses the same six-tile geometry.
+
+Five regular cards may also be scheduled explicitly. This uses the existing JSON config and needs no database migration. Deploy the updated backend alongside the customer UI to enable the sixth tile; older backend versions still return at most four regular cards.

@@ -6,11 +6,13 @@ import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { ArrowUp, ArrowDown } from '@/components/icons';
 import {
   addMissingFestivalSections,
+  addMissingPremiumSections,
   withChristmasCards,
   createFestivalSections,
   TAB_KEYS,
   DEFAULT_FRESH_TABS,
   FRESH_CHOICES,
+  freshTabTitle,
   validateContent,
   type HomeContentDocument,
   type HomeContentKey,
@@ -18,6 +20,7 @@ import {
 } from '@/lib/homeContent';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
 import { Field, inputClass, Toggle } from './Fields';
+import { PremiumLayoutPreview } from './PremiumLayoutPreview';
 import { SectionEditor } from './SectionEditor';
 import { missingReferenceSummary, parseMissingReferences, removeMissingReferences, type MissingReferences } from './missingReferences';
 import { SectionComposer } from './SectionComposer';
@@ -326,6 +329,15 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                     onChange={event => setDraft({ ...draft, freshTabs: { ...DEFAULT_FRESH_TABS, ...draft.freshTabs, [mode]: event.target.value } })} />
                 </Field>)}
               </div>
+              <p className="text-sm text-slate-600">Choice icons: upload a square 3D icon with a transparent background, 256 × 256 px PNG. The app shows it on a light gray tile; leave blank to keep the line icon.</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {FRESH_CHOICES.map(mode => <div key={mode} className="space-y-2">
+                  <ProductImageUpload small bucket="categories" label={`${freshTabTitle(draft.freshTabs, mode)} icon`} imageUrl={draft.freshTabImages?.[mode] || undefined}
+                    onChange={url => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: url } })} />
+                  {draft.freshTabImages?.[mode] && <button type="button" className="text-sm font-medium text-blue-600"
+                    onClick={() => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: '' } })}>Remove icon</button>}
+                </div>)}
+              </div>
             </div>
           )}
           {tab === 'festivals' && (
@@ -350,6 +362,14 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
               </button>
             </div>
           )}
+          {(tab === 'fresh' || tab === 'meat') && <div className="space-y-3">
+            <button type="button" className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold" onClick={() => {
+              const next = addMissingPremiumSections(draft, tab);
+              if (next.sections.length > 40) { setError('Remove unused sections before adding the premium layout (maximum 40).'); return; }
+              setDraft(next); setMessage('Missing premium sections added to draft. Existing sections and products are unchanged. Review before publishing.');
+            }}>Add missing premium sections to draft</button>
+            <PremiumLayoutPreview key={tab} document={draft} tab={tab} />
+          </div>}
           <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
             <aside className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between">

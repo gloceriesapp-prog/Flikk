@@ -1,7 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { isLocale, type Locale } from '../../../../../packages/localization/config.cjs';
+import { LOCALES, isLocale, type Locale } from '../../../../../packages/localization/config.cjs';
+// The customer app offers English and Kannada only. Tulu (Kannada script)
+// maps to Kannada; anything else (Hindi, older saved choices) to English.
+export const CUSTOMER_LOCALES = LOCALES.filter((row) => row.code === 'en' || row.code === 'kn');
+export function customerLocale(value: unknown): Locale {
+  return value === 'kn' || value === 'tcy' ? 'kn' : 'en';
+}
 interface LanguageState {
   locale: Locale;
   uiRevision: number;
@@ -24,9 +30,10 @@ export const useLanguageStore = create<LanguageState>()(
       revision: 0,
       pendingOwner: null,
       dirty: false,
-      select: (locale, owner = null) => {
+      select: (requested, owner = null) => {
+        if (!isLocale(requested)) return;
+        const locale = customerLocale(requested);
         if (
-          !isLocale(locale) ||
           (get().locale === locale && get().chosen && get().pendingOwner === owner)
         )
           return;
@@ -44,7 +51,7 @@ export const useLanguageStore = create<LanguageState>()(
           get().revision === startedAtRevision &&
           (!get().dirty || (get().pendingOwner !== null && get().pendingOwner !== owner))
         )
-          set({ locale, dirty: false, pendingOwner: owner });
+          set({ locale: customerLocale(locale), dirty: false, pendingOwner: owner });
       },
       markSynced: (revision) => {
         if (get().revision === revision) set({ dirty: false });
@@ -69,7 +76,7 @@ export const useLanguageStore = create<LanguageState>()(
           : p && isLocale(p.locale)
             ? {
                 ...current,
-                locale: p.locale,
+                locale: customerLocale(p.locale),
                 chosen: p.chosen === true,
                 revision: Number.isSafeInteger(p.revision) ? p.revision! : 0,
                 pendingOwner: typeof p.pendingOwner === 'string' ? p.pendingOwner : null,

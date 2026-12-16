@@ -1,4 +1,3 @@
-import { useTranslatedSections } from '../../features/language/content/useTranslatedSections';
 // GET /home/sections (public) — admin-driven Home layout: per-section enabled
 // flag, order (sortIndex), title/subtitle overrides, and an optional bg color.
 // Same apiRequest + react-query convention as useFestivalGreeting.
@@ -9,6 +8,7 @@ import { useTranslatedSections } from '../../features/language/content/useTransl
 // breaks if the fetch fails or a new code section has no row yet.
 import type { HomeProductLayout } from '../../../../../packages/home-content/sectionLayout.js';
 import { useQuery } from '@tanstack/react-query';
+import type { BandTheme } from './content/contracts';
 import { apiRequest } from '../../api/client';
 import { parseHomeSections } from './content/sectionConfig';
 
@@ -26,6 +26,10 @@ export interface HomeSectionConfig {
   // their hand-picked products — see sections/useHomePicks.ts.
   custom?: boolean;
   pinnedOnly?: boolean;
+  // Designed band: preset theme, else bgColor; textColor for the heading.
+  band?: boolean;
+  bandTheme?: BandTheme | null;
+  textColor?: string | null;
 }
 
 export function useHomeSections() {
@@ -37,6 +41,5 @@ export function useHomeSections() {
     select: parseHomeSections, // Validate restored snapshots as well as network responses.
     refetchOnReconnect: 'always',
   });
-  const data = useTranslatedSections(query.data);
-  return { ...query, data };
+  return query;
 }

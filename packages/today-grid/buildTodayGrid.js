@@ -3,12 +3,12 @@
 // so the endpoint and the admin preview give identical answers.
 //
 // Pipeline: slot list -> modifiers (config order, later wins) -> dedupe ->
-// data checks with ordered backups -> at most 4 unique cards.
+// data checks with ordered backups -> at most 5 unique cards.
 import { IMAGE_SLOTS, ITEM_FACTS } from './catalog.js';
 import { formatIstMinute, inWindow, istClock } from './istClock.js';
 import { fill } from './placeholders.js';
 import { EMPTY_STAT } from './types.js';
-export const MAX_CARDS = 4;
+export const MAX_CARDS = 5;
 export const HERO_PRODUCTS = IMAGE_SLOTS.hero;
 const MIN_ITEMS = 3;
 const FALLBACK_HERO = 'fruits-vegetables';
@@ -153,12 +153,30 @@ export function applyModifiers(base, clock, now, user, config, festival) {
     }
     return { cards, notes };
 }
-// Next instant the grid can change on its own (a slot edge).
+// Next published slot or modifier boundary, always evaluated in India time.
 export function nextChangeAt(now, config) {
-    const clock = istClock(now);
-    const edges = new Set(config.slots.flatMap(slot => [slot.from, slot.to]).map(m => m % 1440));
-    const minutes = Math.min(...[...edges].map(edge => (edge - clock.minute + 1440) % 1440 || 1440));
-    return new Date(now.getTime() - (now.getTime() % 60_000) + minutes * 60_000);
+  const clock = istClock(now);
+  const edges = new Set(config.slots.flatMap(slot => [slot.from, slot.to]).map(m => m % 1440));
+  const modifiers = config.modifiers;
+  const midnight = new Date(Date.parse(`${clock.date}T00:00:00+05:30`) + 86_400_000);
+  const tomorrow = istClock(midnight);
+  const monthActive = (day) => day >= modifiers.monthStart.fromDay && day <= modifiers.monthStart.toDay;
+  if (modifiers.monthStart.on && monthActive(clock.dayOfMonth) !== monthActive(tomorrow.dayOfMonth)) edges.add(0);
+  if (modifiers.weekendParty.on && modifiers.weekendParty.days.includes(clock.weekday)) {
+    if (clock.minute < modifiers.weekendParty.fromMinute) edges.add(modifiers.weekendParty.fromMinute);
+    else if (modifiers.weekendParty.fromMinute > 0 || !modifiers.weekendParty.days.includes(tomorrow.weekday)) edges.add(0);
+  }
+  if (modifiers.weekendParty.on && modifiers.weekendParty.fromMinute === 0 &&
+    modifiers.weekendParty.days.includes(clock.weekday) !== modifiers.weekendParty.days.includes(tomorrow.weekday)) edges.add(0);
+  const rainy = rainOn(config, now);
+  if (rainy) {
+    if (clock.minute < modifiers.rain.fromMinute) edges.add(modifiers.rain.fromMinute);
+    else if (modifiers.rain.fromMinute > 0) edges.add(0);
+  }
+  const minutes = Math.min(...[...edges].map(edge => (edge - clock.minute + 1440) % 1440 || 1440));
+  const boundary = now.getTime() - (now.getTime() % 60_000) + minutes * 60_000;
+  const rainExpiry = rainy && modifiers.rain.until ? Date.parse(modifiers.rain.until) : Infinity;
+  return new Date(Math.min(boundary, rainExpiry));
 }
 // ---- the grid ------------------------------------------------------------
 export function buildTodayGrid({ now, user, availability: a, config, festival }) {
@@ -224,6 +242,14 @@ export function buildTodayGrid({ now, user, availability: a, config, festival })
             trace.set(id, { ...trace.get(id), status: 'replaced', reason: `${trace.get(id)?.reason ?? 'no data'}; replaced by ${replacement}` });
             note({ id: replacement, status: 'backup', reason: `backup for ${id}`, position: shown.length });
         }
+    }
+    // Preserve the scheduled order, then fill remaining boxes from eligible backups.
+    // Use the same stock, visibility and customer checks as scheduled cards.
+    for (const id of backups) {
+        if (shown.length >= MAX_CARDS)
+            break;
+        if (attempt(id))
+            note({ id, status: 'backup', reason: 'fills remaining grid space', position: shown.length });
     }
     for (const id of Object.keys(config.items)) {
         if (ITEM_FACTS[id].type === 'hero') {

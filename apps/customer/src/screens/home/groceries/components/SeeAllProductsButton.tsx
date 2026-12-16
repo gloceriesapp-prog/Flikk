@@ -5,6 +5,8 @@ import { AppImage as Image } from '../../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../theme/placeholderImage';
 import type { Product } from '../../products/types';
 
+import { useActionInSectionHeading } from '../../section-heading/SectionHeadingScope';
+
 interface Props {
   products: Product[];
   sectionTitle: string;
@@ -15,6 +17,8 @@ interface Props {
 
 export function SeeAllProductsButton({ products, sectionTitle, onPress, label = 'Explore more', avatarCount = 3 }: Props) {
   useLanguageRender();
+  const inHeading = useActionInSectionHeading(onPress);
+  if (inHeading) return null;
   return (
     <Pressable
       accessibilityRole="button"

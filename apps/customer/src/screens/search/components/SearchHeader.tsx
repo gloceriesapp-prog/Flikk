@@ -8,7 +8,7 @@ import { translateUI, useLanguageRender } from "../../../features/language/trans
 // expo-speech-recognition isn't linked in the native builds.
 
 import { Pressable, View } from 'react-native';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 import { useCopy } from '../../../api/appConfig';
 import { IconlyChevronLeft } from '../../../components/icons/IconlyChevronLeft';
 import { IconlyClose } from '../../../components/icons/IconlyClose';
@@ -54,7 +54,7 @@ export function SearchHeader({ value, onChangeText, onBack, onSubmit, embedded =
             onSubmitEditing={onSubmit}
             className="text-ink"
             style={{ height: 44, paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0,
-              fontFamily: GILROY.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' }}
+              fontFamily: APP_FONT.medium, fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' }}
           />
         </View>
         {value.length > 0 ? (

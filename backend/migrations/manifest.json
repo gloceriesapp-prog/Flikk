@@ -972,6 +972,30 @@
     {
       "file": "20261208140000_scheduled_orders_at_store.sql",
       "sha256": "13d1bc7a892b2f8ac950e8ffe540f0b8adf42999c4128c521d523651560dbd0f"
+    },
+    {
+      "file": "20261213120000_copy_product_to_stores.sql",
+      "sha256": "796e0e134ec00b3b201fbd96205aa2b7f7db77786bfa07b85690de020847f3d0"
+    },
+    {
+      "file": "20261214150000_home_section_bands.sql",
+      "sha256": "3b50317c8d74045c80084de13fb083b2b7bcc4861445ff41bacd735f77d0dda9"
+    },
+    {
+      "file": "20261215090000_customer_catalogue_scope.sql",
+      "sha256": "8c29412181bea9bec3bd3293d2e01961d1040634f3e4c17da6fc062fd214c42a"
+    },
+    {
+      "file": "20261215100000_catalogue_scope_safe_updates.sql",
+      "sha256": "3887ec938f33d709eb262bd4f01470a4b1b6746067e789370f89e3473106bd65"
+    },
+    {
+      "file": "20261215120000_combined_meat_classification.sql",
+      "sha256": "e28e32a45d898d7ad1978850901d09408714381782ed0c5065a5538773b7930f"
+    },
+    {
+      "file": "20261215130000_selected_catalogue_without_photos.sql",
+      "sha256": "ac2d0e22508b6ff354396f7ae1bbad065bc60444e83ce878f08c8dcac655d7fa"
     }
   ]
 }

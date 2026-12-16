@@ -3,6 +3,8 @@ import 'server-only';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { r2Config } from '../../../../../packages/server-media/policy.cjs';
 import { uploadPublicImage } from '../../../../../packages/server-media/upload.cjs';
+import { hasTransparency } from '../../../../../packages/server-media/alpha.cjs';
+import sharp from 'sharp';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 let client: S3Client | undefined;
@@ -16,5 +18,6 @@ export function storePublicImage(input: Parameters<typeof uploadPublicImage>[1])
   return uploadPublicImage({ config, db: supabaseAdmin, verifyDelivery: verifyPublicImage,
     put: async (Key, Body) => { await transport.send(new PutObjectCommand({ Bucket: config.bucket, Key, Body, ContentType: 'image/webp', CacheControl: 'public, max-age=31536000, immutable' })); },
     remove: async Key => { await transport.send(new DeleteObjectCommand({ Bucket: config.bucket, Key })); },
+    hasAlpha: bytes => hasTransparency(sharp, bytes),
   }, input);
 }

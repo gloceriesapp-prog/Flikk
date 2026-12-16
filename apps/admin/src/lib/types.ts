@@ -468,6 +468,15 @@ export interface Product {
   // Add/EditProductModal; always present on anything read back via
   // mapRowToProduct.
   approvalStatus?: 'pending' | 'approved' | 'rejected';
+  // Separate from merchant approval and stock; false keeps this listing in
+  // Admin while the temporary customer catalogue selection is active.
+  customerVisible?: boolean;
+  // Contact shadow in the customer app (migration 20261212090000): the cover
+  // photo is a real cut-out, the product's own toggle, and the photo from
+  // before background removal (to switch back).
+  imageHasAlpha?: boolean;
+  shadowEnabled?: boolean;
+  originalImageUrl?: string;
   // A partner-submitted photo awaiting founder review (products.pending_image_url).
   // The product keeps showing its live imageUrl until admin approves this on
   // the Approvals screen's Products tab (app/api/products/[id]/image-review).

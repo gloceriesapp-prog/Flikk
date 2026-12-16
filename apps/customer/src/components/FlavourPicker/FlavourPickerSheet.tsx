@@ -47,6 +47,13 @@ function FlavourPickerContent({ product, onClose, isAvailable, availabilityLabel
   const options = flavours.length ? flavours : [{ id: MAIN_PRODUCT_CHOICE, name: product.name,
     imageUrl: product.imageUrl, isAvailable: product.isAvailable !== false }];
   const choices = options.flatMap(option => flavourPacks(product).map(pack => ({ option, pack })));
+  const chicken = requiresChickenCut(product);
+  const renderChoice = (item: (typeof choices)[number]) => <FlavourPickerCard
+    key={`${item.option.id}:${item.pack.id ?? 'base'}`} product={product} {...item} isAvailable={isAvailable}
+    availabilityLabel={availabilityLabel} cut={chicken ? cuts[`${item.option.id}:${item.pack.id ?? 'base'}`] : undefined}
+    showFlavour={flavours.length > 0}
+    onSelectCut={chicken ? cut => setCuts(current => ({ ...current, [`${item.option.id}:${item.pack.id ?? 'base'}`]: cut })) : undefined}
+    serving={(product.servingOptions?.length ?? 0) > 1 ? serving : undefined} preorder={preorder} />;
   const hasChoices = !!product.servingOptions?.length || !!product.preorder;
   const openDetails = onOpenDetails ? () => { onClose(); onOpenDetails(); } : undefined;
   return <Modal transparent animationType="slide" visible statusBarTranslucent onRequestClose={onClose}>
@@ -71,13 +78,10 @@ function FlavourPickerContent({ product, onClose, isAvailable, availabilityLabel
             {product.servingOptions?.length ? <ProductServingOptions options={product.servingOptions} selected={serving} onSelect={setServing} /> : null}
             {product.preorder ? <ProductPreorderOptions minQty={product.preorder.minQty} leadDays={product.preorder.leadDays} value={preorder} onChange={setPreorder} /> : null}
           </View> : null}
-          <Text style={[styles.sectionTitle, { marginTop: 18 }]}>{requiresChickenCut(product) ? 'Select weight & cut size' : flavours.length ? translateUI("ui.513f302d5d63d684", undefined, "Select flavour & quantity") : translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
-          <FlatList data={choices} extraData={cuts} horizontal keyExtractor={({ option, pack }) => `${option.id}:${pack.id ?? 'base'}`} nestedScrollEnabled
+          <Text style={[styles.sectionTitle, { marginTop: 18 }]}>{chicken ? 'Select weight & cut size' : flavours.length ? translateUI("ui.513f302d5d63d684", undefined, "Select flavour & quantity") : translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
+          {chicken ? <View style={styles.landscapeList}>{choices.map(renderChoice)}</View> : <FlatList data={choices} extraData={cuts} horizontal keyExtractor={({ option, pack }) => `${option.id}:${pack.id ?? 'base'}`} nestedScrollEnabled
             contentContainerStyle={[styles.list, { alignItems: 'flex-start' }]} showsHorizontalScrollIndicator={false} initialNumToRender={4} windowSize={3}
-            renderItem={({ item }) => <FlavourPickerCard product={product} {...item} isAvailable={isAvailable}
-              availabilityLabel={availabilityLabel} cut={requiresChickenCut(product) ? cuts[`${item.option.id}:${item.pack.id ?? 'base'}`] : undefined} showFlavour={flavours.length > 0}
-              onSelectCut={requiresChickenCut(product) ? cut => setCuts(current => ({ ...current, [`${item.option.id}:${item.pack.id ?? 'base'}`]: cut })) : undefined}
-              serving={(product.servingOptions?.length ?? 0) > 1 ? serving : undefined} preorder={preorder} />} />
+            renderItem={({ item }) => renderChoice(item)} />}
           {requiresChickenCut(product) && product.bulkMinKg ? <Text style={[styles.hint, { paddingHorizontal: 20, paddingBottom: 14 }]}>Bulk orders from {product.bulkMinKg} kg require shop confirmation.</Text> : null}
           </ScrollView>
           {cartQuantity > 0 && <View style={[styles.cartFooter, { paddingBottom: 12 }]}><CartBar onBeforeNavigate={onClose} /></View>}

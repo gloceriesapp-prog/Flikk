@@ -5,6 +5,12 @@
 // kind: 'image' keys hold an https artwork URL (admin shows an uploader);
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
+  'app.rootPromotion.enabled': { default: 'false', hint: 'Show the root promotional sheet', kind: 'toggle' },
+  'app.rootPromotion.campaignId': { default: '', hint: 'Unique campaign ID. Change it to show a new promotion after customers dismiss the previous one.' },
+  'app.rootPromotion.imageUrl': { default: '', hint: 'Portrait promotional poster, recommended 900 × 1200. Leave space at the bottom for the button.', kind: 'image' },
+  'app.rootPromotion.title': { default: '', hint: 'Accessible description of the promotion' },
+  'app.rootPromotion.buttonLabel': { default: 'Explore now', hint: 'Promotional action button text' },
+  'app.rootPromotion.buttonUrl': { default: '', hint: 'Optional https destination. Blank closes the promotion without navigating.' },
   'legal.grievanceOfficer.name': { default: 'Nishal', label: 'Grievance Officer name', hint: 'Verified public consumer grievance officer name.' },
   'legal.grievanceOfficer.email': { default: 'hello@gloceries.com', label: 'Grievance email', hint: 'Public inbox monitored for consumer grievances.' },
   'legal.fssaiNumber': { default: '', label: 'Gloceries FSSAI licence', hint: 'Verified 14-digit platform food-business licence only. Blank hides the footer. Seller receipts use each seller’s licence.' },

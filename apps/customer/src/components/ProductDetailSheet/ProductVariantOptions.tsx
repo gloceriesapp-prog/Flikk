@@ -11,7 +11,7 @@ import { AppImage } from '../AppImage';
 import { stockLabel } from '../stockLabel';
 import { priceComparison } from '../priceComparison';
 import { RupeePrice } from '../RupeePrice';
-import { GILROY } from '../../theme/fonts';
+import { APP_FONT } from '../../theme/fonts';
 import { PLACEHOLDER_IMAGE_URI } from '../../theme/placeholderImage';
 import type { Product } from '../../screens/home/products/types';
 
@@ -56,15 +56,15 @@ function UnitCard({ variant, selected, onSelect, imageUrl }: { variant: ProductV
       <View style={{ width: PHOTO, height: PHOTO_HEIGHT, borderRadius: 11, overflow: 'hidden', backgroundColor: '#F7F8FA' }}>
         <AppImage source={{ uri: imageUrl || PLACEHOLDER_IMAGE_URI }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessible={false} />
       </View>
-      <Text className="text-[14px] leading-[18px] text-ink" style={{ fontFamily: GILROY.semibold }} numberOfLines={2}>{variant.label}</Text>
+      <Text className="text-[14px] leading-[18px] text-ink" style={{ fontFamily: APP_FONT.semibold }} numberOfLines={2}>{variant.label}</Text>
       <View className="flex-row flex-wrap items-baseline" style={{ columnGap: 6 }}>
-        <RupeePrice amount={money(variant.price)} size={16} style={{ fontFamily: GILROY.bold }} />
-        {showMrp && <RupeePrice amount={money(variant.originalPrice!)} size={13} strike color="#9B9EA4" style={{ fontFamily: GILROY.medium }} />}
+        <RupeePrice amount={money(variant.price)} size={16} style={{ fontFamily: APP_FONT.bold }} />
+        {showMrp && <RupeePrice amount={money(variant.originalPrice!)} size={13} strike color="#9B9EA4" style={{ fontFamily: APP_FONT.medium }} />}
       </View>
     </View>
     {strip ? <View style={{ marginTop: -14, marginHorizontal: 1, paddingTop: 19, paddingBottom: 6, alignItems: 'center',
       backgroundColor: outOfStock ? '#F1F2F4' : '#FDE8E6', borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }}>
-      <Text className="text-[12.5px]" style={{ fontFamily: GILROY.bold, color: outOfStock ? '#737579' : '#D92D20' }}>{strip}</Text>
+      <Text className="text-[12.5px]" style={{ fontFamily: APP_FONT.bold, color: outOfStock ? '#737579' : '#D92D20' }}>{strip}</Text>
     </View> : null}
   </Pressable>;
 }
@@ -73,7 +73,7 @@ export function ProductVariantOptions({ variants, selectedId, onSelect, imageUrl
   useLanguageRender();
   if (variants.length <= 1) return null;
   return <View className="gap-3">
-    <Text className="text-[17px] leading-[22px] text-ink" style={{ fontFamily: GILROY.bold }}>{translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
+    <Text className="text-[17px] leading-[22px] text-ink" style={{ fontFamily: APP_FONT.bold }}>{translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4, alignItems: 'flex-start' }}>
       {variants.map(variant => <UnitCard key={variant.id} variant={variant} selected={variant.id === selectedId}
         onSelect={() => onSelect(variant.id)} imageUrl={imageUrl} />)}

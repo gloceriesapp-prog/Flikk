@@ -137,7 +137,7 @@ function HeadlineFields({ canvasRef, headline, background, color, onChange }: {
         </div>
       </div>
       <div className="relative w-[120px] shrink-0">
-        <canvas ref={canvasRef} className="aspect-[8/9] w-full rounded-xl border border-border" aria-label="Headline preview" />
+        <canvas ref={canvasRef} className="aspect-[10/13] w-full rounded-xl border border-border" aria-label="Headline preview" />
         {/* Where Photoroom places the product (TEXT_PADDING). */}
         <span className="pointer-events-none absolute rounded-md border border-dashed border-ink/30" style={{ left: '8.3%', right: '8.3%', top: '34.6%', bottom: '8.8%' }} />
       </div>
@@ -155,7 +155,7 @@ function Usage({ state }: { state: PremiumState }) {
 
 // Add product: the product does not exist yet, so only the choice is made
 // here; Premium opens the generate step right after the product is added.
-export function ImageStyleChoiceField({ value, category, onChange, disabled = false, showPremiumSettings = true }: { showPremiumSettings?: boolean; value: ImageStyleChoice; category?: string; onChange: (value: ImageStyleChoice) => void; disabled?: boolean }) {
+export function ImageStyleChoiceField({ value, category, onChange, disabled = false, showPremiumSettings = true, removeGeminiWatermark = false, onRemoveGeminiWatermarkChange }: { removeGeminiWatermark?: boolean; onRemoveGeminiWatermarkChange?: (enabled: boolean) => void; showPremiumSettings?: boolean; value: ImageStyleChoice; category?: string; onChange: (value: ImageStyleChoice) => void; disabled?: boolean }) {
   const [state, setState] = useState<PremiumState | null>(null);
   const [originalsEnabled, setOriginalsEnabled] = useState(false);
   useEffect(() => {
@@ -190,6 +190,15 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-border p-3">
       <p className="text-xs font-semibold text-ink">Image style</p>
+      {onRemoveGeminiWatermarkChange && (
+        <div className="rounded-xl border border-border bg-white p-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-ink">
+            <input type="checkbox" checked={removeGeminiWatermark} disabled={disabled} onChange={event => onRemoveGeminiWatermarkChange(event.target.checked)} />
+            Remove Gemini watermark
+          </label>
+          <p className="mt-1 text-xs leading-5 text-muted">Turn on before choosing photos, or use Clean current photo in Edit. Removes the visible Gemini logo before crop and upload. Scaled or inset logos may need a small background repair. Inspect the preview before confirming. Images without a detected logo stay unchanged; your background choice below still applies.</p>
+        </div>
+      )}
       <StyleRadios
         premium={premium}
         none={value.style === 'none'} onNone={() => onChange({ style: 'none' })} noneEnabled={originalsEnabled}
@@ -213,7 +222,7 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
 function Photo({ url, label }: { url: string | null; label: string }) {
   return (
     <figure className="flex flex-1 flex-col gap-1">
-      <div className="aspect-[8/9] overflow-hidden rounded-xl border border-border bg-[#F9FAFB]">
+      <div className="aspect-[10/13] overflow-hidden rounded-xl border border-border bg-[#F9FAFB]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {url ? <img src={url} alt="" className="h-full w-full object-contain" /> : <span className="flex h-full items-center justify-center text-[11px] text-muted">Not ready yet</span>}
       </div>
@@ -367,7 +376,7 @@ export function PremiumImagePanel({ productId, imageUrl, start, onApplied, hideS
               <div className="flex gap-3">
                 <Photo url={state.standardUrl} label="Standard (rembg)" />
                 {busy === 'generate'
-                  ? <div className="flex aspect-[8/9] flex-1 items-center justify-center rounded-xl border border-border"><Loader2 size={18} className="animate-spin text-muted" /></div>
+                  ? <div className="flex aspect-[10/13] flex-1 items-center justify-center rounded-xl border border-border"><Loader2 size={18} className="animate-spin text-muted" /></div>
                   : <Photo url={shown?.url ?? null} label={`Premium · ${shown ? label(shown) : ''}`} />}
               </div>
               {preview && busy === null && (

@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '@/components/icons';
-import { cropProductPhoto, DEFAULT_PHOTO_CROP, productPhotoCropRect, type PhotoCrop } from '@/lib/productPhotoCrop';
+import { cropProductPhoto, DEFAULT_PHOTO_CROP, productPhotoDrawPlan, readProductPhotoBounds, PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT, type PhotoCrop, type PhotoRect } from '@/lib/productPhotoCrop';
 
 function CropPreview({ file, crop, onChange, onReady }: {
   file: File; crop: PhotoCrop; onChange: (crop: PhotoCrop) => void; onReady: (ready: boolean) => void;
 }) {
-  const [photo, setPhoto] = useState<{ url: string; width: number; height: number } | null>(null);
+  const [photo, setPhoto] = useState<{ url: string; width: number; height: number; bounds: PhotoRect } | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -16,51 +16,74 @@ function CropPreview({ file, crop, onChange, onReady }: {
     let active = true;
     image.onload = () => {
       if (!active) return;
-      setPhoto({ url, width: image.naturalWidth, height: image.naturalHeight });
-      onReady(true);
+      try {
+        const bounds = readProductPhotoBounds(image);
+        setPhoto({ url, width: image.naturalWidth, height: image.naturalHeight, bounds });
+        onReady(true);
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : 'Could not read this photo.'); onReady(false);
+      }
     };
     image.onerror = () => { if (active) { setError('Could not open this photo. Choose a JPG, PNG or WebP image.'); onReady(false); } };
     image.src = url;
     return () => { active = false; URL.revokeObjectURL(url); };
   }, [file, onReady]);
-  const rect = photo && productPhotoCropRect(photo.width, photo.height, crop);
+  const plan = photo && productPhotoDrawPlan(photo.width, photo.height, crop, photo.bounds);
+  const scale = plan ? plan.destination.width / plan.source.width : 1;
+  const positioned = photo && plan && crop.mode !== 'original' ? {
+    width: `${photo.width * scale / PRODUCT_PHOTO_WIDTH * 100}%`,
+    height: `${photo.height * scale / PRODUCT_PHOTO_HEIGHT * 100}%`,
+    left: `${(plan.destination.x - plan.source.x * scale) / PRODUCT_PHOTO_WIDTH * 100}%`,
+    top: `${(plan.destination.y - plan.source.y * scale) / PRODUCT_PHOTO_HEIGHT * 100}%`,
+  } : undefined;
   const fill = crop.mode === 'fill';
   return <div className="grid gap-5 sm:grid-cols-[240px_1fr]">
     <div>
-      <div className="relative mx-auto aspect-[8/9] w-full max-w-60" aria-label="Product card crop preview">
+      <div className="relative mx-auto aspect-[4/5] w-full max-w-60" aria-label="Product card crop preview">
         <div className="absolute inset-0 overflow-hidden rounded-2xl border border-border bg-[#F9FAFB]">
         {photo && <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo.url} alt="Selected product photo" draggable={false}
-            className={fill ? 'absolute max-w-none' : 'h-full w-full object-contain'}
-            style={fill && rect ? { width: `${photo.width / rect.width * 100}%`, height: `${photo.height / rect.height * 100}%`, left: `${-rect.x / rect.width * 100}%`, top: `${-rect.y / rect.height * 100}%` } : undefined} />
+            className={positioned ? 'absolute max-w-none' : 'h-full w-full object-contain'}
+            style={positioned} />
         </>}
         {!photo && <span role="status" className="flex h-full items-center justify-center p-4 text-center text-xs text-muted">{error ?? 'Opening photo…'}</span>}
         </div>
-        {photo && <span aria-hidden="true" className="absolute -bottom-1 -right-1 flex h-[28%] aspect-square items-center justify-center rounded-full border-[3px] border-white bg-[#155DFC] text-white"><span className="relative h-6 w-6 before:absolute before:left-0 before:top-[11px] before:h-0.5 before:w-6 before:rounded-full before:bg-white after:absolute after:left-[11px] after:top-0 after:h-6 after:w-0.5 after:rounded-full after:bg-white" /></span>}
+        {photo && crop.mode === 'fit' && <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+          <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-brand/20" />
+          <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-brand/20" />
+        </div>}
       </div>
-      <p className="mt-2 text-center text-[11px] text-muted">Blue button shown for placement only</p>
+      <p className="mt-2 text-center text-[11px] text-muted">4:5 product card · 1000 × 1250 px</p>
     </div>
     <div className="flex flex-col gap-4">
       <fieldset className="flex flex-col gap-2 text-sm">
         <legend className="mb-2 font-semibold">Photo fit</legend>
-        <label className="flex items-center gap-2"><input type="radio" name="photo-fit" checked={fill} onChange={() => onChange({ ...crop, mode: 'fill' })} />Fill card · 8:9</label>
-        <label className="flex items-center gap-2"><input type="radio" name="photo-fit" checked={!fill} onChange={() => onChange({ ...crop, mode: 'original' })} />Keep full original</label>
+        <label className="flex items-center gap-2"><input type="radio" name="photo-fit" checked={crop.mode === 'fit'} onChange={() => onChange({ ...DEFAULT_PHOTO_CROP })} />Centre product · 4:5 (recommended)</label>
+        <label className="flex items-center gap-2"><input type="radio" name="photo-fit" checked={fill} onChange={() => onChange({ ...DEFAULT_PHOTO_CROP, mode: 'fill' })} />Fill frame · 4:5</label>
+        <label className="flex items-center gap-2"><input type="radio" name="photo-fit" checked={crop.mode === 'original'} onChange={() => onChange({ ...crop, mode: 'original' })} />Keep full original</label>
       </fieldset>
       {fill ? <>
-        <p className="text-xs text-muted">Adjust the crop to keep the product centred and clear of the blue button.</p>
+        <p className="text-xs text-muted">Adjust the crop to choose which part of the image fills the card. This option may crop the product.</p>
         {([['x', 'Horizontal position', 0, 100, 1], ['y', 'Vertical position', 0, 100, 1], ['zoom', 'Zoom', 1, 3, 0.01]] as const).map(([key, label, min, max, step]) => <label key={key} className="flex flex-col gap-2 text-xs font-medium">
           {label}
           <input type="range" aria-label={label} min={min} max={max} step={step} value={crop[key]} disabled={!photo} onChange={event => onChange({ ...crop, [key]: Number(event.target.value) })} className="w-full accent-[#155DFC]" />
         </label>)}
-        <button type="button" className="self-start text-xs font-medium text-brand" onClick={() => onChange({ ...DEFAULT_PHOTO_CROP })}>Reset crop</button>
-        <p className="text-[11px] text-muted">Output: 1440 × 1620 px. Small photos may look softer when enlarged.</p>
+        <button type="button" className="self-start text-xs font-medium text-brand" onClick={() => onChange({ ...DEFAULT_PHOTO_CROP, mode: 'fill' })}>Reset crop</button>
+        <p className="text-[11px] text-muted">Output: 1000 × 1250 px. Small photos may look softer when enlarged.</p>
+      </> : crop.mode === 'fit' ? <>
+        <p className="text-xs text-muted">Keeps the whole product and centres it horizontally and vertically. Transparent empty edges are ignored. Background removal remains a separate action.</p>
+        <label className="flex flex-col gap-2 text-xs font-medium">Product size
+          <input type="range" aria-label="Product size" min={0.5} max={1.1} step={0.01} value={crop.zoom} disabled={!photo} onChange={event => onChange({ ...crop, zoom: Number(event.target.value) })} className="w-full accent-[#155DFC]" />
+        </label>
+        <button type="button" className="self-start text-xs font-medium text-brand" onClick={() => onChange({ ...DEFAULT_PHOTO_CROP })}>Reset to centre</button>
+        <p className="text-[11px] text-muted">Exports a transparent 1000 × 1250 px canvas. The product fills up to 88% of the frame by default, with no stretching.</p>
       </> : <p className="text-xs text-muted">Keeps the whole image. Photos with a different ratio may show space around them in the card.</p>}
     </div>
   </div>;
 }
 
-export function ProductPhotoCropDialog({ files, onComplete }: { files: File[]; onComplete: (files: File[] | null) => void }) {
+export function ProductPhotoCropDialog({ files, notice, onComplete }: { files: File[]; notice?: string | null; onComplete: (files: File[] | null) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
   const [index, setIndex] = useState(0);
@@ -99,12 +122,13 @@ export function ProductPhotoCropDialog({ files, onComplete }: { files: File[]; o
       <button type="button" aria-label="Cancel photo crop" onClick={() => onComplete(null)} className="p-2 text-muted"><X size={18} /></button>
     </div>
     <div className="min-h-0 overflow-y-auto px-5">
+    {notice && <p role="status" className="mb-4 rounded-xl bg-brand/5 px-3 py-2 text-xs leading-5 text-ink">{notice}</p>}
     <fieldset disabled={busy}>
       <CropPreview key={index} file={files[index]!} crop={crops[index]!} onReady={setReady}
         onChange={crop => setCrops(previous => previous.map((value, i) => i === index ? crop : value))} />
     </fieldset>
     {error && <p role="alert" className="mt-3 text-xs text-danger">{error}</p>}
-    <p className="mt-4 text-xs text-muted">Cropping changes the framing only. Your selected image style is applied after upload. To keep a scene or background, choose None.</p>
+    <p className="mt-4 text-xs text-muted">Review each photo before uploading. The centred 4:5 option preserves transparency; your selected image style is applied after upload. To keep a scene or background, choose None.</p>
     </div>
     <div className="mt-4 flex shrink-0 items-center justify-between gap-2 border-t border-border p-5">
       <button type="button" onClick={() => onComplete(null)} className="rounded-xl border border-border px-4 py-2 text-sm">Cancel</button>

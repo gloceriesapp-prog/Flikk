@@ -6,6 +6,8 @@
 // it through the backend's GET /app-config (cached ~1 min), so a save shows
 // up without an app release. Same load()/save() shape as festival-greeting.
 
+import Link from 'next/link';
+import { RootPromotionEditor } from '@/components/promotions/RootPromotionEditor';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2 } from '@/components/icons';
 import {
@@ -143,7 +145,7 @@ export default function AppContentPage() {
       const copy = Object.fromEntries(rows.filter((row) => row.value.trim()).map((row) => [row.key.trim(), row.value]));
       const res = await fetch('/api/app-content', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Content-Revision': savedAt ?? 'new' },
         body: JSON.stringify({ ...form, copy }),
       });
       const body = await res.json();
@@ -211,6 +213,8 @@ export default function AppContentPage() {
         </div>
       </div>
 
+      <RootPromotionEditor copy={Object.fromEntries(rows.map(row=>[row.key,row.value]))} onChange={(key,value)=>setRows(previous=>previous.map(row=>row.key===key?{...row,value}:row))}/>
+
       <div className="card p-5">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink">UI copy</h2>
@@ -220,8 +224,9 @@ export default function AppContentPage() {
         </div>
         <p className="mb-4 text-xs text-muted">Every text the customer app reads is listed with its built-in default (shown greyed). Type to override; leave empty to keep the default.</p>
 
+        <p className="mb-4 text-xs text-muted">Heading images and copy are managed in <Link className="text-blue-700 underline" href="/section-headings">Section headers</Link>. Those settings are preserved when saving here.</p>
         <div className="flex flex-col gap-2">
-          {rows.filter(row => row.key !== LEGACY_DEMAND && row.key !== LEGACY_RAIN).map((row) => {
+          {rows.filter(row => !row.key.startsWith('app.rootPromotion.') && row.key !== LEGACY_DEMAND && row.key !== LEGACY_RAIN && !row.key.startsWith('home.sectionHeading.')).map((row) => {
             const badKey = keyProblem(row);
             const problem = badKey ?? valueProblem(row);
             const registered = REGISTERED.get(row.key.trim());

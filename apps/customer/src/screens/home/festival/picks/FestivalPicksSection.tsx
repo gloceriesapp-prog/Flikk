@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 // The admin Festival Section's picked products as a Home rail. Renders
@@ -26,7 +27,7 @@ export function FestivalPicksSection({ title }: Props) {
   const sectionTitle = title?.trim() || section.title;
   const preview = section.products.slice(0, RAIL_LIMIT);
   return (
-    <View className="pt-8">
+    <ProductTitleLayout products={preview}><View className="mb-4 pt-6">
       <SectionTitle>{sectionTitle}</SectionTitle>
       <ScrollView
         horizontal
@@ -50,6 +51,6 @@ export function FestivalPicksSection({ title }: Props) {
         preview={preview}
         showDiscountBadge
       />
-    </View>
+    </View></ProductTitleLayout>
   );
 }

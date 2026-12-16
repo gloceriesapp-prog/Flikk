@@ -3,7 +3,7 @@ import { translateUI, useLanguageRender } from "../../../features/language/trans
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCollectionCategories } from './useCollectionCategories';
 import { CategoryDetailContent } from '../../category-detail/CategoryDetailScreen';
-import { catalogueParent, filterCollectionCategory } from './collectionSidebar';
+import { catalogueParent, filterCollectionCategory,type CollectionCategory } from './collectionSidebar';
 import { categoryTileProducts } from './categoryTileProducts';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../../components/ScreenStatusBar';
@@ -23,6 +23,7 @@ import { useProductListLoading } from '../../../components/media/useProductListL
 import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'HomeContentCollection'>;
+const EMPTY_CATEGORIES:CollectionCategory[]=[];
 export function HomeContentCollectionScreen(props: Props) {
   useLanguageRender();
   const { tabKey, sectionId, itemId } = props.route.params;
@@ -61,8 +62,8 @@ function CollectionContent({ route, navigation }: Props) {
   const isCatalogueTile = isCategoryTile && selected?.selection.mode === 'automatic';
   const isProductCollection = isCategoryTile && selected?.selection.mode === 'manual';
   const categoryQuery = useCollectionCategories(isCatalogueTile ? raw : [], selected?.selection.categoryIds ?? []);
-  const scopedCategories = categoryQuery.data ?? [];
-  const categoryProducts = useMemo(() => isCatalogueTile ? filterCollectionCategory(raw, selectedCategoryId) : raw, [isCatalogueTile, raw, selectedCategoryId]);
+  const scopedCategories = categoryQuery.data ?? EMPTY_CATEGORIES;
+  const categoryProducts = useMemo(() => isCatalogueTile ? filterCollectionCategory(raw, selectedCategoryId,scopedCategories) : raw, [isCatalogueTile, raw, selectedCategoryId,scopedCategories]);
   const products = useMemo(() => categoryProducts.map(mapContentProduct), [categoryProducts]);
   const { fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } = inventory;
   const loadMore = useCallback(() => {
@@ -97,7 +98,6 @@ function CollectionContent({ route, navigation }: Props) {
       key={parentCategoryId}
       categoryId={parentCategoryId}
       label={title}
-      showFilters={false}
       productBottomPadding={paddingBottom}
       onBack={() => navigation.goBack()}
       onSearch={() => navigation.navigate('Search')}
@@ -162,7 +162,7 @@ function CollectionContent({ route, navigation }: Props) {
               renderItem={({ item, index }) => (
                 <View className="w-full px-1 pb-6">
                   <ImageRequestPriorityBoundary priority={loading.visibleIndices.has(index) ? 'high' : 'low'}>
-                  <GroceryProductTile product={item} previewOnly={false} />
+                  <GroceryProductTile product={item} previewOnly={false} imageAction={isCategoryTile ? 'add' : 'plus'} />
                   </ImageRequestPriorityBoundary>
                 </View>
               )}

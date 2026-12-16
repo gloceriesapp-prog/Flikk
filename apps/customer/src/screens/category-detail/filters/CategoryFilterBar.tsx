@@ -1,37 +1,44 @@
-import { LocalizedText as Text } from "../../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../../features/language/translate";
-import { Pressable, ScrollView, View } from 'react-native';
-import { ChevronDownIcon, FilterHorizontalIcon } from '@hugeicons/core-free-icons';
-import { AppIcon } from '../../../components/AppIcon';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { translateCopy, translateUI, useLanguageRender } from '../../../features/language/translate';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { APP_FONT } from '../../../theme/fonts';
+import { actionColors } from '../../../theme/tokens';
 import { activeFilterCount, SORT_OPTIONS, type FilterPanel, type ProductFilters } from './productFilters';
 
-interface Props {
-  filters: ProductFilters;
-  onOpen: (panel: FilterPanel) => void;
+function ToolbarIcon({ sort, color }: { sort?: boolean; color: string }) {
+  return <Svg width={19} height={19} viewBox="0 0 24 24" fill="none" accessible={false}>
+    {sort ? <Path d="M3 6h18M6 12h12m-8 6h4" stroke={color} strokeWidth={2.2} strokeLinecap="round" /> : <>
+      <Path d="M3 5h18M3 12h18M3 19h18" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      <Circle cx={8} cy={5} r={2.5} fill="#FFFFFF" stroke={color} strokeWidth={1.8} />
+      <Circle cx={16} cy={12} r={2.5} fill="#FFFFFF" stroke={color} strokeWidth={1.8} />
+      <Circle cx={9} cy={19} r={2.5} fill="#FFFFFF" stroke={color} strokeWidth={1.8} />
+    </>}
+  </Svg>;
 }
-
-export function CategoryFilterBar({ filters, onOpen }: Props) {
+export function CategoryFilterBar({ filters, onOpen }: { filters: ProductFilters; onOpen: (panel: FilterPanel) => void }) {
   useLanguageRender();
-  const count = activeFilterCount(filters);
-  const chips = [
-    { panel: 'sort' as const, label: SORT_OPTIONS.find((option) => option.value === filters.sort)?.shortLabel ?? 'Sort By', active: filters.sort !== 'recommended' },
-    { panel: 'type' as const, get label() { return translateUI("ui.baaddf70fb5d432b", undefined, "Type"); }, active: Boolean(filters.type) },
-    { panel: 'brand' as const, get label() { return translateUI("ui.090ed4316f1d99fd", undefined, "Brand"); }, active: Boolean(filters.brand) },
-  ];
-  return (
-    <View className="h-[64px] overflow-hidden bg-white">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="h-full items-center gap-2 px-2" contentInsetAdjustmentBehavior="never">
-        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.508fc35c9e26a9ca", {value1: count ? `, ${count} active` : ''}, "Product filters{value1}")} onPress={() => onOpen('all')} className="h-11 min-w-11 flex-row items-center justify-center gap-1 rounded-xl border px-2" style={{ borderColor: count ? '#155DFC' : '#DDDFE3', backgroundColor: count ? '#EFF4FF' : '#FFFFFF' }}>
-          <AppIcon icon={FilterHorizontalIcon} size={19} color={count ? '#155DFC' : '#55585D'} strokeWidth={2} />
-          {count > 0 && <Text className="text-[11px] font-bold text-[#155DFC]">{count}</Text>}
-        </Pressable>
-        {chips.map(({ panel, label, active }) => (
-          <Pressable key={panel} accessibilityRole="button" accessibilityLabel={translateUI("ui.9989fa2d2cb9f15e", {value1: panel === 'sort' ? 'Sort by' : label, value2: active ? ', active' : ''}, "{value1}{value2}")} onPress={() => onOpen(panel)} className="h-11 flex-row items-center gap-2 rounded-xl border px-3" style={{ borderColor: active ? '#155DFC' : '#DDDFE3', backgroundColor: active ? '#EFF4FF' : '#FFFFFF' }}>
-            <Text className="text-[13px] font-medium" style={{ color: active ? '#155DFC' : '#55585D' }}>{label}</Text>
-            <AppIcon icon={ChevronDownIcon} size={15} color={active ? '#155DFC' : '#55585D'} strokeWidth={2} />
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
-  );
+  const sorted = filters.sort !== 'recommended';
+  const count = Math.max(0, activeFilterCount(filters) - Number(sorted));
+  const sortLabel = sorted ? SORT_OPTIONS.find(option => option.value === filters.sort)?.shortLabel ?? 'Sort' : 'Sort';
+  return <View testID="category-filter-bar" style={styles.bar}>
+    <Pressable accessibilityRole="button" accessibilityLabel={translateUI('category.sortProducts', undefined, 'Sort products')} accessibilityState={{ selected: sorted }} onPress={() => onOpen('sort')} hitSlop={4} style={[styles.button, sorted && styles.active]}>
+      <Text numberOfLines={1} style={[styles.label, sorted && styles.activeText]}>{translateCopy(sortLabel)}</Text>
+      <ToolbarIcon sort color={sorted ? actionColors.fill : '#182027'} />
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={translateUI('ui.508fc35c9e26a9ca', { value1: count ? `, ${count} active` : '' }, 'Product filters{value1}')} onPress={() => onOpen('all')} hitSlop={4} style={[styles.button, count > 0 && styles.active]}>
+      <Text numberOfLines={1} style={[styles.label, count > 0 && styles.activeText]}>{translateCopy('Filters')}</Text>
+      <ToolbarIcon color={count ? actionColors.fill : '#182027'} />
+      {count > 0 && <View style={styles.count}><Text style={styles.countText}>{count}</Text></View>}
+    </Pressable>
+  </View>;
 }
+const styles = StyleSheet.create({
+  bar: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: '#FFFFFF' },
+  button: { minHeight: 36, flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 9, borderWidth: 1, borderColor: '#DADDE1', backgroundColor: '#FFFFFF', shadowColor: '#27313A', shadowOpacity: 0.07, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  active: { borderColor: actionColors.fill },
+  label: { flexShrink: 1, fontFamily: APP_FONT.semibold, fontSize: 13, lineHeight: 18, color: '#191F26' },
+  activeText: { color: actionColors.fill },
+  count: { minWidth: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: actionColors.fill },
+  countText: { fontFamily: APP_FONT.bold, fontSize: 10, color: '#FFFFFF' },
+});

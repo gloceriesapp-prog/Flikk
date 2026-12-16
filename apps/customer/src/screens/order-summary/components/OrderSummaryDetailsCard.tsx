@@ -1,7 +1,7 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { View } from 'react-native';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 import type { OrderSummary } from '../data';
 
 // Same type scale as Bill details: 15 px grey label on the left, the value
@@ -11,7 +11,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-row items-start justify-between gap-4">
       <Text className="text-[15px] font-medium text-[#737579]">{label}</Text>
-      <Text selectable className="min-w-0 flex-1 text-right text-[15px] leading-[21px] text-[#505257]" style={{ fontFamily: GILROY.semibold }}>{value}</Text>
+      <Text selectable className="min-w-0 flex-1 text-right text-[15px] leading-[21px] text-[#505257]" style={{ fontFamily: APP_FONT.semibold }}>{value}</Text>
     </View>
   );
 }

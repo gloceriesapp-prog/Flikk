@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Product } from '../../screens/home/products/types';
-import { GILROY } from '../../theme/fonts';
+import { APP_FONT } from '../../theme/fonts';
 
 interface Props {
   sellerDetails: NonNullable<Product['sellerDetails']>;
@@ -35,7 +35,7 @@ export function SellerDetailsCard({ sellerDetails }: Props) {
 
   return (
     <View className="bg-white px-4 pb-5 pt-6">
-      <Text accessibilityRole="header" className="mb-4 text-[18px] leading-[25px] text-ink" style={{ fontFamily: GILROY.bold }}>{translateUI("ui.92f20835546e90c8", undefined, "Seller Details")}</Text>
+      <Text accessibilityRole="header" className="mb-4 text-[18px] leading-[25px] text-ink" style={{ fontFamily: APP_FONT.bold }}>{translateUI("ui.92f20835546e90c8", undefined, "Seller Details")}</Text>
 
       <View>
         <View style={clipped ? { maxHeight: PREVIEW_HEIGHT, overflow: 'hidden' } : undefined}>

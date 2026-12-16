@@ -1,3 +1,4 @@
+import { recommendationInStock } from './recommendationInStock';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Full-screen "You might also like" grid — opened by ForgotToAddSection's
@@ -23,13 +24,15 @@ import { translateUI, useLanguageRender } from "../../../features/language/trans
 // grid content below that strip is still a plain white sheet (rounded top
 // corners) — only the header band above it is blurred-through.
 
+import { useState } from 'react';
 import { BlurView } from 'expo-blur';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/AppIcon';
 import { ProductCard } from '../../home/products/ProductCard';
-import { useEverydayEssentials } from '../../home/everyday-essentials/useEverydayEssentials';
+import { useCartRecommendationProducts } from './useCartRecommendationProducts';
 import type { Product } from '../../home/products/types';
 
 const GRID_SIZE = 15;
@@ -55,14 +58,16 @@ function dedupeById(products: Product[]): Product[] {
 
 export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
   useLanguageRender();
-  const { data: catalog = [] } = useEverydayEssentials();
-  const candidates = dedupeById(catalog.filter((product) => !cartItemIds.includes(product.id))).slice(0, GRID_SIZE);
+  const { data: catalog = [] } = useCartRecommendationProducts();
+  const [excludedIds] = useState(() => new Set(cartItemIds));
+  const candidates = dedupeById(catalog.filter((product) => recommendationInStock(product) && !excludedIds.has(product.id))).slice(0, GRID_SIZE);
   const insets = useSafeAreaInsets();
   const topStripHeight = insets.top + TOP_STRIP_EXTRA_HEIGHT;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1">
+      {/* A Modal is its own native root: card photo swipes need a gesture root here. */}
+      <GestureHandlerRootView className="flex-1">
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: topStripHeight }]}>
           <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
           <View className="absolute inset-0 bg-black/10" />
@@ -84,12 +89,12 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
 
             <View className="flex-row flex-wrap gap-x-2.5 gap-y-5">
               {candidates.map((product) => (
-                <ProductCard key={product.id} product={product} widthClassName={CARD_WIDTH} showDiscountBadge />
+                <ProductCard key={product.id} product={product} widthClassName={CARD_WIDTH} cartPreview />
               ))}
             </View>
           </ScrollView>
         </View>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

@@ -32,12 +32,26 @@ import { useCustomerOnboarding } from '../features/customer-onboarding/useCustom
 import { CustomerAccountGate } from '../features/customer-onboarding/CustomerAccountGate';
 import { navigationIntegration } from '../observability/crashReporting';
 
+export const ONBOARDING_STALL_MS = 12_000;
 export function RootNavigator() {
   useLanguageRender();
   useDeliverySettingsSync();
   useNotifications();
   const { accessToken, customerId, isGuest, isHydrated: authHydrated, hydrationError: authError, hydrate: hydrateAuth } = useAuthStore();
   const onboarding = useCustomerOnboarding();
+  // Never spin forever on "Getting your account ready": if the account isn't
+  // loaded within 12 s (a request that hangs instead of failing), show Retry
+  // and Sign out instead.
+  const [accountRetry, setAccountRetry] = useState(0);
+  const [stalledAttempt, setStalledAttempt] = useState<string | null>(null);
+  const waitingForAccount = !!accessToken && !onboarding.data && !onboarding.isError;
+  const accountAttempt = `${customerId}:${onboarding.dataUpdatedAt}:${onboarding.errorUpdatedAt}:${accountRetry}`;
+  const onboardingStalled = waitingForAccount && stalledAttempt === accountAttempt;
+  useEffect(() => {
+    if (!waitingForAccount) return;
+    const timer = setTimeout(() => setStalledAttempt(accountAttempt), ONBOARDING_STALL_MS);
+    return () => clearTimeout(timer);
+  }, [waitingForAccount, accountAttempt]);
   const canEnterApp = !!accessToken ? onboarding.data?.required === false : isGuest;
   useLayoutEffect(() => {
     setNotificationNavigationAllowed(canEnterApp);
@@ -113,7 +127,9 @@ export function RootNavigator() {
       }}
     >
       {accessToken
-        ? <CustomerAccountGate state={onboarding.data} failed={onboarding.isError} onRetry={() => { void onboarding.refetch(); }}><AppNavigator /></CustomerAccountGate>
+        ? <CustomerAccountGate state={onboarding.data} failed={onboarding.isError || onboardingStalled}
+            onRetry={() => { setAccountRetry(value => value + 1); void onboarding.refetch({ cancelRefetch: true }); }}
+            onSignOut={() => { void useAuthStore.getState().clear(); }}><AppNavigator /></CustomerAccountGate>
         : isGuest ? <AppNavigator /> : <AuthNavigator />}
     </NavigationContainer>
   );

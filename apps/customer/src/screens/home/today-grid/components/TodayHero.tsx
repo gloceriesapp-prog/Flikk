@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, View } from 'react-native';
 import { AppImage } from '../../../../components/AppImage';
 import type { GridCard, ProductPeek } from '../api';
-import { BORDER, RADIUS, TAG_LEAD_BG, TAG_VALUE_BG, TAG_VALUE_TEXT, titleMetrics, twoLineTitle } from '../layout';
+import { CARD_BG, CARD_SHADOW, CARD_TITLE, RADIUS, TAG_LEAD_BG, TAG_VALUE_BG, TAG_VALUE_TEXT, titleMetrics, twoLineTitle } from '../layout';
 import { CardTag } from './CardTag';
 
 export const ROTATE_MS = 3000;
@@ -12,7 +12,7 @@ const SLIDE_MS = 450;
 const rupees = (value: number) => `₹${Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2)}`;
 type Slide = { key: string; name: string; price: number | null; mrp: number | null; imageUrl: string | null };
 
-// Tall deal card: tag tab, title, then its products (up to 4) sliding right
+// Tall deal card (two rows): curved tag cap, title, then its products (up to 4) sliding right
 // to left every 3 s: MRP struck on the dark chip (only when real), store
 // price on the lime chip, name, photo at the foot.
 export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; width: number; height: number; onPress: () => void }) {
@@ -24,20 +24,23 @@ export function TodayHero({ hero, width, height, onPress }: { hero: GridCard; wi
   const first = slides[0];
   const title = titleMetrics(width);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" testID="today-hero"
-      accessibilityLabel={translateUI("ui.c73dad81c257495e", {value1: hero.title, value2: hero.tag, value3: first?.price != null ? `. ${first.name ? `${first.name}, ` : ''}${rupees(first.price)}` : ''}, "{value1}, {value2}{value3}")}
-      className="items-center overflow-hidden bg-white active:opacity-90"
-      style={{ width, height, borderRadius: RADIUS, borderWidth: 1, borderColor: BORDER }}>
-      <CardTag label={hero.tag} />
-      {/* Same title size and two-line box as the other cards. */}
-      <Text numberOfLines={2} className="mt-1.5 px-1.5 text-center font-semibold tracking-[-0.2px] text-ink"
-        style={{ fontSize: title.size, lineHeight: title.line, height: title.height }}>{twoLineTitle(hero.title)}</Text>
-      <View className="w-full flex-1 overflow-hidden">
-        <Animated.View className="h-full flex-row" style={{ width: width * track.length, transform: [{ translateX: x }] }} testID="today-hero-track">
-          {track.map((slide) => <HeroSlide key={slide.key} slide={slide} width={width} />)}
-        </Animated.View>
-      </View>
-    </Pressable>
+    // Shadow on a wrapper: the card itself clips its photos (and iOS would clip the shadow).
+    <View style={{ width, height, borderRadius: RADIUS, backgroundColor: CARD_BG, ...CARD_SHADOW }}>
+      <Pressable onPress={onPress} accessibilityRole="button" testID="today-hero"
+        accessibilityLabel={translateUI("ui.c73dad81c257495e", {value1: hero.title, value2: hero.tag, value3: first?.price != null ? `. ${first.name ? `${first.name}, ` : ''}${rupees(first.price)}` : ''}, "{value1}, {value2}{value3}")}
+        className="items-center overflow-hidden active:opacity-90"
+        style={{ width, height, borderRadius: RADIUS, backgroundColor: CARD_BG }}>
+        <CardTag label={hero.tag} hero width={width} />
+        {/* Same title size and two-line box as the other cards. */}
+        <Text numberOfLines={2} className="mt-2 px-2 text-center font-bold tracking-[-0.2px]"
+          style={{ fontSize: title.size, lineHeight: title.line, height: title.height, color: CARD_TITLE }}>{twoLineTitle(hero.title)}</Text>
+        <View className="w-full flex-1 overflow-hidden">
+          <Animated.View className="h-full flex-row" style={{ width: width * track.length, transform: [{ translateX: x }] }} testID="today-hero-track">
+            {track.map((slide) => <HeroSlide key={slide.key} slide={slide} width={width} />)}
+          </Animated.View>
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
@@ -55,7 +58,7 @@ function HeroSlide({ slide, width }: { slide: Slide; width: number }) {
         <View className="rounded-xl px-3 py-0.5" style={{ backgroundColor: TAG_VALUE_BG }}>
           <Text className="text-[20px] font-bold tracking-[-0.4px]" style={{ color: TAG_VALUE_TEXT }}>{rupees(slide.price)}</Text>
         </View>
-        {slide.name ? <Text numberOfLines={2} className="mt-1 px-1.5 text-center text-[13px] font-semibold leading-[16px] text-ink">{slide.name}</Text> : null}
+        {slide.name ? <Text numberOfLines={2} className="mt-1 px-1.5 text-center text-[13px] font-semibold leading-[16px]" style={{ color: CARD_TITLE }}>{slide.name}</Text> : null}
       </View>}
       {/* Photo fills everything below, flush with the card's bottom edge. */}
       <View className="w-full flex-1 justify-end pt-2">

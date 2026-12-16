@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { Pressable, View } from 'react-native';
@@ -20,7 +21,7 @@ interface Props {
 export function RegionalShopCard({ name, products, isOpen, distanceLabel, previewOnly = false, onOpen, buttonLabel = 'View store', showButton = true }: Props) {
   useLanguageRender();
   return (
-    <View className="w-[308px] overflow-hidden rounded-[28px] border border-gray-200 bg-white p-4">
+    <ProductTitleLayout products={products.slice(0, 3)}><View className="w-[308px] overflow-hidden rounded-[28px] border border-gray-200 bg-white p-4">
       <View className="flex-row items-center gap-1.5 self-start rounded-full bg-[#155DFC]/[0.08] px-2.5 py-1.5">
         <AppIcon icon={Store03Icon} size={13} color="#155DFC" strokeWidth={2} />
         <Text className="text-[12px] font-semibold text-[#155DFC]">{translateUI("ui.a994cd47d47c8a03", undefined, "Nearby")}</Text>
@@ -50,6 +51,6 @@ export function RegionalShopCard({ name, products, isOpen, distanceLabel, previe
         <Text className={`text-[14px] font-semibold ${onOpen ? 'text-[#374151]' : 'text-[#6B7280]'}`}>{buttonLabel}</Text>
         <AppIcon icon={ArrowRight01Icon} size={18} color={onOpen ? '#374151' : '#6B7280'} strokeWidth={2} />
       </Pressable>}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

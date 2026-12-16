@@ -1,4 +1,5 @@
 import { translateUI , useLanguageRender} from "../../../features/language/translate";
+import { SectionHeadingScope } from '../section-heading/SectionHeadingScope';
 import { NewForYouSection } from '../new-for-you/NewForYouSection';
 // Home All tab renders sections in the order configured in Admin.
 
@@ -35,9 +36,17 @@ import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { SeasonalSection } from '../seasonal/SeasonalSection';
 import { HomeCategoryButton, HomeProductCollectionButton } from '../components/HomeSectionButton';
 import { HomeSectionBanner } from '../components/HomeSectionBanner';
+import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
 import { TodayGridSection } from '../today-grid/TodayGridSection';
+import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { AppStackParamList } from '../../../navigation/types';
+import { DesignedProductBand } from '../content/DesignedProductBand';
+import { ContentProducts } from '../content/ContentProducts';
+import type { HomeContentSection } from '../content/contracts';
 
 export type HomeSectionItem = HomeBrowseItem;
 
@@ -86,7 +95,7 @@ const renderPickedSection: RenderSection = (ctx, copy, config) => {
     <>
       <ProductSection title={copy.title} subtitle={copy.subtitle} products={preview} layout={layout} />
       {config.sourceCategoryId
-        ? <HomeCategoryButton title={copy.title} categoryId={config.sourceCategoryId} preview={preview} />
+        ? <HomeCategoryButton title={copy.title} categoryId={config.sourceCategoryId} preview={preview} products={products} />
         : <HomeProductCollectionButton label={translateUI("ui.bc9f6e64fddd13f2", {value1: copy.title}, "See all {value1}")} title={copy.title} products={products} preview={preview} />}
     </>
   );
@@ -104,7 +113,7 @@ const SECTION_REGISTRY: Record<string, RenderSection> = {
   // inactive or empty (FestivalPicksSection.tsx, SeasonalSection.tsx).
   'festival-picks': (_ctx, c) => <FestivalPicksSection title={c.title} />,
   'seasonal': (_ctx, c) => <SeasonalSection title={c.title} subtitle={c.subtitle} />,
-  'nearby-stores': () => <NearbyStoresSection />,
+  'nearby-stores': (_ctx, copy) => <NearbyStoresSection title={copy.title} subtitle={copy.subtitle} />,
   // Pre-order only products (admin "Pre-order only"); nowhere else on Home.
   'preorders': (_ctx, c, cfg) => <PreorderSection title={c.title} bannerImageUrl={cfg.bannerImageUrl} />,
   'trending': (ctx, c, cfg) => <TrendingSection title={c.title} subtitle={c.subtitle} products={ctx.rows.trending} layout={layoutFor(cfg)} />,
@@ -153,7 +162,32 @@ const HomeSection = memo(function HomeSection({
   shortcutsBackground: string;
 }) {
   useLanguageRender();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const sectionKey = config.key;
+  // A product section shown as a band uses the same band and white cards as
+  // the Grocery/Fresh tabs; its banner image becomes the band's header art.
+  const bandProducts = config.band
+    ? (ctx.picks[sectionKey]?.length ? ctx.picks[sectionKey] : ctx.rows[sectionKey as ProductRowKey] ?? EMPTY_PRODUCTS)
+      .filter((product) => product.isAvailable !== false)
+    : EMPTY_PRODUCTS;
+  if (config.band && bandProducts.length) {
+    const layout = layoutFor(config);
+    const preview = bandProducts.slice(0, homePreviewLimit(layout));
+    const section = {
+      id: sectionKey, kind: 'products', title: copy.title, subtitle: copy.subtitle ?? '', imageUrl: config.bannerImageUrl ?? '',
+      imageAspectRatio: 390 / 118, backgroundColor: bgColor ?? '', textColor: config.textColor ?? undefined,
+      bandTheme: config.bandTheme ?? undefined, style: 'band', layout, columns: 3, showProductImages: true,
+    } as unknown as HomeContentSection;
+    const openAll = bandProducts.length > preview.length ? () => config.sourceCategoryId
+      ? navigation.navigate('CategoryDetail', { categoryId: config.sourceCategoryId, label: copy.title })
+      : navigation.navigate('HomeSectionCollection', { title: copy.title, products: bandProducts })
+      : undefined;
+    return <SectionHeadingScope scope="all" id={sectionKey}>
+      <DesignedProductBand section={section} productCount={bandProducts.length} onSeeAll={openAll}>
+        <ContentProducts products={preview} section={section} />
+      </DesignedProductBand>
+    </SectionHeadingScope>;
+  }
   const node = renderSection(ctx, copy, config);
   const collectionLabel = !config.sourceCategoryId && COLLECTION_LABELS[sectionKey];
   if (!node) {
@@ -162,14 +196,8 @@ const HomeSection = memo(function HomeSection({
     // genuinely empty (loaded, no data), render nothing.
     return loading ? <View><SectionSkeleton /></View> : null;
   }
-  return (
-    <View style={isQuickLeading ? {
-      backgroundColor: shortcutsBackground,
-      borderBottomLeftRadius: 28,
-      borderBottomRightRadius: 28,
-      overflow: 'hidden',
-      paddingBottom: 24,
-    } : bgColor ? { backgroundColor: bgColor } : undefined}>
+  const body = (
+    <>
       {sectionKey !== 'preorders' && supportsHomeBanner(sectionKey) && (
         <HomeSectionBanner imageUrl={config.bannerImageUrl} title={copy.title} />
       )}
@@ -183,7 +211,26 @@ const HomeSection = memo(function HomeSection({
           showDiscountBadge
         />
       )}
+    </>
+  );
+  if (config.band) return (
+    <SectionHeadingScope scope="all" id={config.key}>
+      <HomeSectionBand theme={config.bandTheme} backgroundColor={bgColor} textColor={config.textColor}
+        title={copy.title} subtitle={copy.subtitle}>{body}</HomeSectionBand>
+    </SectionHeadingScope>
+  );
+  return (
+    <SectionHeadingScope scope="all" id={config.key}>
+    <View style={isQuickLeading ? {
+      backgroundColor: shortcutsBackground,
+      borderBottomLeftRadius: 28,
+      borderBottomRightRadius: 28,
+      overflow: 'hidden',
+      paddingBottom: 24,
+    } : bgColor ? { backgroundColor: bgColor } : undefined}>
+      {body}
     </View>
+    </SectionHeadingScope>
   );
 });
 
@@ -271,7 +318,9 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
     // "Today on Gloceries" leads Home.
-    const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> }];
+    const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> },
+      // Admin's "Bestsellers in your area" tabs, right under the Today grid.
+      { key: 'area-bestsellers', node: <AreaBestsellersSection /> }];
     if (welcomeOn) items.push({
       key: 'welcome-banner',
       getImageUrls: () => [welcomeImage],

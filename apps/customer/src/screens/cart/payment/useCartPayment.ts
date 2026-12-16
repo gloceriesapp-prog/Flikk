@@ -1,6 +1,6 @@
 import { readAttempt, closeSavedAttempt, saveAttempt, clearAttempt, clearCommittedAttempt, newAttemptId, findAttempt, attemptTarget } from '../../../features/checkout-recovery/attemptStorage';
 import { beginCheckoutFlow } from '../../../features/checkout-recovery/checkoutActivity';
-// Cart owns order placement; an explicit UPI selection requests one checkout.
+// Cart owns explicit order confirmation; choosing a method never starts payment.
 // See ../README.md for confirmation, persistence and navigation flows.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CheckoutQuote } from '../../../api/checkout';

@@ -3,7 +3,7 @@ import { translateUI, useLanguageRender } from "../../../features/language/trans
 import { View } from 'react-native';
 import { RupeePrice } from '../../../components/RupeePrice';
 import { IconlyReceipt } from '../../../components/icons/IconlyReceipt';
-import { GILROY } from '../../../theme/fonts';
+import { APP_FONT } from '../../../theme/fonts';
 import type { OrderSummary } from '../data';
 import { OrderSummaryBillRow } from './OrderSummaryBillRow';
 
@@ -31,7 +31,7 @@ export function OrderSummaryBillCard({ summary }: { summary: OrderSummary }) {
       </View>
       <View className="flex-row items-center justify-between gap-3 border-t border-gray-100 pt-4">
         <Text className="flex-1 text-[16px] font-semibold text-black">{translateUI("ui.20f3f9a87a9f694b", undefined, "Grand Total")}</Text>
-        <RupeePrice amount={summary.total.toFixed(2)} size={18} style={{ fontFamily: GILROY.semibold }} color="#000000" />
+        <RupeePrice amount={summary.total.toFixed(2)} size={18} style={{ fontFamily: APP_FONT.semibold }} color="#000000" />
       </View>
     </View>
   );

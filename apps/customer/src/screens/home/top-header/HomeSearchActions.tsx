@@ -27,7 +27,7 @@ export function HomeSearchActions() {
     });
   }
   return <>
-    <View className="h-[52px] flex-row items-center rounded-[17px] bg-[#F1F2F4] px-0.5">
+    <View className="h-[52px] flex-row items-center rounded-[17px] border border-[#E3E7ED] bg-[#F5F7FA] px-0.5">
       <View ref={languageButton} collapsable={false}>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.b8352b44a588721c", undefined, "App language")} accessibilityState={{ expanded: anchor !== null }} onPress={openLanguages}
         className="h-11 w-11 items-center justify-center active:opacity-60">

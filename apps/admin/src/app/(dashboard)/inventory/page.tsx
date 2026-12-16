@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronDown, Home, Image as ImageIcon, IndianRupee, Pencil, Plus, Search, Trash2, X } from '@/components/icons';
 import clsx from 'clsx';
+import { VisibilitySwitch } from '@/components/inventory/VisibilitySwitch';
 import { formatNumber } from '@/lib/format';
 import type { NewProductInput, Product, StockStatus } from '@/lib/types';
 import { fetchProducts, fetchStoreOptions, type StoreOption } from '@/lib/supabase/products';
@@ -28,6 +29,8 @@ import { ShowOnHomeModal } from '@/components/home/ShowOnHomeModal';
 import { saveProductHomeSections } from '@/components/home/HomeSectionChecklist';
 import { toast } from '@/components/ui/Toast';
 import { AddProductModal } from '@/components/inventory/AddProductModal';
+import { CutoutBadge, ShadowBulkBar, ShadowToggleButton } from '@/components/inventory/ProductShadowControls';
+import { RequestedCataloguePanel } from '@/features/kitchen-catalogue/RequestedCataloguePanel';
 
 const STOCK_STYLES: Record<StockStatus, string> = {
   in_stock: 'bg-green-50 text-success',
@@ -49,12 +52,16 @@ export default function InventoryPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
   const [storeId, setStoreId] = useState('all');
+  // Live = customers can see it in the app; Hidden = customer_visible is false.
+  const [visibility, setVisibility] = useState<'all' | 'live' | 'hidden'>('all');
   const [editing, setEditing] = useState<Product | null>(null);
   // Set when a product was just added with Premium picked (EditProductModal premiumStart).
   const [premiumStart, setPremiumStart] = useState<{ preset: PresetId; color: string | null } | undefined>();
   const [showingOnHome, setShowingOnHome] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
   const [fixingPhotos, setFixingPhotos] = useState(false);
+  // Products ticked for the shadow / background-removal bulk actions.
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   // Two-step inline delete: first click arms, second click (while armed)
   // commits — no window.confirm. deleteError surfaces the 409 per row.
   const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null);
@@ -179,7 +186,8 @@ export default function InventoryPage() {
       const matchesQuery =
         p.name.toLowerCase().includes(query.trim().toLowerCase()) ||
         p.storeName.toLowerCase().includes(query.trim().toLowerCase());
-      return matchesCategory && matchesStore && matchesQuery;
+      const matchesVisibility = visibility === 'all' || (visibility === 'hidden') === (p.customerVisible === false);
+      return matchesCategory && matchesStore && matchesQuery && matchesVisibility;
     });
     const deduped = storeId === 'all' ? dedupeCheapest(base) : base;
     return deduped.sort((a, b) => (category === 'All' ? a.price - b.price : 0));
@@ -354,6 +362,28 @@ export default function InventoryPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Customer visibility" className="flex rounded-full bg-accent p-1">
+            {([
+              ['all', 'All', products.length],
+              ['live', 'Live', products.filter((p) => p.customerVisible !== false).length],
+              ['hidden', 'Hidden', products.filter((p) => p.customerVisible === false).length],
+            ] as const).map(([value, label, count]) => (
+              <button
+                key={value}
+                role="tab"
+                aria-selected={visibility === value}
+                onClick={() => setVisibility(value)}
+                className={clsx(
+                  'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                  visibility === value ? 'bg-card text-ink shadow-sm' : 'text-muted hover:text-ink',
+                )}
+              >
+                {value !== 'all' && <span className={clsx('h-1.5 w-1.5 rounded-full', value === 'live' ? 'bg-emerald-500' : 'bg-gray-400')} />}
+                {label}
+                <span className="tabular-nums text-muted">{count}</span>
+              </button>
+            ))}
+          </div>
           <div className="relative">
             <select
               value={storeId}
@@ -387,9 +417,16 @@ export default function InventoryPage() {
         </div>
       </div>
 
+      <ShadowBulkBar selected={products.filter(p => selectedIds.has(p.id))} onClear={() => setSelectedIds(new Set())}
+        onUpdated={changes => setProducts(list => list.map(p => { const change = changes.find(c => c.id === p.id); return change ? { ...p, ...change.patch } : p; }))} />
+
+      {!loading && !loadError && <RequestedCataloguePanel products={products} onEdit={setEditing} query={query} />}
+
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {filtered.map((product) => (
           <div key={product.id} className="flex items-center gap-4 card p-3 pr-4">
+            <input type="checkbox" aria-label={`Select ${product.name}`} checked={selectedIds.has(product.id)}
+              onChange={() => setSelectedIds(ids => { const next = new Set(ids); if (!next.delete(product.id)) next.add(product.id); return next; })} />
             {/* The photo exactly as the customer app's product card shows it:
                 same 4:4.5 frame, #F9FAFB background, thin border and rounded
                 corners, photo filling the frame (the app's 'cover'), so what
@@ -426,6 +463,12 @@ export default function InventoryPage() {
                   <span className={clsx('rounded-full px-2.5 py-1 text-[11px] font-semibold', STOCK_STYLES[product.stockStatus])}>
                     {STOCK_LABELS[product.stockStatus]}
                   </span>
+                  <CutoutBadge product={product} />
+                  <VisibilitySwitch product={product}
+                    onChange={visible => setProducts(list => list.map(p => p.id === product.id ? { ...p, customerVisible: visible } : p))} />
+                  {!product.imageUrl?.trim() && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">Image pending</span>}
+                  {product.imageUrl && <ShadowToggleButton product={product}
+                    onChange={enabled => setProducts(list => list.map(p => p.id === product.id ? { ...p, shadowEnabled: enabled } : p))} />}
                   {product.approvalStatus === 'pending' && (
                     <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
                       Pending approval

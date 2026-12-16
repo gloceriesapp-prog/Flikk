@@ -1,4 +1,3 @@
-import { useHomeContentTranslations } from '../../../features/language/content/useHomeContentTranslations';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -41,7 +40,9 @@ export function useHomeContent() {
           const content = validateContent({
             ...row.content,
             ...(row.freshTabs ? { freshTabs: row.freshTabs } : {}),
+            ...(row.freshTabImages ? { freshTabImages: row.freshTabImages } : {}),
             sections: row.content.sections.map(section => ({ ...section,
+              ...row.sectionDesigns?.[section.id],
               ...(row.freshSectionPlacements?.[section.id] ? { freshPlacement: row.freshSectionPlacements[section.id] } : {}),
             })),
           });
@@ -77,6 +78,5 @@ export function useHomeContent() {
     refetchInterval: false,
     refetchOnReconnect: 'always',
   });
-  const data = useHomeContentTranslations(query.data);
-  return { ...query, data };
+  return query;
 }

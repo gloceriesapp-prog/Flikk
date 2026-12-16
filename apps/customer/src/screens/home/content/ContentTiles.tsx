@@ -7,7 +7,7 @@ import { AppImage } from '../../../components/AppImage';
 import type { ApiProduct } from '../../../api/products';
 import { categoryCardStyle, hasContentSelection, selectContentProducts, type HomeContentKey, type HomeContentSection, type HomeContentItem } from './contracts';
 import { PhotoCategoryRail } from './PhotoCategoryRail';
-import { GroceryCategoryGrid } from '../groceries/shop-by-category/GroceryCategoryGrid';
+import { GroceryCategoryCards } from '../groceries/shop-by-category/GroceryCategoryCards';
 
 export function ContentTiles({
   section,
@@ -33,10 +33,10 @@ export function ContentTiles({
   const imageForItem = (item: HomeContentItem) =>
     item.imageUrl ||
     (hasContentSelection(item.selection) ? selectContentProducts(products, item.selection) : []).find((product) => product.image_url)?.image_url || undefined;
-  // Grocery always follows the four-column Categories page layout, including
-  // sections saved with older column counts or photo/horizontal presentation.
+  // Grocery always shows its categories as a horizontal row of promo cards,
+  // whatever column count or presentation the section was saved with.
   if (section.kind === 'categories' && (tabKey === 'grocery' || featuredCategories)) {
-    return <GroceryCategoryGrid items={items} imageForItem={imageForItem} onOpen={onOpen} />;
+    return <GroceryCategoryCards items={items} imageForItem={imageForItem} onOpen={onOpen} />;
   }
   if (section.kind === 'categories' && categoryCardStyle(section, tabKey) === 'photo') {
     return <PhotoCategoryRail items={items} imageForItem={imageForItem} onOpen={onOpen} />;
@@ -73,7 +73,7 @@ export function ContentTiles({
         </View>
         <Text
           numberOfLines={2}
-          className="min-h-8 text-center text-[13px] font-bold leading-[17px] text-ink"
+          className="min-h-8 text-center text-[13px] font-semibold leading-[17px] tracking-[-0.1px] text-black"
         >
           {item.title}
         </Text>

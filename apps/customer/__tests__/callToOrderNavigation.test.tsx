@@ -8,7 +8,7 @@ jest.mock('../src/features/language/translate', () => ({ translateCopy: (text: s
 jest.mock('../src/features/language/LocalizedText', () => ({ LocalizedText: jest.requireActual('react-native').Text }));
 
 it('replaces Buy again with the Pre-order shopping tab', () => {
-  expect(BOTTOM_NAV_TABS.map(tab => tab.id)).toEqual(['home', 'categories', 'pre-order', 'store']);
+  expect(BOTTOM_NAV_TABS.map(tab => tab.id)).toEqual(['home', 'categories', 'pre-order']);
   expect(BOTTOM_NAV_TABS[2].label).toBe('Pre-order');
 });
 it('opens the requested phone number from the call button', async () => {
