@@ -317,7 +317,7 @@ it('offers a fresh native map instance when loading stalls', async () => {
 });
 
 
-it('keeps the single live pin and confirmed coordinates on small GPS refinements without waiting for camera movement', async () => {
+it('locks the pin on a precise fix and ignores small GPS wobble afterwards', async () => {
   mockLiveFix = { latitude: 13.2, longitude: 74.7, accuracy: 5, timestamp: Date.now() };
   const view = await render(screen({ fromGps: true }));
   await fireEvent(view.getByTestId('map'), 'onMapReady');
@@ -326,7 +326,7 @@ it('keeps the single live pin and confirmed coordinates on small GPS refinements
   await settleTimers();
   mockLiveFix = { ...mockLiveFix, latitude: 13.20001, timestamp: Date.now() };
   await view.rerender(screen({ fromGps: true }));
-  const target = { latitude: 13.20001, longitude: 74.7 };
+  const target = { latitude: 13.2, longitude: 74.7 };
   expect(view.getByTestId('live-location-pin')).toBeTruthy();
   expect(view.getByTestId('live-location-pulse')).toBeTruthy();
   expect(view.queryByTestId('device-location-dot-marker')).toBeNull();
@@ -334,6 +334,45 @@ it('keeps the single live pin and confirmed coordinates on small GPS refinements
   expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
   await pressConfirm(view);
   expect(mockSetLocation).toHaveBeenCalledWith(expect.objectContaining(target));
+});
+
+it('never places the pin on a coarse fix, then moves it once a precise one arrives', async () => {
+  const geocoding = require('../src/location/geocoding');
+  const originalPermission = geocoding.requestLocationPermission;
+  geocoding.requestLocationPermission = async () => true;
+  try {
+  mockLiveFix = { latitude: 13.25, longitude: 74.75, accuracy: 400, timestamp: Date.now() };
+  const view = await render(screen({}));
+  await fireEvent(view.getByTestId('map'), 'onMapReady');
+  await fireEvent(view.getByTestId('map'), 'onMapLoaded');
+  await layoutAddressCard(view);
+  await settleTimers();
+  expect(mockAnimateCamera).not.toHaveBeenCalled();
+  expect(view.getByTestId('locating-cover')).toBeTruthy();
+  mockLiveFix = { latitude: 13.2, longitude: 74.7, accuracy: 12, timestamp: Date.now() };
+  await view.rerender(screen({}));
+  await settleTimers();
+  expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
+  expect(view.queryByTestId('locating-cover')).toBeNull();
+  } finally { geocoding.requestLocationPermission = originalPermission; }
+});
+
+it('moves a placed pin only for a clearly more precise reading', async () => {
+  mockLiveFix = { latitude: 13.2, longitude: 74.7, accuracy: 45, timestamp: Date.now() };
+  const view = await render(screen({}));
+  await fireEvent(view.getByTestId('map'), 'onMapReady');
+  await fireEvent(view.getByTestId('map'), 'onMapLoaded');
+  await layoutAddressCard(view);
+  await settleTimers();
+  expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
+  mockLiveFix = { latitude: 13.2002, longitude: 74.7, accuracy: 40, timestamp: Date.now() };
+  await view.rerender(screen({}));
+  await settleTimers();
+  expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
+  mockLiveFix = { latitude: 13.2003, longitude: 74.7, accuracy: 8, timestamp: Date.now() };
+  await view.rerender(screen({}));
+  await settleTimers();
+  expect(mockAnimateCamera).toHaveBeenCalledTimes(2);
 });
 
 it('requests a fresh acquisition instead of reusing the previous cached point', async () => {

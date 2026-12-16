@@ -75,7 +75,7 @@ export function SelectLocationScreen({navigation}:Props){
    {searching?<ActivityIndicator color="#F81947"/>:suggestions.length?suggestions.map(label=><Pressable accessibilityRole="button" accessibilityLabel={label} key={label} disabled={resolving} onPress={()=>void search(label)} style={styles.result}>
     <IconlySearch size={20} color="#737B91"/><Text style={styles.resultText}>{label}</Text></Pressable>):<Text style={styles.empty}>{translateCopy('No results found. Try another area or landmark.')}</Text>}
   </View>:<>
-   <LocationSelectionActions onAdd={()=>navigation.navigate('LocationSearch',{...(location??{}),intent:'address-book'})} onShare={()=>void share()} onRequest={()=>void request()}/>
+   <LocationSelectionActions onAdd={()=>navigation.navigate('LocationSearch',{intent:'address-book'})} onShare={()=>void share()} onRequest={()=>void request()}/>
    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} disabled={locating} onPress={()=>void selectCurrentLocation()} style={styles.current}>
     {locating?<ActivityIndicator size="small"/>:<IconlySend size={18}/>}<Text style={styles.currentText}>{translateCopy('Use current location')}</Text></Pressable>
    <Text style={styles.section}>{translateCopy('All saved addresses')}</Text>
