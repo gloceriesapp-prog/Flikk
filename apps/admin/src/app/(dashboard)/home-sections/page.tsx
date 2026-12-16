@@ -46,6 +46,7 @@ interface HomeSection {
   band?: boolean;
   band_theme?: string | null;
   text_color?: string | null;
+  view_all_color?: string | null;
 }
 
 type BandTheme = keyof typeof BAND_THEMES;
@@ -403,6 +404,14 @@ export default function HomeSectionsPage() {
                         <input value={s.text_color ?? ''} maxLength={7} onChange={(e) => patch(s.key, { text_color: e.target.value })} placeholder="#7A2E10" className={clsx(inputClass, 'flex-1')} />
                       </div>
                     </div>}
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-muted">View All button colour (white if empty)</label>
+                      <div className="flex items-center gap-2">
+                        <input type="color" value={s.view_all_color && HEX.test(s.view_all_color) ? s.view_all_color : '#ffffff'} onChange={(e) => patch(s.key, { view_all_color: e.target.value.toUpperCase() })} className="h-9 w-10 rounded-lg border border-border bg-card" />
+                        <input value={s.view_all_color ?? ''} maxLength={7} onChange={(e) => patch(s.key, { view_all_color: e.target.value || null })} placeholder="#FFFFFF" className={clsx(inputClass, 'flex-1')} />
+                        {s.view_all_color && <button type="button" className="btn btn-ghost" onClick={() => patch(s.key, { view_all_color: null })}>Reset</button>}
+                      </div>
+                    </div>
                   </>}
                 </div>}
                 <div className="grid grid-cols-2 gap-2">

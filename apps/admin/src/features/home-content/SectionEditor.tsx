@@ -118,6 +118,14 @@ export function SectionEditor({
                 <input className={inputClass} value={section.textColor ?? ''} placeholder="#7A2E10" maxLength={7} onChange={event => update({ textColor: event.target.value })} />
               </div>
             </Field>
+            <Field label="View All button colour" hint="Six-digit hex. Leave empty for white; the label turns white on dark colours.">
+              <div className="flex items-center gap-2">
+                <input type="color" aria-label="Pick View All button colour" className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-200"
+                  value={/^#[0-9a-f]{6}$/i.test(section.viewAllColor ?? '') ? section.viewAllColor : '#FFFFFF'}
+                  onChange={event => update({ viewAllColor: event.target.value.toUpperCase() })} />
+                <input className={inputClass} value={section.viewAllColor ?? ''} placeholder="#FFFFFF" maxLength={7} onChange={event => update({ viewAllColor: event.target.value || undefined })} />
+              </div>
+            </Field>
           </div>
           <div className="relative overflow-hidden rounded-xl p-5" style={{ background: premiumPalette ? `linear-gradient(${premiumPalette.top}, ${premiumPalette.bottom})` : /^#[0-9a-f]{6}$/i.test(section.backgroundColor) ? section.backgroundColor : '#FBE0C2', color: premiumPalette?.title || (/^#[0-9a-f]{6}$/i.test(section.textColor ?? '') ? section.textColor : '#7A2E10') }}>
             <div className="flex min-h-24 items-center gap-3">
@@ -441,6 +449,14 @@ export function SectionEditor({
                   value={/^#[0-9a-f]{6}$/i.test(section.textColor ?? '') ? section.textColor : '#7A2E10'}
                   onChange={event => update({ textColor: event.target.value.toUpperCase() })} />
                 <input className={inputClass} value={section.textColor ?? ''} placeholder="#7A2E10" maxLength={7} onChange={event => update({ textColor: event.target.value })} />
+              </div>
+            </Field>
+            <Field label="View All button colour" hint="Six-digit hex. Leave empty for white; the label turns white on dark colours.">
+              <div className="flex items-center gap-2">
+                <input type="color" aria-label="Pick View All button colour" className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-200"
+                  value={/^#[0-9a-f]{6}$/i.test(section.viewAllColor ?? '') ? section.viewAllColor : '#FFFFFF'}
+                  onChange={event => update({ viewAllColor: event.target.value.toUpperCase() })} />
+                <input className={inputClass} value={section.viewAllColor ?? ''} placeholder="#FFFFFF" maxLength={7} onChange={event => update({ viewAllColor: event.target.value || undefined })} />
               </div>
             </Field>
           </div>

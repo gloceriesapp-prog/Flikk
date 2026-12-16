@@ -29,7 +29,8 @@ export function parseHomeSections(value: unknown): HomeSectionConfig[] {
       ...(s.displayLayout === undefined ? {} : { displayLayout: isHomeProductLayout(s.displayLayout) ? s.displayLayout : null }),
       ...(s.band === true ? { band: true,
         bandTheme: typeof s.bandTheme === 'string' && Object.hasOwn(BAND_THEMES, s.bandTheme) ? s.bandTheme as BandTheme : null,
-        textColor: typeof s.textColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.textColor) ? s.textColor : null } : {}),
+        textColor: typeof s.textColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.textColor) ? s.textColor : null,
+        viewAllColor: typeof s.viewAllColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.viewAllColor) ? s.viewAllColor : null } : {}),
     };
   });
 }

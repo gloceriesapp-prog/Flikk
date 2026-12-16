@@ -37,9 +37,16 @@ interface HomeSectionRow {
   band: boolean;
   band_theme: string | null;
   text_color: string | null;
+  // Band "View All" fill (migration 20261216200000); white when null.
+  view_all_color?: string | null;
 }
 
 const SELECT = 'key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, use_premium_images, starts_at, ends_at, display_layout, banner_image_url, source_category_id, band, band_theme, text_color';
+// False once Postgres reports view_all_color missing (migration not applied
+// yet): the page keeps loading and saving everything else.
+let viewAllColumn = true;
+const missingViewAll = (error: { code?: string; message?: string } | null) =>
+  error?.code === '42703' && /view_all_color/.test(error.message ?? '');
 
 function clean(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -75,24 +82,33 @@ function parseBand(key: string, r: Record<string, unknown>) {
   if (theme && !Object.hasOwn(BAND_THEMES, theme)) throw new Error('Choose a supported band theme.');
   const text = clean(r.text_color);
   if (text && !/^#[0-9a-f]{6}$/i.test(text)) throw new Error('Band text colour must be a six-digit hex such as #7A2E10.');
-  return { band, band_theme: band ? theme : null, text_color: band ? text : null };
+  const viewAll = clean(r.view_all_color);
+  if (viewAll && !/^#[0-9a-f]{6}$/i.test(viewAll)) throw new Error('View All colour must be a six-digit hex such as #FFFFFF.');
+  return { band, band_theme: band ? theme : null, text_color: band ? text : null,
+    ...(r.view_all_color === undefined ? {} : { view_all_color: band ? viewAll : null }) };
 }
 
 async function listSections() {
-  const [{ data, error }, { data: pins, error: pinsError }] = await Promise.all([
+  const [{ data, error }, { data: pins, error: pinsError }, colours] = await Promise.all([
     supabaseAdmin.from('home_sections').select(SELECT).order('sort_index', { ascending: true }),
     supabaseAdmin.from('home_section_products').select('section_key, product_id, position').order('position', { ascending: true }),
+    viewAllColumn
+      ? supabaseAdmin.from('home_sections').select('key, view_all_color')
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (error || pinsError) throw error ?? pinsError;
+  if (missingViewAll(colours.error)) viewAllColumn = false;
+  else if (colours.error) throw colours.error;
+  const viewAllByKey = new Map(((colours.data ?? []) as { key: string; view_all_color: string | null }[]).map((row) => [row.key, row.view_all_color]));
   const byKey = new Map<string, string[]>();
   for (const pin of pins ?? []) byKey.set(pin.section_key, [...(byKey.get(pin.section_key) ?? []), pin.product_id]);
-  const rows = (data ?? []).map((row) => ({ ...row, product_ids: byKey.get(row.key) ?? [] }));
+  const rows = (data ?? []).map((row) => ({ ...row, view_all_color: viewAllByKey.get(row.key) ?? null, product_ids: byKey.get(row.key) ?? [] }));
   return withNewForYouSection(rows, () => ({
     key: 'new-for-you', title: 'New for you', subtitle: 'Fresh finds, just added.',
     enabled: true, sort_index: 0, bg_color: null, is_custom: false,
     pinned_only: false, use_premium_images: false, starts_at: null, ends_at: null,
     display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
-    band: false, band_theme: null, text_color: null,
+    band: false, band_theme: null, text_color: null, view_all_color: null,
   })).map((row, index) => ({ ...row, sort_index: index * 10 }));
 }
 
@@ -196,7 +212,12 @@ export async function PUT(request: Request) {
       }
     }
 
-    const { error } = await supabaseAdmin.from('home_sections').upsert(rows, { onConflict: 'key' });
+    let { error } = await supabaseAdmin.from('home_sections').upsert(rows, { onConflict: 'key' });
+    if (missingViewAll(error)) {
+      viewAllColumn = false;
+      if (rows.some((row) => row.view_all_color)) throw new Error('The View All colour needs the latest database update. Ask for it to be applied, then save again.');
+      ({ error } = await supabaseAdmin.from('home_sections').upsert(rows.map((row) => { const copy = { ...row }; delete copy.view_all_color; return copy; }), { onConflict: 'key' }));
+    }
     if (error) throw error;
 
     return NextResponse.json(await listSections());

@@ -52,6 +52,8 @@ export interface HomeContentSection {
   style?: 'plain' | 'band';
   bandTheme?: BandTheme;
   textColor?: string;
+  // Band "View All" button fill; white when unset.
+  viewAllColor?: string;
   freshPlacement?: FreshPlacement;
   id: string;
   kind: SectionKind;
@@ -83,7 +85,7 @@ export interface HomeContentDocument {
   sections: HomeContentSection[];
 }
 export interface HomeContentRecord {
-  sectionDesigns?: Record<string, { style?: 'plain' | 'band'; bandTheme?: BandTheme; textColor?: string }>;
+  sectionDesigns?: Record<string, { style?: 'plain' | 'band'; bandTheme?: BandTheme; textColor?: string; viewAllColor?: string }>;
   freshTabs?: FreshTabs;
   freshTabImages?: FreshTabImages;
   freshSectionPlacements?: Record<string, FreshPlacement>;

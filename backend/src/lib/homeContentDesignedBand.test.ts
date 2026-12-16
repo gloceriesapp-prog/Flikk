@@ -26,4 +26,12 @@ describe('designed product bands', () => {
     expect(validateContent({ ...legacy, sections: legacy.sections.map(s => ({ ...s, ...response.sectionDesigns?.[s.id] })) })).toEqual(document);
     expect(document.sections[0].style).toBe('band');
   });
+  it('carries the View All button colour the same way, and rejects a bad one', () => {
+    const coloured = { ...document, sections: [{ ...section, viewAllColor: '#0B3D5C' }] };
+    expect(validateContent(coloured)).toEqual(coloured);
+    expect(() => validateContent({ ...document, sections: [{ ...section, viewAllColor: 'blue' }] })).toThrow();
+    const response = publicHomeContent(coloured);
+    expect(response.sectionDesigns?.['nati-kori']?.viewAllColor).toBe('#0B3D5C');
+    expect((response.content as typeof coloured).sections[0]).not.toHaveProperty('viewAllColor');
+  });
 });

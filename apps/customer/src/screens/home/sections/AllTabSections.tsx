@@ -175,13 +175,14 @@ const HomeSection = memo(function HomeSection({
     const preview = bandProducts.slice(0, homePreviewLimit(layout));
     const section = {
       id: sectionKey, kind: 'products', title: copy.title, subtitle: copy.subtitle ?? '', imageUrl: config.bannerImageUrl ?? '',
-      imageAspectRatio: 390 / 118, backgroundColor: bgColor ?? '', textColor: config.textColor ?? undefined,
+      imageAspectRatio: 390 / 118, backgroundColor: bgColor ?? '', textColor: config.textColor ?? undefined, viewAllColor: config.viewAllColor ?? undefined,
       bandTheme: config.bandTheme ?? undefined, style: 'band', layout, columns: 3, showProductImages: true,
     } as unknown as HomeContentSection;
-    const openAll = bandProducts.length > preview.length ? () => config.sourceCategoryId
+    // A band always ends in View All (the full grid), even when every
+    // product already fits in the row.
+    const openAll = () => config.sourceCategoryId
       ? navigation.navigate('CategoryDetail', { categoryId: config.sourceCategoryId, label: copy.title })
-      : navigation.navigate('HomeSectionCollection', { title: copy.title, products: bandProducts })
-      : undefined;
+      : navigation.navigate('HomeSectionCollection', { title: copy.title, products: bandProducts });
     return <SectionHeadingScope scope="all" id={sectionKey}>
       <DesignedProductBand section={section} productCount={bandProducts.length} onSeeAll={openAll}>
         <ContentProducts products={preview} section={section} />

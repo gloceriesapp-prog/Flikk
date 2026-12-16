@@ -30,6 +30,7 @@ export interface HomeSectionConfig {
   band?: boolean;
   bandTheme?: BandTheme | null;
   textColor?: string | null;
+  viewAllColor?: string | null;
 }
 
 export function useHomeSections() {

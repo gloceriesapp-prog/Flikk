@@ -996,6 +996,10 @@
     {
       "file": "20261215130000_selected_catalogue_without_photos.sql",
       "sha256": "ac2d0e22508b6ff354396f7ae1bbad065bc60444e83ce878f08c8dcac655d7fa"
+    },
+    {
+      "file": "20261216200000_home_section_view_all_color.sql",
+      "sha256": "f66d043f9d2e88e5f6f1f57746550dcb38214a804fc4cf6cdd509069caaf3b20"
     }
   ]
 }

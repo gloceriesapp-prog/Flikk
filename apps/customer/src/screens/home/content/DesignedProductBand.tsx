@@ -1,4 +1,4 @@
-import { PremiumDesignedProductBand } from './PremiumDesignedProductBand';
+import { PremiumDesignedProductBand, viewAllColors } from './PremiumDesignedProductBand';
 import { nonVegBandArtwork } from '../../../../../../packages/home-content/nonVegBandArtwork.js';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -23,6 +23,7 @@ export function DesignedProductBand({ section, productCount, onSeeAll, children 
   const customArtwork = section.imageUrl && failed !== section.imageUrl;
   const source = customArtwork ? { uri: section.imageUrl } : preset ? defaultArtwork[preset] : undefined;
   const artwork = Boolean(source);
+  const viewAll = viewAllColors(section.viewAllColor);
   if (section.bandTheme) return <PremiumDesignedProductBand section={{ ...section, bandTheme: section.bandTheme }} productCount={productCount} onSeeAll={onSeeAll}>{children}</PremiumDesignedProductBand>;
   return <View style={{ backgroundColor: section.backgroundColor || '#FBE0C2', marginVertical: 16, paddingTop: 24, paddingBottom: 24, overflow: 'hidden' }}>
     <View testID="band-header" style={{ overflow: 'hidden', flexDirection: 'row', alignItems: 'center', minHeight: artwork ? 88 : undefined, marginBottom: 12 }}>
@@ -35,9 +36,10 @@ export function DesignedProductBand({ section, productCount, onSeeAll, children 
     </View>
     <View testID="band-content">{children}</View>
     {onSeeAll ? <Pressable accessibilityRole="button" accessibilityLabel={`View all ${section.title}`} onPress={onSeeAll}
-      className="mx-4 mt-5 min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-[#E1E3E6] bg-white px-4 py-3 active:bg-[#F6F7F9]">
-      <Text className="text-[15px] font-semibold text-[#1E2026]">View All</Text>
-      <IconlyChevronRight size={18} color="#1E2026" />
+      style={{ backgroundColor: viewAll.bg }}
+      className="mx-4 mt-5 min-h-[48px] flex-row items-center justify-center gap-2 rounded-2xl px-4 py-3 active:opacity-85">
+      <Text className="text-[15px] font-semibold" style={{ color: viewAll.fg }}>View All</Text>
+      <IconlyChevronRight size={18} color={viewAll.fg} />
     </Pressable> : null}
   </View>;
 }
