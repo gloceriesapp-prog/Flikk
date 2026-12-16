@@ -32,8 +32,6 @@ import {
 import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
 import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
-import { HOME_HEADER_COLOR, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
-import { HOME_TAB_PALETTES, headerForegroundFor, paletteForHeaderColor } from '../header-theme/homeHeaderPalette';
 import {QuickCategoryTabSurface} from './QuickCategoryTabSurface';
 import {
   aimHomeCategoryTabs,
@@ -63,11 +61,6 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   scrollY?: SharedValue<number>;
 }) {
   useLanguageRender();
-  const headerColor = useHomeHeaderThemeStore(state => state.color ?? HOME_HEADER_COLOR);
-  const palette = paletteForHeaderColor(headerColor);
-  const nightSky = palette === HOME_TAB_PALETTES.all;
-  const activeBackground = nightSky ? '#D0DCD6' : palette.mid ?? palette.header;
-  const surfaceColors = { background: nightSky ? '#B4C4BD' : palette.bottom, activeBackground };
   const { data: tabs = [] } = useHomeTabs();
   const groceryImage = useCopyImage(
     'home.quickCategories.groceryImageUrl',
@@ -150,7 +143,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   }, [activeId, categoryIds, rowWidth, tabWidth, restorePosition]);
 
   return (
-    <View testID="quick-category-surface" style={{paddingTop:6}}>
+    <View testID="quick-category-surface" style={{paddingTop:6,borderWidth:0,shadowOpacity:0,elevation:0}}>
       <ScrollView
         testID="quick-tab-strip"
         ref={scrollRef}
@@ -158,7 +151,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
         // Keep the close card spacing free of native content insets.
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
-        style={{ flexGrow: 0 }}
+        style={{ flexGrow: 0, borderWidth: 0, shadowOpacity: 0, elevation: 0 }}
         showsHorizontalScrollIndicator={false}
         scrollEnabled={canScroll}
         snapToInterval={tabWidth}
@@ -184,14 +177,14 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
         contentContainerClassName="items-end"
       >
         <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,flexDirection:'row'}}>
-          {categories.map(category=><View key={category.id} style={{width:tabWidth}}><QuickCategoryTabSurface width={tabWidth} {...surfaceColors}/></View>)}
+          {categories.map(category=><View key={category.id} style={{width:tabWidth}}><QuickCategoryTabSurface width={tabWidth}/></View>)}
         </View>
         <Animated.View
           pointerEvents="none"
           testID="quick-tab-selection"
           style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: tabWidth, zIndex: 1 }, indicatorStyle]}
         >
-          <QuickCategoryTabSurface width={tabWidth} selected {...surfaceColors}/>
+          <QuickCategoryTabSurface width={tabWidth} selected/>
         </Animated.View>
         {categories.map((category, index) => {
           const tab = tabs.find((item) => item.id === category.id);
@@ -224,25 +217,26 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 onSelect(category.id);
               }}
               className="items-center"
-              style={{ width: tabWidth, zIndex: 2, paddingBottom: 7 }}
+              style={{ width: tabWidth, zIndex: 2, paddingBottom: 0 }}
             >
               <View testID={`quick-tab-icon-${category.id}`} style={{ height: 49, paddingTop: 11 }}>
-                <QuickTabIcon uri={imageUrl} icon={category.icon} color={nightSky ? '#293D35' : undefined} />
+                <QuickTabIcon uri={imageUrl} icon={category.icon} color="#293D35" />
               </View>
               <Animated.Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
                 className="text-[11px] leading-[15px]"
-                style={{color:nightSky ? '#293D35' : headerForegroundFor(selected ? activeBackground : palette.bottom),opacity:selected?1:0.8}}
+                style={{color:'#293D35',opacity:selected?1:0.8}}
               >
                 <Text style={{ fontWeight: selected ? '800' : '600' }}>{translateCopy(category.label)}</Text>
               </Animated.Text>
-              {nightSky && selected && <View pointerEvents="none" style={{position:'absolute',bottom:0,width:26,height:2,borderTopLeftRadius:2,borderTopRightRadius:2,backgroundColor:'#586F63'}}/>}
             </Pressable>
           );
         })}
       </ScrollView>
+      {/* Cover fractional-pixel colour seams where the tabs meet the white feed. No layout space. */}
+      <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:1,backgroundColor:'#FFFFFF'}}/>
     </View>
   );
 });

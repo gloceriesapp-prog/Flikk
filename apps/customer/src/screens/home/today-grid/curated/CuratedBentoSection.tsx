@@ -5,7 +5,6 @@ import { useBentoCarousel } from '../carousel/useBentoCarousel';
 import { SnackMosaic } from './SnackMosaic';
 import { BentoHeaderArtwork } from './BentoHeaderArtwork';
 import { useMemo } from 'react';
-import { ALL_HEADER_GRADIENT } from '../../header-theme/homeHeaderPalette';
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useQuery } from '@tanstack/react-query';
@@ -53,7 +52,6 @@ export function CuratedBentoSection() {
     navigation.navigate('HomeSectionCollection', { title: card.title, products, showDiscountBadge: true });
   };
   return <View testID="curated-bento" style={styles.root}>
-    <LinearGradient pointerEvents="none" colors={[ALL_HEADER_GRADIENT[2], '#FFFFFF']} locations={[0, 1]} style={[StyleSheet.absoluteFill, { height: '50%' }]} />
     <BentoHeaderArtwork width={width} />
     <ScrollView ref={ref} contentOffset={{ x: initialOffset, y: 0 }} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" disableIntervalMomentum bounces={false}
       onMomentumScrollEnd={event => settle(event.nativeEvent.contentOffset.x)}

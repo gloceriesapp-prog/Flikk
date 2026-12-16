@@ -25,15 +25,15 @@ export function DesignedProductBand({ section, productCount, onSeeAll, children 
   const artwork = Boolean(source);
   if (section.bandTheme) return <PremiumDesignedProductBand section={{ ...section, bandTheme: section.bandTheme }} productCount={productCount} onSeeAll={onSeeAll}>{children}</PremiumDesignedProductBand>;
   return <View style={{ backgroundColor: section.backgroundColor || '#FBE0C2', marginVertical: 16, paddingTop: 24, paddingBottom: 24, overflow: 'hidden' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: artwork ? 116 : undefined, marginBottom: 12 }}>
+    <View testID="band-header" style={{ overflow: 'hidden', flexDirection: 'row', alignItems: 'center', minHeight: artwork ? 88 : undefined, marginBottom: 12 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <SectionTitle subtitle={section.subtitle} textColor={section.textColor || '#7A2E10'} showAction={false}>{section.title}</SectionTitle>
       </View>
       {artwork ? <AppImage testID="band-header-artwork" source={source!} resizeMode="contain" accessible={false}
-        style={{ width: '36%', aspectRatio: customArtwork ? section.imageAspectRatio : 1.5, maxHeight: 128, marginRight: 0 }}
+        style={{ width: '36%', aspectRatio: customArtwork ? section.imageAspectRatio : 1.5, maxHeight: 96, marginRight: 0 }}
         onError={() => { if (customArtwork) setFailed(section.imageUrl); }} /> : null}
     </View>
-    {children}
+    <View testID="band-content">{children}</View>
     {onSeeAll ? <Pressable accessibilityRole="button" accessibilityLabel={`View all ${section.title}`} onPress={onSeeAll}
       className="mx-4 mt-5 min-h-[44px] flex-row items-center justify-center gap-2 rounded-xl border border-[#E1E3E6] bg-white px-4 py-3 active:bg-[#F6F7F9]">
       <Text className="text-[15px] font-semibold text-[#1E2026]">View All</Text>
