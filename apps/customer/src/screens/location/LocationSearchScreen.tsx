@@ -229,6 +229,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   const selectedCenter = useRef(center);
   const cameraRequests = useRef(new LocationRequestGate());
   const commandedCameraTarget = useRef<Coordinates | null>(null);
+  // A search lands on the area's centre, not the door: ask once for a drag
+  // before confirming a pin nobody has moved since the search.
+  const [searchPin, setSearchPin] = useState<'off' | 'unmoved' | 'asked'>('off');
   const [hasSelectedPin, setHasSelectedPin] = useState(startingPoint.latitude != null && startingPoint.longitude != null);
   const [addressFailed, setAddressFailed] = useState(false);
   const pendingAddressAt = useRef<Coordinates | null>(null);
@@ -351,7 +354,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   }
 
   async function handleRegionSettled(_region: Region, details?: { isGesture?: boolean }) {
-    if (details?.isGesture) stopFollowing();
+    if (details?.isGesture) { stopFollowing(); setSearchPin('off'); }
     // GPS owns selection while following; an older animation completion
     // must not replace a newer location fix with its camera centre.
     if (followDot.current) return;
@@ -416,6 +419,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       }
       followDot.current = false;
       moveCameraTo(coords, true);
+      setSearchPin('unmoved');
       addRecentSearch({ label, ...coords });
     } catch {
       if (navigationRequests.current.current(ticket)) {
@@ -440,6 +444,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   }
 
   async function handleGoToCurrentLocation() {
+    setSearchPin('off');
     const ticket = navigationRequests.current.begin();
     setError(null);
     try {
@@ -463,6 +468,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   async function handleConfirm() {
     if (coverage !== 'available' || resolving || confirming || !hasSelectedPin || !resolvedAt.current || addressFailed
       || distanceMeters(resolvedAt.current, selectedCenter.current) >= REGEOCODE_MIN_MOVE_M) return;
+    if (searchPin === 'unmoved') { setSearchPin('asked'); return; }
     setConfirming(true);
     const owner = useAuthStore.getState().sessionEpoch;
     const ticket = navigationRequests.current.begin();
@@ -604,7 +610,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           maxZoomLevel={21}
           // A drag means the person is placing the pin themselves: stop
           // following the blue dot and drop any pending address lookup.
-          onPanDrag={stopFollowing}
+          onPanDrag={() => { stopFollowing(); setSearchPin('off'); }}
           onRegionChangeComplete={handleRegionSettled}
           // The map SDK's own blue dot is off: it draws every raw fix (the
           // jumping dot) from its own location source, so it never matched
@@ -683,7 +689,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         {mapLoaded && hasSelectedPin && <View pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
           <View style={{ maxWidth: '100%', backgroundColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
             <Text style={{ fontSize: 14, color: coverage === 'unavailable' ? '#CF174C' : '#111111', textAlign: 'center' }}>
-              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? 'Your order will be delivered here' : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
+              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? (searchPin === 'off' ? 'Your order will be delivered here' : searchPin === 'asked' ? 'Is the pin on your door? Drag the map to adjust, or tap Confirm again' : 'Drag the map to put the pin on your door') : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
             </Text>
           </View>
           <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
