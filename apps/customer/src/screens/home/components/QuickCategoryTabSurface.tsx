@@ -16,5 +16,6 @@ export function QuickCategoryTabSurface({width,selected=false}:{width:number;sel
 }
 const styles=StyleSheet.create({
  card:{position:'absolute',left:1,top:4,bottom:0,borderTopLeftRadius:18,borderTopRightRadius:18},
- inactive:{backgroundColor:'#E5E8E7',borderBottomLeftRadius:0,borderBottomRightRadius:0},
+ // See-through white over the green header (#476D5D on #00351E).
+ inactive:{backgroundColor:'rgba(255,255,255,0.28)',borderBottomLeftRadius:0,borderBottomRightRadius:0},
 });

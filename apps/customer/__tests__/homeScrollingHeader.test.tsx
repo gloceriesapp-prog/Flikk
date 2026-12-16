@@ -26,7 +26,7 @@ it('moves a stable native header out while passing empty-space taps through', as
   const movingStyle = () => StyleSheet.flatten(view.getByTestId('home-moving-header').props.style);
   const windowStyle = () => StyleSheet.flatten(view.getByTestId('home-header-window').props.style);
   expect(StyleSheet.flatten(view.getByTestId('home-emerald-header-background').props.style)).toMatchObject({top:0,height:214});
-  expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#07544300');
+  expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#87AADD');
   expect(movingStyle().transform).toEqual([{ translateY: 0 }]);
   expect(windowStyle().height).toBe(190);
   expect(view.getByTestId('home-header-window').props.collapsable).toBe(false);
@@ -38,7 +38,7 @@ it('moves a stable native header out while passing empty-space taps through', as
     await view.rerender(screen());
     expect(movingStyle().transform).toEqual([{ translateY: -190 }]);
     expect(StyleSheet.flatten(view.getByTestId('home-emerald-header-background').props.style).opacity).toBe(0);
-    expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#075443');
+    expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#87AADD');
     expect(windowStyle().height).toBe(190);
     expect(windowStyle().position).toBe('absolute');
   }

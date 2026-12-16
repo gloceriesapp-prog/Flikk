@@ -220,14 +220,14 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
               style={{ width: tabWidth, zIndex: 2, paddingBottom: 0 }}
             >
               <View testID={`quick-tab-icon-${category.id}`} style={{ height: 49, paddingTop: 11 }}>
-                <QuickTabIcon uri={imageUrl} icon={category.icon} color="#293D35" />
+                <QuickTabIcon uri={imageUrl} icon={category.icon} color={selected ? '#293D35' : '#FFFFFF'} />
               </View>
               <Animated.Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
                 className="text-[11px] leading-[15px]"
-                style={{color:'#293D35',opacity:selected?1:0.8}}
+                style={{color:selected?'#293D35':'#FFFFFF',opacity:selected?1:0.92}}
               >
                 <Text style={{ fontWeight: selected ? '800' : '600' }}>{translateCopy(category.label)}</Text>
               </Animated.Text>

@@ -41,6 +41,8 @@ export const HEADER_COLORS = {
 } as const;
 export const HOME_HEADER_COLOR = HEADER_COLORS.all;
 export const FADE_DISTANCE = 120;
+// Per-tab colours (below) stay available; off = one header colour for all tabs.
+const SHARED_TAB_HEADER = true;
 export const HEADER_SURFACE_MIX = 0.86;
 export const HEADER_SWITCH_MS = 220;
 
@@ -67,6 +69,8 @@ export function headerColorFor({
 }) {
   if (udupi) return HEADER_COLORS.udupi;
   if (preorder) return HEADER_COLORS.preorder;
+  // Every category tab shares the All header colour.
+  if (SHARED_TAB_HEADER) return HEADER_COLORS.all;
   if (
     paletteForTab(tabKey ?? tabName ?? '') === HOME_TAB_PALETTES.christmas ||
     paletteForTab(tabName ?? '') === HOME_TAB_PALETTES.christmas

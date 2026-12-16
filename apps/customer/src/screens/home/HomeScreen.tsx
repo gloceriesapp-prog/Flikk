@@ -15,7 +15,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import Animated, { FadeIn, interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
 import { HomeSearchSheet } from './top-header/HomeSearchSheet';
 import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { HomeBrowseFeed } from './browse/HomeBrowseFeed';
@@ -35,7 +35,7 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { HEADER_SURFACE_MIX, fadeProgress, headerColorFor, useHeaderTint, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -142,13 +142,11 @@ export function HomeScreen({ navigation }: Props) {
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
-  // The tab's top colour behind the search bar (white bar stays visible).
-  const tint = useHeaderTint();
   // Keep a pale tint behind the rounded search corners, including while
   // pinned. The search sheet itself fades to white with the header.
 
   const stickyBackground = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(fadeProgress(scrollY.value), [0, 1], [allSelected ? ALL_HEADER_GRADIENT[2] : interpolateColor(HEADER_SURFACE_MIX, [0, 1], [tint.value, '#FFFFFF'], 'RGB', { gamma: 1 }), allSelected ? ALL_HEADER_GRADIENT[2] : '#EEF3FA']),
+    backgroundColor: ALL_HEADER_GRADIENT[2],
   }));
 
   const categoryHeader = useMemo(() => (

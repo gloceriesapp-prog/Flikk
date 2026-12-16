@@ -7,7 +7,7 @@ const contrast = (a: string, b: string) => {
   return (values[0] + 0.05) / (values[1] + 0.05);
 };
 it.each([
-  ['All', '#075443', '#075443', '#9ED1BA', '#FFFFFF'],
+  ['All', '#00351E', '#00351E', '#00351E', '#FFFFFF'],
   ['Christmas', '#C8102E', '#E8505B', '#FFE6E8', '#101C10'],
   ['Grocery', '#D98C0B', '#F5A623', '#FFF1D9', '#101C10'],
   ['Fresh', '#5AA63A', '#72C150', '#E5FAD6', '#101C10'],
@@ -15,7 +15,8 @@ it.each([
   ['Dairy', '#D1C300', '#FDEE00', '#FDEE00', '#101C10'],
   ['Sweets', '#D9568F', '#F07AAE', '#FFE8F2', '#101C10'],
 ])('uses the exact %s header endpoints, strip and foreground', (name, strip, top, bottom, text) => {
-  expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe(top);
+  // Every tab shares the one Home header colour; per-tab palettes stay defined.
+  expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe('#00351E');
   expect(paletteForHeaderColor(top)).toMatchObject({ header: top, bottom, strip, sectionTint: '#FFFFFF' });
   const mid = paletteForHeaderColor(top).mid;
   expect(gradientForTabName(name).colors).toEqual(mid ? [top, mid, bottom, bottom] : [top, top, bottom, bottom]);
@@ -34,17 +35,17 @@ it('preserves readable accents on white selected tabs', () => {
 });
 it('applies Christmas even when the published festival config has its old colour', () => {
   const input = { udupi: false, preorder: false, tabName: 'Christmas', tabKey: 'festivals', tabHeaderColor: '#76090F' };
-  expect(headerColorFor(input)).toBe('#E8505B');
+  expect(headerColorFor(input)).toBe('#00351E');
   expect(gradientForTabName('Christmas', '#76090F').bottomColor).toBe('#FFE6E8');
   expect(headerColorFor({ ...input, udupi: true })).toBe(HEADER_COLORS.udupi);
   expect(headerColorFor({ ...input, preorder: true })).toBe(HEADER_COLORS.preorder);
 });
 it('resolves translated titles by stable keys and common meat aliases', () => {
-  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ದಿನಸಿ', tabKey: 'grocery' })).toBe('#F5A623');
-  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ಹಬ್ಬ', tabKey: 'festivals' })).toBe('#E8505B');
-  for (const name of ['Non-Veg', 'non_veg', 'Meat & Fish', 'Chicken']) expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe('#4BB0E6');
-  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'Dairy', tabKey: 'grocery' })).toBe('#FDEE00');
-  expect(headerColorFor({ udupi: false, preorder: false })).toBe('#075443');
+  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ದಿನಸಿ', tabKey: 'grocery' })).toBe('#00351E');
+  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ಹಬ್ಬ', tabKey: 'festivals' })).toBe('#00351E');
+  for (const name of ['Non-Veg', 'non_veg', 'Meat & Fish', 'Chicken']) expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe('#00351E');
+  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'Dairy', tabKey: 'grocery' })).toBe('#00351E');
+  expect(headerColorFor({ udupi: false, preorder: false })).toBe('#00351E');
 });
 it('retains the existing gold Udupi header', () => {
   expect(HEADER_COLORS.udupi).toBe('#FFC93C');

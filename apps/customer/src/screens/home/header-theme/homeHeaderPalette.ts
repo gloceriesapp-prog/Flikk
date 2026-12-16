@@ -23,9 +23,10 @@ export const UDUPI_HEADER_COLOR = '#FFC93C';
 const BRAND_HEADER = { header: '#FDEE00', bottom: '#FDEE00', strip: '#D1C300', accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: false } as const;
 // Category tabs: a top -> mid (45%) -> bottom gradient fading towards white.
 export const MID_STOP = 0.45;
-// All tab: deep emerald through soft mint, shared by the header and its continuation.
-// The brand red (#F81947) is untouched.
-export const ALL_HEADER_GRADIENT = ['#075443', '#26866B', '#9ED1BA'] as const;
+// One flat deep green behind the whole Home header (search + category row) on
+// every tab. The brand red (#F81947) is untouched.
+export const HOME_HEADER_GREEN = '#00351E';
+export const ALL_HEADER_GRADIENT = [HOME_HEADER_GREEN, HOME_HEADER_GREEN, HOME_HEADER_GREEN] as const;
 // Retained for the disabled video component; Home uses EmeraldNightBackground.
 export const ALL_HEADER_VIDEO_OVERLAY = ['#07544366', '#26866B55', '#9ED1BA77'] as const;
 const SKY_HEADER = {

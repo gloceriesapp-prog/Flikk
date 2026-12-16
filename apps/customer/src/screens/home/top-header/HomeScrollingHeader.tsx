@@ -3,7 +3,7 @@ import { EmeraldNightBackground } from './EmeraldNightBackground';
 /** @jsxImportSource react */
 import { useContext } from 'react';
 import { type LayoutChangeEvent } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { HOME_HEADER_COLOR, fadeProgress, useHeaderTint, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { homeHeaderTranslation } from './homeHeaderLayout';
@@ -20,7 +20,9 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
   const homeVideo = useRoute().name === 'Home' && videoEnabled;
   const scroll = useContext(TopHeaderScrollContext);
   const tint = useHeaderTint();
-  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: homeVideo ? interpolateColor(fadeProgress(scroll?.value ?? 0), [0, 1], ['#07544300', '#075443']) : tint.value }));
+  // The status bar strip stays the header green on every tab (it was see-through
+  // on tabs without the night background, so white showed through).
+  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: homeVideo ? HOME_HEADER_COLOR : tint.value }));
   const videoStyle = useAnimatedStyle(() => ({
     opacity: 1 - fadeProgress(scroll?.value ?? 0),
     transform: [{ translateY: -Math.min(top + (height || 100), Math.max(0, scroll?.value ?? 0)) }],

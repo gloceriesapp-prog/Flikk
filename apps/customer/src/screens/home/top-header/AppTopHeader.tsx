@@ -50,7 +50,7 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
         <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
-            light={videoBackground || lightHeader}
+            light={lightHeader}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}
