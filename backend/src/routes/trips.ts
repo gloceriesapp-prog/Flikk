@@ -1,5 +1,4 @@
 import { receiptItems, withReceiptAddress } from '../customer-experience/receipt.js';
-import { customerDeliveryCodes } from '../orders/deliveryCodes.js';
 import { cancelCustomerTrip } from '../lib/tripCancellation.js';
 import { tripRefundSummary } from '../payments/tripRefunds.js';
 import { checkoutAttemptIdentity, findCheckoutAttempt, commitCheckoutAttempt } from '../lib/checkoutAttempts.js';
@@ -167,8 +166,7 @@ tripsRouter.get('/:id', requireAuth, requireRole('customer'), async (req: Authed
         }),
       );
     }
-    const codes = await customerDeliveryCodes(req.user!.id,(orders ?? []).map(o => o.id));
-    const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, order_items: receiptItems(o.order_items), delivery_otp: codes.get(o.id) ?? null, riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
+    const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, order_items: receiptItems(o.order_items), riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
 
     res.json({ ...withReceiptAddress(trip), orders: ordersWithRiders, cancellation_refund: await tripRefundSummary(trip.id) });
   } catch (err) {

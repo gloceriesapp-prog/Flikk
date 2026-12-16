@@ -23,7 +23,7 @@ import {
   type OrderStatus,
 } from '../lib/orderStateMachine.js';
 import { notifyStoresOfNewOrder } from '../payments/newOrderPush.js';
-import { customerDeliveryCodes, completeDelivery, verifyDelivery } from '../orders/deliveryCodes.js';
+import { completeDelivery, verifyDelivery } from '../orders/deliveryCodes.js';
 import { notifyStoresOfDelivery } from '../orders/deliveredPush.js';
 import { isRiderCancelReasonCode } from '../lib/cancelReasons.js';
 import { isRiderDeliveryFailureReasonCode } from '../lib/deliveryFailureReasons.js';
@@ -314,9 +314,8 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
       rider = riderRow ? { ...riderRow, deliveries: deliveries ?? 0 } : null;
     }
 
-    const codes = u.role === 'customer' ? await customerDeliveryCodes(u.id,[data.id]) : new Map<string,string>();
     res.set('Cache-Control','private, no-store');
-    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), delivery_otp: codes.get(data.id) ?? null, riders: rider });
+    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), riders: rider });
   } catch (err) {
     next(err);
   }
@@ -423,7 +422,7 @@ ordersRouter.patch(
         }
         const { data: cancelled, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
         if (readError) throw readError;
-        res.json({ ...cancelled, delivery_otp: null });
+        res.json(cancelled);
         return;
       }
 
@@ -446,7 +445,7 @@ ordersRouter.patch(
           if (tripError) throw new AppError(409, 'TRIP_CHANGED', 'Refresh this trip before retrying.');
           const { data: failed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
           if (readError) throw readError;
-          res.json({ ...failed, delivery_otp: null });
+          res.json(failed);
           return;
         }
         // REUSE orders.cancel_reason — status ('failed' vs 'cancelled')
@@ -474,9 +473,6 @@ ordersRouter.patch(
         if (!result) throw new AppError(409, 'ORDER_CHANGED', 'The order changed. Refresh before retrying.');
         updated = result;
       }
-      // delivery_otp on orders is permanently null; only customer-owned reads
-      // may project a code from the private delivery_codes table.
-      updated.delivery_otp = null;
 
       // The rider search normally started when the store accepted (worker,
       // lib/riderDispatch.ts). On packed: start it now if it hasn't started

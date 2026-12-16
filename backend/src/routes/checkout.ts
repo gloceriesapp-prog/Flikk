@@ -4,13 +4,15 @@ import { randomUUID } from 'node:crypto';
 import { findCheckoutAttempt, checkoutAttemptIdentity } from '../lib/checkoutAttempts.js';
 import { loadCheckoutAvailability } from '../lib/checkoutEligibilityService.js';
 import { Router } from 'express';
-import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
+import { requireAuth, requireReadAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { AppError } from '../lib/errors.js';
 import { createCheckoutQuote, createGuestEstimate } from '../lib/checkoutQuoteService.js';
 import { parseTip } from '../lib/checkoutQuote.js';
 
 export const checkoutRouter = Router();
-checkoutRouter.post('/quote', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+// Price checks only read (the GET welcome-delivery route below runs the same
+// welcome status read on cached auth). Placing the order keeps full re-checks.
+checkoutRouter.post('/quote', requireReadAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
     const tip = parseTip(req.body);
     if (req.body.promo_code != null && typeof req.body.promo_code !== 'string') {
@@ -33,7 +35,7 @@ checkoutRouter.post('/estimate', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-checkoutRouter.post('/availability', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+checkoutRouter.post('/availability', requireReadAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
     const { eligible, scheduledEligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
     res.setHeader('Cache-Control', 'no-store');

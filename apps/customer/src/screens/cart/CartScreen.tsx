@@ -46,6 +46,7 @@ import { CartFooterAddress } from './components/CartFooterAddress';
 import { useCartAvailability } from './quote/useCartAvailability';
 import { availabilityLineFor, outOfStockNotice, useRemoveOutOfStock } from './quote/outOfStock';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
+import { quoteBlocksCheckout, quoteIsRepricing } from './quote/quoteGate';
 import { useGuestEstimate } from './quote/useGuestEstimate';
 import { GuestCheckoutBar } from './components/GuestCheckoutBar';
 import { quotedCartItems, quoteHasPriceChanges, quoteMatchesCart } from './quote/quoteItems';
@@ -210,8 +211,8 @@ export function CartScreen({ navigation, route }: Props) {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     payment.choosePayment();
   }
-  const checkoutDisabled = deliveryInstructionsPending || !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching || scheduleBlocked
-    || quoteQuery.isError || availabilityQuery.isPlaceholderData || availabilityQuery.isError
+  const checkoutDisabled = deliveryInstructionsPending || !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteBlocksCheckout(quoteQuery) || scheduleBlocked
+    || availabilityQuery.isPlaceholderData || availabilityQuery.isError
     || !(availabilityQuery.data?.eligible || (closedButSchedulable && preorder));
 
   function addAddressAtLocation() {
@@ -400,7 +401,7 @@ export function CartScreen({ navigation, route }: Props) {
                   addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
               }} /> }
             <CartBillPreview quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
-              refreshing={isGuest ? guestEstimate.isFetching : quoteQuery.isFetching || availabilityQuery.isFetching}
+              refreshing={isGuest ? guestEstimate.isFetching : quoteIsRepricing(quoteQuery, availabilityQuery)}
               onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
             {quote && !quoteQuery.isError && minimumShortfall > 0 && (
               <Text className="px-2 text-[13px] font-semibold text-[#B42318]">

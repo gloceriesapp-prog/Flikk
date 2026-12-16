@@ -996,6 +996,10 @@
     {
       "file": "20261213120000_copy_product_to_stores.sql",
       "sha256": "796e0e134ec00b3b201fbd96205aa2b7f7db77786bfa07b85690de020847f3d0"
+    },
+    {
+      "file": "20261214190000_remove_delivery_codes.sql",
+      "sha256": "9d48ad43b4fe4246a8fd3b9be76aeba357c756804553e1fc0f1741e5f3a6db50"
     }
   ]
 }

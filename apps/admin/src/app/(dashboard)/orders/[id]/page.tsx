@@ -7,7 +7,6 @@
 //   forward status   POST /api/orders/[id]/status           (placed->packed, packed->picked up)
 //   unassign rider   POST /api/orders/[id]/unassign-rider
 //   reassign rider   POST /api/orders/[id]/reassign-rider   (trip-wide)
-//   delivery code    POST /api/orders/[id]/delivery-code/reissue
 //   complaint        POST /api/orders/[id]/complaint             (mark / clear)
 
 import { useCallback, useEffect, useState } from 'react';
@@ -25,7 +24,7 @@ import type { ActiveRider } from '@/lib/types';
 import { SERVING_LABEL } from '@/lib/types';
 import { toast } from '@/components/ui/Toast';
 
-type ActionKind = 'cancel' | 'end_overdue' | 'packed' | 'out_for_delivery' | 'unassign' | 'reassign' | 'reissue' | 'complaint_mark' | 'complaint_clear';
+type ActionKind = 'cancel' | 'end_overdue' | 'packed' | 'out_for_delivery' | 'unassign' | 'reassign' | 'complaint_mark' | 'complaint_clear';
 
 const ACTION_COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolean; needsReason: boolean }> = {
   cancel: { title: 'Cancel order', confirm: 'Cancel order', danger: true, needsReason: true },
@@ -34,17 +33,8 @@ const ACTION_COPY: Record<ActionKind, { title: string; confirm: string; danger?:
   out_for_delivery: { title: 'Mark picked up', confirm: 'Mark picked up', needsReason: true },
   unassign: { title: 'Remove rider', confirm: 'Remove rider', danger: true, needsReason: true },
   reassign: { title: 'Reassign rider', confirm: 'Reassign', needsReason: true },
-  reissue: { title: 'Reissue delivery code', confirm: 'Reissue code', needsReason: false },
   complaint_mark: { title: 'Mark customer complaint', confirm: 'Mark complaint', danger: true, needsReason: true },
   complaint_clear: { title: 'Clear complaint', confirm: 'Clear complaint', needsReason: true },
-};
-
-const CODE_STATE_LABEL: Record<OrderDetail['deliveryCode']['state'], string> = {
-  none: 'No code issued',
-  active: 'Active',
-  expired: 'Expired',
-  locked: 'Locked (too many wrong attempts)',
-  used: 'Used',
 };
 
 function Section({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
@@ -125,7 +115,6 @@ export default function OrderDetailPage() {
       out_for_delivery: [`/api/orders/${id}/status`, { to: 'out_for_delivery', reason }],
       unassign: [`/api/orders/${id}/unassign-rider`, { reason }],
       reassign: [`/api/orders/${id}/reassign-rider`, { riderId, reason }],
-      reissue: [`/api/orders/${id}/delivery-code/reissue`, {}],
       complaint_mark: [`/api/orders/${id}/complaint`, { reported: true, reason }],
       complaint_clear: [`/api/orders/${id}/complaint`, { reported: false, reason }],
     };
@@ -136,7 +125,7 @@ export default function OrderDetailPage() {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const result = await res.json().catch(() => null);
       if (!res.ok) throw new Error(result?.error ?? 'That action failed.');
-      toast.success(action === 'reissue' ? 'A new delivery code was issued. The customer sees it in their app.' : `${copy.title}: done.`);
+      toast.success(`${copy.title}: done.`);
       setAction(null);
       await load();
     } catch (err) {
@@ -161,14 +150,12 @@ export default function OrderDetailPage() {
   const canCancel = order.trip ? !tripPickedUp && order.trip.legs.some((leg) => leg.status === 'placed' || leg.status === 'packed') : prePickup;
   const canChangeRider = prePickup && !tripPickedUp && !!order.rider;
   const isTrip = !!order.trip;
-  const code = order.deliveryCode;
 
   const actions: { kind: ActionKind; show: boolean }[] = [
     { kind: 'packed', show: order.status === 'placed' },
     { kind: 'out_for_delivery', show: order.status === 'packed' && !!order.rider },
     { kind: 'reassign', show: canChangeRider },
     { kind: 'unassign', show: canChangeRider },
-    { kind: 'reissue', show: code.canReissue },
     { kind: 'cancel', show: canCancel },
     // Picked up but late (delivery SLA alert): admin can end it and refund.
     { kind: 'end_overdue', show: order.status === 'out_for_delivery' && !isTrip },
@@ -221,7 +208,6 @@ export default function OrderDetailPage() {
             {action === 'out_for_delivery' && 'Use this when the rider collected the order but their app could not record the pickup.'}
             {action === 'unassign' && (isTrip ? 'The rider is removed from every stop of this trip and it is offered to riders again.' : 'The rider is removed and the order is offered to riders again.')}
             {action === 'reassign' && (isTrip ? 'Every stop of this trip moves to the new rider.' : 'The order moves to the new rider.')}
-            {action === 'reissue' && 'Issues a fresh 4-digit code (valid 2 hours) and resets wrong attempts. Only the customer can see the code.'}
             {action === 'complaint_mark' && 'Records that the customer complained about this order (missing items, damage, a bad delivery). The app then never asks them for a store review about it.'}
             {action === 'complaint_clear' && 'Removes the complaint mark, for example if it was added by mistake.'}
           </p>
@@ -402,26 +388,6 @@ export default function OrderDetailPage() {
                   Mark customer complaint
                 </button>
               </>
-            )}
-          </Section>
-
-          <Section title="Delivery code">
-            <Row label="State">{CODE_STATE_LABEL[code.state]}</Row>
-            {code.exists && (
-              <>
-                <Row label="Wrong attempts">{code.attempts} / {code.maxAttempts}</Row>
-                <Row label={code.state === 'expired' ? 'Expired' : 'Expires'}>{code.expiresAt ? formatDateTime(code.expiresAt) : '—'}</Row>
-                {code.consumedAt && <Row label="Used">{formatDateTime(code.consumedAt)}</Row>}
-              </>
-            )}
-            <Row label="Reissued">{code.resets === 0 ? 'never' : `${code.resets}× · last ${formatDateTime(code.lastResetAt!)}`}</Row>
-            {code.canReissue ? (
-              <button type="button" onClick={() => openAction('reissue')}
-                className="mt-2 rounded-[10px] border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-canvas">
-                Reissue delivery code
-              </button>
-            ) : (
-              <p className="mt-2 text-xs text-muted">A code can be reissued only while the order is out for delivery.</p>
             )}
           </Section>
         </div>

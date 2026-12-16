@@ -1,3 +1,7 @@
+export type BandTheme = 'leafy' | 'cool' | 'localFav' | 'season' | 'vGreens' | 'vRoots' | 'nati' | 'catch' | 'eggs';
+export interface BandPalette { top: string; bottom: string; title: string; sub: string; accent: string }
+export const BAND_THEMES: Readonly<Record<BandTheme, BandPalette>>;
+export const BAND_THEME_NAMES: Readonly<Record<BandTheme, string>>;
 export type BuiltinHomeContentKey = 'grocery' | 'fresh' | 'regional' | 'festivals' | 'meat';
 export type HomeContentKey = BuiltinHomeContentKey | `custom-${string}`;
 export function isHomeContentKey(value: unknown): value is HomeContentKey;
@@ -36,6 +40,9 @@ export const DEFAULT_FRESH_TABS: Required<FreshTabs>;
 export function freshTabTitle(tabs: FreshTabs | undefined, choice: FreshChoice): string;
 export function freshSectionPlacement(section: HomeContentSection, sections: HomeContentSection[]): FreshPlacement;
 export interface HomeContentSection {
+  style?: 'plain' | 'band';
+  bandTheme?: BandTheme;
+  textColor?: string;
   freshPlacement?: FreshPlacement;
   id: string;
   kind: SectionKind;

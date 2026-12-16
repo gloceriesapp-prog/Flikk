@@ -98,21 +98,6 @@ export function DeliveryRiderCard({ order }: Props) {
           </Pressable>
         ) : null}
       </View>
-
-      {order.status === 'out_for_delivery' && order.delivery_otp ? (
-        <View className="mt-4 flex-row flex-wrap items-center justify-between gap-3 rounded-2xl bg-gray-100 px-4 py-3">
-          <View className="min-w-[112px] flex-1">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-ink/75">{translateUI("ui.a53043d02cad5bc4", undefined, "Delivery code")}</Text>
-            <Text className="mt-0.5 text-[13px] font-medium leading-5 text-ink/60">{translateUI("ui.01fc64beab7eb656", undefined, "Share with your rider at the door")}</Text>
-          </View>
-          <Text
-            accessibilityLabel={translateUI("ui.b584582afce97995", {value1: order.delivery_otp.split('').join(' ')}, "Delivery code, {value1}")}
-            className="shrink-0 text-[26px] font-bold tabular-nums tracking-[5px] text-ink"
-          >
-            {order.delivery_otp}
-          </Text>
-        </View>
-      ) : null}
     </View>
   );
 }

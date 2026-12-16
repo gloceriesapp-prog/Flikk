@@ -1,7 +1,6 @@
 // Admin order detail — everything about one order in one read: items,
 // customer, delivery address snapshot, store, rider, trip legs, payment and
-// refund state, promo, cancellation origin, delivery-code lifecycle (never the
-// code itself) and a timeline built from status timestamps, the customer
+// refund state, promo, cancellation origin and a timeline built from status timestamps, the customer
 // notification log (one row per status change, incl. cancelled/failed) and
 // the admin_order_actions audit (migration 109). Service role; admin only.
 
@@ -10,10 +9,8 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { isUuid } from '@/lib/orders/adminActor';
 import { orderReasonLabel } from '@/lib/orders/cancelReasons';
-import type { DeliveryCodeState, OrderDetail, OrderTimelineEvent } from '@/lib/orders/orderDetail';
+import type { OrderDetail, OrderTimelineEvent } from '@/lib/orders/orderDetail';
 import type { OrderStatus } from '@/lib/types';
-
-const MAX_CODE_ATTEMPTS = 5; // delivery_codes.attempts CHECK and complete_verified_delivery lock-out.
 
 const ACTION_LABELS: Record<string, string> = {
   assign_rider: 'Admin assigned a rider',
@@ -54,7 +51,6 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
       .maybeSingle();
     if (error) throw error;
     if (!o) return NextResponse.json({ error: 'Order not found.' }, { status: 404 });
-    const scope = (o.trip_id ?? o.id) as string;
     // Read on its own so the page still loads before the complaints
     // migration is applied (the column is missing until then).
     const complaintRes = await supabaseAdmin.from('orders').select('complaint_reported_at').eq('id', id).maybeSingle();
@@ -62,7 +58,7 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
       ? { available: false, reportedAt: null }
       : { available: true, reportedAt: (complaintRes.data as { complaint_reported_at: string | null } | null)?.complaint_reported_at ?? null };
 
-    const [itemsRes, customerRes, storeRes, riderRes, tripRes, legsRes, promoRes, codeRes, resetsRes, actionsRes, eventsRes, orderJobRes, tripJobRes, addressRes] = await Promise.all([
+    const [itemsRes, customerRes, storeRes, riderRes, tripRes, legsRes, promoRes, actionsRes, eventsRes, orderJobRes, tripJobRes, addressRes] = await Promise.all([
       supabaseAdmin.from('order_items').select('id, quantity, unit_price_at_order, unit_at_order, cut_size, option_name_at_order, serving, product_name_at_order, product_image_at_order, products(name, unit, image_url)').eq('order_id', id),
       supabaseAdmin.from('users').select('id, name, phone').eq('id', o.customer_id).maybeSingle(),
       supabaseAdmin.from('stores').select('id, name, phone, district').eq('id', o.store_id).maybeSingle(),
@@ -70,8 +66,6 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
       o.trip_id ? supabaseAdmin.from('trips').select('id, status, total, delivery_fee, tip_amount, cancelled_by, cancel_origin_order_id, cancel_origin_store_id').eq('id', o.trip_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       o.trip_id ? supabaseAdmin.from('orders').select('id, order_number, store_id, status, total, rider_id, cancel_reason, refund_status, placed_at, stores(name)').eq('trip_id', o.trip_id).order('placed_at').order('id') : Promise.resolve({ data: [], error: null }),
       o.promo_code_id ? supabaseAdmin.from('promo_codes').select('code').eq('id', o.promo_code_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
-      supabaseAdmin.from('delivery_codes').select('expires_at, attempts, consumed_at').eq('scope_id', scope).maybeSingle(),
-      supabaseAdmin.from('delivery_code_resets').select('created_at').eq('order_id', id).order('created_at', { ascending: false }),
       supabaseAdmin.from('admin_order_actions').select('action, from_value, to_value, reason, admin_email, created_at, order_id')
         .or(o.trip_id ? `order_id.eq.${id},trip_id.eq.${o.trip_id}` : `order_id.eq.${id}`).order('created_at'),
       supabaseAdmin.from('customer_notifications').select('event, created_at').eq('order_id', id).order('created_at'),
@@ -80,7 +74,7 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
       o.delivery_address_at_order ? Promise.resolve({ data: null, error: null })
         : supabaseAdmin.from('addresses').select('label, line1, landmark, recipient_name, recipient_phone, delivery_instructions').eq('id', o.address_id).maybeSingle(),
     ]);
-    for (const res of [itemsRes, customerRes, storeRes, riderRes, tripRes, legsRes, promoRes, codeRes, resetsRes, actionsRes, eventsRes, orderJobRes, tripJobRes, addressRes]) {
+    for (const res of [itemsRes, customerRes, storeRes, riderRes, tripRes, legsRes, promoRes, actionsRes, eventsRes, orderJobRes, tripJobRes, addressRes]) {
       if (res.error) throw res.error;
     }
 
@@ -97,21 +91,6 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
       refundStatus: leg.refund_status,
     }));
     const trip = tripRes.data as { id: string; status: string; total: number; delivery_fee: number; tip_amount: number | string | null; cancelled_by: string | null; cancel_origin_order_id: string | null; cancel_origin_store_id: string | null } | null;
-
-    const code = codeRes.data as { expires_at: string; attempts: number; consumed_at: string | null } | null;
-    const resets = (resetsRes.data ?? []) as { created_at: string }[];
-    const now = Date.now();
-    const deliveryCode: DeliveryCodeState = {
-      exists: !!code,
-      expiresAt: code?.expires_at ?? null,
-      attempts: code?.attempts ?? 0,
-      maxAttempts: MAX_CODE_ATTEMPTS,
-      consumedAt: code?.consumed_at ?? null,
-      state: !code ? 'none' : code.consumed_at ? 'used' : code.attempts >= MAX_CODE_ATTEMPTS ? 'locked' : Date.parse(code.expires_at) <= now ? 'expired' : 'active',
-      resets: resets.length,
-      lastResetAt: resets[0]?.created_at ?? null,
-      canReissue: o.status === 'out_for_delivery',
-    };
 
     const timeline: OrderTimelineEvent[] = [];
     const seen = new Set<string>();
@@ -220,7 +199,6 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
             : null,
       },
       promo: promoRes.data ? { code: (promoRes.data as { code: string }).code, discountAmount: num(o.discount_amount) } : null,
-      deliveryCode,
       timeline,
     };
 

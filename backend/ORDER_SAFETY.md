@@ -2,12 +2,14 @@
 
 This change addresses the six requested P0 findings. Database permissions are activated by migrations; updating application files alone does not secure a deployed database.
 
+> **Update 2026-12-14: the doorstep delivery code is removed.** Riders complete a delivery with one slide (`complete_rider_delivery`, migration 20261204130000). Migration 20261214190000 stops issuing codes and marks open ones used; the customer app no longer shows a code card, the customer and live APIs no longer return one, and the admin reissue action is gone. The code sections below describe the earlier design and are kept for history. The `delivery_codes` table and `orders.delivery_otp` column stay in the schema, unused.
+
 ## Responsibilities
 
 | Component | Contract |
 |---|---|
 | `stores/publicStore.ts` + `storefronts` SQL view | Explicit public fields; new bank/KYC columns never join the storefront contract automatically |
-| `orders/deliveryCodes.ts` | Customer-owned code projection and rider verification; no secret returned to a rider |
+| `orders/deliveryCodes.ts` | Rider delivery completion (one slide, no code since 2026-12-14) and pruning of old code rows |
 | Migration 079 | Private codes, secure random generation, expiry, five-attempt lock, serial verification, admin recovery audit and bounded cleanup |
 | Migration 080 | Status changes plus refund intent/earnings in one transaction; private fenced refund queue and historical recovery |
 | `payments/orderRefunds.ts` | Bounded, leased provider work; frozen amount/key, timeout reconciliation, retries and terminal review |

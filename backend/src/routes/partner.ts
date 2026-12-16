@@ -56,12 +56,21 @@ async function ownStoreId(userId: string): Promise<string> {
   return (await requireStoreAccess(userId)).storeId;
 }
 
+// Express matches routes case-insensitively and ignores a trailing slash, so
+// the guard below must compare the same normalised form: otherwise
+// PUT /partner/Payout-Account or /partner/store/ reaches the owner-only
+// handler while skipping this check.
+export function normalisedRoutePath(path: string): string {
+  return path.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+}
+
 // Managers can run the shop, but never edit its legal identity or payout destination.
 partnerRouter.use(async (req: AuthedRequest, _res, next) => {
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       const access = await requireStoreAccess(req.user!.id);
-      if (access.role !== 'owner' && (req.path.startsWith('/payout-account') || req.path === '/store-document-photo' || (req.path === '/store' && Object.keys(req.body ?? {}).some(key => key !== 'is_active')))) {
+      const path = normalisedRoutePath(req.path);
+      if (access.role !== 'owner' && (path.startsWith('/payout-account') || path === '/store-document-photo' || (path === '/store' && Object.keys(req.body ?? {}).some(key => key !== 'is_active')))) {
         throw new AppError(403, 'OWNER_REQUIRED', 'Only the store owner can change these details.');
       }
     }
@@ -402,8 +411,11 @@ partnerRouter.get('/payout-account', async (req: AuthedRequest, res, next) => {
 
 partnerRouter.put('/payout-account', payoutAccountBudget, async (req: AuthedRequest, res, next) => {
   try {
-    const storeId = await ownStoreId(req.user!.id);
-    res.json(await writePayoutAccount('stores', 'id', storeId, req.body, req.user!.id));
+    // Checked here too, not only in the router-wide guard: the payout
+    // destination is the one field a manager must never be able to change.
+    const access = await requireStoreAccess(req.user!.id);
+    if (access.role !== 'owner') throw new AppError(403, 'OWNER_REQUIRED', 'Only the store owner can change payout details.');
+    res.json(await writePayoutAccount('stores', 'id', access.storeId, req.body, req.user!.id));
   } catch (err) {
     next(err);
   }
