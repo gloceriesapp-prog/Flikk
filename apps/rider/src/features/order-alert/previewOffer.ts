@@ -100,7 +100,7 @@ function demoOrder(s: DemoStop): RiderOrder {
     customerName: 'Asha Shetty (demo)',
     customerAddress: '14, Kaup Beach Road, Kaup, Udupi 574106',
     landmark: 'Next to the lighthouse gate',
-    deliveryNote: 'Demo order — any 4-digit code completes it',
+    deliveryNote: 'Demo order — slide to complete it',
     customerCoords: DROP,
     customerPhone: '',
     itemCount: itemCount(s.items),

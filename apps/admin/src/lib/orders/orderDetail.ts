@@ -34,21 +34,7 @@ export interface OrderTimelineEvent {
   label: string;
   detail?: string | null;
   // 'admin' events come from admin_order_actions (migration 109).
-  kind: 'status' | 'admin' | 'code';
-}
-
-export interface DeliveryCodeState {
-  // The code itself is never sent to admin; only its lifecycle.
-  exists: boolean;
-  expiresAt: string | null;
-  attempts: number;
-  maxAttempts: number;
-  consumedAt: string | null;
-  state: 'none' | 'active' | 'expired' | 'locked' | 'used';
-  resets: number;
-  lastResetAt: string | null;
-  // reissue_delivery_code only issues a code for an order out for delivery.
-  canReissue: boolean;
+  kind: 'status' | 'admin';
 }
 
 export interface OrderDetail {
@@ -103,6 +89,5 @@ export interface OrderDetail {
     refundJob: { scope: 'order' | 'trip'; status: string; targetPaise: number; refundedPaise: number | null; attempts: number; lastError: string | null } | null;
   };
   promo: { code: string; discountAmount: number } | null;
-  deliveryCode: DeliveryCodeState;
   timeline: OrderTimelineEvent[];
 }

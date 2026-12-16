@@ -19,10 +19,12 @@ export function useCheckoutQuote(addressId?: string) {
     queryFn: () => fetchCheckoutQuote(input, promo?.code, addressId, tip),
     enabled, retry: false,
     // Show the last result while a changed cart is re-checked (no blank
-    // bill); callers treat isFetching as not ready to pay.
+    // bill); callers treat placeholder data (older cart inputs) as not ready
+    // to pay. A background refresh of the same cart keeps Pay usable, since
+    // placing the order always re-quotes first (quoteGate.ts).
     placeholderData: keepPreviousData, staleTime: 0,
     // Kept a few minutes so reopening an unchanged cart shows its bill at
-    // once; it still refetches on open and Pay waits for the fresh quote.
+    // once; it still refetches on open in the background.
     gcTime: 5 * 60_000,
     refetchInterval: enabled ? 60_000 : false,
     refetchIntervalInBackground: false,

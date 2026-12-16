@@ -256,15 +256,6 @@ adminRouter.get('/payouts', async (req, res, next) => {
   }
 });
 
-// Support action: no code is returned here; only the order's customer can read it.
-adminRouter.post('/orders/:id/delivery-code/reissue',async(req:AuthedRequest,res,next)=>{
-  try {
-    const {error}=await supabase.rpc('reissue_delivery_code',{p_order:req.params.id,p_actor:req.user!.id});
-    if(error) throw new AppError(409,'CODE_REISSUE_UNAVAILABLE','A new code can only be issued for an active delivery.');
-    res.json({reissued:true});
-  } catch(error) {next(error);}
-});
-
 adminRouter.post('/trips/:id/failure-refund', async (req: AuthedRequest, res, next) => {
   try {
     const amount = req.body.amountPaise;

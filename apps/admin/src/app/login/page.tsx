@@ -2,12 +2,14 @@
 
 // The admin dashboard's single sign-in surface and the only page reachable
 // without a session (middleware.ts enforces that everywhere else). There is
-// no Google/password step anymore: opening the admin lands here, a 6-digit
-// code is emailed to ADMIN_OTP_EMAIL (api/auth/otp/send) on mount, and
-// entering it (api/auth/otp/verify) sets the signed admin-session cookie and
-// drops you into the dashboard.
+// no Google/password step anymore: opening the admin lands here, pressing
+// "Email me a code" sends a 6-digit code to ADMIN_OTP_EMAIL
+// (api/auth/otp/send), and entering it (api/auth/otp/verify) sets the signed
+// admin-session cookie and drops you into the dashboard. No code is sent just
+// for opening the page: that used to let anyone (or any crawler) mint fresh
+// codes and reset the guess counter.
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { safeNextPath } from '@/lib/safeNext';
 
@@ -26,7 +28,6 @@ function LoginForm() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const autoSent = useRef(false);
 
   async function sendCode() {
     setBusy(true);
@@ -42,13 +43,6 @@ function LoginForm() {
       setBusy(false);
     }
   }
-
-  // One automatic send per visit (ref guard survives StrictMode re-runs).
-  useEffect(() => {
-    if (autoSent.current) return;
-    autoSent.current = true;
-    Promise.resolve().then(sendCode);
-  }, []);
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
@@ -107,12 +101,18 @@ function LoginForm() {
           </button>
         </form>
 
-        <div className="mt-4 text-center text-sm text-muted">
-          Didn&apos;t get it?{' '}
-          <button type="button" onClick={sendCode} disabled={busy} className="font-semibold text-brand hover:underline disabled:opacity-40">
-            Resend code
+        {sentTo ? (
+          <div className="mt-4 text-center text-sm text-muted">
+            Didn&apos;t get it?{' '}
+            <button type="button" onClick={sendCode} disabled={busy} className="font-semibold text-brand hover:underline disabled:opacity-40">
+              Resend code
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={sendCode} disabled={busy} className="btn mt-3 w-full py-2.5">
+            {busy ? 'Sending…' : 'Email me a code'}
           </button>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Out for delivery, rider assigned: one card under the map with the
-// status, minutes left, a call row and the delivery code.
+// status, minutes left and a call row.
 import { useMemo } from 'react';
 import { Call02Icon } from '@hugeicons/core-free-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -73,25 +73,6 @@ export function OnTheWayCard({ order }: { order: ApiOrder }) {
           </View>
         </View>
       </Pressable>
-
-      {order.delivery_otp ? (
-        <>
-          <View style={{ height: 1, backgroundColor: DIVIDER }} />
-          <View className="flex-row items-center gap-4 px-5 py-4">
-            <View className="min-w-0 flex-1">
-              <Text className="text-[17px] font-bold leading-[22px] text-ink">{translateUI("ui.a53043d02cad5bc4", undefined, "Delivery code")}</Text>
-              <Text numberOfLines={1} className="mt-1 text-[14px] font-medium leading-5 text-ink/55">{translateUI("ui.db51e7ecbe09f625", undefined, "Share with rider at the door")}</Text>
-            </View>
-            <View accessible accessibilityLabel={translateUI("ui.b584582afce97995", {value1: order.delivery_otp.split('').join(' ')}, "Delivery code, {value1}")} className="flex-row gap-1.5">
-              {order.delivery_otp.split('').map((digit, index) => (
-                <View key={index} className="h-9 w-7 items-center justify-center rounded-lg" style={{ backgroundColor: actionColors.soft }}>
-                  <Text className="text-[17px] font-bold" style={{ color: actionColors.fill }}>{digit}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        </>
-      ) : null}
     </View>
   );
 }

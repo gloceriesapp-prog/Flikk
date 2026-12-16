@@ -23,6 +23,15 @@ it('does not automatically retry an unknown permanent rejection',async()=>{
  await processOrderRefund(job);
  expect(m.rpc).toHaveBeenLastCalledWith('save_order_refund',expect.objectContaining({p_patch:expect.objectContaining({status:'failed'})}));
 });
+it('labels a permanent rejection plainly and reports it to Sentry',async()=>{
+ const {logger}=await import('../lib/logger.js');
+ const error=vi.spyOn(logger,'error').mockImplementation(()=>undefined as never);
+ m.create.mockRejectedValue(new RazorpayError(400,'BAD_REQUEST_ERROR','input_validation_failed'));
+ await processOrderRefund(job);
+ expect(m.rpc).toHaveBeenLastCalledWith('save_order_refund',expect.objectContaining({p_patch:expect.objectContaining({status:'failed',last_error:'Provider rejected the refund (input_validation_failed)'})}));
+ expect(error.mock.calls[0]?.[0]).toMatchObject({refundJobId:'job-one',err:expect.objectContaining({name:'RefundRejectedError'})});
+ error.mockRestore();
+});
 it('recognizes completion without sending another refund',async()=>{
  m.list.mockResolvedValue([{id:'rfnd_existing',amount:5000,status:'completed',requestKey:refundRequestKey(job.request_key)}]);
  await processOrderRefund(job);expect(m.create).not.toHaveBeenCalled();

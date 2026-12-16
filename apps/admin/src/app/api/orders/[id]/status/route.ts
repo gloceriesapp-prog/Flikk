@@ -3,7 +3,7 @@
 // forward steps of backend/src/lib/orderStateMachine.ts a store or rider app
 // could fail to send. guard_checkout_order still refuses an unpaid online
 // order and a trip pickup beside an unpacked shop. Delivery completion is not
-// offered: it stays code-verified (reissue the delivery code instead).
+// offered here: the rider completes it with one slide in the rider app.
 // A newly packed order is picked up by the worker's dispatch pass
 // (advance_dispatch_offers), the same recovery path as a missed dispatch.
 

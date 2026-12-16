@@ -101,16 +101,17 @@ DO $$ DECLARE r jsonb; BEGIN
 END $$;
 
 -- Finding 2: no pickup while a sibling is unpacked; picked-up trips can still be failed.
-DO $$ DECLARE c text; r jsonb; BEGIN
+DO $$ DECLARE r jsonb; BEGIN
  BEGIN UPDATE orders SET status='out_for_delivery' WHERE id='00000000-0000-4000-8000-000000007221'; RAISE EXCEPTION 'Picked up beside an unpacked shop';
  EXCEPTION WHEN sqlstate 'P0409' THEN NULL; END;
  UPDATE orders SET status='packed' WHERE id='00000000-0000-4000-8000-000000007222';
  UPDATE orders SET status='out_for_delivery' WHERE id='00000000-0000-4000-8000-000000007221';
  UPDATE orders SET status='out_for_delivery' WHERE id='00000000-0000-4000-8000-000000007222';
- SELECT code INTO c FROM delivery_codes WHERE scope_id='00000000-0000-4000-8000-000000000712';
- r:=complete_verified_delivery('00000000-0000-4000-8000-000000007221','00000000-0000-4000-8000-0000000007e1',c);
- IF NOT (r->>'accepted')::boolean OR (r->>'replayed')::boolean THEN RAISE EXCEPTION 'Trip delivery failed: %',r; END IF;
- r:=complete_verified_delivery('00000000-0000-4000-8000-000000007222','00000000-0000-4000-8000-0000000007e1',c);
+ -- No delivery code since 20261214190000: the rider completes the trip with one slide.
+ IF EXISTS(SELECT 1 FROM delivery_codes WHERE scope_id='00000000-0000-4000-8000-000000000712') THEN RAISE EXCEPTION 'Delivery code issued at pickup'; END IF;
+ r:=complete_rider_delivery('00000000-0000-4000-8000-000000007221','00000000-0000-4000-8000-0000000007e1');
+ IF NOT (r->>'accepted')::boolean OR coalesce((r->>'replayed')::boolean,false) THEN RAISE EXCEPTION 'Trip delivery failed: %',r; END IF;
+ r:=complete_rider_delivery('00000000-0000-4000-8000-000000007222','00000000-0000-4000-8000-0000000007e1');
  IF NOT (r->>'replayed')::boolean THEN RAISE EXCEPTION 'Sibling delivery not marked as replay: %',r; END IF;
  IF (SELECT status FROM trips WHERE id='00000000-0000-4000-8000-000000000712')<>'delivered'
  OR (SELECT count(*) FROM rider_earnings WHERE trip_id='00000000-0000-4000-8000-000000000712')<>1 THEN RAISE EXCEPTION 'Delivered trip not finalized'; END IF;

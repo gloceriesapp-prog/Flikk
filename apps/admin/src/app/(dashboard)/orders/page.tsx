@@ -1,6 +1,6 @@
 // A2 — Cross-app order monitor: server-side filtered, paginated list with CSV
 // export (OrdersTable -> GET /api/orders). Each row opens /orders/[id], the
-// detail page with the admin actions (cancel, status, rider, delivery code).
+// detail page with the admin actions (cancel, status, rider, complaint).
 // Live via Supabase Realtime (useAdminRealtime inside OrdersTable).
 
 import { OrdersTable } from '@/components/dashboard/OrdersTable';

@@ -14,21 +14,33 @@ export interface AuthedRequest extends Request {
   user?: { id: string; role: Role; isApproved: boolean };
 }
 
-export async function requireAuth(req: AuthedRequest, _res: Response, next: NextFunction) {
+async function authenticateRequest(req: AuthedRequest, res: Response, next: NextFunction, readOnly: boolean) {
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
   if (!token) return next(new AppError(401, 'UNAUTHENTICATED', 'Missing session token.'));
 
   try {
     if (req.user) return next(); // Upload admission already verified this request.
-    req.user = await authenticate(token, !['GET', 'HEAD', 'OPTIONS'].includes(req.method));
+    req.user = await authenticate(token, !readOnly && !['GET', 'HEAD', 'OPTIONS'].includes(req.method));
     const retry = accountAdmission(req.user.id);
     if (retry) {
-      _res.set('Retry-After', String(retry));
+      res.set('Retry-After', String(retry));
       throw new AppError(429, 'ACCOUNT_RATE_LIMITED', 'Please wait briefly and try again.');
     }
     next();
   } catch (error) { next(error); }
+}
+
+export async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+  return authenticateRequest(req, res, next, false);
+}
+
+// For POST routes that only read (a cart price check), not writes. They use
+// the same short-lived session cache as GET requests instead of re-checking
+// with Supabase Auth on every call. Anything that writes, pays or places an
+// order must keep requireAuth, which always re-checks.
+export async function requireReadAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+  return authenticateRequest(req, res, next, true);
 }
 
 export function requireRole(...roles: Role[]) {

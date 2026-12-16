@@ -1,4 +1,5 @@
 import { useWelcomeDelivery, welcomeDeliveryMessage } from '../../features/welcome-delivery/useWelcomeDelivery';
+import { useEffect } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,7 +23,16 @@ export function CartBar({ onBeforeNavigate }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const totalQuantity = useCartStore(selectCartTotalQuantity);
   const queryClient = useQueryClient();
-  if (totalQuantity === 0) return null;
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const customerId = useAuthStore((state) => state.customerId);
+  const hasItems = totalQuantity > 0;
+  // Warm the address book as soon as the cart bar shows, so opening the cart
+  // can ask for the bill straight away instead of first waiting for the
+  // addresses. Skipped when the cached list is still fresh.
+  useEffect(() => {
+    if (hasItems && accessToken) void queryClient.prefetchQuery({ queryKey: ['addresses', customerId], queryFn: fetchAddresses });
+  }, [hasItems, accessToken, customerId, queryClient]);
+  if (!hasItems) return null;
 
   const openCart = () => {
     onBeforeNavigate?.();

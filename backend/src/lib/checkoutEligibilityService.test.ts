@@ -47,3 +47,18 @@ it('reads the owned-address pricing context without depending on service-zone av
   expect(pricing.products).toHaveLength(1);
   expect(mocks.from.mock.calls.some(([table]) => table === 'zones')).toBe(false);
 });
+
+it('reads the saved address and delivery settings while the catalogue is still loading', async () => {
+  let release!: (value: unknown) => void;
+  mocks.catalogue.mockReturnValue(new Promise((resolve) => { release = resolve; }));
+  const pending = loadCheckoutAvailability(input, customer, id);
+  await Promise.resolve();
+  const tables = () => mocks.from.mock.calls.map(([table]) => table);
+  expect(tables()).toContain('addresses');
+  expect(tables()).toContain('zones');
+  expect(tables()).not.toContain('stores'); // shops are keyed by the catalogue's store ids
+  release([{ id, store_id: 'shop', is_in_stock: true, approval_status: 'approved',
+    stock_status: 'in_stock', stock_quantity: 2, stock_tracking_enabled: true, product_variants: [] }]);
+  expect((await pending).eligible).toBe(true);
+  expect(tables()).toContain('stores');
+});
