@@ -181,6 +181,21 @@ it('retains a verified pin after an unsuccessful search without blocking confirm
   expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', source: 'manual' });
 });
 
+it('asks for the door before confirming an unmoved search result, then confirms on the second tap', async () => {
+  mockGeocode.mockResolvedValue({ latitude: 13.2, longitude: 74.7 });
+  const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' }));
+  await fireEvent(view.getByTestId('map'), 'onMapReady');
+  const input = view.getByPlaceholderText('Search an area or address');
+  await fireEvent.changeText(input, 'Kaup');
+  await fireEvent(input, 'onSubmitEditing');
+  await settleTimers();
+  await pressConfirm(view);
+  expect(mockSetLocation).not.toHaveBeenCalled();
+  expect(view.getByText('Is the pin on your door? Drag the map to adjust, or tap Confirm again')).toBeTruthy();
+  await pressConfirm(view);
+  await waitFor(() => expect(mockSetLocation).toHaveBeenCalled());
+});
+
 it('does not starve an address request when the map reports minor GPS settling', async () => {
   let resolveAddress: (value: unknown) => void = () => {};
   mockReverse.mockImplementationOnce(() => new Promise(resolve => { resolveAddress = resolve; }));
