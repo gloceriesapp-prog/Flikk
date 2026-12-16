@@ -127,7 +127,7 @@ const ACTIVE_ORDERS_KEY = 'gloceries_rider_active_orders';
 const ACTIVE_MS_KEY = 'gloceries_rider_active_ms_today';
 
 // How often, while online, to report a fresh position + refresh the
-// nearby-offers list. Balanced accuracy (getCurrentCoordinates), not
+// nearby-offers list. One precise read per tick (getCurrentCoordinates), not
 // continuous high-accuracy tracking — this only needs to be fresh enough
 // for a 3-8km dispatch radius, not turn-by-turn precision. 20s: offers are
 // first-come, so a rider who only hears about one 45s late usually loses it;

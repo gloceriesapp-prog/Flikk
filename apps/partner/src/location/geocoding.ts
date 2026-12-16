@@ -96,8 +96,10 @@ export async function getCurrentCoordinates(): Promise<Coordinates> {
   // which is both faster and the safer call right after a permission grant.
   // Only fall through to a live High-accuracy read when the OS has no cached
   // fix at all.
+  // Only a recent, precise cached fix: an old one can be hours stale and
+  // kilometres away, which used to start the store pin in the wrong place.
   try {
-    const last = await Location.getLastKnownPositionAsync();
+    const last = await Location.getLastKnownPositionAsync({ maxAge: 30_000, requiredAccuracy: 50 });
     if (last) return { latitude: last.coords.latitude, longitude: last.coords.longitude };
   } catch {
     // No cached fix / module not ready — fall through to a live read.
