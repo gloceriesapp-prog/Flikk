@@ -537,7 +537,7 @@ it('returns a changed map pin to the existing details form instead of stacking a
 it('closes the home picker as well as the map when reusing a saved address', async () => {
   mockRoutes = ['Home', 'SelectLocation', 'LocationSearch'];
   mockFetchAddresses.mockResolvedValue([{ id: 'saved', latitude: 13.2, longitude: 74.7, is_default: true }]);
-  const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book' }));
+  const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book', selectedAddressId: 'saved' }));
   await pressConfirm(view);
   await waitFor(() => expect(mockPop).toHaveBeenCalledWith(2));
   expect(mockSetDefault).toHaveBeenCalledWith('saved');

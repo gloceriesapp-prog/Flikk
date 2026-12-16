@@ -16,7 +16,9 @@ import { translateCopy, translateUI, useLanguageRender } from "../../features/la
 // of SDK 52+, this screen requires a development build (`npx expo run:ios` /
 // EAS dev client) to actually render. See src/screens/location/README.md.
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
+import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -151,6 +153,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     if (isAddressBookIntent && !accessToken) exitGuestMode();
   }, [isAddressBookIntent, accessToken, exitGuestMode]);
 
+  const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const focused = useRef(isFocused);
