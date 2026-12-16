@@ -44,7 +44,7 @@ export function NearbyStoresSection({ title = 'Stores near you', subtitle }: { t
   }
 
   return (
-    <View className="mb-10 pt-10">
+    <View className="mb-4 pt-6">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       {/* STORE RAIL */}

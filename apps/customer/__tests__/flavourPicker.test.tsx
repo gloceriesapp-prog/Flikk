@@ -112,7 +112,7 @@ it('keeps single-pack quick add and out-of-stock behavior', async () => {
   jest.mocked(addToCart).mockClear();
   await fireEvent.press(disabledAdd, { stopPropagation: jest.fn() });
   expect(addToCart).not.toHaveBeenCalled();
-  expect(view.getByText('₹20')).toBeTruthy();
+  expect(view.getByLabelText('₹20')).toBeTruthy();
   expect(view.getByText('Out of stock')).toBeTruthy();
 });
 

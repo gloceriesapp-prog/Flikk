@@ -15,7 +15,7 @@ export function HomeScallopedPanel({ title, subtitle, backgroundColor, headerIma
   children: ReactNode;
 }) {
   return (
-    <View className="mb-10 bg-white pt-10">
+    <View className="mb-4 bg-white pt-6">
       <View className="relative w-full overflow-hidden pb-4" style={{ backgroundColor }}>
         <View pointerEvents="none" className="absolute -top-[9px] left-0 right-0 z-20 flex-row justify-between">
           {SCALLOPS.map((index) => (

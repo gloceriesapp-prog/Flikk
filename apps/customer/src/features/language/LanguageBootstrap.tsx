@@ -11,7 +11,6 @@ import { useLanguageStore } from './store';
 import { installUiTranslations } from './translate';
 import { installLocalizedAlert } from './localizedAlert';
 
-installLocalizedAlert();
 import {
   configureContentTranslations,
   hydrateContentTranslations,
@@ -19,6 +18,8 @@ import {
   activateContentLocale,
   type ContentTranslation,
 } from './content/cache';
+
+installLocalizedAlert();
 
 const syncing = new Map<string, Promise<void>>();
 function syncSelection(owner: string, epoch: number) {

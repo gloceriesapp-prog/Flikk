@@ -7,7 +7,7 @@ and Hindi (`hi`) are supported preferences. Customer UI messages use bundled
 JSON, synchronous lookup and English fallback. No machine-translation service
 is called at runtime. IDs, prices, MRP, inventory, search rules and cart payloads
 stay canonical. Fonts are bundled from Google Fonts under their included OFL
-licenses; price numerals keep the existing Gilroy face.
+licenses; price numerals keep the app's Figtree face.
 
 Customer modules are in `apps/customer/src/features/language`. The persisted
 preference is local-first and synchronizes through authenticated account-owned

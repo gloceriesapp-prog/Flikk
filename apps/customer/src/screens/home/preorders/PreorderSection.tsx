@@ -26,7 +26,7 @@ export function PreorderSection({ title, bannerImageUrl }: { title: string; bann
   const preview = products.slice(0, PREVIEW_LIMIT);
 
   return (
-    <View className="mx-4 mb-10 mt-10 overflow-hidden rounded-3xl pb-4" style={{ backgroundColor: PREORDER_BACKGROUND }}>
+    <View className="mx-4 mb-4 mt-6 overflow-hidden rounded-3xl pb-4" style={{ backgroundColor: PREORDER_BACKGROUND }}>
       <View className="pt-4"><SectionTitle>{title}</SectionTitle></View>
       <AppImage
         source={{ uri: banner }}

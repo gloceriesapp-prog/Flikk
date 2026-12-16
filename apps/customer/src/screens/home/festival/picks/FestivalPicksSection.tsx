@@ -26,7 +26,7 @@ export function FestivalPicksSection({ title }: Props) {
   const sectionTitle = title?.trim() || section.title;
   const preview = section.products.slice(0, RAIL_LIMIT);
   return (
-    <View className="mb-10 pt-10">
+    <View className="mb-4 pt-6">
       <SectionTitle>{sectionTitle}</SectionTitle>
       <ScrollView
         horizontal

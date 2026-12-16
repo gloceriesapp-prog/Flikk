@@ -45,7 +45,7 @@ export const radius = {
   button: 13,
 } as const;
 
-// Font: Gilroy only — loaded in App.tsx (theme/fonts.ts) and applied to every
+// Font: Figtree only — loaded in App.tsx (theme/fonts.ts) and applied to every
 // Text globally by global.css. No system-font fallback token on purpose.
 
 export const minTouchTarget = 44;

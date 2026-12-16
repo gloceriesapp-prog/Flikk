@@ -85,7 +85,7 @@ export function AreaBestsellersSection() {
 
   if (!data || !active) return null;
   return (
-    <View testID="area-bestsellers" className="mb-10 bg-white pt-8">
+    <View testID="area-bestsellers" className="mb-4 bg-white pt-6">
       <SectionTitle>{translateCopy(data.title)}</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12 }} accessibilityRole="tablist">
         <View>

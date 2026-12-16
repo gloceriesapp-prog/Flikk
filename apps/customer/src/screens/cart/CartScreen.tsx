@@ -1,5 +1,5 @@
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../features/language/translate";
+import { translateCopy, translateUI, useLanguageRender } from "../../features/language/translate";
 import { locationFromAddress } from '../../features/delivery-address/mapAddress';
 import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
 import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
@@ -44,6 +44,7 @@ import { useCartPayment } from './payment/useCartPayment';
 import { CartCheckoutFooter } from './components/CartCheckoutFooter';
 import { CartFooterAddress } from './components/CartFooterAddress';
 import { useCartAvailability } from './quote/useCartAvailability';
+import { availabilityLineFor, outOfStockNotice, useRemoveOutOfStock } from './quote/outOfStock';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
 import { quoteBlocksCheckout, quoteIsRepricing } from './quote/quoteGate';
 import { useGuestEstimate } from './quote/useGuestEstimate';
@@ -154,6 +155,9 @@ export function CartScreen({ navigation, route }: Props) {
 
   const addressSettled = locationHydrated && !addressesLoading;
   const availabilityQuery = useCartAvailability(selectedAddress?.id, addressSettled);
+  // Out-of-stock lines leave the cart once a fresh check confirms them.
+  const outOfStock = useRemoveOutOfStock(availabilityQuery.data, !availabilityQuery.isPlaceholderData);
+  const outOfStockMessage = outOfStockNotice(outOfStock.removed);
   const orderingClosedIssue = availabilityQuery.data?.issues.find(issue => issue.code === 'PLATFORM_CLOSED');
   const storeClosed = availabilityQuery.data?.lines.some(line => line.status === 'STORE_CLOSED') ?? false;
   const quoteQuery = useCheckoutQuote(selectedAddress?.id);
@@ -349,6 +353,12 @@ export function CartScreen({ navigation, route }: Props) {
               {morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
               <View className="my-3 h-px border-t border-dashed border-gray-200" />
 
+              {outOfStockMessage && <Pressable testID="cart-out-of-stock-notice" accessibilityRole="button" onPress={outOfStock.dismiss}
+                accessibilityHint={translateUI('cart.dismissNotice', undefined, 'Dismisses this message')}
+                className="mb-2 flex-row items-start gap-2 rounded-2xl bg-[#FFF1F0] px-3.5 py-3">
+                <Text className="flex-1 text-[13px] font-semibold leading-[18px] text-[#B42318]">{translateCopy(outOfStockMessage)}</Text>
+                <Text className="text-[13px] font-semibold text-[#B42318]">{translateUI('cart.ok', undefined, 'OK')}</Text>
+              </Pressable>}
               {storeGroups.map((group, groupIndex) => (
                 <View key={group.storeId}>
                   {/* Only shown once there's more than one store to tell
@@ -367,14 +377,9 @@ export function CartScreen({ navigation, route }: Props) {
 
                   {group.items.map((item, index) => (
                     <View key={item.id}>
-                      <CartItemRow item={item} availability={availabilityQuery.data?.lines.find((line) => {
-                        const identity = cartIdentity(item);
-                        return line.product_id === identity.productId && line.variant_id === (identity.variantId ?? null)
-                          && (line.option_id ?? null) === (identity.optionId ?? null) && (line.cut_size ?? null) === (identity.cutSize ?? null)
-                          && (!identity.serving || line.serving === identity.serving)
-                          // A closed shop is fine for a cart booked for tomorrow.
-                          && !(closedButSchedulable && line.status === 'STORE_CLOSED');
-                      })} />
+                      <CartItemRow item={item} availability={(line => line && !(closedButSchedulable && line.status === 'STORE_CLOSED') ? line : undefined)(
+                        // A closed shop is fine for a cart booked for tomorrow.
+                        availabilityLineFor(item, availabilityQuery.data?.lines))} />
                       {index < group.items.length - 1 && <View className="h-px bg-white" />}
                     </View>
                   ))}

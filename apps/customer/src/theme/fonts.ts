@@ -1,17 +1,20 @@
-// Shared Gilroy families and bundled assets. Typography sizes and layout
-// remain with their existing styles; each weight uses its own real face.
+// Shared Figtree families and bundled assets (SIL OFL,
+// assets/fonts/Figtree-OFL.txt). Static faces, not the variable font:
+// Android ignores the weight axis of a variable TTF loaded by family name.
+// Typography sizes and layout remain with their existing styles; each weight
+// uses its own real face.
 export const APP_FONT = {
-  regular: 'Gilroy-Regular',
-  medium: 'Gilroy-Medium',
-  semibold: 'Gilroy-SemiBold',
-  bold: 'Gilroy-Bold',
-  extrabold: 'Gilroy-ExtraBold',
+  regular: 'Figtree-Regular',
+  medium: 'Figtree-Medium',
+  semibold: 'Figtree-SemiBold',
+  bold: 'Figtree-Bold',
+  extrabold: 'Figtree-ExtraBold',
 } as const;
 
 export const APP_FONT_FILES = {
-  [APP_FONT.regular]: require('../../assets/fonts/Gilroy-Regular.ttf'),
-  [APP_FONT.medium]: require('../../assets/fonts/Gilroy-Medium.ttf'),
-  [APP_FONT.semibold]: require('../../assets/fonts/Gilroy-SemiBold.ttf'),
-  [APP_FONT.bold]: require('../../assets/fonts/Gilroy-Bold.ttf'),
-  [APP_FONT.extrabold]: require('../../assets/fonts/Gilroy-ExtraBold.ttf'),
+  [APP_FONT.regular]: require('../../assets/fonts/Figtree-Regular.ttf'),
+  [APP_FONT.medium]: require('../../assets/fonts/Figtree-Medium.ttf'),
+  [APP_FONT.semibold]: require('../../assets/fonts/Figtree-SemiBold.ttf'),
+  [APP_FONT.bold]: require('../../assets/fonts/Figtree-Bold.ttf'),
+  [APP_FONT.extrabold]: require('../../assets/fonts/Figtree-ExtraBold.ttf'),
 } as const;

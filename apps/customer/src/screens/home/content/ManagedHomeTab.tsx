@@ -186,7 +186,7 @@ const ManagedSection = memo(function ManagedSection({
       </View>
     );
   return (
-    <View className={section.kind === 'categories' ? 'pt-8' : 'mb-10 pt-10'} style={{ backgroundColor: section.backgroundColor || undefined }}>
+    <View className={section.kind === 'categories' ? (tabKey === 'grocery' ? 'pt-3' : 'pt-8') : 'mb-10 pt-10'} style={{ backgroundColor: section.backgroundColor || undefined }}>
       {heading}
       {section.kind === 'products' && (
         <>

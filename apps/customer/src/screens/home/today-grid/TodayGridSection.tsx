@@ -4,7 +4,10 @@
 // (scheduleGrid). Skeleton while loading; nothing when admin switches the
 // grid off.
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { HOME_HEADER_COLOR, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
+import { paletteForHeaderColor } from '../header-theme/homeHeaderPalette';
 import { useCopyImage } from '../../../api/appConfig';
 import type { GridCard } from './api';
 import { trackAddToCart, trackTap } from './analytics';
@@ -26,14 +29,18 @@ export function TodayGridSection() {
   const slot = grid?.slot ?? '';
   const heroId = grid?.hero?.id ?? '';
   const tap = useCardTap((card, _count) => trackAddToCart({ cardId: card.id, slot, position: -1, hero: heroId }));
-  if (!grid) return isPending ? <View className="mb-10 bg-white"><TodayGridSkeleton /></View> : null;
+  // The sky header carries on behind the top half of the grid, then white.
+  const below = paletteForHeaderColor(useHomeHeaderThemeStore((state) => state.color ?? HOME_HEADER_COLOR)).below;
+  const sky = below ? <LinearGradient testID="today-grid-sky" pointerEvents="none" colors={below}
+    style={[StyleSheet.absoluteFill, { bottom: '50%' }]} /> : null;
+  if (!grid) return isPending ? <View className="mb-4 bg-white">{sky}<TodayGridSkeleton /></View> : null;
   if (!grid.enabled || !grid.hero) return null;
   const hero = grid.hero;
   const onTap = (card: GridCard, position: number) => {
     trackTap({ cardId: card.id, slot, position, hero: hero.id });
     void tap(card);
   };
-  return <View className="mb-10 bg-white"><TodayGridView grid={{ ...grid, hero }} headerImageUrl={headerImageUrl} onTap={onTap} /></View>;
+  return <View className="mb-4 bg-white">{sky}<TodayGridView grid={{ ...grid, hero }} headerImageUrl={headerImageUrl} onTap={onTap} /></View>;
 }
 
 // The schedule for now, re-worked out at the next slot edge and whenever the

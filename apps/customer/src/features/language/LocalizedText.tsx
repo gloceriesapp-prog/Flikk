@@ -31,7 +31,7 @@ function regionalStyle(locale: string, style: TextProps['style']) {
           ? 500
           : 400);
   const weight = requested >= 700 ? 700 : requested >= 600 ? 600 : requested >= 500 ? 500 : 400;
-  // NativeWind's explicit Gilroy family is replaced last. Monetary PriceText
+  // NativeWind's explicit Figtree family is replaced last. Monetary PriceText
   // deliberately continues to use the native Text and its existing numeral face.
   return {
     fontFamily: `NotoKannada-${weight}`,
@@ -41,7 +41,7 @@ function regionalStyle(locale: string, style: TextProps['style']) {
 }
 
 // Noto Sans Kannada needs 1.35x its size in line height (hhea 809/-540 per
-// 1000); Gilroy needs 1.0x. Where a style fixes the line height, shrink the
+// 1000); Figtree needs 1.0x. Where a style fixes the line height, shrink the
 // script just enough to fit that line, so every box keeps its height and
 // Kannada never clips or overflows cards, tabs or the cart bar.
 export const SCRIPT_LINE_RATIO = 1.35;

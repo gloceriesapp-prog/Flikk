@@ -50,7 +50,7 @@ export function StoreClosedSign({ width = 180, reopensAt }: { width?: number; re
           <SvgText x={PIN.x + 2} y={BOARD.y + 36} textAnchor="middle" fill="#FFFFFF" fontFamily={APP_FONT.extrabold} fontSize={13} letterSpacing={4}>
             {translateUI('ui.store_closed_sign_top', undefined, "SORRY, WE'RE")}
           </SvgText>
-          {/* Gilroy has no italic face: slant ExtraBold around the text's own baseline. */}
+          {/* Figtree italic is not bundled: slant ExtraBold around the text's own baseline. */}
           <G transform={`translate(${PIN.x} ${BOARD.y + 90}) skewX(-12)`}>
             <SvgText x={0} y={0} textAnchor="middle" fill="#FFFFFF" fontFamily={APP_FONT.extrabold} fontSize={46}>
               {translateUI('ui.store_closed_sign_word', undefined, 'CLOSED')}

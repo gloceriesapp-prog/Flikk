@@ -9,31 +9,31 @@
    component, which doesn't inherit defaultProps set on the raw RN Text. */
 @layer base {
   * {
-    font-family: 'Gilroy-Medium';
+    font-family: 'Figtree-Medium';
   }
 }
 
-/* Each weight utility selects its own bundled Gilroy face. */
+/* Each weight utility selects its own bundled Figtree face. */
 @layer utilities {
   .font-thin,
   .font-extralight,
   .font-light,
   .font-normal {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
   .font-medium {
-    font-family: 'Gilroy-Medium';
+    font-family: 'Figtree-Medium';
   }
   .font-semibold {
-    font-family: 'Gilroy-SemiBold';
+    font-family: 'Figtree-SemiBold';
   }
   .font-bold {
-    font-family: 'Gilroy-Bold';
+    font-family: 'Figtree-Bold';
   }
   .font-extrabold {
-    font-family: 'Gilroy-ExtraBold';
+    font-family: 'Figtree-ExtraBold';
   }
   .font-black {
-    font-family: 'Gilroy-ExtraBold';
+    font-family: 'Figtree-ExtraBold';
   }
 }

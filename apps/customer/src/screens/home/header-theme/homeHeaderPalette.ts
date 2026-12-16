@@ -3,6 +3,13 @@ export interface HomeHeaderPalette {
   header: string;
   // Optional middle stop of the header gradient, at MID_STOP (45%).
   mid?: string;
+  // Optional sky: the top header fades header -> headerTo, then the category
+  // row continues from headerTo through row.colors down to white.
+  headerTo?: string;
+  row?: { colors: readonly [string, string, ...string[]]; locations: readonly [number, number, ...number[]] };
+  // Optional fade drawn behind the top half of the first Home section, from
+  // the row's end colour down to white.
+  below?: readonly [string, string, ...string[]];
   bottom: string;
   strip: string;
   accent: string;
@@ -18,8 +25,16 @@ export const UDUPI_HEADER_COLOR = '#FFC93C';
 const BRAND_HEADER = { header: '#FF5200', bottom: '#FF5200', strip: '#C24000', accent: '#B23A00', sectionTint: '#FFFFFF', whiteText: true } as const;
 // Category tabs: a top -> mid (45%) -> bottom gradient fading towards white.
 export const MID_STOP = 0.45;
+// All tab: coastal sky blue lightening into the white shopping area. Light
+// enough for ink text; the brand red (#F81947) is untouched.
+const SKY_HEADER = {
+  header: '#65BCE3', headerTo: '#9DD9EF',
+  row: { colors: ['#9DD9EF', '#D2EDF7'], locations: [0, 1] },
+  below: ['#D2EDF7', '#F3FAFD', '#FFFFFF'],
+  bottom: '#D2EDF7', strip: '#3E9FCB', accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: false,
+} as const;
 export const HOME_TAB_PALETTES = {
-  all: BRAND_HEADER,
+  all: SKY_HEADER,
   christmas: { header: '#E8505B', mid: '#F49AA0', bottom: '#FFE6E8', strip: '#C8102E', accent: '#C8102E', sectionTint: '#FFFFFF' }, // Festive red
   grocery: { header: '#F5A623', mid: '#FAC66E', bottom: '#FFF1D9', strip: '#D98C0B', accent: '#8E1B2E', sectionTint: '#FFFFFF' }, // Haldi amber
   fresh: { header: '#72C150', mid: '#A6DA87', bottom: '#E5FAD6', strip: '#5AA63A', accent: '#2F7D32', sectionTint: '#FFFFFF' }, // Leaf green

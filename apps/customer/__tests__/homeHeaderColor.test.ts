@@ -7,7 +7,7 @@ const contrast = (a: string, b: string) => {
   return (values[0] + 0.05) / (values[1] + 0.05);
 };
 it.each([
-  ['All', '#C24000', '#FF5200', '#FF5200', '#FFFFFF'],
+  ['All', '#3E9FCB', '#65BCE3', '#D2EDF7', '#101C10'],
   ['Christmas', '#C8102E', '#E8505B', '#FFE6E8', '#101C10'],
   ['Grocery', '#D98C0B', '#F5A623', '#FFF1D9', '#101C10'],
   ['Fresh', '#5AA63A', '#72C150', '#E5FAD6', '#101C10'],
@@ -44,7 +44,7 @@ it('resolves translated titles by stable keys and common meat aliases', () => {
   expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ಹಬ್ಬ', tabKey: 'festivals' })).toBe('#E8505B');
   for (const name of ['Non-Veg', 'non_veg', 'Meat & Fish', 'Chicken']) expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe('#4BB0E6');
   expect(headerColorFor({ udupi: false, preorder: false, tabName: 'Dairy', tabKey: 'grocery' })).toBe('#FF5200');
-  expect(headerColorFor({ udupi: false, preorder: false })).toBe('#FF5200');
+  expect(headerColorFor({ udupi: false, preorder: false })).toBe('#65BCE3');
 });
 it('retains the existing gold Udupi header', () => {
   expect(HEADER_COLORS.udupi).toBe('#FFC93C');
