@@ -16,9 +16,7 @@ import { translateCopy, translateUI, useLanguageRender } from "../../features/la
 // of SDK 52+, this screen requires a development build (`npx expo run:ios` /
 // EAS dev client) to actually render. See src/screens/location/README.md.
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
-import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -141,7 +139,6 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // final POST /addresses 401 with a raw server error is the actual fix —
   // same class of bug as the earlier CartScreen/addresses-query one this
   // session, just caught before the user invests any time in the flow.
-  const queryClient = useQueryClient();
   const accessToken = useAuthStore((s) => s.accessToken);
   const exitGuestMode = useAuthStore((s) => s.exitGuestMode);
   useEffect(() => {
@@ -474,17 +471,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       && distanceMeters(center, selectedCenter.current) < REGEOCODE_MIN_MOVE_M;
     try {
       if (intent === 'address-book') {
-        const addresses = await fetchAddresses();
-        if (!currentConfirmation()) return;
-        const existing = matchSavedAddress(addresses, center);
-        if (existing) {
-          await setDefaultAddress(existing.id);
-          if (!currentConfirmation()) return;
-          await setLocation({ ...center, addressLabel, city, source: 'manual' });
-          await queryClient.invalidateQueries({ queryKey: ['addresses', useAuthStore.getState().customerId] });
-          navigation.goBack();
-          return;
-        }
+        // Adding an address always creates it, even beside a saved one:
+        // neighbours and flats share pins, and silently switching to the old
+        // entry delivered to the wrong house line and recipient.
         // A real saved address, not the ambient "what area am I browsing"
         // location — AddressFormScreen collects the rest (name/phone/
         // landmark/label/instructions) and is the one that actually POSTs
