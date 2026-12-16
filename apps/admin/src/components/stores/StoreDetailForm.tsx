@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { Save } from '@/components/icons';
 import type { Store } from '@/lib/types';
 import { STORE_CATEGORIES } from '@/lib/store-options';
@@ -8,6 +9,9 @@ import { storeDraft, changedStoreFields } from '@/features/store-management/stor
 import { parseStorePatch } from '@/features/store-management/storePatch';
 import { StorePhotoEditor } from '@/features/store-management/StorePhotoEditor';
 import { toast } from '@/components/ui/Toast';
+
+const StorePinMap = dynamic(() => import('@/components/stores/StorePinMap'), { ssr: false, loading: () => <div className="h-[320px] rounded-2xl border border-border bg-canvas" /> });
+const coordinate = (value: unknown) => String(value ?? '').trim() === '' ? null : Number(value);
 
 const inputClass = 'w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/15 disabled:opacity-60';
 export function StoreDetailForm({ store }: { store: Store }) {
@@ -65,6 +69,10 @@ export function StoreDetailForm({ store }: { store: Store }) {
             {field('city', 'City / town')}{field('district', 'District')}{field('state', 'State')}{field('country', 'Country')}
             {field('lat', 'Latitude', 'number')}{field('lng', 'Longitude', 'number')}
             {field('deliveryRadiusKm', 'Delivery radius (km)', 'number', 'Leave blank to use the default radius from Settings → Delivery area.')}
+          </div>
+          <div className="mt-4">
+            <StorePinMap lat={coordinate(draft.lat)} lng={coordinate(draft.lng)} disabled={disabled}
+              onChange={(lat, lng) => setDraft(current => ({ ...current, lat: String(lat), lng: String(lng) }))} />
           </div>
         </Section>
         <Section title="Hours & availability" description="Control opening hours, preparation time and store visibility.">
