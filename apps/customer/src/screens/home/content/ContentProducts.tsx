@@ -26,7 +26,7 @@ export function ContentProducts({
   const shellWidth = cardWidth;
   const productCard = useCallback((product: Product) => (
     <>
-      <View style={managed ? { backgroundColor: '#FFFFFF', borderRadius: 16, borderCurve: 'continuous', borderWidth: 1, borderColor: '#E1E3E6' } : undefined}>
+      <View style={managed ? { backgroundColor: '#FFFFFF', borderRadius: 16, borderCurve: 'continuous' } : undefined}>
         <View style={managed ? { borderRadius: 15, borderCurve: 'continuous', overflow: 'hidden' } : undefined}>
         <ProductCardSurfaceContext.Provider value={band ? 'band' : 'standard'}>
           <GroceryProductTile product={product} showImage={section.showProductImages !== false} />

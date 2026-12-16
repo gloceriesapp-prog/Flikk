@@ -158,18 +158,18 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const priceRow = <View className={band?undefined:'flex-row items-center gap-1.5'} style={band?cardText.bandPriceRow:undefined}
     accessible accessibilityLabel={mrp != null ? `₹${amount(price)}, MRP ₹${amount(mrp)}` : `₹${amount(price)}`}>
     <View className="flex-row items-center">
-      <RupeeGlyph fontSize={band ? 15 : cardText.price.fontSize} color={onDark ? '#FFFFFF' : '#1A1A1A'} />
+      <RupeeGlyph fontSize={band ? 16 : cardText.price.fontSize} color={onDark ? '#FFFFFF' : '#1A1A1A'} />
       <Text numberOfLines={1} style={[cardText.price, band && cardText.bandPrice]} className={ink}>{amount(price)}</Text>
     </View>
     {mrp != null && <Text numberOfLines={1} style={[cardText.mrp, band && cardText.bandMrp]} className={`${band?'':'flex-shrink '}line-through ${muted}`}>{amount(mrp)}</Text>}
   </View>;
   return (
     <Pressable onPress={onPress} onLayout={event => titleLayout?.reportCardWidth(event.nativeEvent.layout.width - PRODUCT_CARD_SIDE_INSET * 2 - (band ? PRODUCT_BAND_TEXT_INSET * 2 : 0))} className={`${widthClassName} gap-0`}
-      style={{ paddingHorizontal: PRODUCT_CARD_SIDE_INSET, paddingBottom: PRODUCT_CARD_BOTTOM_SPACE }}>
+      style={{ paddingHorizontal: PRODUCT_CARD_SIDE_INSET, paddingBottom: band ? 0 : PRODUCT_CARD_BOTTOM_SPACE }}>
       {/* Photo in a soft grey rounded box, product centred; discount badge
           tucked into the top-left corner. */}
       {showImage && (
-        <View testID={`product-image-${id}`} className={`relative w-full overflow-hidden rounded-[18px] ${onDark ? 'bg-white/10' : 'bg-[#F6F7F9]'}`}
+        <View testID={`product-image-${id}`} className={`relative w-full overflow-hidden rounded-[18px] ${onDark ? 'bg-white/10' : band ? 'bg-white' : 'bg-[#F6F7F9]'}`}
           style={{ aspectRatio: cartPreview ? 1 / PRODUCT_TILE_HEIGHT_RATIO : 1 / PHOTO_HEIGHT_RATIO, ...(cartPreview ? { borderWidth: 1, borderColor: CART_PREVIEW_TILE.border, borderRadius: tile.radius, borderCurve: 'continuous', backgroundColor: CART_PREVIEW_TILE.background } : {}), ...(band ? { borderWidth: 0, borderRadius: 0 } : {}) }}
           onLayout={event => {
             if (knownWidth !== undefined) return;
@@ -201,7 +201,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
       {/* Name and pack size; then MRP over price with ADD at the right.
           Section-wide title height keeps neighbouring details aligned.
           Extra notes go under the price. */}
-      <View className={cartPreview ? 'px-0.5 pt-2' : 'px-0.5 pt-2.5'} style={band ? { paddingHorizontal: PRODUCT_BAND_TEXT_INSET, paddingTop: 10, paddingBottom: 10 } : undefined}>
+      <View className={band ? undefined : cartPreview ? 'px-0.5 pt-2' : 'px-0.5 pt-2.5'} style={band ? { paddingHorizontal: PRODUCT_BAND_TEXT_INSET + 2, paddingTop: 8, paddingBottom: 10 } : undefined}>
         {band ? <Text testID={`band-product-title-${id}`} style={cardText.bandName} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text> : <Text style={[cartPreview ? cardText.tileName : cardText.name, { height: titleLines * (cartPreview ? 17.5 : 18) }, premium && { fontFamily: MANAGED_FONT.semibold, fontSize: 13.5 }]} className={onDark ? 'text-white' : cartPreview ? 'text-[#1A1A1A]' : 'text-[#1E2026]'} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text>}
         {band?<View style={cardText.bandPackRow}>
           <Text numberOfLines={1} style={cardText.bandWeight}>{weight.trim()}</Text>
@@ -269,13 +269,13 @@ export function SelfServiceProductCardView(
 // Fixed text slots keep neighbouring card prices and Add controls aligned.
 const cardText = StyleSheet.create({
   name: { ...PRODUCT_TITLE_FONT, lineHeight: 18 },
-  bandName: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 18, height:36, letterSpacing: -0.15, color: '#20242C', includeFontPadding: false },
-  bandPackRow:{flexDirection:'row',alignItems:'center',gap:4,marginTop:6,height:17},
-  bandWeight: { fontFamily:APP_FONT.regular,fontSize: 12, lineHeight: 17, color: '#92959A',flexShrink:1 },
+  bandName: { fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 19, height:38, letterSpacing: -0.2, color: '#1E2026', includeFontPadding: false },
+  bandPackRow:{flexDirection:'row',alignItems:'center',gap:4,marginTop:6,height:18},
+  bandWeight: { fontFamily:APP_FONT.regular,fontSize: 13, lineHeight: 18, color: '#8A8D93',flexShrink:1 },
   bandStock:{fontFamily:APP_FONT.semibold,fontSize:10,lineHeight:15,color:'#D92D20',flexShrink:1},
-  bandPriceRow:{flexDirection:'row',alignItems:'flex-start',flexWrap:'wrap',columnGap:4,minHeight:40},
-  bandPrice:{fontSize:15,lineHeight:20},
-  bandMrp:{fontSize:13,lineHeight:20,flexShrink:0,color:'#92959A'},
+  bandPriceRow:{flexDirection:'row',alignItems:'baseline',flexWrap:'wrap',columnGap:5,marginTop:6,minHeight:42},
+  bandPrice:{fontSize:16,lineHeight:21},
+  bandMrp:{fontSize:14,lineHeight:21,flexShrink:0,color:'#8A8D93'},
   weight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, height: 18, includeFontPadding: false },
   // Tile card text, measured from the reference (2-line name, grey size,
   // price with the struck MRP beside it). Fixed heights keep rows aligned.
