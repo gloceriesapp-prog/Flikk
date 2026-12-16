@@ -16,9 +16,7 @@ import { translateCopy, translateUI, useLanguageRender } from "../../features/la
 // of SDK 52+, this screen requires a development build (`npx expo run:ios` /
 // EAS dev client) to actually render. See src/screens/location/README.md.
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
-import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -142,7 +140,6 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // final POST /addresses 401 with a raw server error is the actual fix —
   // same class of bug as the earlier CartScreen/addresses-query one this
   // session, just caught before the user invests any time in the flow.
-  const queryClient = useQueryClient();
   const accessToken = useAuthStore((s) => s.accessToken);
   const exitGuestMode = useAuthStore((s) => s.exitGuestMode);
   useEffect(() => {
@@ -482,7 +479,11 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         const addresses = await fetchAddresses();
         if (!currentConfirmation()) return;
         const chosen = addresses.find(address => address.id === route.params?.selectedAddressId);
-        const existing = (chosen ? matchSavedAddress([chosen], center) : null) ?? matchSavedAddress(addresses, center);
+        // Re-confirming the saved address the person came from selects it.
+        // Any other pin creates a new address, even beside a saved one:
+        // neighbours and flats share pins, and silently switching to the old
+        // entry delivered to the wrong house line and recipient.
+        const existing = chosen ? matchSavedAddress([chosen], center) : null;
         if (existing) {
           await setDefaultAddress(existing.id);
           if (!currentConfirmation()) return;

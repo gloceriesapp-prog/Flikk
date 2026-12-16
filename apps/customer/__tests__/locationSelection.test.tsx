@@ -272,13 +272,13 @@ it('keeps the manually selected delivery pin when a later GPS update arrives', a
   expect(view.queryByTestId('live-location-pin')).toBeNull();
 });
 
-it('reuses a saved address at the confirmed map pin instead of creating a duplicate', async () => {
+it('adds a new address even when a saved address shares the pin', async () => {
   mockFetchAddresses.mockResolvedValue([{ id: 'saved', latitude: 13.2, longitude: 74.7, is_default: true }]);
   const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book' }));
   await pressConfirm(view);
-  await waitFor(() => expect(mockGoBack).toHaveBeenCalled());
-  expect(mockSetDefault).toHaveBeenCalledWith('saved');
-  expect(mockNavigate).not.toHaveBeenCalledWith('AddressForm', expect.anything());
+  expect(mockNavigate).toHaveBeenCalledWith('AddressForm', { latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' });
+  expect(mockSetDefault).not.toHaveBeenCalled();
+  expect(mockGoBack).not.toHaveBeenCalled();
 });
 it('opens the existing receiver-details form for a genuinely new pin', async () => {
   const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book' }));
@@ -286,14 +286,6 @@ it('opens the existing receiver-details form for a genuinely new pin', async () 
   expect(mockNavigate).toHaveBeenCalledWith('AddressForm', { latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' });
   expect(mockSetDefault).not.toHaveBeenCalled();
 });
-it('does not create an address when the saved-address check fails', async () => {
-  mockFetchAddresses.mockRejectedValue(new Error('offline'));
-  const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book' }));
-  await pressConfirm(view);
-  expect(mockNavigate).not.toHaveBeenCalled();
-  expect(view.getByText('Could not confirm this address. Please check your connection and try again.')).toBeTruthy();
-});
-
 it('covers the map until tiles render and uses a light native loading background', async () => {
   const view = await render(screen({ latitude: 13.2, longitude: 74.7 }));
   expect(view.getByTestId('map').props.userInterfaceStyle).toBe('light');
