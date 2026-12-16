@@ -106,7 +106,7 @@ export function validateAppContentInput(body: unknown) {
     if (key === 'legal.grievanceOfficer.email' && value.trim() && !EMAIL.test(value.trim())) throw new Error('Enter a valid public grievance email.');
     copy[key] = image ? value.trim() : value;
   }
-  if (copy['app.rootPromotion.enabled'] === 'true' && !readRootPromotion(copy)) throw new Error('Root promotion needs a valid campaign ID, an HTTPS poster image and an optional HTTPS button link.');
+  if (copy['app.rootPromotion.enabled'] === 'true' && !readRootPromotion(copy)) throw new Error('Root promotion needs a valid campaign ID, an HTTPS poster, a display limit from 1 to 100 and an optional HTTPS button link.');
   if (new TextEncoder().encode(JSON.stringify(copy)).length >= 60000) throw new Error('UI copy is too large.');
 
   return {

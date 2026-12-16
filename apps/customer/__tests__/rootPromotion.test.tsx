@@ -45,7 +45,23 @@ it('retains the sheet on a failed action and dismisses after successful retry',a
  const view=await render(<RootPromotionSheet enabled/>);await act(async()=>{});
  await fireEvent.press(view.getByText('Explore'));await act(async()=>{});
  expect(view.getByText('Could not open the link. Please try again.')).toBeTruthy();
- expect(AsyncStorage.setItem).not.toHaveBeenCalled();
+ expect(AsyncStorage.setItem).not.toHaveBeenCalledWith('root-promotion-dismissed:launch-1','true');
  await fireEvent.press(view.getByText('Explore'));await act(async()=>{});
  expect(open).toHaveBeenCalledTimes(2);expect(view.queryByText('Explore')).toBeNull();
+});
+
+it('does not display a campaign after its configured impression limit',async()=>{
+ jest.mocked(AsyncStorage.getItem).mockImplementation(async key=>key.startsWith('root-promotion-shown:')?'1':null);
+ const view=await render(<RootPromotionSheet enabled/>);await act(async()=>{});
+ expect(view.queryByText('Explore')).toBeNull();
+});
+it('records a display and respects a larger configured cap without overriding dismissal',async()=>{
+ mockCopy['app.rootPromotion.maxShows']='3';
+ jest.mocked(AsyncStorage.getItem).mockImplementation(async key=>key.startsWith('root-promotion-shown:')?'2':null);
+ const view=await render(<RootPromotionSheet enabled/>);await act(async()=>{});
+ expect(view.getByText('Explore')).toBeTruthy();
+ expect(AsyncStorage.setItem).toHaveBeenCalledWith('root-promotion-shown:launch-1','3');
+ await fireEvent.press(view.getByRole('button',{name:'Close promotion'}));
+ expect(AsyncStorage.setItem).toHaveBeenCalledWith('root-promotion-dismissed:launch-1','true');
+ delete mockCopy['app.rootPromotion.maxShows'];
 });

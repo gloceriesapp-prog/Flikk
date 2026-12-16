@@ -6,6 +6,7 @@
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
   'app.rootPromotion.enabled': { default: 'false', hint: 'Show the root promotional sheet', kind: 'toggle' },
+  'app.rootPromotion.maxShows': { default: '1', hint: 'Maximum displays per device for this campaign (1–100). Closing or using the button permanently dismisses the campaign, even if the limit is higher.' },
   'app.rootPromotion.campaignId': { default: '', hint: 'Unique campaign ID. Change it to show a new promotion after customers dismiss the previous one.' },
   'app.rootPromotion.imageUrl': { default: '', hint: 'Portrait promotional poster, recommended 900 × 1200. Leave space at the bottom for the button.', kind: 'image' },
   'app.rootPromotion.title': { default: '', hint: 'Accessible description of the promotion' },

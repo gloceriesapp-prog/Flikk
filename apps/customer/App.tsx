@@ -148,7 +148,7 @@ function App() {
               <StartupAppearanceContext.Provider value={setStartupVisible}>
                 <ReleaseGate>
                   <RootNavigator />
-                  <RootPromotionSheet enabled={!startupVisible} preview={__DEV__} />
+                  <RootPromotionSheet enabled={!startupVisible} />
                 </ReleaseGate>
               </StartupAppearanceContext.Provider>
             </ErrorBoundary>

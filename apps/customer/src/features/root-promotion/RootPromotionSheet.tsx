@@ -10,12 +10,9 @@ import { APP_FONT } from '../../theme/fonts';
 import { useAppConfig } from '../../api/appConfig';
 import { readRootPromotion, type RootPromotion } from '../../../../../packages/home-content/rootPromotion.js';
 
-const SAMPLE_ID = 'dev-root-promotion-preview-20261216';
-const SAMPLE: RootPromotion = {id:SAMPLE_ID,imageUrl:'',buttonUrl:'',title:'Gloceries celebration sample poster',buttonLabel:'Let’s explore'};
-
-export function RootPromotionSheet({ enabled, preview = false }: { enabled: boolean; preview?: boolean }) {
+export function RootPromotionSheet({ enabled }: { enabled: boolean }) {
   const { copy } = useAppConfig();
-  const candidate = readRootPromotion(copy) ?? (__DEV__ && preview ? SAMPLE : null);
+  const candidate = readRootPromotion(copy);
   const [active, setActive] = useState<RootPromotion | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -28,9 +25,18 @@ export function RootPromotionSheet({ enabled, preview = false }: { enabled: bool
     const promotion = JSON.parse(candidateKey) as RootPromotion;
     if (dismissed.current.has(promotion.id)) return;
     let current = true;
-    AsyncStorage.getItem(`root-promotion-dismissed:${promotion.id}`).then(value => {
-      if (current && !value && !dismissed.current.has(promotion.id)) setActive(promotion);
-    }).catch(() => {}); // Wait for a readable dismissal record instead of repeatedly interrupting customers.
+    void (async () => {
+      try {
+        const [closed, count] = await Promise.all([
+          AsyncStorage.getItem(`root-promotion-dismissed:${promotion.id}`),
+          AsyncStorage.getItem(`root-promotion-shown:${promotion.id}`),
+        ]);
+        const shown = Number(count || '0');
+        if (!current || closed || dismissed.current.has(promotion.id) || !Number.isSafeInteger(shown) || shown < 0 || shown >= promotion.maxShows) return;
+        await AsyncStorage.setItem(`root-promotion-shown:${promotion.id}`, String(shown + 1));
+        if (current) setActive(promotion);
+      } catch { /* Fail closed when display history cannot be read or saved. */ }
+    })();
     return () => { current = false; };
   }, [enabled, active, busy, candidateKey]);
   const close = () => {
@@ -52,7 +58,7 @@ export function RootPromotionSheet({ enabled, preview = false }: { enabled: bool
       <View accessibilityViewIsModal style={styles.wrap}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close promotion" onPress={close} hitSlop={8} style={styles.close}><AppIcon icon={Cancel01Icon} size={24} color="#FFFFFF"/></Pressable>
         <View style={[styles.panel, {height:Math.min(height * 0.73, width * 1.2), paddingBottom:Math.max(insets.bottom, 16)}]}>
-          <AppImage source={active.id === SAMPLE_ID ? require('../../../assets/customer-welcome.png') : {uri:active.imageUrl}} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={active.title}/>
+          <AppImage source={{uri:active.imageUrl}} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={active.title}/>
           <View style={styles.footer}>
             {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
             <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{busy}} onPress={()=>void act()} style={[styles.button,busy&&{opacity:0.7}]}><Text style={styles.buttonText}>{busy ? 'Opening…' : active.buttonLabel}</Text></Pressable>
