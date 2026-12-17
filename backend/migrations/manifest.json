@@ -1000,6 +1000,10 @@
     {
       "file": "20261216200000_home_section_view_all_color.sql",
       "sha256": "f66d043f9d2e88e5f6f1f57746550dcb38214a804fc4cf6cdd509069caaf3b20"
+    },
+    {
+      "file": "20261217100000_fresh_produce_kannada_titles.sql",
+      "sha256": "8ff52324648a7d7b50039ef151804ede3145fdf97a12fbb5e4126bd800a2d15c"
     }
   ]
 }
