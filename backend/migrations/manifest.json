@@ -1008,6 +1008,10 @@
     {
       "file": "20261217110000_fresh_tab_show_all_produce.sql",
       "sha256": "384280972adc2104803aa8cfec03696acf11d3d8af185508ab4dbc3f7623e645"
+    },
+    {
+      "file": "20261217120000_meat_everyday_chicken_filter.sql",
+      "sha256": "ab1f217b4b1d08fa52849bba75ad39dbd1f1f9491637d0cd9b5e4eaca62b7d87"
     }
   ]
 }
