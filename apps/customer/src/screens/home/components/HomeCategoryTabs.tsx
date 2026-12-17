@@ -7,6 +7,7 @@ import { translateCopy, useLanguageRender } from '../../../features/language/tra
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -18,6 +19,7 @@ import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -33,6 +35,7 @@ import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
 import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
 import {QuickCategoryTabSurface} from './QuickCategoryTabSurface';
+import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import {
   aimHomeCategoryTabs,
   categoryTabRestoreOffset,
@@ -41,8 +44,8 @@ import {
   recordCategoryTabOffset,
 } from './categoryTabScroll';
 
-// One selected surface slides behind tightly spaced rounded cards. Icon
-// enlargement, prefetch, tab selection and scroll restoration are unchanged.
+// Once delivery details leave the screen, fold the artwork into a compact
+// label-only strip. Keep the same mounted tabs and horizontal scroll position.
 export const evenTabWidth = quickTabWidth;
 const SLIDE = {
   duration: 200,
@@ -54,6 +57,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   activeId,
   onSelect,
   onPrepare,
+  scrollY,
 }: {
   activeId: string;
   onSelect: (id: string) => void;
@@ -61,6 +65,20 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   scrollY?: SharedValue<number>;
 }) {
   useLanguageRender();
+  const headerHeight = useContext(HomeHeaderHeightContext);
+  const collapse = useDerivedValue(() =>
+    Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
+  );
+  const iconStyle = useAnimatedStyle(() => ({
+    height: 44 * (1 - collapse.value),
+    paddingTop: 8 * (1 - collapse.value),
+    opacity: Math.max(0, 1 - collapse.value * 2),
+    transform: [{ translateY: -8 * collapse.value }],
+  }));
+  const labelSpacing = useAnimatedStyle(() => ({
+    paddingTop: 14 * collapse.value,
+    paddingBottom: 2 * collapse.value,
+  }));
   const { data: tabs = [] } = useHomeTabs();
   const groceryImage = useCopyImage(
     'home.quickCategories.groceryImageUrl',
@@ -143,7 +161,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   }, [activeId, categoryIds, rowWidth, tabWidth, restorePosition]);
 
   return (
-    <View testID="quick-category-surface" style={{paddingTop:6,borderWidth:0,shadowOpacity:0,elevation:0}}>
+    <View testID="quick-category-surface" style={{paddingTop:0,borderWidth:0,shadowOpacity:0,elevation:0}}>
       <ScrollView
         testID="quick-tab-strip"
         ref={scrollRef}
@@ -217,11 +235,12 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 onSelect(category.id);
               }}
               className="items-center"
-              style={{ width: tabWidth, zIndex: 2, paddingBottom: 9 }}
+              style={{ width: tabWidth, zIndex: 2, paddingBottom: 5 }}
             >
-              <View testID={`quick-tab-icon-${category.id}`} style={{ height: 49, paddingTop: 11 }}>
+              <Animated.View testID={`quick-tab-icon-${category.id}`} style={[{ overflow: 'hidden' }, iconStyle]}>
                 <QuickTabIcon uri={imageUrl} icon={category.icon} color="#FFFFFF" />
-              </View>
+              </Animated.View>
+              <Animated.View style={labelSpacing}>
               <Animated.Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -231,6 +250,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
               >
                 <Text style={{ fontWeight: selected ? '700' : '500' }}>{translateCopy(category.label)}</Text>
               </Animated.Text>
+              </Animated.View>
             </Pressable>
           );
         })}

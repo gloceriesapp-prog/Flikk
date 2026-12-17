@@ -2,6 +2,7 @@ import { Profiler } from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { HomeCategoryTabs } from '../src/screens/home/components/HomeCategoryTabs';
 import type { SharedValue } from 'react-native-reanimated';
+import { HomeHeaderHeightContext } from '../src/screens/home/top-header/homeHeaderLayout';
 
 jest.mock('../src/features/language/LocalizedText', () => ({ LocalizedText: jest.requireActual('react-native').Text }));
 jest.mock('../src/features/language/translate', () => ({ translateCopy: (text: string) => text, useLanguageRender: () => undefined }));
@@ -62,7 +63,7 @@ it.each([360, 430])('shows five compact tabs plus a half-tab preview on a %s dp 
   expect(view.getByTestId('quick-tab-strip').props.snapToInterval).toBe(width / 5.5);
 });
 
-it('records scrolling without React commits or fading icon artwork', async () => {
+it('records horizontal scrolling without React commits', async () => {
   const commit = jest.fn();
   const view = await render(<Profiler id="tabs" onRender={commit}>
     <HomeCategoryTabs activeId="all" onSelect={jest.fn()} />
@@ -71,6 +72,25 @@ it('records scrolling without React commits or fading icon artwork', async () =>
   const row = view.getByTestId('quick-tab-strip');
   for (const x of [20, 50, 100]) await fireEvent.scroll(row, { nativeEvent: { contentOffset: { x, y: 0 } } });
   expect(commit).toHaveBeenCalledTimes(initial);
+});
+
+it('folds icons away after the delivery header scrolls off and restores them at the top', async () => {
+  const scroll = { value: 0 } as SharedValue<number>;
+  const screen = () => <HomeHeaderHeightContext.Provider value={70}>
+    <HomeCategoryTabs activeId="all" onSelect={jest.fn()} scrollY={scroll} />
+  </HomeHeaderHeightContext.Provider>;
+  const view = await render(screen());
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 44, opacity: 1 });
+  scroll.value = 70;
+  await view.rerender(screen());
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 44 });
+  scroll.value = 160;
+  await view.rerender(screen());
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 0, opacity: 0 });
+  expect(view.getByRole('tab', { name: 'All' })).toBeTruthy();
+  scroll.value = 0;
+  await view.rerender(screen());
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 44, opacity: 1 });
 });
 
 it('keeps the bottom open without a divider or native content insets', async () => {

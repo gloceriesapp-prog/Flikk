@@ -22,11 +22,13 @@ export function etaClockDigits(window: Pick<DeliveryWindow, 'min' | 'max'>): [st
   return [text[0], text[1]];
 }
 
-export function CheckoutEtaBadge({ window, width = 74 }: { window: Pick<DeliveryWindow, 'min' | 'max'>; width?: number }) {
+export function CheckoutEtaBadge({ window, width = 76 }: { window: Pick<DeliveryWindow, 'min' | 'max'>; width?: number }) {
   const s = width / C.w;
   const [tens, ones] = etaClockDigits(window);
   return <View testID="checkout-eta-badge" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-    style={{ width, height: C.h * s, borderRadius: C.radius * s, backgroundColor: INK, padding: C.pad * s }}>
+    // Preserve the header's reserved height so the curve and savings don't move.
+    style={{ width, height: width }}>
+    <View style={{ width, height: C.h * s, borderRadius: C.radius * s, backgroundColor: INK, padding: C.pad * s }}>
     <View style={{ flexDirection: 'row', gap: GAP * s }}>
       <FlipDigit value={tens} s={s} />
       <FlipDigit value={ones} s={s} />
@@ -34,6 +36,7 @@ export function CheckoutEtaBadge({ window, width = 74 }: { window: Pick<Delivery
     <Text numberOfLines={1} style={[FONT, { color: '#FFFFFF', textAlign: 'center', fontSize: C.label * s, lineHeight: (C.h - C.panelH - 2 * C.pad) * s, letterSpacing: C.spacing * s }]}>
       {translateCopy('Minutes').toUpperCase()}
     </Text>
+    </View>
   </View>;
 }
 

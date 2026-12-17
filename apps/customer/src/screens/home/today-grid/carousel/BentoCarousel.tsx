@@ -26,5 +26,5 @@ export function BentoCarousel({ cards, content, slot, width, onTap }: {
   </View>;
 }
 const styles = StyleSheet.create({
-  root: { backgroundColor: '#FFFFFF', paddingTop: 18, paddingBottom: 8 },
+  root: { backgroundColor: '#FFFFFF', paddingTop: 16, paddingBottom: 24 },
 });

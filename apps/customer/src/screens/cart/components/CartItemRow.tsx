@@ -4,6 +4,7 @@ import { translateCopy, translateUI, useLanguageRender } from "../../../features
 import { Add01Icon, MinusSignIcon } from '@hugeicons/core-free-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { RupeePrice } from '../../../components/RupeePrice';
+import { PriceText } from '../../../components/PriceText';
 import { AppImage as Image } from '../../../components/AppImage';
 import { AppIcon } from '../../../components/AppIcon';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
@@ -60,6 +61,8 @@ export function CartItemRow({ item, availability }: Props) {
     || (availability?.availableQuantity != null && requestedQuantity >= availability.availableQuantity);
   const details = [item.weight, item.cutSize ? CUT_SIZE_LABEL[item.cutSize] : null, item.optionName,
     item.serving ? SERVING_LABEL[item.serving] : null].filter(Boolean).join(' · ');
+  const mrp = item.originalPrice;
+  const showMrp = typeof mrp === 'number' && Number.isFinite(mrp) && mrp > item.price;
 
   return (
     <View style={styles.row}>
@@ -105,7 +108,12 @@ export function CartItemRow({ item, availability }: Props) {
             <AppIcon icon={Add01Icon} size={16} color={actionColors.fill} />
           </Pressable>
         </View>
-        <RupeePrice amount={item.price * item.quantity} size={15} color="#101010" style={{ fontFamily: APP_FONT.bold }} />
+        <View style={styles.prices}>
+          {showMrp && <PriceText
+            accessibilityLabel={translateUI('cart.item.originalPrice', { value1: Math.round(mrp * item.quantity * 100) / 100 }, 'MRP ₹{value1}')}
+            style={styles.mrp}>{Math.round(mrp * item.quantity * 100) / 100}</PriceText>}
+          <RupeePrice amount={Math.round(item.price * item.quantity * 100) / 100} size={15} color="#242936" style={{ fontFamily: APP_FONT.bold }} />
+        </View>
       </View>
     </View>
   );
@@ -114,8 +122,8 @@ export function CartItemRow({ item, availability }: Props) {
 const GREY = '#8A8F96';
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 },
-  photo: { width: 72, height: 72, borderRadius: 14, backgroundColor: '#F5F6F7', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  photoImage: { width: 60, height: 60 },
+  photo: { width: 56, height: 72, borderRadius: 8, borderWidth: 1, borderColor: '#F0F0F1', backgroundColor: '#F8F8F9', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  photoImage: { width: 50, height: 66 },
   info: { flex: 1, minWidth: 0, gap: 3 },
   name: { fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 19, letterSpacing: -0.15, color: '#101010' },
   details: { fontFamily: APP_FONT.regular, fontSize: 13.5, lineHeight: 18, color: GREY },
@@ -125,12 +133,14 @@ const styles = StyleSheet.create({
   favourite: { alignSelf: 'flex-start', marginTop: 4 },
   favouriteText: { fontFamily: APP_FONT.medium, fontSize: 13.5, lineHeight: 18, color: GREY,
     textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: GREY },
-  controls: { alignItems: 'flex-end', gap: 10 },
+  controls: { alignItems: 'flex-end', gap: 8, paddingTop: 7 },
+  prices: { maxWidth: 130, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 2, rowGap: 2 },
+  mrp: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, color: GREY, textDecorationLine: 'line-through' },
   stepper: {
     width: 88, height: 34, flexDirection: 'row', alignItems: 'center',
     borderWidth: 1.5, borderColor: actionColors.fill, borderRadius: 10, backgroundColor: '#FFFFFF',
   },
   quantityAction: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  quantity: { minWidth: 22, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 20, textAlign: 'center', color: '#101010' },
+  quantity: { minWidth: 22, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 20, textAlign: 'center', color: actionColors.fill },
   disabled: { opacity: 0.35 },
 });

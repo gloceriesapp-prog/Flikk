@@ -12,9 +12,10 @@ import { productAvailability } from '../../../../utils/productAvailability';
 import type { Product } from '../../products/types';
 import { ProductCardCartControl } from '../../products/ProductCardCartControl';
 
-export function BentoProductRow({ product, onOverlayChange, appearance = 'dark', cartStyle }: { product: Product; onOverlayChange: (open: boolean) => void; appearance?: 'dark' | 'light'; cartStyle?: 'app' }) {
+export function BentoProductRow({ product, onOverlayChange, appearance = 'dark', cartStyle }: { product: Product; onOverlayChange: (open: boolean) => void; appearance?: 'dark' | 'light'; cartStyle?: 'app' | 'brandFilled' }) {
   const light = appearance === 'light';
   const appControl = cartStyle === 'app';
+  const brandFilled = cartStyle === 'brandFilled';
   const [detail, setDetail] = useState(false);
   useEffect(() => {
     if (!detail) return;
@@ -50,10 +51,10 @@ export function BentoProductRow({ product, onOverlayChange, appearance = 'dark',
         </Pressable>
         <Text style={[styles.weight, light && styles.lightWeight]} numberOfLines={1}>{product.weight}</Text>
       </View>
-      <ProductCardCartControl name={product.name} quantity={quantity} chooseOptions={requiresProductSelection(product)}
-        compact iconOnly iconRadius={appControl ? 12 : light ? 17 : 9} iconColor={appControl ? undefined : light ? '#FFFFFF' : undefined} addWidth={appControl ? 30 : light ? 28 : 30} pillWidth={70} disabled={!available}
-        accentColor={appControl ? actionColors.fill : light ? '#008A4B' : '#00A650'} surfaceColor={appControl ? '#FFFFFF' : light ? '#008A4B' : '#1C1C1C'}
-        onAdd={add} onIncrement={add} onDecrement={() => useCartStore.getState().decrementItem(lineId)} />
+      <View style={light ? {alignSelf:'flex-end'} : undefined}><ProductCardCartControl name={product.name} quantity={quantity} chooseOptions={requiresProductSelection(product)}
+        compact iconOnly iconRadius={appControl ? 12 : light ? 17 : 9} iconColor={brandFilled ? '#FFFFFF' : appControl ? undefined : light ? '#FFFFFF' : undefined} addWidth={appControl ? 30 : light ? 28 : 30} pillWidth={70} disabled={!available}
+        accentColor={brandFilled || appControl ? actionColors.fill : light ? '#008A4B' : '#00A650'} surfaceColor={brandFilled ? actionColors.fill : appControl ? '#FFFFFF' : light ? '#008A4B' : '#1C1C1C'}
+        onAdd={add} onIncrement={add} onDecrement={() => useCartStore.getState().decrementItem(lineId)} /></View>
       {detail && <ProductDetailSheet product={product} visible onClose={() => setDetail(false)} />}
     </View>
   );

@@ -1,7 +1,3 @@
-import { CuratedBentoSection } from './curated/CuratedBentoSection';
-import { CURATED_BENTO_ENABLED } from './curated/curatedCards';
-import { FreshBentoSection } from './fresh-only/FreshBentoSection';
-import { LIMITED_BENTO_ENABLED } from './fresh-only/freshBentoGroups';
 // "Today on Gloceries" on Home: hero + up to 4 cards for this time of day.
 // The server grid (backend/src/today-grid) wins; while it can't answer
 // (not deployed yet, offline) the planned schedule shows instead
@@ -25,10 +21,9 @@ export const HEADER_IMAGE_KEY = 'home.todayGrid.headerImageUrl';
 // Built-in header artwork until admin uploads one.
 export const DEFAULT_HEADER_IMAGE = 'https://images.gloceries.com/appsui/Namma.png';
 
-// Temporary presentation switch; the original Admin schedule remains below.
+// Restore the Admin-managed, time-of-day five-card grid.
 export function TodayGridSection() {
-  if (CURATED_BENTO_ENABLED) return <CuratedBentoSection />;
-  return LIMITED_BENTO_ENABLED ? <FreshBentoSection /> : <ScheduledTodayGridSection />;
+  return <ScheduledTodayGridSection />;
 }
 
 export function ScheduledTodayGridSection() {

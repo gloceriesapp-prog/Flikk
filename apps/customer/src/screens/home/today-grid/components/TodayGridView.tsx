@@ -31,6 +31,6 @@ export function TodayGridView({ grid, headerImageUrl, onTap }: { grid: TodayGrid
         const next = headerRatio(event.source.width, event.source.height);
         if (next && next !== ratio) { headerRatios.set(headerImageUrl, next); setMeasured({ uri: headerImageUrl, ratio: next }); }
       }} />}
-    <BentoCarousel key={`${grid.slot}:${width}:${cards.map(card => card.id).join(",")}`} cards={cards} slot={grid.slot ?? ''} width={width} onTap={onTap} />
+    <BentoCarousel key={`${grid.slot}:${width}:${cards.map(card=>card.id).join(',')}`} cards={cards} slot={grid.slot??''} width={width} onTap={onTap} />
   </View>;
 }

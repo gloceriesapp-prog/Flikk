@@ -1,5 +1,5 @@
 import type { Product } from '../../products/types';
-export const CURATED_BENTO_ENABLED = true;
+export const CURATED_BENTO_ENABLED = false;
 export const CURATED_CARDS = [
   { id: 'seafood', title: 'Seafood & Fish', subtitle: 'Fresh picks from the coast', background: '#B8E9EC', ink: '#075568', mode: 'list', symbol: '🐟', button: 'View more products' },
   { id: 'produce', title: 'Vegetables & Fruits', subtitle: 'Colour your everyday', background: '#DDEECF', ink: '#285A37', mode: 'list', symbol: '🥬', button: 'Shop fresh' },

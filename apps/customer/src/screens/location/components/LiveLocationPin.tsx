@@ -3,15 +3,15 @@ import { useEffect, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import type { Coordinates } from '../../../location/geocoding';
 
-// Existing Gloceries artwork for the manual pin overlay. Bundling it keeps
+// User-supplied PNG for the shared delivery-pin overlay. Bundling it keeps
 // address selection usable even when the artwork host is unavailable.
-export const DELIVERY_PIN_IMAGE = require('../../../../assets/map/delivery-pin.png');
+export const DELIVERY_PIN_IMAGE = require('../../../../assets/map/delivery-pin-outline.png');
 export const DELIVERY_PIN_SIZE = 44;
-export const DELIVERY_PIN_TIP = 0.926;
+export const DELIVERY_PIN_TIP = 23 / 24;
 
 export function DeliveryPinArtwork({ onLoad, size = DELIVERY_PIN_SIZE }: { onLoad?: () => void; size?: number }) {
   return <Image source={DELIVERY_PIN_IMAGE} onLoad={onLoad} resizeMode="contain"
-    style={{ width: size, height: size, tintColor: '#111111' }} />;
+    style={{ width: size, height: size }} />;
 }
 
 // A custom Google marker otherwise snapshots its view continuously, even

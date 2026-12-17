@@ -278,7 +278,7 @@ export function CartScreen({ navigation, route }: Props) {
             {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
 
             {(storeClosed || orderingClosedIssue) && !closedButSchedulable && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
-            <View className="rounded-3xl border border-[#E3E4E9] bg-white px-4 py-3">
+            <View className="rounded-3xl border border-[#E3E4E9] bg-white px-3 py-3">
               <View className="flex-row items-center justify-between gap-3">
                 <Text accessibilityRole="header" className="flex-1 text-[18px] leading-6 font-bold text-[#1B2027]">{translateUI('cart.yourCart', undefined, 'Your cart')}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={translateUI('ui.32da73a0316b5a41', undefined, 'Clear cart')}

@@ -6,12 +6,8 @@ import type { GridCard, TodayGrid } from '../src/screens/home/today-grid/api';
 
 jest.mock('../src/components/AppImage', () => ({ AppImage: jest.requireActual('react-native').Image }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
-jest.mock('../src/screens/home/today-grid/carousel/BentoCarouselPanel', () => ({
-  BentoCarouselPanel: ({ card, onPress, duplicate }: { card: GridCard; onPress: () => void; duplicate: boolean }) => {
-    const { Pressable, Text } = jest.requireActual('react-native');
-    return <Pressable accessibilityElementsHidden={duplicate} testID={`bento-panel-${card.id}`} onPress={onPress}><Text>{card.title}</Text></Pressable>;
-  },
-}));
+jest.mock('../src/screens/home/today-grid/analytics',()=>({trackImpression:jest.fn()}));
+jest.mock('../src/screens/home/today-grid/carousel/BentoCarouselPanel',()=>({BentoCarouselPanel:({card,onPress,duplicate}:{card:GridCard;onPress:()=>void;duplicate:boolean})=>{const {Pressable,Text}=jest.requireActual('react-native');return <Pressable accessibilityRole="button" accessibilityElementsHidden={duplicate} testID={`bento-panel-${card.id}`} onPress={onPress}><Text>{card.title}</Text></Pressable>;}}));
 const card = (id: string): GridCard => ({ id: id as GridCard['id'], title: id, tag: 'From ₹10', line: '', accent: '#155DFC', tagBg: '#155DFC', tagText: '#FFFFFF', imageUrl: 'https://img/card', imageUrls: [], target: { type: 'categories', categories: ['Snacks'] }, bannerUrl: null, categories: ['Snacks'] });
 const grid = (count: number): TodayGrid & { hero: GridCard } => ({ enabled: true, hero: card('todays-catch'), slot: 'morning', generatedAt: '', cards: ['milk-breakfast', 'your-usuals', 'breakfast-ready', 'tea-coffee'].slice(0, count).map(card) });
 

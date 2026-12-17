@@ -77,6 +77,6 @@ export function SelectLocationScreen({navigation}:Props){
  </LocationSelectionSheet>;
 }
 const styles=StyleSheet.create({
- section:{fontFamily:APP_FONT.medium,fontSize:14,color:'#969EB2',marginTop:2},error:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:'#B42318'},empty:{fontFamily:APP_FONT.regular,fontSize:14,lineHeight:21,color:'#737B91'},
+ section:{fontFamily:APP_FONT.medium,fontSize:12,lineHeight:17,color:'#969EB2',marginTop:2},error:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:'#B42318'},empty:{fontFamily:APP_FONT.regular,fontSize:14,lineHeight:21,color:'#737B91'},
  results:{backgroundColor:'#FFFFFF',borderRadius:18,padding:12,gap:10},result:{flexDirection:'row',alignItems:'center',gap:10,minHeight:48,padding:10,backgroundColor:'#FFFFFF',borderRadius:12},resultText:{flex:1,fontFamily:APP_FONT.medium,fontSize:15,lineHeight:21,color:'#242B3F'},
 });

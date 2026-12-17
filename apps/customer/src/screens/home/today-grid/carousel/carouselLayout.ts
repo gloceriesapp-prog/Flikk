@@ -1,5 +1,5 @@
 export const BENTO_ADVANCE_MS = 6000;
-export const BENTO_PANEL_GAP = 10;
+export const BENTO_PANEL_GAP = 17;
 export const BENTO_PALETTES = [
   { background: '#B7EAE8', ink: '#007F80' },
   { background: '#FAD9E1', ink: '#A21D4B' },
@@ -9,7 +9,7 @@ export const BENTO_PALETTES = [
 ] as const;
 
 export function bentoCarouselMetrics(width: number) {
-  const panelWidth = Math.min(310, Math.round(width * 0.74));
+  const panelWidth = Math.min(310, Math.round(width * 0.65));
   return { panelWidth, step: panelWidth + BENTO_PANEL_GAP, inset: (width - panelWidth) / 2 };
 }
 
