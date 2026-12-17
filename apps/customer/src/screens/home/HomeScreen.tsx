@@ -11,7 +11,7 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // header's category row (HomeCategoryTabs) swaps the body to that category
 // in place; the quick-categories grid still opens the HomeCategory page.
 
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
@@ -23,6 +23,7 @@ import { useSettledHomeContent } from './browse/useSettledHomeContent';
 import { homeBrowseDestination } from './browse/homeBrowseDestination';
 import { HomeLoader } from './loading/HomeLoader';
 import { HomeTabSkeleton } from './loading/HomeTabSkeleton';
+import { useHomeStartupCover } from './loading/homeStartupCover';
 import { useHomeReady } from './loading/useHomeReady';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuickCategoriesEnabled } from './quick-categories/useQuickCategoriesEnabled';
@@ -116,6 +117,14 @@ export function HomeScreen({ navigation }: Props) {
 
   const prepareHomeTab = useWarmHomeBrowse(isFocused && isServiceable && !udupi && activeTabId === ALL_TAB.id);
   const homeReady = useHomeReady(isServiceable && !!storeId);
+
+  // App opening: one full-screen skeleton (HomeNavigationShell) until the
+  // opening feed is ready, so header, tabs and feed appear together. It lifts
+  // at once for the error and unavailable-area screens.
+  const setStartupCover = useHomeStartupCover(state => state.setCovered);
+  const coverStartup = startupLoading && serviceability !== 'error' && (isServiceable || serviceability === 'checking');
+  useLayoutEffect(() => { setStartupCover(coverStartup); }, [coverStartup, setStartupCover]);
+  useEffect(() => () => setStartupCover(false), [setStartupCover]);
 
   const { scrollY, scrollHandler } = useHomeBrowseScroll();
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).

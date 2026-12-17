@@ -19,6 +19,8 @@ import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrolling
 import { HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
 import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
+import { useHomeStartupCover } from '../../screens/home/loading/homeStartupCover';
+import { HomeStartupSkeleton } from '../../screens/home/loading/HomeStartupSkeleton';
 
 interface Props {
   children: ReactNode;
@@ -48,6 +50,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
     if (height > 0) setHomeHeaderHeight(previous => previous === height ? previous : height);
   };
   const headerScroll = useSharedValue(0);
+  const startupCovered = useHomeStartupCover(state => state.covered) && route.name === 'Home';
   const showCart = showStandaloneCart(route.name, showBar, cartQuantity);
   const reserveCartSpace = showCart && !usesFloatingCollectionCart(route.name);
   const canPromptForRating = route.name === 'Home' || route.name === 'HomeCategory' ||
@@ -91,6 +94,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
             </NavigationRouteContext.Provider>
           </NavigationContext.Provider>
         </View>
+        {startupCovered && <HomeStartupSkeleton />}
       </View>
     </TopHeaderScrollContext.Provider>
     </HomeNavigationProgressContext.Provider>
