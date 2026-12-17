@@ -71,7 +71,7 @@ function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
           <AccountPageHeader title={translateUI("ui.16d26116c2f4536e", undefined, "Payment methods")} backLabel="Back to profile" onBack={() => navigation.goBack()} />
         </View>
       ) : (
-        <View className="bg-white px-4 pb-3 pt-safe-offset-2">
+        <View className="px-4 pb-2 pt-safe-offset-2">
           <View className="flex-row items-center gap-3">
             <Pressable onPress={() => navigation.goBack()} accessibilityLabel={translateUI("ui.3f1098bd0f498a60", undefined, "Back to cart")} accessibilityRole="button"
               className="h-11 w-11 items-center justify-center rounded-full bg-white">
@@ -83,7 +83,7 @@ function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
           </View>
         </View>
       )}
-      <KeyboardAwareScrollView className="flex-1" contentContainerClassName="gap-3 px-5 pb-8 pt-4" bottomOffset={40}>
+      <KeyboardAwareScrollView className="flex-1" contentContainerClassName="gap-3 px-4 pb-8 pt-2" bottomOffset={40}>
         {!fromProfile && Platform.OS === 'android' && paymentAvailabilityLoaded && !directUpiAvailable && allowed.online && <Text className="text-sm text-ink/60">{translateUI("ui.46cdcb2a33fa1d31", undefined, "UPI app payments are unavailable in this test environment. Choose another payment method.")}</Text>}
         {!!error && <Text className="text-red-600">{error}</Text>}
         {saving && <Text className="text-ink/60">{translateUI("ui.36bd69acb2dff3f2", undefined, "Saving your preference…")}</Text>}
