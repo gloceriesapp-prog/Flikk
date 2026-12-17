@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react-native';
-import { ProductStatusBadge } from '../src/screens/home/products/badges/ProductStatusBadge';
+import { ProductTagStrip } from '../src/screens/home/products/badges/ProductTagStrip';
+import { tagStripStyle } from '../src/screens/home/products/badges/tagStripStyles';
 import { productBadge } from '../src/screens/home/products/badges/productBadge';
 
 it.each([
@@ -30,14 +31,18 @@ it('uses distinct palettes for each badge type', () => {
   expect(productBadge('Frozen')!.colors).toEqual(['#8D72DD', '#57409F']);
 });
 
-it('renders a readable non-interactive pill and keeps it at the top right on all card sizes', async () => {
-  const view = await render(<ProductStatusBadge badge={productBadge('Frozen')!} cardWidth={110} />);
-  const pill = view.getByTestId('product-status-badge');
-  expect(pill).toHaveStyle({ top: 8, right: 6, maxWidth: 98 });
-  expect(pill.props.pointerEvents).toBe('none');
-  expect(view.getByLabelText('Frozen')).toBeTruthy();
-  expect(view.getByText('Frozen')).toHaveStyle({ color: '#FFFFFF' });
-  await view.rerender(<ProductStatusBadge badge={productBadge('Best Seller')!} cardWidth={160} />);
-  expect(view.getByTestId('product-status-badge')).toHaveStyle({ top: 8, maxWidth: 148 });
-  expect(view.getByText('Bestseller')).toBeTruthy();
+it('gives each tag its own strip wording and colours', () => {
+  expect(tagStripStyle(productBadge('Catch')!)).toMatchObject({ text: 'Fresh catch', icon: 'wave' });
+  expect(tagStripStyle(productBadge('Farm Fresh')!)).toMatchObject({ text: 'Farm fresh', icon: 'leaf' });
+  expect(tagStripStyle(productBadge("Today's fresh")!)).toMatchObject({ text: "Today's fresh", icon: 'sun' });
+  const inks = ['Catch', 'Harvest', 'Today', 'Baked', 'Chilled', 'Frozen', 'Bestseller'].map(tag => tagStripStyle(productBadge(tag)!).ink);
+  expect(new Set(inks).size).toBe(inks.length);
+});
+
+it('renders a non-interactive strip with the tag wording and no arrow', async () => {
+  const view = await render(<ProductTagStrip badge={productBadge('Catch')!} />);
+  const strip = view.getByTestId('product-tag-strip');
+  expect(strip.props.pointerEvents).toBe('none');
+  expect(view.getByLabelText('Fresh catch')).toBeTruthy();
+  expect(view.getByText('Fresh catch')).toHaveStyle({ color: '#0B5E85' });
 });

@@ -1,7 +1,7 @@
 import Svg, { Path } from 'react-native-svg';
 import { ProductTitleLayoutContext, PRODUCT_TITLE_FONT } from './ProductTitleLayout';
 import { productBadge } from './badges/productBadge';
-import { ProductStatusBadge } from './badges/ProductStatusBadge';
+import { ProductTagStrip } from './badges/ProductTagStrip';
 import { useContentText } from "../../../features/language/content/ContentText";
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
@@ -107,8 +107,8 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
 
   const photos = useMemo(() => product.imageUrls?.length ? product.imageUrls : imageUrl ? [imageUrl] : [], [product.imageUrls, imageUrl]);
   const badge = productBadge(product.freshnessTag);
-  // A configured status label takes priority over the promotional OFF ribbon.
-  const discount = badge ? undefined : discountPercentLabel(price, originalPrice);
+  // The tag sits in a strip at the foot of the card, so the OFF ribbon keeps the photo corner.
+  const discount = discountPercentLabel(price, originalPrice);
   const stockStatus = isAvailable
     ? stockLabel(product.availableQuantity, (product.availableQuantity ?? 0) < 5)
     : availabilityLabel ?? 'Unavailable';
@@ -181,7 +181,6 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             images={photos} width={imageWidth} height={cartPreview ? tile.height : metrics.height}
             diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} showShadow={showShadow && photos[0] === imageUrl} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
           {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}
-          {badge && <ProductStatusBadge badge={badge} cardWidth={imageWidth || 120} />}
           {discount && discount !== '<1' ? (
             <View pointerEvents="none" accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}
               className="absolute left-0 top-0 items-center" style={{ width: BADGE_W, height: BADGE_H + BADGE_ZIG, paddingTop: 5 }}>
@@ -192,7 +191,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
               <Text className="text-[11.5px] font-extrabold leading-[13px] text-white">OFF</Text>
             </View>
           ) : null}
-          {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744', top: badge ? 34 : 8 }}>
+          {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744', top: 8 }}>
             <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isVeg ? '#00A650' : '#E23744' }} />
           </View>}
         </View>
@@ -223,6 +222,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className={`text-[10px] font-semibold ${onDark ? 'text-white' : 'text-[#4A2C5A]'}`}>{preorderMinimumLabel(product.preorder.minQty, product.weight)}</Text>
           </View>
         ) : null}
+        {badge && <ProductTagStrip badge={badge} />}
       </View>
     </Pressable>
   );
