@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { DesignedProductBand } from '../src/screens/home/content/DesignedProductBand';
 import { createSection } from '../src/screens/home/content/contracts';
 
+jest.mock('../src/api/deliverySettings', () => ({ useDeliveryWindow: () => ({ min: 25, max: 25 }) }));
 jest.mock('../src/components/AppImage', () => ({ AppImage: jest.requireActual('react-native').Image }));
 jest.mock('../src/screens/home/section-heading/SectionHeadingScope', () => ({
   useSectionHeading: () => ({ settings: { showSeeAll: true }, action: jest.fn() }),
@@ -34,13 +35,17 @@ it('prefers the Admin image and restores the bundled illustration if that image 
   await fireEvent(view.getByTestId('band-header-artwork'), 'error');
   expect(view.getByTestId('band-header-artwork').props.source).not.toEqual({ uri: custom.imageUrl });
 });
-it('renders a premium gradient without any placeholder image and uses the count destination', async () => {
+it('renders a themed band without any placeholder image and uses the count destination', async () => {
   const premium = { ...section, id: 'section-7f8b6c4e-dba6-423a-9c86-c0ab76c894b4', bandTheme: 'leafy' as const };
   const open = jest.fn();
   const view = await render(<DesignedProductBand section={premium} productCount={12} onSeeAll={open}><Text>Products</Text></DesignedProductBand>);
-  expect(view.getByTestId('premium-designed-band')).toBeTruthy();
+  expect(view.getByTestId('designed-band')).toBeTruthy();
   expect(view.queryByTestId('band-header-artwork')).toBeNull();
   expect(view.queryByTestId('premium-band-artwork')).toBeNull();
   await fireEvent.press(view.getByLabelText('View all 12 Today’s Catch'));
   expect(open).toHaveBeenCalledTimes(1);
+});
+it('shows the delivery time under the title like every band', async () => {
+  const view = await render(<DesignedProductBand section={section}><Text>Products</Text></DesignedProductBand>);
+  expect(view.getByLabelText('Delivered in 25 mins!')).toBeTruthy();
 });
