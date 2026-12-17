@@ -1,6 +1,8 @@
 import { HEADER_COLORS, headerColorFor, headerStripColor } from '../src/screens/home/header-theme/homeHeaderTheme';
-import { HOME_TAB_PALETTES, headerLuminance, headerForegroundFor, paletteForHeaderColor } from '../src/screens/home/header-theme/homeHeaderPalette';
+import { HOME_TAB_PALETTES, headerLuminance, headerForegroundFor, paletteForHeaderColor , isLightHeaderColor } from '../src/screens/home/header-theme/homeHeaderPalette';
 import { gradientForTabName } from '../src/screens/home/data/categoryHeaderGradients';
+
+import { BENTO_PALETTES, bentoPalette } from '../src/screens/home/today-grid/carousel/carouselLayout';
 jest.mock('react-native-reanimated', () => ({}));
 const contrast = (a: string, b: string) => {
   const values = [headerLuminance(a), headerLuminance(b)].sort((x, y) => y - x);
@@ -71,4 +73,10 @@ it('gives Meat, Fresh, Grocery, Snacks and Ice cream their own header; other tab
   expect(color('Icecream')).toBe('#713DA6');
   expect(color('Sweets', 'sweets')).toBe('#00351E');
   expect(color('All', 'all')).toBe('#00351E');
+});
+
+it('gives every bento card a pale header tint that takes dark header text', () => {
+  for (const palette of BENTO_PALETTES) expect(isLightHeaderColor(palette.header)).toBe(true);
+  expect(bentoPalette(5)).toBe(BENTO_PALETTES[0]);
+  expect(bentoPalette(-1)).toBe(BENTO_PALETTES[4]);
 });

@@ -14,10 +14,10 @@ jest.mock('../src/screens/home/today-grid/carousel/BentoProductRow', () => ({ Be
 const card: GridCard = { id: 'offers-for-you', title: 'Unbeatable Deals', tag: 'Great prices', line: '', accent: '#008080', tagBg: '#008080', tagText: '#FFFFFF', imageUrl: 'https://img/uploaded', imageUrls: [], categories: [], bannerUrl: null, target: { type: 'action', id: 'offers' } };
 const props = { card, active: 0, index: 0, width: 320, slot: 'evening', heroId: card.id, onOverlayChange: jest.fn() };
 beforeEach(() => mockQuery.mockReset());
-it('shows at most three real products and preserves the collection destination', async () => {
- mockQuery.mockReturnValue({ data: { products: [1, 2, 3, 4].map(id => ({ id: String(id), name: `Product ${id}` })) }, isPending: false });
+it('shows at most four real products and preserves the collection destination', async () => {
+ mockQuery.mockReturnValue({ data: { products: [1, 2, 3, 4, 5].map(id => ({ id: String(id), name: `Product ${id}` })) }, isPending: false });
  const onPress = jest.fn(); const view = await render(<BentoCarouselPanel {...props} onPress={onPress} />);
- expect(view.getByText('Product 3')).toBeTruthy(); expect(view.queryByText('Product 4')).toBeNull();
+ expect(view.getByText('Product 4')).toBeTruthy(); expect(view.queryByText('Product 5')).toBeNull();
  await fireEvent.press(view.getByTestId('bento-more-offers-for-you')); expect(onPress).toHaveBeenCalledTimes(1);
  expect(mockQuery.mock.calls[0][0].queryKey).toEqual(expect.arrayContaining(['customer', 13, 74, 'evening', card.target]));
 });

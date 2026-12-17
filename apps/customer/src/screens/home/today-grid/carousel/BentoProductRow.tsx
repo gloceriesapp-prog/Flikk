@@ -12,7 +12,7 @@ import { productAvailability } from '../../../../utils/productAvailability';
 import type { Product } from '../../products/types';
 import { ProductCardCartControl } from '../../products/ProductCardCartControl';
 
-export function BentoProductRow({ product, onOverlayChange, appearance = 'dark', cartStyle }: { product: Product; onOverlayChange: (open: boolean) => void; appearance?: 'dark' | 'light'; cartStyle?: 'app' | 'brandFilled' }) {
+export function BentoProductRow({ product, onOverlayChange, appearance = 'dark', cartStyle }: { product: Product; onOverlayChange: (open: boolean) => void; appearance?: 'dark' | 'light' | 'list'; cartStyle?: 'app' | 'brandFilled' }) {
   const light = appearance === 'light';
   const appControl = cartStyle === 'app';
   const brandFilled = cartStyle === 'brandFilled';
@@ -35,6 +35,26 @@ export function BentoProductRow({ product, onOverlayChange, appearance = 'dark',
       storeId: product.storeId ?? '', storeName: product.storeName, imageUrl: product.imageUrl,
       category: product.categoryLabel, isAvailable: available });
   };
+  // Card list row: white photo, name and pack, outline ADD, prices on the right.
+  if (appearance === 'list') return (
+    <View style={styles.listRow} testID={`bento-product-${product.id}`}>
+      <Pressable style={styles.listPhoto} onPress={() => setDetail(true)} accessibilityLabel={`View ${product.name}`} accessibilityRole="button">
+        <AppImage source={{ uri: product.imageUrl }} style={styles.image} resizeMode="contain" />
+      </Pressable>
+      <Pressable style={styles.body} onPress={() => setDetail(true)} accessibilityRole="button" accessibilityLabel={`View ${product.name}`}>
+        <Text numberOfLines={2} ellipsizeMode="tail" style={styles.listName}>{product.name}</Text>
+        <Text style={styles.listWeight} numberOfLines={1}>{product.weight}</Text>
+      </Pressable>
+      <ProductCardCartControl name={product.name} quantity={quantity} chooseOptions={requiresProductSelection(product)} compact outlined
+        addWidth={58} pillWidth={70} disabled={!available} accentColor={actionColors.fill} surfaceColor="#FFFFFF"
+        onAdd={add} onIncrement={add} onDecrement={() => useCartStore.getState().decrementItem(lineId)} />
+      <View style={styles.listPrices}>
+        {discount > 0 && <Text style={styles.listMrp} numberOfLines={1}>₹{product.originalPrice!.toLocaleString('en-IN')}</Text>}
+        <Text style={styles.listPrice} numberOfLines={1}>₹{product.price.toLocaleString('en-IN')}</Text>
+      </View>
+      {detail && <ProductDetailSheet product={product} visible onClose={() => setDetail(false)} />}
+    </View>
+  );
   return (
     <View style={[styles.row, light && styles.lightRow]} testID={`bento-product-${product.id}`}>
       <Pressable style={[styles.photo, light && styles.lightPhoto]} onPress={() => setDetail(true)} accessibilityLabel={`View ${product.name}`} accessibilityRole="button">
@@ -61,6 +81,13 @@ export function BentoProductRow({ product, onOverlayChange, appearance = 'dark',
 }
 
 const styles = StyleSheet.create({
+  listRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  listPhoto: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', padding: 3 },
+  listName: { fontFamily: APP_FONT.semibold, fontSize: 13.5, lineHeight: 17, color: '#1A1D1B' },
+  listWeight: { fontFamily: APP_FONT.medium, fontSize: 12, lineHeight: 15, color: '#5E6662', marginTop: 2 },
+  listPrices: { width: 44, alignItems: 'flex-end' },
+  listMrp: { fontFamily: APP_FONT.medium, fontSize: 11, color: '#7E837F', textDecorationLine: 'line-through' },
+  listPrice: { fontFamily: APP_FONT.bold, fontSize: 15, lineHeight: 19, color: '#1A1D1B' },
   lightRow: { minHeight: 81, borderRadius: 17, borderColor: 'transparent', backgroundColor: '#F6F6F4', padding: 7, gap: 7 },
   lightPhoto: { width: 47, height: 61, borderRadius: 12, backgroundColor: '#FFFFFF' },
   lightPrice: { color: '#181C1A' }, lightMrp: { color: '#7E837F' },

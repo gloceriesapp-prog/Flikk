@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useBentoHeaderTint } from '../../header-theme/bentoHeaderTint';
 import type { GridCard } from '../api';
 import { BentoCarouselPanel, type BentoPanelContent } from './BentoCarouselPanel';
-import { BENTO_PANEL_GAP, bentoCarouselMetrics, bentoLoopItems } from './carouselLayout';
+import { BENTO_PANEL_GAP, bentoCarouselMetrics, bentoLoopItems, bentoPalette } from './carouselLayout';
 import { useBentoCarousel } from './useBentoCarousel';
 
 export function BentoCarousel({ cards, content, slot, width, onTap }: {
@@ -11,6 +13,9 @@ export function BentoCarousel({ cards, content, slot, width, onTap }: {
   const { panelWidth, step, inset } = bentoCarouselMetrics(width);
   const { ref: scrollRef, active, setTouching, setOverlayOpen, settle, initialOffset } = useBentoCarousel(cards.length, step);
   const loop = bentoLoopItems(cards);
+  // The Home header takes the centred card's pale tint.
+  const setTint = useBentoHeaderTint(state => state.setColor);
+  useEffect(() => { if (cards.length) setTint(bentoPalette(active).header); }, [active, cards.length, setTint]);
   return <View testID="today-grid-carousel" style={styles.root}>
     <ScrollView ref={scrollRef} contentOffset={{ x: initialOffset, y: 0 }} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step}
       decelerationRate="fast" disableIntervalMomentum bounces={false}

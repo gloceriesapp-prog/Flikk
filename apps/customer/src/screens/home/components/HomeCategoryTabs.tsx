@@ -35,6 +35,7 @@ import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
 import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
 import {QuickCategoryTabSurface} from './QuickCategoryTabSurface';
+import { useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import {
   aimHomeCategoryTabs,
@@ -66,6 +67,9 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
 }) {
   useLanguageRender();
   const headerHeight = useContext(HomeHeaderHeightContext);
+  // Dark labels and icons on a light (pastel) header, white on a dark one.
+  const light = useHeaderIsLight();
+  const labelColor = light ? '#101C10' : '#FFFFFF';
   const collapse = useDerivedValue(() =>
     Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
   );
@@ -195,14 +199,14 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
         contentContainerClassName="items-end"
       >
         <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,flexDirection:'row'}}>
-          {categories.map(category=><View key={category.id} style={{width:tabWidth}}><QuickCategoryTabSurface width={tabWidth}/></View>)}
+          {categories.map(category=><View key={category.id} style={{width:tabWidth}}><QuickCategoryTabSurface width={tabWidth} light={light}/></View>)}
         </View>
         <Animated.View
           pointerEvents="none"
           testID="quick-tab-selection"
           style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: tabWidth, zIndex: 1 }, indicatorStyle]}
         >
-          <QuickCategoryTabSurface width={tabWidth} selected/>
+          <QuickCategoryTabSurface width={tabWidth} selected light={light}/>
         </Animated.View>
         {categories.map((category, index) => {
           const tab = tabs.find((item) => item.id === category.id);
@@ -238,7 +242,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
               style={{ width: tabWidth, zIndex: 2, paddingBottom: 5 }}
             >
               <Animated.View testID={`quick-tab-icon-${category.id}`} style={[{ overflow: 'hidden' }, iconStyle]}>
-                <QuickTabIcon uri={imageUrl} icon={category.icon} color="#FFFFFF" />
+                <QuickTabIcon uri={imageUrl} icon={category.icon} color={labelColor} />
               </Animated.View>
               <Animated.View style={labelSpacing}>
               <Animated.Text
@@ -246,7 +250,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
                 className="text-[11px] leading-[15px]"
-                style={{color:'#FFFFFF',opacity:selected?1:0.85}}
+                style={{color:labelColor,opacity:selected?1:0.85}}
               >
                 <Text style={{ fontWeight: selected ? '700' : '500' }}>{translateCopy(category.label)}</Text>
               </Animated.Text>
