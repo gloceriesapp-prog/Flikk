@@ -24,6 +24,7 @@ import { Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { BuildingOutline } from './components/BuildingOutline';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -159,6 +160,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   const focused = useRef(isFocused);
   useEffect(() => { focused.current = isFocused; }, [isFocused]);
   const mapRef = useRef<MapView>(null);
+  // True while a finger is moving the map (the building outline hides).
+  const [panning, setPanning] = useState(false);
   const searchInputRef = useRef<TextInput>(null);
   const [query, setQuery] = useState('');
   const [center, setCenter] = useState({
@@ -377,6 +380,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   }
 
   async function handleRegionSettled(_region: Region, details?: { isGesture?: boolean }) {
+    setPanning(false);
     if (details?.isGesture) { stopFollowing(); setSearchPin('off'); }
     // GPS owns selection while following; an older animation completion
     // must not replace a newer location fix with its camera centre.
@@ -651,7 +655,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           maxZoomLevel={21}
           // A drag means the person is placing the pin themselves: stop
           // following the blue dot and drop any pending address lookup.
-          onPanDrag={() => { stopFollowing(); setSearchPin('off'); }}
+          onPanDrag={() => { stopFollowing(); setSearchPin('off'); setPanning(true); }}
           onRegionChangeComplete={handleRegionSettled}
           // The map SDK's own blue dot is off: it draws every raw fix (the
           // jumping dot) from its own location source, so it never matched
@@ -667,6 +671,8 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           // recurs, it's this prop, not mapStyle.ts, to revisit.
           showsBuildings
         >
+          {/* The house the pin rests on, outlined once the map settles. */}
+          <BuildingOutline coordinate={center} visible={mapLoaded && !panning} />
           {liveFix && dotCoordinate && !followingDevice ? (
             <LiveLocationHalo coordinate={dotCoordinate} />
           ) : null}

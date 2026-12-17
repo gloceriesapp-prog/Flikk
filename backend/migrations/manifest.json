@@ -1012,6 +1012,10 @@
     {
       "file": "20261217120000_meat_everyday_chicken_filter.sql",
       "sha256": "ab1f217b4b1d08fa52849bba75ad39dbd1f1f9491637d0cd9b5e4eaca62b7d87"
+    },
+    {
+      "file": "20261218100000_building_footprints.sql",
+      "sha256": "40eb8f03af9b9ebe40f2a556d6de6e0dcfdc4786c0f2332f6ee1f9fa8fc5c9e2"
     }
   ]
 }
