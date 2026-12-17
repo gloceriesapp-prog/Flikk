@@ -1004,6 +1004,10 @@
     {
       "file": "20261217100000_fresh_produce_kannada_titles.sql",
       "sha256": "8ff52324648a7d7b50039ef151804ede3145fdf97a12fbb5e4126bd800a2d15c"
+    },
+    {
+      "file": "20261217110000_fresh_tab_show_all_produce.sql",
+      "sha256": "384280972adc2104803aa8cfec03696acf11d3d8af185508ab4dbc3f7623e645"
     }
   ]
 }
