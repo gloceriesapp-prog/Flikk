@@ -126,7 +126,7 @@ const ManagedSection = memo(function ManagedSection({
   // block collapses cleanly when there's nothing to show.
   if (section.kind === 'festival')
     return (
-      <View className="mb-10 mt-10" style={{ backgroundColor: section.backgroundColor || undefined }}>
+      <View className="mb-4 mt-6" style={{ backgroundColor: section.backgroundColor || undefined }}>
         {section.imageUrl ? (
           <View className="mx-5 mb-1 overflow-hidden rounded-[28px]">
             <ContentImage section={section} />
@@ -164,7 +164,7 @@ const ManagedSection = memo(function ManagedSection({
   ) : null;
   if (section.kind === 'banner')
     return (
-      <View className="mx-5 mb-10 mt-10 items-center">
+      <View className="mx-5 mb-4 mt-6 items-center">
         <View
           className="w-full overflow-hidden rounded-t-[28px]"
           style={{ maxWidth: 420, backgroundColor: section.backgroundColor || '#FFFFFF' }}
@@ -190,7 +190,7 @@ const ManagedSection = memo(function ManagedSection({
   if (section.kind === 'hero')
     return (
       <View
-        className="relative mb-10 mt-10 overflow-hidden pb-6"
+        className="relative mb-4 mt-6 overflow-hidden pb-6"
         style={{ backgroundColor: section.backgroundColor || '#FFFFFF' }}
       >
         {section.id === 'home-grown-nearby' && (
@@ -202,7 +202,7 @@ const ManagedSection = memo(function ManagedSection({
       </View>
     );
   return (
-    <View className={section.kind === 'categories' ? (tabKey === 'grocery' ? 'pt-3' : 'pt-8') : 'mb-10 pt-10'} style={{ backgroundColor: section.backgroundColor || undefined }}>
+    <View className={section.kind === 'categories' ? (tabKey === 'grocery' ? 'pt-3' : 'pt-8') : 'mb-4 pt-6'} style={{ backgroundColor: section.backgroundColor || undefined }}>
       {heading}
       {section.kind === 'products' && (
         <>

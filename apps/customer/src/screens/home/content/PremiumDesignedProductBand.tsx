@@ -53,7 +53,7 @@ export const PremiumDesignedProductBand = memo(function PremiumDesignedProductBa
   </LinearGradient>;
 });
 const styles = StyleSheet.create({
-  band: { width: '100%', paddingBottom: 16, marginVertical: 16 },
+  band: { width: '100%', paddingBottom: 16, marginVertical: 8 },
   heading: { position: 'absolute', left: 16, top: 22, width: '56%' },
   title: { fontFamily: MANAGED_FONT.extrabold, fontSize: 26, lineHeight: 30, letterSpacing: -0.4 },
   subtitle: { fontFamily: MANAGED_FONT.medium, fontSize: 15, lineHeight: 20, marginTop: 6 },

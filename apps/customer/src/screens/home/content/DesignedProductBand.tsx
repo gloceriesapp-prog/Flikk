@@ -25,7 +25,7 @@ export function DesignedProductBand({ section, productCount, onSeeAll, children 
   const artwork = Boolean(source);
   const viewAll = viewAllColors(section.viewAllColor);
   if (section.bandTheme) return <PremiumDesignedProductBand section={{ ...section, bandTheme: section.bandTheme }} productCount={productCount} onSeeAll={onSeeAll}>{children}</PremiumDesignedProductBand>;
-  return <View style={{ backgroundColor: section.backgroundColor || '#FBE0C2', marginVertical: 16, paddingTop: 24, paddingBottom: 24, overflow: 'hidden' }}>
+  return <View style={{ backgroundColor: section.backgroundColor || '#FBE0C2', marginVertical: 8, paddingTop: 24, paddingBottom: 24, overflow: 'hidden' }}>
     <View testID="band-header" style={{ overflow: 'hidden', flexDirection: 'row', alignItems: 'center', minHeight: artwork ? 88 : undefined, marginBottom: 12 }}>
       <View style={{ flex: 1, minWidth: 0 }}>
         <SectionTitle subtitle={section.subtitle} textColor={section.textColor || '#7A2E10'} showAction={false}>{section.title}</SectionTitle>
