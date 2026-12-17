@@ -191,7 +191,9 @@ export default function HomeSectionsPage() {
   }
 
   async function handleSave() {
-    if (uploadingHeading || saving) return;
+    // An empty list here means the load failed or has not finished; saving it
+    // would try to replace the whole Home layout.
+    if (uploadingHeading || saving || loading || sections.length === 0) return;
     let savingHeadings = false;
     setSaving(true);
     setError(null);
@@ -545,11 +547,16 @@ export default function HomeSectionsPage() {
             </div>
           );
         })}
-        {sections.length === 0 && <p className="py-6 text-center text-sm text-muted">No sections yet.</p>}
+        {sections.length === 0 && (loading
+          ? <p className="py-6 text-center text-sm text-muted">Loading sections…</p>
+          : error
+            ? <div className="flex flex-col items-center gap-3 py-6"><p className="text-center text-sm text-muted">The sections could not be loaded, so nothing can be saved yet.</p>
+                <button type="button" className="btn btn-secondary" onClick={() => { setLoading(true); void load(); }}>Retry</button></div>
+            : <p className="py-6 text-center text-sm text-muted">No sections yet.</p>)}
       </fieldset>
 
       <div className="sticky bottom-4 flex items-center gap-3">
-        <button type="button" onClick={handleSave} disabled={saving || creating || uploadingHeading} className="btn btn-primary">
+        <button type="button" onClick={handleSave} disabled={saving || creating || uploadingHeading || loading || sections.length === 0} className="btn btn-primary">
           {saving ? 'Saving…' : uploadingHeading ? 'Uploading heading image…' : 'Save'}
         </button>
         {dirtyPins.length > 0 && <p className="text-xs text-muted">Unsaved product picks in {dirtyPins.map(labelFor).join(', ')}.</p>}
