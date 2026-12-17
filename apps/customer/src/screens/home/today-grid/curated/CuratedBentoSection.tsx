@@ -22,6 +22,7 @@ import { useCategorySections } from '../../../../components/CategorySections/use
 import type { Product } from '../../products/types';
 import { BentoProductRow } from '../carousel/BentoProductRow';
 import { CURATED_CARDS, curatedProducts, type CuratedCard } from './curatedCards';
+import { HOME_HEADER_GREEN } from '../../header-theme/homeHeaderPalette';
 
 // Fixed editorial panels, not the time-of-day grid. No timers or automatic
 // movement: the published schedule remains intact in ScheduledTodayGridSection.
@@ -52,6 +53,8 @@ export function CuratedBentoSection() {
     navigation.navigate('HomeSectionCollection', { title: card.title, products, showDiscountBadge: true });
   };
   return <View testID="curated-bento" style={styles.root}>
+    {/* The header green carries on behind the top of the panels, then white. */}
+    <View testID="curated-bento-header-continuation" pointerEvents="none" style={[StyleSheet.absoluteFill, { bottom: '45%', backgroundColor: HOME_HEADER_GREEN }]} />
     <BentoHeaderArtwork width={width} />
     <ScrollView ref={ref} contentOffset={{ x: initialOffset, y: 0 }} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" disableIntervalMomentum bounces={false}
       onMomentumScrollEnd={event => settle(event.nativeEvent.contentOffset.x)}
