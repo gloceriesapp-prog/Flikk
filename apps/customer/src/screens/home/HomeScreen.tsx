@@ -10,9 +10,9 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // header's category row (HomeCategoryTabs) swaps the body to that category
 // in place; the quick-categories grid still opens the HomeCategory page.
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
 import { HomeSearchSheet } from './top-header/HomeSearchSheet';
@@ -29,6 +29,7 @@ import { useQuickCategoriesEnabled } from './quick-categories/useQuickCategories
 import { HomeCategoryTabs } from './components/HomeCategoryTabs';
 import { ALL_TAB, SWEETS_TAB } from './data/categoryTabs';
 import { usePublishHeaderScroll } from './top-header/topHeaderScroll';
+import { HomeHeaderHeightContext, homeHeaderTranslation } from './top-header/homeHeaderLayout';
 import { UnavailableZoneScreen } from './unavailable-zone/UnavailableZoneScreen';
 import { useHomeBrowseScroll } from './category-page/useHomeBrowseScroll';
 import { useHomeTabs } from './data/useHomeTabs';
@@ -158,6 +159,19 @@ export function HomeScreen({ navigation }: Props) {
     backgroundColor: headerTint.value,
   }));
 
+  // Search and quick categories live outside the per-tab list, so a tab tap
+  // swaps only the content below: the row keeps its scroll, images and state
+  // instead of remounting with each list. The list reserves their height
+  // (spacer) and the row follows the scroll until it pins under the header.
+  const topHeaderHeight = useContext(HomeHeaderHeightContext);
+  const [categoryHeight, setCategoryHeight] = useState(0);
+  // Measured at rest only: once pinned the row folds its icons as you scroll,
+  // and following that per frame would re-render the list on every frame.
+  const onCategoryLayout = useCallback((event: LayoutChangeEvent) => {
+    if (scrollY.value <= topHeaderHeight) setCategoryHeight(event.nativeEvent.layout.height);
+  }, [scrollY, topHeaderHeight]);
+  const categoryFollow = useAnimatedStyle(() => ({ transform: [{ translateY: homeHeaderTranslation(scrollY.value, topHeaderHeight) }] }));
+  const categorySpacer = useMemo(() => <View testID="home-category-spacer" pointerEvents="none" style={{ height: categoryHeight }} />, [categoryHeight]);
   const categoryHeader = useMemo(() => (
     <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
       <HomeSearchSheet scrollY={scrollY} />
@@ -200,9 +214,14 @@ export function HomeScreen({ navigation }: Props) {
         sweets={content.sweets}
         udupi={content.udupi}
         udupiTab={udupiTab}
-        header={categoryHeader}
+        header={categorySpacer}
       />
       </ImageRequestPriorityBoundary>
+      <Animated.View onLayout={onCategoryLayout} style={[styles.categoryRow, { top: topHeaderHeight }, categoryFollow]}>
+        {categoryHeader}
+      </Animated.View>
     </Animated.View>
   );
 }
+
+const styles = StyleSheet.create({ categoryRow: { position: 'absolute', left: 0, right: 0, zIndex: 5 } });
