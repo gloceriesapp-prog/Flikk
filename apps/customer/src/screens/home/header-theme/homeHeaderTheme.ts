@@ -49,7 +49,7 @@ const SHARED_TAB_HEADER = true;
 const TAB_HEADER_COLORS: Record<string, string> = {
   meat: '#8B2332',
   fresh: '#287D3C',
-  grocery: '#155DFC',
+  grocery: '#79452B',
   snacks: '#C45116',
   icecream: '#713DA6',
 };

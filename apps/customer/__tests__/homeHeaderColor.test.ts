@@ -16,7 +16,7 @@ it.each([
   ['Sweets', '#D9568F', '#F07AAE', '#FFE8F2', '#101C10'],
 ])('uses the exact %s header endpoints, strip and foreground', (name, strip, top, bottom, text) => {
   // Grocery, Fresh and Meat have their own header; the rest share the green.
-  const own: Record<string, string> = { Grocery: '#155DFC', Fresh: '#287D3C', 'Non Veg': '#8B2332' };
+  const own: Record<string, string> = { Grocery: '#79452B', Fresh: '#287D3C', 'Non Veg': '#8B2332' };
   expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe(own[name] ?? '#00351E');
   expect(paletteForHeaderColor(top)).toMatchObject({ header: top, bottom, strip, sectionTint: '#FFFFFF' });
   const mid = paletteForHeaderColor(top).mid;
@@ -42,10 +42,10 @@ it('applies Christmas even when the published festival config has its old colour
   expect(headerColorFor({ ...input, preorder: true })).toBe(HEADER_COLORS.preorder);
 });
 it('resolves translated titles by stable keys and common meat aliases', () => {
-  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ದಿನಸಿ', tabKey: 'grocery' })).toBe('#155DFC');
+  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ದಿನಸಿ', tabKey: 'grocery' })).toBe('#79452B');
   expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ಹಬ್ಬ', tabKey: 'festivals' })).toBe('#00351E');
   for (const name of ['Non-Veg', 'non_veg', 'Meat & Fish', 'Chicken']) expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe('#8B2332');
-  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'Dairy', tabKey: 'grocery' })).toBe('#155DFC');
+  expect(headerColorFor({ udupi: false, preorder: false, tabName: 'Dairy', tabKey: 'grocery' })).toBe('#79452B');
   expect(headerColorFor({ udupi: false, preorder: false })).toBe('#00351E');
 });
 it('retains the existing gold Udupi header', () => {
@@ -65,7 +65,7 @@ it('gives Meat, Fresh, Grocery, Snacks and Ice cream their own header; other tab
   const color = (tabName: string, tabKey?: string) => headerColorFor({ udupi: false, preorder: false, tabName, tabKey });
   expect(color('Meat', 'meat')).toBe('#8B2332');
   expect(color('Fresh', 'fresh')).toBe('#287D3C');
-  expect(color('Grocery', 'grocery')).toBe('#155DFC');
+  expect(color('Grocery', 'grocery')).toBe('#79452B');
   expect(color('Snacks', 'custom-7995559e')).toBe('#C45116');
   expect(color('Ice Cream', 'custom-d25eae29')).toBe('#713DA6');
   expect(color('Icecream')).toBe('#713DA6');
