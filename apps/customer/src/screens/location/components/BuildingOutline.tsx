@@ -15,5 +15,5 @@ export function BuildingOutline({ coordinate, visible }: { coordinate: Coordinat
     gcTime: 30 * 60_000,
   });
   if (!visible || !data || data.length < 3) return null;
-  return <Polygon testID="building-outline" coordinates={data} strokeColor="#155DFC" strokeWidth={2} fillColor="rgba(21,93,252,0.16)" zIndex={1} />;
+  return <Polygon testID="building-outline" coordinates={data} strokeColor="#155DFC" strokeWidth={2.5} lineJoin="round" fillColor="rgba(21,93,252,0.18)" zIndex={1} />;
 }
