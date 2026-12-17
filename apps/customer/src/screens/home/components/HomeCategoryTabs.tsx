@@ -217,7 +217,7 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 onSelect(category.id);
               }}
               className="items-center"
-              style={{ width: tabWidth, zIndex: 2, paddingBottom: 0 }}
+              style={{ width: tabWidth, zIndex: 2, paddingBottom: 9 }}
             >
               <View testID={`quick-tab-icon-${category.id}`} style={{ height: 49, paddingTop: 11 }}>
                 <QuickTabIcon uri={imageUrl} icon={category.icon} color="#FFFFFF" />
