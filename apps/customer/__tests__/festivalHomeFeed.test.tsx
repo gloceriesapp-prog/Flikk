@@ -30,7 +30,7 @@ it('hides the previous destination while the next tab is being prepared', async 
   const view = await render(<HomeBrowseFeed readinessKey="festival-test" switching activeTab={{ id: 'old', name: 'Christmas', tiles: [], banners: [], contentKey: 'festivals' }} sweets={false} udupi={false} onSelectCategory={jest.fn()} header={<View testID="current-tab-header" />} onScroll={jest.fn() as never} onResetScroll={jest.fn()} />);
   expect(view.getByTestId('current-tab-header')).toBeTruthy();
   expect(view.getByTestId('home-tab-switching')).toBeTruthy();
-  expect(view.getByTestId('skeleton-products')).toBeTruthy();
+  expect(view.getByTestId('skeleton-home')).toBeTruthy();
   expect(view.queryAllByTestId(/^loading-icon-/, { includeHiddenElements: true })).toHaveLength(0);
   expect(view.queryByText('Christmas Favourites')).toBeNull();
 });
@@ -43,7 +43,7 @@ it('keeps the same tab header mounted while showing and clearing the switching p
   await view.rerender(<HomeBrowseFeed readinessKey="festival-test" {...props} switching />);
   expect(view.getByTestId('persistent-tab-header')).toBe(header);
   expect(view.getByTestId('home-tab-switching')).toBeTruthy();
-  expect(view.getByTestId('skeleton-products')).toBeTruthy();
+  expect(view.getByTestId('skeleton-home')).toBeTruthy();
   expect(view.queryAllByTestId(/^loading-icon-/, { includeHiddenElements: true })).toHaveLength(0);
   await view.rerender(<HomeBrowseFeed readinessKey="festival-test" {...props} />);
   expect(view.getByTestId('persistent-tab-header')).toBe(header);

@@ -100,15 +100,17 @@ it('shows initial readiness again if the actual query cache has been evicted', a
  expect(again.getByTestId('home-readiness-cover')).toBeTruthy();
 });
 
-it('reserves the animated icons for the initial app opening', async () => {
+it('shows the Home skeleton, never animated icons, for app opening and new tabs', async () => {
  const load=()=>new Promise<string>(()=>{});
  const view=await render(scene(load,false,'opening',true));
  expect(view.getByTestId('home-startup-loading')).toBeTruthy();
+ expect(view.getByTestId('skeleton-home')).toBeTruthy();
+ expect(view.queryAllByTestId(/^loading-icon-/, {includeHiddenElements:true})).toHaveLength(0);
  expect(view.queryByTestId('home-tab-loading')).toBeNull();
  await view.unmount();
  const tab=await render(scene(load,false,'new-tab'));
  expect(tab.getByTestId('home-tab-loading')).toBeTruthy();
- expect(tab.getByTestId('skeleton-products')).toBeTruthy();
+ expect(tab.getByTestId('skeleton-home')).toBeTruthy();
  expect(tab.queryByTestId('home-startup-loading')).toBeNull();
  expect(tab.queryAllByTestId(/^loading-icon-/, {includeHiddenElements:true})).toHaveLength(0);
 });
