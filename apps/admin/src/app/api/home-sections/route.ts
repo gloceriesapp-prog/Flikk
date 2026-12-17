@@ -45,8 +45,10 @@ const SELECT = 'key, title, subtitle, enabled, sort_index, bg_color, is_custom, 
 // False once Postgres reports view_all_color missing (migration not applied
 // yet): the page keeps loading and saving everything else.
 let viewAllColumn = true;
+// Postgres reports an unknown column on read as 42703; PostgREST reports one in
+// a write payload as PGRST204 ("Could not find the 'view_all_color' column").
 const missingViewAll = (error: { code?: string; message?: string } | null) =>
-  error?.code === '42703' && /view_all_color/.test(error.message ?? '');
+  (error?.code === '42703' || error?.code === 'PGRST204') && /view_all_color/.test(error.message ?? '');
 
 function clean(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -212,11 +214,14 @@ export async function PUT(request: Request) {
       }
     }
 
-    let { error } = await supabaseAdmin.from('home_sections').upsert(rows, { onConflict: 'key' });
+    const viewAllPending = 'The View All colour needs the latest database update. Ask for it to be applied, then save again.';
+    if (!viewAllColumn && rows.some((row) => row.view_all_color)) throw new Error(viewAllPending);
+    const withoutViewAll = () => rows.map((row) => { const copy = { ...row }; delete copy.view_all_color; return copy; });
+    let { error } = await supabaseAdmin.from('home_sections').upsert(viewAllColumn ? rows : withoutViewAll(), { onConflict: 'key' });
     if (missingViewAll(error)) {
       viewAllColumn = false;
-      if (rows.some((row) => row.view_all_color)) throw new Error('The View All colour needs the latest database update. Ask for it to be applied, then save again.');
-      ({ error } = await supabaseAdmin.from('home_sections').upsert(rows.map((row) => { const copy = { ...row }; delete copy.view_all_color; return copy; }), { onConflict: 'key' }));
+      if (rows.some((row) => row.view_all_color)) throw new Error(viewAllPending);
+      ({ error } = await supabaseAdmin.from('home_sections').upsert(withoutViewAll(), { onConflict: 'key' }));
     }
     if (error) throw error;
 
