@@ -14,7 +14,7 @@ export function ProductTagStrip({ badge }: { badge: ProductBadge }) {
   const label = translateCopy(style.text);
   return <View testID="product-tag-strip" pointerEvents="none" accessible accessibilityLabel={label} style={styles.wrap}>
     <LinearGradient colors={style.colors} locations={[0, 0.9]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.strip}>
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.text, { color: style.ink }]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.text, { color: style.ink }]}>{label}</Text>
     </LinearGradient>
   </View>;
 }

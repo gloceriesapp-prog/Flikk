@@ -29,11 +29,15 @@ export function BackToTopButton({ scrollY, navHidden, position, onPress }: { scr
     opacity: withTiming(shown ? 1 : 0, { duration: 180 }),
     transform: [{ translateY: withTiming(shown ? 0 : -8, { duration: 180 }) }],
   }), [shown]);
-  return <Animated.View pointerEvents={shown ? 'box-none' : 'none'} style={[styles.wrap, position, style]}>
-    <Pressable testID="home-back-to-top" accessibilityRole="button" accessibilityLabel={translateCopy('Back to top')} onPress={onPress} hitSlop={8} style={styles.pill}>
-      <Text style={styles.text}>{translateCopy('Back to top')}</Text>
-      <AppIcon icon={ArrowUp02Icon} size={15} color="#FFFFFF" strokeWidth={2.2} />
-    </Pressable>
+  // Outer view places it (its own transform); inner view fades and lifts it.
+  // One view with both styles would lose the placement transform.
+  return <Animated.View pointerEvents={shown ? 'box-none' : 'none'} style={[styles.wrap, position]}>
+    <Animated.View style={style}>
+      <Pressable testID="home-back-to-top" accessibilityRole="button" accessibilityLabel={translateCopy('Back to top')} onPress={onPress} hitSlop={8} style={styles.pill}>
+        <Text style={styles.text}>{translateCopy('Back to top')}</Text>
+        <AppIcon icon={ArrowUp02Icon} size={15} color="#FFFFFF" strokeWidth={2.2} />
+      </Pressable>
+    </Animated.View>
   </Animated.View>;
 }
 
