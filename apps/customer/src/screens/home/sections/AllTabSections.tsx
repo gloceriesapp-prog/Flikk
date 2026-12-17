@@ -324,8 +324,6 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> },
       // Category cards right under the bento grid.
       { key: 'category-cards', node: <CategoryCardRow /> },
-      // Today's best deals: header band and sliding deal cards.
-      { key: 'deals-showcase', node: <DealsShowcaseSection /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
       { key: 'area-bestsellers', node: <AreaBestsellersSection /> }];
     if (welcomeOn) items.push({
@@ -365,6 +363,10 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
         ),
       });
     }
+    // Today's best deals sit right under the admin category grid; without
+    // that grid on Home, under the category cards.
+    const dealsAfter = items.findIndex(item => item.key === 'category-sections');
+    items.splice(dealsAfter >= 0 ? dealsAfter + 1 : items.findIndex(item => item.key === 'category-cards') + 1, 0, { key: 'deals-showcase', node: <DealsShowcaseSection /> });
     return items;
   }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
 }
