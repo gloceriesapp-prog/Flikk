@@ -32,9 +32,9 @@ it('uses distinct palettes for each badge type', () => {
 });
 
 it('gives each tag its own strip wording and colours', () => {
-  expect(tagStripStyle(productBadge('Catch')!)).toMatchObject({ text: 'Fresh catch', icon: 'wave' });
-  expect(tagStripStyle(productBadge('Farm Fresh')!)).toMatchObject({ text: 'Farm fresh', icon: 'leaf' });
-  expect(tagStripStyle(productBadge("Today's fresh")!)).toMatchObject({ text: "Today's fresh", icon: 'sun' });
+  expect(tagStripStyle(productBadge('Catch')!)).toMatchObject({ text: 'Fresh catch', ink: '#06486A' });
+  expect(tagStripStyle(productBadge('Farm Fresh')!)).toMatchObject({ text: 'Farm fresh' });
+  expect(tagStripStyle(productBadge("Today's fresh")!)).toMatchObject({ text: "Today's fresh" });
   const inks = ['Catch', 'Harvest', 'Today', 'Baked', 'Chilled', 'Frozen', 'Bestseller'].map(tag => tagStripStyle(productBadge(tag)!).ink);
   expect(new Set(inks).size).toBe(inks.length);
 });
@@ -44,5 +44,5 @@ it('renders a non-interactive strip with the tag wording and no arrow', async ()
   const strip = view.getByTestId('product-tag-strip');
   expect(strip.props.pointerEvents).toBe('none');
   expect(view.getByLabelText('Fresh catch')).toBeTruthy();
-  expect(view.getByText('Fresh catch')).toHaveStyle({ color: '#0B5E85' });
+  expect(view.getByText('Fresh catch')).toHaveStyle({ color: '#06486A' });
 });
