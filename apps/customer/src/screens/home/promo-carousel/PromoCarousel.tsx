@@ -2,15 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { AppState, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { useDeliveryEstimateMinutes } from '../../../../api/deliverySettings';
+import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
 import { AUTO_ADVANCE_MS, CARD_GAP, LOOP_COPIES, SIDE_CARD_SCALE, carouselMetrics, loopIndex } from './carouselLayout';
-import { FreshPromoCardView } from './FreshPromoCardView';
-import type { FreshPromoCard } from './freshPromoCards';
+import { PromoCardView } from './PromoCardView';
+import type { PromoCard } from './promoCards';
 
-// Fresh's sliding cards under the header: one centred, neighbours peeking
+// Sliding promo cards (Fresh under its header, Meat after Prawns & Crab): one centred, neighbours peeking
 // smaller at each side, sliding on its own every few seconds and looping.
 // Scale runs on the UI thread from the scroll position.
-export function FreshPromoCarousel({ cards, onOrder }: { cards: FreshPromoCard[]; onOrder: (card: FreshPromoCard) => void }) {
+export function PromoCarousel({ cards, onOrder }: { cards: PromoCard[]; onOrder: (card: PromoCard) => void }) {
   const { width } = useWindowDimensions();
   const { cardWidth, cardHeight, interval, sideInset, sidePull } = carouselMetrics(width);
   const minutes = useDeliveryEstimateMinutes();
@@ -46,14 +46,14 @@ export function FreshPromoCarousel({ cards, onOrder }: { cards: FreshPromoCard[]
   }, [loops, dragging, focused, interval, listRef, settle]);
 
   if (!cards.length) return null;
-  return <View testID="fresh-promo-carousel" style={{ paddingTop: 8, paddingBottom: 8 }}>
+  return <View testID="promo-carousel" style={{ paddingTop: 8, paddingBottom: 8 }}>
     <Animated.ScrollView ref={listRef} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
       snapToInterval={interval} disableIntervalMomentum contentOffset={{ x: start * interval, y: 0 }}
       contentContainerStyle={{ paddingHorizontal: sideInset, gap: CARD_GAP }} onScroll={onScroll} scrollEventThrottle={16}
       onScrollBeginDrag={() => setDragging(true)} onScrollEndDrag={() => setDragging(false)}
       onMomentumScrollEnd={event => settle(event.nativeEvent.contentOffset.x)}>
       {slides.map((slide, position) => <ScaledSlide key={slide.key} position={position} interval={interval} pull={sidePull} scrollX={scrollX}>
-        <FreshPromoCardView card={slide.card} width={cardWidth} height={cardHeight} minutes={minutes} onOrder={onOrder} />
+        <PromoCardView card={slide.card} width={cardWidth} height={cardHeight} minutes={minutes} onOrder={onOrder} />
       </ScaledSlide>)}
     </Animated.ScrollView>
   </View>;

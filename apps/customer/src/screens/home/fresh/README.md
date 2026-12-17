@@ -69,21 +69,26 @@ In Category-tab content → Fruit & Veg, edit the three Fresh choice titles. Eac
 
 Titles (`freshTabs`) and per-section destinations (`freshPlacement`) live inside the existing `home_content.content` JSONB document. Existing atomic revision updates, audit history, reference validation and realtime invalidation apply to the complete document; no schema migration is needed. Deploy the public backend serializer before publishing these new settings, then ship the customer update. The serializer extracts the metadata outside the version-1 wire content so older installed apps continue to load it.
 
-## Card carousel (promo-carousel/)
+## Card carousel
 
-The first row of the Fresh tab, below the header: sliding cards, one centred
-at 78% width with its neighbours peeking in at 90% size, snapping one card at
-a time, advancing every 4 s and looping both ways.
+The first row of the Fresh tab, below the header, is the shared card carousel
+(`home/promo-carousel/`, also used on Meat after Prawns & Crab): one card
+centred at 78% width, neighbours peeking in at 90% size with an even 10px gap,
+snapping one card at a time, advancing every 4 s and looping both ways.
 
 ```
-fresh/promo-carousel/
-  carouselLayout.ts      sizes, timing, loop maths
-  freshPromoCards.ts     which cards show (pure, tested)
-  FreshPromoCardView.tsx one card
-  FreshPromoCarousel.tsx the sliding row
+home/promo-carousel/
+  carouselLayout.ts   sizes, timing, loop maths
+  promoCards.ts       card type, photo picking, poster cards
+  PromoCardView.tsx   one card
+  PromoCarousel.tsx   the sliding row
+fresh/freshPromoCards.ts   Fresh's cards
+meat/meatPromoCards.ts     Meat's cards and where the row goes
 ```
 
-Cards: admin posters for the Fresh tab (Home Categories → Ads & posters) come
-first, then one card per Fresh group (vegetables, fruits, village) built from
-that group's nearby products. Order now opens that group below. A group with
-no product photo has no card; nothing is padded with samples.
+Fresh cards: admin posters for the Fresh tab (Home Categories → Ads &
+posters) first, then one card per Fresh group (vegetables, fruits, village)
+from that group's nearby products; Order now opens that group below.
+Meat cards: one per Meat product section with nearby photos, titled as the
+section; Order now opens that section's full list. A card with no product
+photo is skipped; nothing is padded with samples.

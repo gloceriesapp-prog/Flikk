@@ -1,14 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { AppImage } from '../../../../components/AppImage';
-import { LocalizedText as Text } from '../../../../features/language/LocalizedText';
-import { translateCopy } from '../../../../features/language/translate';
+import { AppImage } from '../../../components/AppImage';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { translateCopy } from '../../../features/language/translate';
 import { CARD_RADIUS } from './carouselLayout';
-import type { FreshPromoCard } from './freshPromoCards';
+import type { PromoCard } from './promoCards';
 
-// One carousel card: an admin poster (image only) or a Fresh group card with
+// One carousel card: an admin poster (image only) or a group card with
 // its title, delivery time, Order now and up to three product photos.
-export function FreshPromoCardView({ card, width, height, minutes, onOrder }: {
-  card: FreshPromoCard; width: number; height: number; minutes: number; onOrder: (card: FreshPromoCard) => void;
+export function PromoCardView({ card, width, height, minutes, onOrder }: {
+  card: PromoCard; width: number; height: number; minutes: number; onOrder: (card: PromoCard) => void;
 }) {
   if (card.kind === 'poster') return <View style={[styles.card, { width, height }]}>
     <AppImage source={{ uri: card.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />

@@ -39,8 +39,9 @@ import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
 import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
 import { FRESH_EMPTY_COPY, freshChoiceItemCount, freshChoiceProducts, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
-import { FreshPromoCarousel } from '../fresh/promo-carousel/FreshPromoCarousel';
-import { buildFreshPromoCards } from '../fresh/promo-carousel/freshPromoCards';
+import { PromoCarousel } from '../promo-carousel/PromoCarousel';
+import { buildFreshPromoCards } from '../fresh/freshPromoCards';
+import { buildMeatPromoCards, meatCarouselPosition } from '../meat/meatPromoCards';
 
 // Keep the published Egg Basket shelf at the same product-card size as the
 // other Non Veg grids. Use its stable identity so Admin title edits still work.
@@ -278,6 +279,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
   const record = data?.find(row => row.tabKey === tabKey);
   const inventory = useNearbyGroceryInventory(tabKey, Boolean(record?.content.enabled));
   const [freshMode, setFreshMode] = useState<FreshProduceMode>('everyday');
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   return useMemo(() => {
     if (!record) return [{ key: 'content-state', node: <View className="pt-8"><ContentState
       isLoading={isPending} isError={isError} retry={() => void refetch()}
@@ -309,7 +311,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
       } : {});
       return [
         ...(promoCards.length ? [{ key: 'fresh-promo-carousel', getImageUrls: () => promoCards.flatMap(card => card.kind === 'poster' ? [card.imageUrl] : card.imageUrls),
-          node: <FreshPromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') setFreshMode(card.mode); }} /> }] : []),
+          node: <PromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') setFreshMode(card.target as FreshProduceMode); }} /> }] : []),
         ...sections.intro.map(section => row(section)),
         { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} counts={counts} /> },
         ...(selected.length ? selected.map(item => row(item.section, item)) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
@@ -318,12 +320,19 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
       ];
     }
     const sections = (tabKey === 'festivals' ? withChristmasCards(content.sections) : content.sections).filter(section => section.enabled);
-    if (tabKey === 'meat') return [
-      ...resolveManagedGroup(sections.filter(section => section.kind !== 'footer'), inventory.visibleProducts, inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length)).map(item => row(item.section, item)),
-      { key: 'meat-brand-footer', node: <BrandFooter /> },
-    ];
+    if (tabKey === 'meat') {
+      const shelves = resolveManagedGroup(sections.filter(section => section.kind !== 'footer'), inventory.visibleProducts, inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length)).map(item => ({ title: item.section.title, row: row(item.section, item) }));
+      const promoCards = buildMeatPromoCards(sections, inventory.visibleProducts);
+      const at = meatCarouselPosition(shelves.map(shelf => shelf.title));
+      const carousel: HomeBrowseItem[] = promoCards.length ? [{ key: 'meat-promo-carousel', getImageUrls: () => promoCards.flatMap(card => card.kind === 'poster' ? [card.imageUrl] : card.imageUrls),
+        node: <PromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') navigation.navigate('HomeContentCollection', { tabKey, sectionId: card.target }); }} /> }] : [];
+      return [
+        ...shelves.slice(0, at).map(shelf => shelf.row), ...carousel, ...shelves.slice(at).map(shelf => shelf.row),
+        { key: 'meat-brand-footer', node: <BrandFooter /> },
+      ];
+    }
     return [...sections.map(section => row(section)), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
-  }, [record, inventory, tabKey, freshMode, isPending, isError, refetch, posters]);
+  }, [record, inventory, tabKey, freshMode, isPending, isError, refetch, posters, navigation]);
 }
 
 export function ManagedHomeTab({ tabKey }: { tabKey: HomeContentKey }) {
