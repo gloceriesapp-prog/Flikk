@@ -68,3 +68,22 @@ Fresh shows a three-choice produce switch directly after Everyday Fresh: Vegetab
 In Category-tab content → Fruit & Veg, edit the three Fresh choice titles. Each non-footer section has a destination: above the choices, Vegetables, Fruits, Village Fresh, or all three (stored as `both`, its name from when there were two). Titles saved before Fruits existed fall back to the default "Fruits". Older app versions show a section placed under Fruits nowhere, so publish fruits placements after the app update is out. Edit its Title and use Choose exact vegetables to select real catalogue products in order. New Village sections are explicit assignments, never inferred from names. Hidden sections stay hidden; footers remain shared. Existing documents retain their legacy placement until edited.
 
 Titles (`freshTabs`) and per-section destinations (`freshPlacement`) live inside the existing `home_content.content` JSONB document. Existing atomic revision updates, audit history, reference validation and realtime invalidation apply to the complete document; no schema migration is needed. Deploy the public backend serializer before publishing these new settings, then ship the customer update. The serializer extracts the metadata outside the version-1 wire content so older installed apps continue to load it.
+
+## Card carousel (promo-carousel/)
+
+The first row of the Fresh tab, below the header: sliding cards, one centred
+at 78% width with its neighbours peeking in at 90% size, snapping one card at
+a time, advancing every 4 s and looping both ways.
+
+```
+fresh/promo-carousel/
+  carouselLayout.ts      sizes, timing, loop maths
+  freshPromoCards.ts     which cards show (pure, tested)
+  FreshPromoCardView.tsx one card
+  FreshPromoCarousel.tsx the sliding row
+```
+
+Cards: admin posters for the Fresh tab (Home Categories → Ads & posters) come
+first, then one card per Fresh group (vegetables, fruits, village) built from
+that group's nearby products. Order now opens that group below. A group with
+no product photo has no card; nothing is padded with samples.

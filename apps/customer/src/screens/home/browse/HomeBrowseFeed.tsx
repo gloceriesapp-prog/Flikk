@@ -90,7 +90,8 @@ function AllFeed({ onSelectCategory, ...list }: ListProps & { onSelectCategory: 
 }
 
 function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: HomeContentKey; tab?: RemoteHomeTab; udupi: boolean }) {
-  const sections = useManagedHomeSectionItems(tabKey);
+  // Fresh shows its admin posters inside its card carousel, not stacked.
+  const sections = useManagedHomeSectionItems(tabKey, tabKey === 'fresh' ? tab?.banners : undefined);
   const items = useMemo(() => {
     const rows: HomeBrowseItem[] = [];
     if (tab && !udupi && (tabKey !== 'festivals' || !tab.festival?.enabled)) rows.push({ key: 'quick-category-header-banner', getImageUrls: () => tab.headerImageUrl ? [tab.headerImageUrl] : [], node: <QuickCategoryHeaderBanner tab={tab} /> });
@@ -103,7 +104,7 @@ function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: Home
       rows.push(...sections.filter(section => section.key === CHRISTMAS_CARDS_ID));
       rows.push({ key: 'festival-greeting', node: <View style={{ backgroundColor: festival.backgroundColor }}><FestivalGreetingPanel festival={festival} /></View> });
     }
-    if (tab && tabKey !== 'festivals' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', getImageUrls: () => tab.banners.map(banner => banner.imageUrl), node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
+    if (tab && tabKey !== 'festivals' && tabKey !== 'fresh' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', getImageUrls: () => tab.banners.map(banner => banner.imageUrl), node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
     rows.push(...sections.filter(section => tabKey !== 'festivals' || !tab?.festival?.enabled || section.key !== CHRISTMAS_CARDS_ID));
     if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
     return rows;
