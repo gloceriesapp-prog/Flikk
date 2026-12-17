@@ -31,8 +31,8 @@ beforeEach(() => { useHomeHeaderThemeStore.setState({ color: HOME_HEADER_COLOR }
 
 it('paints one native surface using the shared header tint', async () => {
   const view = await render(<HomeHeaderGradient />);
-  expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#00351E');
-  expect(view.getByTestId('home-header-sky').props.colors).toEqual(['#00351E', '#00351E', '#00351E']);
+  expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#D72620');
+  expect(view.getByTestId('home-header-sky').props.colors).toEqual(['#D72620', '#D72620', '#D72620']);
   expect(view.queryByTestId('home-header-gradient-previous')).toBeNull();
   await act(() => useHomeHeaderThemeStore.getState().setColor('#F07AAE'));
   expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#F07AAE');

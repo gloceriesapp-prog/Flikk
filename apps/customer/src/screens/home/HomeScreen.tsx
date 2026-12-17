@@ -39,7 +39,6 @@ import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
 import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
-import { useBentoHeaderTint } from './header-theme/bentoHeaderTint';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
@@ -66,13 +65,11 @@ export function HomeScreen({ navigation }: Props) {
     if (udupiRequested && (!quickCategoriesEnabled || (!isResolvingTabs && !udupiTab))) setMode('gloceries');
   }, [udupiRequested, quickCategoriesEnabled, isResolvingTabs, udupiTab, setMode]);
   const selectedCategoryId = udupi ? udupiTab?.id ?? ALL_TAB.id : activeTabId;
-  const allSelected = selectedCategoryId === ALL_TAB.id && !udupi;
   const headerIsLight = useHeaderIsLight();
   const setHomeVideoVisible = useHomeHeaderThemeStore(state => state.setHomeVideoVisible);
-  // On All the header takes the centred bento card's pale tint (bentoHeaderTint);
-  // the starry green backdrop steps aside while a tint is set.
-  const bentoTint = useBentoHeaderTint(state => (allSelected ? state.color : null));
-  useLayoutEffect(() => { if (isFocused) setHomeVideoVisible(allSelected && !bentoTint); }, [isFocused, allSelected, bentoTint, setHomeVideoVisible]);
+  // The reference uses one solid browsing header; retain the night renderer
+  // for later without running its animation underneath the new colour.
+  useLayoutEffect(() => { if (isFocused) setHomeVideoVisible(false); }, [isFocused, setHomeVideoVisible]);
   // A tab admin removes falls back to All.
   const activeTab = udupi ? udupiTab : quickCategoriesEnabled ? realTabs.find(tab => tab.id === activeTabId ||
     (activeTabId === SWEETS_TAB.id && [tab.name, tab.label].some(name => /^sweets$/i.test(name?.trim() ?? '')))) : undefined;
@@ -135,7 +132,7 @@ export function HomeScreen({ navigation }: Props) {
   const listRef = useRef<HomeListHandle | null>(null);
   const backToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const headerColor = bentoTint ?? headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
+  const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
   useLayoutEffect(() => { if (isFocused) setHeaderColor(headerColor); }, [isFocused, headerColor, setHeaderColor]);
@@ -150,10 +147,9 @@ export function HomeScreen({ navigation }: Props) {
     if (id === selectedCategoryId) return;
     const selected = realTabs.find(tab => tab.id === id);
     const nextUdupi = !!selected && isUdupiTab(selected);
-    const tint = id === ALL_TAB.id && !nextUdupi ? useBentoHeaderTint.getState().color : null;
-    setHomeVideoVisible(id === ALL_TAB.id && !nextUdupi && !tint);
+    setHomeVideoVisible(false);
     setMode(nextUdupi ? 'udupi' : 'gloceries');
-    setHeaderColor(tint ?? headerColorFor({ udupi: nextUdupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }));
+    setHeaderColor(headerColorFor({ udupi: nextUdupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }));
     setSelection({ id, enabled: quickCategoriesEnabled });
   }, [selectedCategoryId, realTabs, setHeaderColor, setMode, quickCategoriesEnabled, setHomeVideoVisible]);
   // The shared top header (HomeNavigationShell) folds with this scroll.

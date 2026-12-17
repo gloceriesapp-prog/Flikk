@@ -1,10 +1,7 @@
-import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useBentoHeaderTint } from '../../header-theme/bentoHeaderTint';
 import type { GridCard } from '../api';
 import { BentoCarouselPanel, type BentoPanelContent } from './BentoCarouselPanel';
-import { BENTO_PANEL_GAP, bentoCarouselMetrics, bentoLoopItems, bentoPalette } from './carouselLayout';
+import { BENTO_PANEL_GAP, bentoCarouselMetrics, bentoLoopItems } from './carouselLayout';
 import { useBentoCarousel } from './useBentoCarousel';
 
 export function BentoCarousel({ cards, content, slot, width, onTap }: {
@@ -14,13 +11,7 @@ export function BentoCarousel({ cards, content, slot, width, onTap }: {
   const { panelWidth, step, inset } = bentoCarouselMetrics(width);
   const { ref: scrollRef, active, setTouching, setOverlayOpen, settle, initialOffset } = useBentoCarousel(cards.length, step);
   const loop = bentoLoopItems(cards);
-  // The Home header takes the centred card's pale tint.
-  const setTint = useBentoHeaderTint(state => state.setColor);
-  useEffect(() => { if (cards.length) setTint(bentoPalette(active).header); }, [active, cards.length, setTint]);
-  const tint = bentoPalette(active).header;
   return <View testID="today-grid-carousel" style={styles.root}>
-    {/* The header's tint carries on behind the cards, easing to white at the bottom. */}
-    <LinearGradient pointerEvents="none" colors={[tint, tint, '#FFFFFF']} locations={[0, 0.72, 1]} style={StyleSheet.absoluteFill} />
     <ScrollView ref={scrollRef} contentOffset={{ x: initialOffset, y: 0 }} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step}
       decelerationRate="fast" disableIntervalMomentum bounces={false}
       contentContainerStyle={{ paddingHorizontal: inset, gap: BENTO_PANEL_GAP, alignItems: 'stretch' }}

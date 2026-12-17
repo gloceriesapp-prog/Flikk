@@ -1,8 +1,6 @@
-// Home's header colour follows what the customer is browsing: sky blue
-// (HOME_HEADER_COLOR) for All, its own colour for each category tab and for Udupi. The colour runs
-// from the top switch down through the search sheet and the category row,
-// eases to the new colour on a switch, and fades the sticky parts to white
-// over FADE_DISTANCE of scroll. Selection intent starts one shared UI-thread transition.
+// One reference red across Home browsing headers. Legacy category palettes
+// remain available for later; scrolling and selection still share one UI-thread
+// colour controller.
 import {
   createContext,
   createElement,
@@ -18,6 +16,7 @@ import {
   paletteForTab,
   paletteForHeaderColor,
   isLightHeaderColor,
+  HOME_HEADER_BACKGROUND,
 } from './homeHeaderPalette';
 import {
   Easing,
@@ -35,7 +34,7 @@ import {
 
 // Light palettes use ink text; regional/festival colours retain white text.
 export const HEADER_COLORS = {
-  all: HOME_TAB_PALETTES.all.header,
+  all: HOME_HEADER_BACKGROUND,
   udupi: UDUPI_HEADER_COLOR,
   preorder: '#0E7490',
 } as const;
@@ -90,7 +89,7 @@ export function headerColorFor({
   if (udupi) return HEADER_COLORS.udupi;
   if (preorder) return HEADER_COLORS.preorder;
   // Every other category tab shares the All header colour.
-  if (SHARED_TAB_HEADER) return ownTabHeaderColor(tabKey, tabName) ?? HEADER_COLORS.all;
+  if (SHARED_TAB_HEADER) return HEADER_COLORS.all;
   if (
     paletteForTab(tabKey ?? tabName ?? '') === HOME_TAB_PALETTES.christmas ||
     paletteForTab(tabName ?? '') === HOME_TAB_PALETTES.christmas

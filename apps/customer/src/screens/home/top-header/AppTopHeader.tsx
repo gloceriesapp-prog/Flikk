@@ -18,6 +18,7 @@ import { HomeSearchSheet } from './HomeSearchSheet';
 import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
 import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
+import { HomeAppTiles } from '../app-tiles/HomeAppTiles';
 
 export function AppTopHeader({ scrollWithPage = false, videoBackground = false }: { scrollWithPage?: boolean; videoBackground?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -47,6 +48,8 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
         {/* Paused for now: notice above the delivery estimate.
         <HomeHeaderNotice isClosed={isClosed} />
         */}
+        {/* Section tiles across the top of Home's header. */}
+        {routeName === 'Home' && <HomeAppTiles />}
         <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
