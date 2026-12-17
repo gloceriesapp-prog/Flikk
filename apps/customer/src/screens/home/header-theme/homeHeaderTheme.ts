@@ -43,6 +43,26 @@ export const HOME_HEADER_COLOR = HEADER_COLORS.all;
 export const FADE_DISTANCE = 120;
 // Per-tab colours (below) stay available; off = one header colour for all tabs.
 const SHARED_TAB_HEADER = true;
+// Tabs with their own header colour; every other tab keeps the shared green.
+// Matched on key or name: known aliases (Non-Veg -> meat) first, then letters
+// only, so custom tabs like Snacks and Ice Cream match too.
+const TAB_HEADER_COLORS: Record<string, string> = {
+  meat: '#8B2332',
+  fresh: '#287D3C',
+  grocery: '#155DFC',
+  snacks: '#C45116',
+  icecream: '#713DA6',
+};
+export function ownTabHeaderColor(...names: (string | null | undefined)[]) {
+  for (const name of names) {
+    if (!name) continue;
+    const palette = paletteForTab(name);
+    const alias = (Object.keys(HOME_TAB_PALETTES) as (keyof typeof HOME_TAB_PALETTES)[]).find((key) => HOME_TAB_PALETTES[key] === palette);
+    const color = TAB_HEADER_COLORS[alias ?? name.toLowerCase().replace(/[^a-z]/g, '')];
+    if (color) return color;
+  }
+  return undefined;
+}
 export const HEADER_SURFACE_MIX = 0.86;
 export const HEADER_SWITCH_MS = 220;
 
@@ -69,8 +89,8 @@ export function headerColorFor({
 }) {
   if (udupi) return HEADER_COLORS.udupi;
   if (preorder) return HEADER_COLORS.preorder;
-  // Every category tab shares the All header colour.
-  if (SHARED_TAB_HEADER) return HEADER_COLORS.all;
+  // Every other category tab shares the All header colour.
+  if (SHARED_TAB_HEADER) return ownTabHeaderColor(tabKey, tabName) ?? HEADER_COLORS.all;
   if (
     paletteForTab(tabKey ?? tabName ?? '') === HOME_TAB_PALETTES.christmas ||
     paletteForTab(tabName ?? '') === HOME_TAB_PALETTES.christmas

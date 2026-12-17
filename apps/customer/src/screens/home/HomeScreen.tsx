@@ -1,4 +1,3 @@
-import { ALL_HEADER_GRADIENT } from './header-theme/homeHeaderPalette';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocationStore } from '../../store/useLocationStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -36,7 +35,7 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -154,8 +153,9 @@ export function HomeScreen({ navigation }: Props) {
   // Keep a pale tint behind the rounded search corners, including while
   // pinned. The search sheet itself fades to white with the header.
 
+  const headerTint = useHeaderTint();
   const stickyBackground = useAnimatedStyle(() => ({
-    backgroundColor: ALL_HEADER_GRADIENT[2],
+    backgroundColor: headerTint.value,
   }));
 
   const categoryHeader = useMemo(() => (
