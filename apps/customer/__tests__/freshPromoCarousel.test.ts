@@ -21,7 +21,8 @@ it('caps each group card at three distinct photos', () => {
 
 it('centres a 78% card with its neighbours peeking in', () => {
   const metrics = carouselMetrics(400);
-  expect(metrics).toEqual({ cardWidth: 312, cardHeight: 206, interval: 324, sideInset: 44 });
+  expect(metrics).toMatchObject({ cardWidth: 312, cardHeight: 206, interval: 322, sideInset: 44 });
+  expect(metrics.sidePull).toBeCloseTo(15.6);
 });
 
 it('loops back to the same card in the middle copy', () => {

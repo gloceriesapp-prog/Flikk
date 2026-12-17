@@ -12,7 +12,7 @@ import type { FreshPromoCard } from './freshPromoCards';
 // Scale runs on the UI thread from the scroll position.
 export function FreshPromoCarousel({ cards, onOrder }: { cards: FreshPromoCard[]; onOrder: (card: FreshPromoCard) => void }) {
   const { width } = useWindowDimensions();
-  const { cardWidth, cardHeight, interval, sideInset } = carouselMetrics(width);
+  const { cardWidth, cardHeight, interval, sideInset, sidePull } = carouselMetrics(width);
   const minutes = useDeliveryEstimateMinutes();
   const loops = cards.length > 1;
   const slides = useMemo(() => loops ? Array.from({ length: LOOP_COPIES }, (_, copy) => cards.map(card => ({ card, key: `${copy}-${card.key}` }))).flat()
@@ -46,22 +46,27 @@ export function FreshPromoCarousel({ cards, onOrder }: { cards: FreshPromoCard[]
   }, [loops, dragging, focused, interval, listRef, settle]);
 
   if (!cards.length) return null;
-  return <View testID="fresh-promo-carousel" style={{ paddingTop: 16, paddingBottom: 8 }}>
+  return <View testID="fresh-promo-carousel" style={{ paddingTop: 8, paddingBottom: 8 }}>
     <Animated.ScrollView ref={listRef} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
       snapToInterval={interval} disableIntervalMomentum contentOffset={{ x: start * interval, y: 0 }}
       contentContainerStyle={{ paddingHorizontal: sideInset, gap: CARD_GAP }} onScroll={onScroll} scrollEventThrottle={16}
       onScrollBeginDrag={() => setDragging(true)} onScrollEndDrag={() => setDragging(false)}
       onMomentumScrollEnd={event => settle(event.nativeEvent.contentOffset.x)}>
-      {slides.map((slide, position) => <ScaledSlide key={slide.key} position={position} interval={interval} scrollX={scrollX}>
+      {slides.map((slide, position) => <ScaledSlide key={slide.key} position={position} interval={interval} pull={sidePull} scrollX={scrollX}>
         <FreshPromoCardView card={slide.card} width={cardWidth} height={cardHeight} minutes={minutes} onOrder={onOrder} />
       </ScaledSlide>)}
     </Animated.ScrollView>
   </View>;
 }
 
-function ScaledSlide({ position, interval, scrollX, children }: { position: number; interval: number; scrollX: SharedValue<number>; children: ReactNode }) {
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(scrollX.value, [(position - 1) * interval, position * interval, (position + 1) * interval], [SIDE_CARD_SCALE, 1, SIDE_CARD_SCALE], Extrapolation.CLAMP) }],
-  }));
+function ScaledSlide({ position, interval, pull, scrollX, children }: { position: number; interval: number; pull: number; scrollX: SharedValue<number>; children: ReactNode }) {
+  const style = useAnimatedStyle(() => {
+    const range = [(position - 1) * interval, position * interval, (position + 1) * interval];
+    return { transform: [
+      // A card right of centre moves left (and vice versa) so the gap stays even.
+      { translateX: interpolate(scrollX.value, range, [-pull, 0, pull], Extrapolation.CLAMP) },
+      { scale: interpolate(scrollX.value, range, [SIDE_CARD_SCALE, 1, SIDE_CARD_SCALE], Extrapolation.CLAMP) },
+    ] };
+  });
   return <Animated.View style={style}>{children}</Animated.View>;
 }

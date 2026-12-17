@@ -2,7 +2,8 @@
 // peeking in at each edge, slightly smaller, sliding one card at a time.
 export const CARD_WIDTH_RATIO = 0.78;
 export const CARD_ASPECT = 0.66; // height / width
-export const CARD_GAP = 12;
+// Visible gap between cards; side cards are pulled in by what scaling shrinks.
+export const CARD_GAP = 10;
 export const CARD_RADIUS = 20;
 export const SIDE_CARD_SCALE = 0.9;
 export const AUTO_ADVANCE_MS = 4000;
@@ -16,6 +17,8 @@ export function carouselMetrics(screenWidth: number) {
     cardHeight: Math.round(cardWidth * CARD_ASPECT),
     interval: cardWidth + CARD_GAP,
     sideInset: (screenWidth - cardWidth) / 2,
+    // How far a side card moves towards the centre so its scaled edge keeps CARD_GAP.
+    sidePull: (cardWidth * (1 - SIDE_CARD_SCALE)) / 2,
   };
 }
 
