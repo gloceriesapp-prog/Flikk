@@ -40,6 +40,7 @@ import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
 import { TodayGridSection } from '../today-grid/TodayGridSection';
 import { CategoryCardRow } from '../category-cards/CategoryCardRow';
+import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
 import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 import { useNavigation } from '@react-navigation/native';
@@ -323,6 +324,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> },
       // Category cards right under the bento grid.
       { key: 'category-cards', node: <CategoryCardRow /> },
+      // Today's best deals: header band and sliding deal cards.
+      { key: 'deals-showcase', node: <DealsShowcaseSection /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
       { key: 'area-bestsellers', node: <AreaBestsellersSection /> }];
     if (welcomeOn) items.push({
