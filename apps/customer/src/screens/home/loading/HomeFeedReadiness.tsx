@@ -59,11 +59,14 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
     setReady(true);
   }, [snapshot, scopeKey, cache]);
 
+  // "Taking longer than usual" is only for data that has not arrived. Once
+  // the queries are done, slow photos have their own cap (HOME_IMAGE_WAIT_MS)
+  // and the skeleton stays up instead of flashing the retry screen.
   useEffect(() => {
     if (ready) return;
-    const timer = setTimeout(() => setTimedOut(true), HOME_DATA_WAIT_MS);
+    const timer = setTimeout(() => { if (snapshot() > 0) setTimedOut(true); }, HOME_DATA_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [ready, attempt]);
+  }, [ready, attempt, snapshot]);
   useEffect(() => {
     if (ready) return;
     if (!laidOut || pendingQueries > 0) { imageWaitStarted.current = null; return; }
