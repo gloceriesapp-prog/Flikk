@@ -1,21 +1,20 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
-// The active tab flares into the white content beneath it; its layout slot
-// stays identical to every other tab, so selection never enlarges the card.
+// Tabs on the green header: see-through white tiles with rounded tops that sit
+// flush on the content below. The picked tab is a lighter tile with a short
+// white bar along its bottom edge; it slides between tabs (HomeCategoryTabs).
+export const QUICK_TAB_GAP = 5;
 export function QuickCategoryTabSurface({width,selected=false}:{width:number;selected?:boolean}) {
- const [height,setHeight]=useState(68);
- const w=Math.max(0,width+22);
- const path=`M0 ${height} C6.63 ${height} 12 ${height-5.37} 12 ${height-12} V18 Q12 0 30 0 H${w-30} Q${w-12} 0 ${w-12} 18 V${height-12} C${w-12} ${height-5.37} ${w-6.63} ${height} ${w} ${height} Z`;
  return <View pointerEvents="none" testID={selected?'quick-tab-active-card':'quick-tab-card'}
-  onLayout={event=>{const next=event.nativeEvent.layout.height;if(next>0)setHeight(previous=>Math.abs(previous-next)<0.5?previous:next);}}
-  style={[styles.card,{width:Math.max(0,width-2)},!selected&&styles.inactive]}>
-   {selected&&<Svg width={w} height={height} style={{position:'absolute',left:-12,top:0}}><Path d={path} fill="#FFFFFF" stroke="none"/></Svg>}
+  style={[styles.card,{width:Math.max(0,width-QUICK_TAB_GAP)},selected?styles.active:styles.inactive]}>
+   {selected&&<View testID="quick-tab-underline" style={styles.underline}/>}
  </View>;
 }
 const styles=StyleSheet.create({
- card:{position:'absolute',left:1,top:4,bottom:0,borderTopLeftRadius:18,borderTopRightRadius:18},
- // See-through white over the green header (#476D5D on #00351E).
- inactive:{backgroundColor:'rgba(255,255,255,0.28)',borderBottomLeftRadius:0,borderBottomRightRadius:0},
+ card:{position:'absolute',left:QUICK_TAB_GAP/2,top:4,bottom:0,borderTopLeftRadius:15,borderTopRightRadius:15,alignItems:'center',justifyContent:'flex-end'},
+ // White over #00351E gives #476D5D (unpicked). The picked tile slides over an
+ // unpicked one, so 0.24 more white lands on #739083.
+ inactive:{backgroundColor:'rgba(255,255,255,0.28)'},
+ active:{backgroundColor:'rgba(255,255,255,0.24)'},
+ underline:{width:'60%',height:2.5,borderTopLeftRadius:2,borderTopRightRadius:2,backgroundColor:'#FFFFFF'},
 });

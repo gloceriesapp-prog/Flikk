@@ -220,23 +220,21 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
               style={{ width: tabWidth, zIndex: 2, paddingBottom: 0 }}
             >
               <View testID={`quick-tab-icon-${category.id}`} style={{ height: 49, paddingTop: 11 }}>
-                <QuickTabIcon uri={imageUrl} icon={category.icon} color={selected ? '#293D35' : '#FFFFFF'} />
+                <QuickTabIcon uri={imageUrl} icon={category.icon} color="#FFFFFF" />
               </View>
               <Animated.Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
                 className="text-[11px] leading-[15px]"
-                style={{color:selected?'#293D35':'#FFFFFF',opacity:selected?1:0.92}}
+                style={{color:'#FFFFFF',opacity:selected?1:0.85}}
               >
-                <Text style={{ fontWeight: selected ? '800' : '600' }}>{translateCopy(category.label)}</Text>
+                <Text style={{ fontWeight: selected ? '700' : '500' }}>{translateCopy(category.label)}</Text>
               </Animated.Text>
             </Pressable>
           );
         })}
       </ScrollView>
-      {/* Cover fractional-pixel colour seams where the tabs meet the white feed. No layout space. */}
-      <View pointerEvents="none" style={{position:'absolute',left:0,right:0,bottom:0,height:1,backgroundColor:'#FFFFFF'}}/>
     </View>
   );
 });

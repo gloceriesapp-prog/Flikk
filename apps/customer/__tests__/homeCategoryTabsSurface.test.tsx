@@ -35,6 +35,7 @@ it('keeps one sliding selection surface during rapid selections and after scroll
   const view = await render(screen('all'));
   const indicator = view.getByTestId('quick-tab-selection');
   expect(view.queryAllByTestId('quick-tab-active-card')).toHaveLength(1);
+  expect(view.queryAllByTestId('quick-tab-underline')).toHaveLength(1);
   expect(view.queryByTestId('category-tab-burst')).toBeNull();
   await fireEvent(view.getByRole('tab', { name: 'Fresh' }), 'pressIn');
   expect(prepare).toHaveBeenCalledWith('fresh');
