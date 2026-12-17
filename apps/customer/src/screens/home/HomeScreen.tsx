@@ -14,10 +14,11 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import Animated, { FadeIn, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { HomeSearchSheet } from './top-header/HomeSearchSheet';
 import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
-import { HomeBrowseFeed } from './browse/HomeBrowseFeed';
+import { HomeBrowseFeed, type HomeListHandle } from './browse/HomeBrowseFeed';
+import { BackToTopButton } from './back-to-top/BackToTopButton';
 import { useSettledHomeContent } from './browse/useSettledHomeContent';
 import { homeBrowseDestination } from './browse/homeBrowseDestination';
 import { HomeLoader } from './loading/HomeLoader';
@@ -126,7 +127,9 @@ export function HomeScreen({ navigation }: Props) {
   useLayoutEffect(() => { setStartupCover(coverStartup); }, [coverStartup, setStartupCover]);
   useEffect(() => () => setStartupCover(false), [setStartupCover]);
 
-  const { scrollY, scrollHandler } = useHomeBrowseScroll();
+  const { scrollY, navHidden, scrollHandler } = useHomeBrowseScroll();
+  const listRef = useRef<HomeListHandle | null>(null);
+  const backToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
   const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
@@ -167,9 +170,16 @@ export function HomeScreen({ navigation }: Props) {
   const [categoryHeight, setCategoryHeight] = useState(0);
   // Measured at rest only: once pinned the row folds its icons as you scroll,
   // and following that per frame would re-render the list on every frame.
+  // Live height (icons fold while pinned) for what sits under the row.
+  const categoryRowHeight = useSharedValue(0);
   const onCategoryLayout = useCallback((event: LayoutChangeEvent) => {
+    categoryRowHeight.set(event.nativeEvent.layout.height);
     if (scrollY.value <= topHeaderHeight) setCategoryHeight(event.nativeEvent.layout.height);
-  }, [scrollY, topHeaderHeight]);
+  }, [scrollY, topHeaderHeight, categoryRowHeight]);
+  // Back to top sits 8pt under the row, wherever the row is.
+  const backToTopPosition = useAnimatedStyle(() => ({
+    transform: [{ translateY: topHeaderHeight + homeHeaderTranslation(scrollY.value, topHeaderHeight) + categoryRowHeight.value + 8 }],
+  }));
   const categoryFollow = useAnimatedStyle(() => ({ transform: [{ translateY: homeHeaderTranslation(scrollY.value, topHeaderHeight) }] }));
   const categorySpacer = useMemo(() => <View testID="home-category-spacer" pointerEvents="none" style={{ height: categoryHeight }} />, [categoryHeight]);
   const categoryHeader = useMemo(() => (
@@ -215,11 +225,13 @@ export function HomeScreen({ navigation }: Props) {
         udupi={content.udupi}
         udupiTab={udupiTab}
         header={categorySpacer}
+        listRef={listRef}
       />
       </ImageRequestPriorityBoundary>
       <Animated.View onLayout={onCategoryLayout} style={[styles.categoryRow, { top: topHeaderHeight }, categoryFollow]}>
         {categoryHeader}
       </Animated.View>
+      <BackToTopButton scrollY={scrollY} navHidden={navHidden} position={backToTopPosition} onPress={backToTop} />
     </Animated.View>
   );
 }

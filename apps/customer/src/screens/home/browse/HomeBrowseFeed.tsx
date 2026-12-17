@@ -7,7 +7,7 @@ import { homeReadinessScope } from '../loading/homeReadinessCache';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { HomeFeedReadiness } from '../loading/HomeFeedReadiness';
 import { useLocationStore } from '../../../store/useLocationStore';
-import { memo, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactElement } from 'react';
+import { memo, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactElement, type RefObject } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
@@ -31,7 +31,9 @@ import type { HomeBrowseItem } from './homeBrowseTypes';
 
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<HomeBrowseItem>);
 
-interface ListProps { useFlash?: boolean; startupLoading?: boolean; onReady?: () => void; readinessKey: string; switching?: boolean; header: ReactElement; onScroll: ScrollHandlerProcessed; onResetScroll: () => void }
+// Home keeps a handle on whichever list is showing (Back to top).
+export type HomeListHandle = { scrollToOffset: (params: { offset: number; animated?: boolean }) => void };
+interface ListProps { listRef?: RefObject<HomeListHandle | null>; useFlash?: boolean; startupLoading?: boolean; onReady?: () => void; readinessKey: string; switching?: boolean; header: ReactElement; onScroll: ScrollHandlerProcessed; onResetScroll: () => void }
 interface FeedProps extends ListProps {
   onSelectCategory: (id: string) => void;
   activeTab?: RemoteHomeTab;
@@ -57,7 +59,7 @@ function HomeBrowseList({ items, readinessKey, startupLoading, onReady, ...props
     {(ready, onLayout) => <HomeBrowseListContent {...props} readinessKey={readinessKey} items={items} ready={ready} onReadyLayout={onLayout} onHeaderLayout={onHeaderLayout} />}
   </HomeFeedReadiness>;
 }
-function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switching = false, useFlash = false, ready, onReadyLayout, onHeaderLayout }: ListProps & {
+function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switching = false, useFlash = false, ready, onReadyLayout, onHeaderLayout, listRef }: ListProps & {
   items: HomeBrowseItem[]; ready: boolean; onReadyLayout: () => void; onHeaderLayout: (event: LayoutChangeEvent) => void;
 }) {
   const headerHeight = useContext(HomeHeaderHeightContext);
@@ -78,8 +80,9 @@ function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switchi
   };
   // Pin the category row (rows[0]). FlatList counts ListHeaderComponent as
   // index 0, so it needs [1]; FlashList counts data rows only, so [0].
-  return useFlash ? <AnimatedFlashList {...common} stickyHeaderIndices={[0]} drawDistance={600} maintainVisibleContentPosition={{ disabled: true }} />
-    : <Animated.FlatList {...common} stickyHeaderIndices={[1]} initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50} removeClippedSubviews={false} />;
+  // The animated wrappers' ref types differ per list; both expose scrollToOffset.
+  return useFlash ? <AnimatedFlashList ref={listRef as never} {...common} stickyHeaderIndices={[0]} drawDistance={600} maintainVisibleContentPosition={{ disabled: true }} />
+    : <Animated.FlatList ref={listRef as never} {...common} stickyHeaderIndices={[1]} initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50} removeClippedSubviews={false} />;
 }
 
 // These observers exist only while All is visible; hidden modes do not keep
