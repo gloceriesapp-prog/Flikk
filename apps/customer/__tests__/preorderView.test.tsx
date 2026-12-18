@@ -3,6 +3,9 @@ import { PreorderView } from '../src/screens/home/app-tiles/views/preorder/Preor
 import { ScheduleHeading } from '../src/screens/home/app-tiles/views/preorder/ScheduleHeading';
 import { scheduleDays } from '../src/screens/home/app-tiles/views/preorder/scheduleSlots';
 
+// The page reuses the existing pre-order product cards; their data is tested elsewhere.
+jest.mock('../src/screens/home/preorders/PreorderTabContent', () => ({ PreorderTabContent: () => null }));
+
 it('lists the next week from tomorrow', () => {
   const days = scheduleDays(new Date(2026, 11, 30));
   expect(days).toHaveLength(7);

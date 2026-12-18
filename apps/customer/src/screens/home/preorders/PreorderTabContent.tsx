@@ -16,7 +16,8 @@ import { usePreorders } from './usePreorders';
 import { openPreorderProducts } from './openPreorders';
 import { PREORDER_BACKGROUND } from './PreorderSection';
 
-export function PreorderTabContent() {
+// `banner` off when the page already has its own hero (Pre order tile view).
+export function PreorderTabContent({ banner = true }: { banner?: boolean }) {
   useLanguageRender();
   const { data, isPending, isError, refetch } = usePreorders();
   const location = useLocationStore(state => state.location);
@@ -24,9 +25,9 @@ export function PreorderTabContent() {
   const products = openPreorderProducts(data);
   return (
     <ProductTitleLayout products={products}><View className="pb-6 pt-4">
-      <View className="mx-4 overflow-hidden rounded-3xl" style={{ backgroundColor: PREORDER_BACKGROUND }}>
+      {banner && <View className="mx-4 overflow-hidden rounded-3xl" style={{ backgroundColor: PREORDER_BACKGROUND }}>
         <AppImage source={{ uri: DEFAULT_PREORDER_BANNER }} style={{ width: '100%', aspectRatio: 3.4 }} resizeMode="cover" accessibilityLabel={translateUI("ui.c1e1d1a98b4adc2d", undefined, "Pre-order now")} />
-      </View>
+      </View>}
       {!location ? <View className="items-center gap-3 px-6 py-10">
         <Text className="text-center text-sm text-ink/60">{translateUI("ui.ddaac7735782a0a9", undefined, "Choose your delivery address to see available pre-orders.")}</Text>
         <Pressable onPress={() => navigation.navigate('SelectLocation')} className="rounded-xl bg-primary px-5 py-3"><Text className="font-semibold text-white">{translateUI("ui.83bbbb83cfbe9867", undefined, "Choose location")}</Text></Pressable>
