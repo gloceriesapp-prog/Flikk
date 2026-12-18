@@ -1,6 +1,6 @@
 // Shopping destinations shared by the iOS and Android bottom navigation.
 
-import { GridViewIcon, Home01Icon, Calendar03Icon, FlashIcon, PackageIcon, UserCircleIcon } from '@hugeicons/core-free-icons';
+import { GridViewIcon, Home01Icon, Calendar03Icon, PackageIcon, Task01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
 import type { IconSvgElement } from '@hugeicons/react-native';
 
 export interface NavTab {
@@ -17,12 +17,11 @@ export const BOTTOM_NAV_TABS: NavTab[] = [
   // from Home. Re-add: { id: 'store', label: 'Store', icon: Store01Icon },
 ];
 
-// Pre-order (scheduled) mode on Home: back to quick Glo Now, the schedule
-// page itself, and categories.
+// Pre-order (scheduled) mode on Home: its own small bar.
 export const SCHEDULE_NAV_TABS: NavTab[] = [
-  { id: 'glo-now', label: 'Glo Now', icon: FlashIcon },
   { id: 'schedule', label: 'Schedule', icon: Calendar03Icon },
-  { id: 'categories', label: 'Categories', icon: GridViewIcon },
+  { id: 'bookings', label: 'Bookings', icon: Task01Icon },
+  { id: 'account', label: 'Account', icon: UserCircleIcon },
 ];
 
 // Send (pick & drop) mode on Home: its own small bar, no cart.

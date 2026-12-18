@@ -1,4 +1,4 @@
-import { NAV_MODE_TABS, compactPillFrame, navModeFor, showsShoppingExtras } from '../src/components/BottomNavBar/navMode';
+import { NAV_MODES, compactPillFrame, navModeFor } from '../src/components/BottomNavBar/navMode';
 
 it('picks the bottom bar from the Home tile', () => {
   expect(navModeFor('glo-now', 'Home')).toBe('shop');
@@ -7,10 +7,12 @@ it('picks the bottom bar from the Home tile', () => {
   expect(navModeFor('send', 'Categories')).toBe('shop');
 });
 
-it('gives Send only Home, My sends and Account, with no cart or Call to order', () => {
-  expect(NAV_MODE_TABS.send.map(tab => tab.label)).toEqual(['Home', 'My sends', 'Account']);
-  expect(showsShoppingExtras('send')).toBe(false);
-  expect(showsShoppingExtras('shop')).toBe(true);
+it('gives each mode its own bar', () => {
+  expect(NAV_MODES.shop).toMatchObject({ callToOrder: true, cart: true });
+  expect(NAV_MODES.schedule.tabs.map(tab => tab.label)).toEqual(['Schedule', 'Bookings', 'Account']);
+  expect(NAV_MODES.schedule).toMatchObject({ homeTab: 'schedule', callToOrder: false, cart: true });
+  expect(NAV_MODES.send.tabs.map(tab => tab.label)).toEqual(['Home', 'My sends', 'Account']);
+  expect(NAV_MODES.send).toMatchObject({ homeTab: 'send-home', callToOrder: false, cart: false });
 });
 
 it('sizes the Send pill to its tabs and centres it, never past the row', () => {
