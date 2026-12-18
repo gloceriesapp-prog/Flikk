@@ -14,6 +14,7 @@ it('gives Send only Home, My sends and Account, with no cart or Call to order', 
 });
 
 it('sizes the Send pill to its tabs and centres it, never past the row', () => {
-  expect(compactPillFrame(402, 3, 16)).toEqual({ left: 45, right: 45 }); // 3 x 96 + 24 = 312 wide
-  expect(compactPillFrame(300, 3, 16)).toEqual({ left: 16, right: 16 }); // narrow phone: row width
+  expect(compactPillFrame(402, 3, 16)).toEqual({ left: 79, right: 79 }); // 3 x 76 + 16 = 244 wide
+  expect(compactPillFrame(300, 3, 16)).toEqual({ left: 28, right: 28 }); // still fits a narrow phone
+  expect(compactPillFrame(250, 3, 16)).toEqual({ left: 16, right: 16 }); // never past the row
 });
