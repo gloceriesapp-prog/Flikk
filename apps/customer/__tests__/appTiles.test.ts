@@ -1,13 +1,20 @@
-import { appTileItems } from '../src/screens/home/app-tiles/appTiles';
+import { appTileItems, isTileView } from '../src/screens/home/app-tiles/appTiles';
+import { mergePujaResults } from '../src/screens/home/app-tiles/views/usePujaProducts';
 
 const tab = (id: string, contentKey?: string) => ({ id, name: id, contentKey, tiles: [], banners: [] }) as never;
 
-it('lists the section tiles in order, with Fresh and Meat opening their tabs', () => {
-  const items = appTileItems([tab('t-fresh', 'fresh'), tab('t-meat', 'meat'), tab('t-grocery', 'grocery')]);
-  expect(items.map(item => item.id)).toEqual(['gloceries', 'udupi', 'fresh', 'meat', 'preorder']);
-  expect(items.find(item => item.id === 'fresh')?.tabId).toBe('t-fresh');
+it('lists the header tiles in order, with Meat & Seafood tied to the Meat tab', () => {
+  const items = appTileItems([tab('t-fresh', 'fresh'), tab('t-meat', 'meat')]);
+  expect(items.map(item => item.id)).toEqual(['glo-now', 'meat', 'puja', 'preorder', 'send']);
+  expect(items.find(item => item.id === 'meat')?.tabId).toBe('t-meat');
+  expect(appTileItems([]).map(item => item.id)).toEqual(['glo-now', 'puja', 'preorder', 'send']);
 });
 
-it('drops Fresh and Meat when their tab is not on Home', () => {
-  expect(appTileItems([]).map(item => item.id)).toEqual(['gloceries', 'udupi', 'preorder']);
+it('shows Puja, Pre order and Send as their own in-place views; Glo Now and Meat use Home tabs', () => {
+  expect(['glo-now', 'meat', 'puja', 'preorder', 'send'].map(id => isTileView(id as never))).toEqual([false, false, true, true, true]);
+});
+
+it('lists each puja product once and drops unavailable ones', () => {
+  const p = (id: string, isAvailable = true) => ({ id, isAvailable }) as never;
+  expect(mergePujaResults([[p('a'), p('b')], undefined, [p('b'), p('c', false), p('d')]]).map((x: { id: string }) => x.id)).toEqual(['a', 'b', 'd']);
 });

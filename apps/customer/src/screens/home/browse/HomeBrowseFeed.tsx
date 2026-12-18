@@ -28,6 +28,8 @@ import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import { useImageLookahead } from '../../../components/media/useImageLookahead';
 import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { HomeBrowseItem } from './homeBrowseTypes';
+import { TileViewContent } from '../app-tiles/views/TileViewContent';
+import type { TileView } from '../app-tiles/appTiles';
 
 const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<HomeBrowseItem>);
 
@@ -40,6 +42,7 @@ interface FeedProps extends ListProps {
   sweets: boolean;
   udupi: boolean;
   udupiTab?: RemoteHomeTab;
+  tileView?: TileView;
 }
 const sectionKey = (item: HomeBrowseItem) => item.key;
 const sectionImages = (item: HomeBrowseItem) => item.getImageUrls?.() ?? [];
@@ -122,12 +125,14 @@ function SweetsFeed({ tab, ...list }: ListProps & { tab?: RemoteHomeTab }) {
 
 const SWITCHING_ITEMS: HomeBrowseItem[] = [{ key: 'tab-switching', node: <HomeTabSkeleton testID="home-tab-switching" /> }];
 
-export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, udupi, udupiTab, onSelectCategory, ...list }: FeedProps) {
+export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, udupi, udupiTab, tileView, onSelectCategory, ...list }: FeedProps) {
   const { copy } = useAppConfig();
+  const tileItems = useMemo(() => tileView ? [{ key: `tile-${tileView}`, node: <TileViewContent view={tileView} /> }] : [], [tileView]);
   const sourceTab = udupi ? udupiTab : activeTab;
   const banner = quickCategoryBannerImage(copy, sourceTab ?? { id: 'builtin-sweets', name: 'Sweets' });
   const tab = useMemo(() => sourceTab && banner ? { ...sourceTab, headerImageUrl: banner } : sourceTab, [sourceTab, banner]);
   const kind = tab ? homeCategoryKind(tab) : undefined;
+  if (tileView) return <HomeBrowseList key={`tile:${tileView}`} {...list} items={tileItems} />;
   if (kind === 'sweets' || (!tab && sweets)) return <SweetsFeed key={tab?.id ?? 'sweets'} {...list} tab={tab ?? (banner ? { id: 'builtin-sweets', name: 'Sweets', headerImageUrl: banner, tiles: [], banners: [] } : undefined)} />;
   const tabKey: HomeContentKey | undefined = tab?.contentKey?.startsWith('custom-')
     ? tab.contentKey as HomeContentKey

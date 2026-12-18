@@ -37,7 +37,9 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
+import { headerColorFor, ownTabHeaderColor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
+import { useAppTileStore } from './app-tiles/useAppTileStore';
+import { isTileView } from './app-tiles/appTiles';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -81,7 +83,10 @@ export function HomeScreen({ navigation }: Props) {
   }, [isFocused, udupi, activeTab?.contentKey, activeTab?.name, setMeatHeader]);
   // The quick category and header react immediately. Expensive shelves render at
   // interruptible priority; a rapid second tap abandons obsolete content work.
-  const requestedContent = useMemo(() => ({ activeTab, sweets, udupi }), [activeTab, sweets, udupi]);
+  // A header tile with its own view (app-tiles/) replaces the tab content below.
+  const tile = useAppTileStore(state => state.selected);
+  const tileView = isTileView(tile) ? tile : undefined;
+  const requestedContent = useMemo(() => ({ activeTab, sweets, udupi, tileView }), [activeTab, sweets, udupi, tileView]);
   const [firstDestination] = useState(() => homeBrowseDestination(requestedContent));
   const [startupPending, setStartupPending] = useState(true);
   const finishStartup = useCallback(() => setStartupPending(false), []);
@@ -132,7 +137,7 @@ export function HomeScreen({ navigation }: Props) {
   const listRef = useRef<HomeListHandle | null>(null);
   const backToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
+  const headerColor = (tileView && ownTabHeaderColor(tileView)) || headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
   useLayoutEffect(() => { if (isFocused) setHeaderColor(headerColor); }, [isFocused, headerColor, setHeaderColor]);
@@ -152,6 +157,28 @@ export function HomeScreen({ navigation }: Props) {
     setHeaderColor(headerColorFor({ udupi: nextUdupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }));
     setSelection({ id, enabled: quickCategoriesEnabled });
   }, [selectedCategoryId, realTabs, setHeaderColor, setMode, quickCategoriesEnabled, setHomeVideoVisible]);
+  // Header tiles and quick tabs stay in step. Picking Meat & Seafood shows the
+  // Meat tab and Glo Now returns to All, both in place; picking a quick tab
+  // moves the tile to Meat & Seafood (Meat tab) or Glo Now (any other).
+  const meatTabId = realTabs.find(tab => tab.contentKey === 'meat')?.id;
+  const tileFromTab = useRef(false);
+  const tileActions = useRef({ selectCategory, meatTabId });
+  useLayoutEffect(() => { tileActions.current = { selectCategory, meatTabId }; });
+  useEffect(() => useAppTileStore.subscribe((state, previous) => {
+    if (state.selected === previous.selected) return;
+    if (tileFromTab.current) { tileFromTab.current = false; return; }
+    const { selectCategory: select, meatTabId: meat } = tileActions.current;
+    if (state.selected === 'meat' && meat) select(meat);
+    else if (state.selected === 'glo-now') select(ALL_TAB.id);
+  }), []);
+  const selectQuickTab = useCallback((id: string) => {
+    const next = id === meatTabId ? 'meat' : 'glo-now';
+    if (useAppTileStore.getState().selected !== next) {
+      tileFromTab.current = true;
+      useAppTileStore.getState().select(next);
+    }
+    selectCategory(id);
+  }, [meatTabId, selectCategory]);
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
 
@@ -186,9 +213,9 @@ export function HomeScreen({ navigation }: Props) {
   const categoryHeader = useMemo(() => (
     <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
       <HomeSearchSheet scrollY={scrollY} />
-      {quickCategoriesEnabled && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} onPrepare={prepareCategory} scrollY={scrollY} />}
+      {quickCategoriesEnabled && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectQuickTab} onPrepare={prepareCategory} scrollY={scrollY} />}
     </Animated.View>
-  ), [udupi, selectedCategoryId, quickCategoriesEnabled, sweets, activeTab?.id, selectCategory, prepareCategory, scrollY, stickyBackground]);
+  ), [udupi, selectedCategoryId, quickCategoriesEnabled, sweets, activeTab?.id, selectQuickTab, prepareCategory, scrollY, stickyBackground]);
 
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a
@@ -225,6 +252,7 @@ export function HomeScreen({ navigation }: Props) {
         sweets={content.sweets}
         udupi={content.udupi}
         udupiTab={udupiTab}
+        tileView={content.tileView}
         header={categorySpacer}
         listRef={listRef}
       />
