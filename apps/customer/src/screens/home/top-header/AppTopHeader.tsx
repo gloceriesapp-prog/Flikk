@@ -57,6 +57,7 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
         {!sendPage && <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
+            collapse={!scrollWithPage}
             light={lightHeader}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
