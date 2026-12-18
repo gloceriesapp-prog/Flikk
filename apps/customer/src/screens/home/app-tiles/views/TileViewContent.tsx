@@ -1,7 +1,7 @@
 import { PreorderTabContent } from '../../preorders/PreorderTabContent';
 import type { TileView } from '../appTiles';
 import { PujaView } from './PujaView';
-import { SendView } from './SendView';
+import { SendView } from './send/SendView';
 
 // What Home shows below the header for a tile with its own view.
 export function TileViewContent({ view }: { view: TileView }) {
