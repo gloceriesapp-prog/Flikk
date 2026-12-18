@@ -49,7 +49,8 @@ import { CartBar } from '../CartBar/CartBar';
 import { BOTTOM_NAV_HORIZONTAL_INSET } from './layout';
 import { BottomNavBarItem } from './BottomNavBarItem';
 import { CALL_TO_ORDER_WIDTH, CallToOrderNavButton } from './CallToOrderNavButton';
-import { BOTTOM_NAV_TABS, SCHEDULE_NAV_TABS } from './data';
+import { BOTTOM_NAV_TABS } from './data';
+import { NAV_MODE_HOME, NAV_MODE_TABS, navModeFor, showsShoppingExtras } from './navMode';
 import { useAppTileStore } from '../../screens/home/app-tiles/useAppTileStore';
 import type { AppStackParamList } from '../../navigation/types';
 import { shoppingTabAction, type ShoppingTabRoute } from '../../navigation/home/shoppingTabAction';
@@ -117,10 +118,11 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute();
-  // Pre-order tile on Home switches the bar to its scheduled-mode tabs.
-  const scheduleMode = useAppTileStore(state => state.selected === 'preorder') && route.name === 'Home';
-  const tabs = scheduleMode ? SCHEDULE_NAV_TABS : BOTTOM_NAV_TABS;
-  const activeId = scheduleMode ? 'schedule' : ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home';
+  // Pre order and Send tiles on Home switch the bar to their own tabs.
+  const mode = navModeFor(useAppTileStore(state => state.selected), route.name);
+  const tabs = NAV_MODE_TABS[mode];
+  const activeId = mode === 'shop' ? ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home' : NAV_MODE_HOME[mode];
+  const extras = showsShoppingExtras(mode);
   // The pill's measured height sizes the Call to order button to match.
   const [pillHeight, setPillHeight] = useState(PILL_HEIGHT);
   const measureBar = (height: number) => { setPillHeight(height); onBarHeightChange?.(height); };
@@ -149,6 +151,8 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
 
   function handlePress(tabId: string) {
     if (tabId === 'glo-now') useAppTileStore.getState().select('glo-now');
+    if (tabId === 'account') navigation.navigate('Profile');
+    // 'my-sends' (Send's order list) is added with Send's booking flow.
     if (tabId === 'categories') openTab('Categories');
     if (tabId === 'home') openTab('Home');
     if (tabId === 'store') openTab('Store');
@@ -204,7 +208,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
             {tabs.map((tab) => (
               <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />
             ))}
-            <View style={{ marginRight: -8 }}><CallToOrderNavButton height={44} /></View>
+            {extras && <View style={{ marginRight: -8 }}><CallToOrderNavButton height={44} /></View>}
           </View>
         </View>
       ) : (<>
@@ -214,7 +218,8 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
           style={{
             position: 'absolute',
             left: ROW_INSET,
-            right: CALL_TO_ORDER_WIDTH + SIDE_GAP,
+            // Full width when there is no Call to order button (Send).
+            right: extras ? CALL_TO_ORDER_WIDTH + SIDE_GAP : ROW_INSET,
             bottom: insets.bottom + PILL_BOTTOM_OFFSET,
             shadowColor: '#000000',
             shadowOffset: { width: 0, height: 0 },
@@ -273,10 +278,10 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
             </BlurView>
           )}
         </View>
-        <View style={{ position: 'absolute', right: 0, bottom: insets.bottom + PILL_BOTTOM_OFFSET, shadowColor: '#000000',
+        {extras && <View style={{ position: 'absolute', right: 0, bottom: insets.bottom + PILL_BOTTOM_OFFSET, shadowColor: '#000000',
           shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.18, shadowRadius: 16 }}>
           <CallToOrderNavButton height={pillHeight} />
-        </View>
+        </View>}
       </>)}
 
       </Animated.View>
@@ -300,7 +305,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
           explicit ask — just CartBar now, always centered, no locked/
           unlocked/celebrating state to branch on. CartBar itself
           self-nulls when the cart's empty. */}
-      {canShowShoppingCart(route.name) && <Animated.View
+      {extras && canShowShoppingCart(route.name) && <Animated.View
         pointerEvents="box-none"
         style={[{ position: 'absolute', left: BOTTOM_NAV_HORIZONTAL_INSET, right: BOTTOM_NAV_HORIZONTAL_INSET, bottom: insets.bottom + NAV_BOTTOM_OFFSET + PILL_HEIGHT + 4 + cartBottomOffset }, cartBarAnimatedStyle]}
         className="flex-row items-center justify-center"
