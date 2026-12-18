@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
 import { translateCopy } from '../../../../../features/language/translate';
+import { TILE_TYPE } from '../shared/tileType';
 import { SCHEDULE, SCHEDULE_INSET } from './scheduleTheme';
 
 // Top of the pre-order page: teal fading to mist, a two-line promise and a
@@ -26,10 +27,10 @@ export function ScheduleHero() {
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: SCHEDULE_INSET, paddingTop: 22, paddingBottom: 26, flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
-  kicker: { fontFamily: SCHEDULE.font.extrabold, fontSize: 11, letterSpacing: 2, color: SCHEDULE.amber, marginBottom: 6 },
-  title: { fontFamily: SCHEDULE.font.extrabold, fontSize: 25, lineHeight: 29, letterSpacing: -0.6, color: '#FFFFFF' },
+  kicker: { ...TILE_TYPE.kicker, color: SCHEDULE.amber, marginBottom: 6 },
+  title: { ...TILE_TYPE.hero, color: '#FFFFFF' },
   accent: { color: SCHEDULE.amber },
-  body: { fontFamily: SCHEDULE.font.medium, fontSize: 13, lineHeight: 18, color: 'rgba(255,255,255,0.88)', marginTop: 8 },
+  body: { ...TILE_TYPE.body, color: 'rgba(255, 255, 255, 0.88)', marginTop: 8 },
   calendar: { width: 104, height: 112, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', overflow: 'visible', transform: [{ rotate: '6deg' }],
     shadowColor: '#032A32', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   rings: { position: 'absolute', top: -8, flexDirection: 'row', gap: 36, zIndex: 2 },

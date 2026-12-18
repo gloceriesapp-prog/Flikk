@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
 import { translateCopy } from '../../../../../features/language/translate';
 import { scheduleDays } from './scheduleSlots';
-import { ScheduleSectionTitle } from './ScheduleSectionTitle';
+import { TileSectionTitle } from '../shared/TileSectionTitle';
 import { useScheduleStore } from './useScheduleStore';
 import { SCHEDULE, SCHEDULE_INSET } from './scheduleTheme';
 
@@ -13,7 +13,7 @@ export function DayPicker() {
   const picked = useScheduleStore(state => state.dayIndex);
   const pickDay = useScheduleStore(state => state.pickDay);
   return <>
-    <ScheduleSectionTitle>Pick a day</ScheduleSectionTitle>
+    <TileSectionTitle>Pick a day</TileSectionTitle>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {days.map((day, index) => {
         const active = index === picked;

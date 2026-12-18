@@ -6,6 +6,7 @@ import { ProductCard } from '../../../products/ProductCard';
 import { ProductTitleLayout } from '../../../products/ProductTitleLayout';
 import { SectionSkeleton } from '../../../loading/SectionSkeleton';
 import { PujaCarousel } from './PujaCarousel';
+import { TileSectionTitle } from '../shared/TileSectionTitle';
 import { PUJA_PALETTES, pujaCards } from './pujaCards';
 import { usePujaProducts } from './usePujaProducts';
 
@@ -18,7 +19,7 @@ export function PujaView() {
   const [tint, setTint] = useState<string>(PUJA_PALETTES.jasmine.header);
   return <ProductTitleLayout products={products}><View className="pb-10">
     <PujaCarousel cards={cards} tint={tint} onTint={setTint} />
-    {products.length ? <Text className="mx-4 mt-2 text-[20px] font-extrabold text-ink">{translateCopy('All puja items')}</Text> : null}
+    {products.length ? <TileSectionTitle subtitle="From shops near you">All puja items</TileSectionTitle> : null}
     {isPending && !products.length ? <SectionSkeleton />
       : products.length ? <View className="mx-1 mt-4 flex-row flex-wrap gap-y-5">
         {products.map(product => <View key={product.id} className="px-1" style={{ width: '33.333333%' }}><ProductCard product={product} widthClassName="w-full" /></View>)}

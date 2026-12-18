@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
 import { translateCopy } from '../../../../../features/language/translate';
-import { APP_FONT } from '../../../../../theme/fonts';
+import { TILE_TYPE } from '../shared/tileType';
 import type { PujaCard } from './pujaCards';
 
 // A poster card: sandalwood glow, a drawn brass diya with its flame, and a
@@ -26,9 +26,9 @@ export function PujaPosterCard({ card, width, height }: { card: Extract<PujaCard
 const styles = StyleSheet.create({
   card: { borderRadius: 22, borderCurve: 'continuous', overflow: 'hidden', padding: 18 },
   halo: { position: 'absolute', right: -60, top: -40, width: 220, height: 220, borderRadius: 110, backgroundColor: 'rgba(255,255,255,0.35)' },
-  kicker: { fontFamily: APP_FONT.extrabold, fontSize: 11, letterSpacing: 1.6, opacity: 0.75 },
-  title: { fontFamily: APP_FONT.extrabold, fontSize: 26, lineHeight: 30, letterSpacing: -0.6, marginTop: 8 },
-  body: { fontFamily: APP_FONT.medium, fontSize: 13.5, lineHeight: 18, marginTop: 8, opacity: 0.85 },
+  kicker: { ...TILE_TYPE.kicker, opacity: 0.75 },
+  title: { ...TILE_TYPE.hero, marginTop: 8 },
+  body: { ...TILE_TYPE.body, marginTop: 8, opacity: 0.85 },
   diya: { position: 'absolute', right: 22, bottom: 56, width: 110, height: 110, alignItems: 'center', justifyContent: 'flex-end' },
   flameGlow: { position: 'absolute', top: 0, width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(255,214,10,0.45)' },
   flame: { position: 'absolute', top: 14, width: 22, height: 38, borderTopLeftRadius: 11, borderTopRightRadius: 11, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, backgroundColor: '#FF9F1C', transform: [{ rotate: '8deg' }] },

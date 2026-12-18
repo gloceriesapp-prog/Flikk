@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { DayPicker } from './DayPicker';
 import { ScheduleHero } from './ScheduleHero';
 import { PreorderTabContent } from '../../../preorders/PreorderTabContent';
-import { ScheduleSectionTitle } from './ScheduleSectionTitle';
+import { TileSectionTitle } from '../shared/TileSectionTitle';
 import { ScheduleOccasions } from './ScheduleOccasions';
 import { ScheduleSteps } from './ScheduleSteps';
 import { SlotPicker } from './SlotPicker';
@@ -16,7 +16,7 @@ export function PreorderView() {
     <DayPicker />
     <SlotPicker />
     {/* The existing pre-order product cards, unchanged. */}
-    <ScheduleSectionTitle>Items to pre-order</ScheduleSectionTitle>
+    <TileSectionTitle>Items to pre-order</TileSectionTitle>
     <PreorderTabContent banner={false} />
     <ScheduleOccasions />
     <ScheduleSteps />

@@ -3,13 +3,14 @@ import { AppIcon } from '../../../../../components/AppIcon';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
 import { translateCopy } from '../../../../../features/language/translate';
 import { SCHEDULE_STEPS } from './scheduleContent';
-import { ScheduleSectionTitle } from './ScheduleSectionTitle';
+import { TileSectionTitle } from '../shared/TileSectionTitle';
+import { TILE_TYPE } from '../shared/tileType';
 import { SCHEDULE, SCHEDULE_INSET } from './scheduleTheme';
 
 // How pre-order works: a vertical timeline with teal dots joined by a line.
 export function ScheduleSteps() {
   return <>
-    <ScheduleSectionTitle>How pre-order works</ScheduleSectionTitle>
+    <TileSectionTitle>How pre-order works</TileSectionTitle>
     <View style={styles.list}>
       {SCHEDULE_STEPS.map((step, index) => <View key={step.title} style={styles.step}>
         <View style={styles.rail}>
@@ -32,6 +33,6 @@ const styles = StyleSheet.create({
   dot: { width: 36, height: 36, borderRadius: 18, backgroundColor: SCHEDULE.teal, alignItems: 'center', justifyContent: 'center' },
   line: { flex: 1, width: 2, minHeight: 18, backgroundColor: SCHEDULE.line, marginVertical: 2 },
   copy: { flex: 1, paddingBottom: 14, paddingTop: 2 },
-  title: { fontFamily: SCHEDULE.font.bold, fontSize: 15, color: SCHEDULE.ink },
-  body: { fontFamily: SCHEDULE.font.medium, fontSize: 12.5, color: SCHEDULE.inkSoft, marginTop: 2 },
+  title: { ...TILE_TYPE.cardTitle, color: SCHEDULE.ink },
+  body: { ...TILE_TYPE.body, color: SCHEDULE.inkSoft, marginTop: 2 },
 });

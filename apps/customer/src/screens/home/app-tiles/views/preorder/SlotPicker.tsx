@@ -4,8 +4,9 @@ import { AppIcon } from '../../../../../components/AppIcon';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
 import { translateCopy } from '../../../../../features/language/translate';
 import { DELIVERY_SLOTS } from './scheduleSlots';
-import { ScheduleSectionTitle } from './ScheduleSectionTitle';
+import { TileSectionTitle } from '../shared/TileSectionTitle';
 import { useScheduleStore } from './useScheduleStore';
+import { TILE_TYPE } from '../shared/tileType';
 import { SCHEDULE, SCHEDULE_INSET } from './scheduleTheme';
 
 // Three delivery windows as sky-coloured cards (sunrise, noon, sunset);
@@ -14,7 +15,7 @@ export function SlotPicker() {
   const picked = useScheduleStore(state => state.slot);
   const pickSlot = useScheduleStore(state => state.pickSlot);
   return <>
-    <ScheduleSectionTitle>Choose a delivery slot</ScheduleSectionTitle>
+    <TileSectionTitle>Choose a delivery slot</TileSectionTitle>
     <View style={styles.row}>
       {DELIVERY_SLOTS.map(slot => {
         const active = slot.id === picked;
@@ -37,8 +38,8 @@ const styles = StyleSheet.create({
   cell: { flex: 1 },
   card: { borderRadius: 18, borderCurve: 'continuous', paddingVertical: 14, alignItems: 'center', gap: 4, borderWidth: 2, borderColor: 'transparent' },
   active: { borderColor: SCHEDULE.teal },
-  label: { fontFamily: SCHEDULE.font.bold, fontSize: 14, color: SCHEDULE.ink, marginTop: 4 },
-  window: { fontFamily: SCHEDULE.font.semibold, fontSize: 12, color: SCHEDULE.inkSoft },
+  label: { ...TILE_TYPE.label, color: SCHEDULE.ink, marginTop: 4 },
+  window: { ...TILE_TYPE.caption, color: SCHEDULE.inkSoft },
   tick: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: SCHEDULE.teal, alignItems: 'center', justifyContent: 'center' },
   tickText: { fontFamily: SCHEDULE.font.extrabold, fontSize: 12, color: '#FFFFFF' },
 });
