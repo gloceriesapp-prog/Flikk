@@ -1,5 +1,5 @@
 import { appTileItems, isTileView , TILE_FILL } from '../src/screens/home/app-tiles/appTiles';
-import { mergePujaResults } from '../src/screens/home/app-tiles/views/usePujaProducts';
+import { mergePujaResults } from '../src/screens/home/app-tiles/views/puja/usePujaProducts';
 
 import { TILE_HEADER_TINTS, headerForegroundFor } from '../src/screens/home/header-theme/homeHeaderPalette';
 

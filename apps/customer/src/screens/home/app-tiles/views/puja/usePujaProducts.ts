@@ -1,8 +1,8 @@
 import { useQueries } from '@tanstack/react-query';
-import { apiRequest } from '../../../../api/client';
-import { mapApiProduct, type ApiProduct } from '../../../../api/products';
-import { useLocationStore } from '../../../../store/useLocationStore';
-import type { Product } from '../../products/types';
+import { apiRequest } from '../../../../../api/client';
+import { mapApiProduct, type ApiProduct } from '../../../../../api/products';
+import { useLocationStore } from '../../../../../store/useLocationStore';
+import type { Product } from '../../../products/types';
 
 // Mallige & Puja: real nearby products found by these words, once each, in
 // search order. Nothing is padded with samples.

@@ -1,18 +1,24 @@
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { LocalizedText as Text } from '../../../../features/language/LocalizedText';
-import { translateCopy } from '../../../../features/language/translate';
-import { ProductCard } from '../../products/ProductCard';
-import { ProductTitleLayout } from '../../products/ProductTitleLayout';
-import { SectionSkeleton } from '../../loading/SectionSkeleton';
-import { TileHero } from './TileHero';
+import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
+import { translateCopy } from '../../../../../features/language/translate';
+import { ProductCard } from '../../../products/ProductCard';
+import { ProductTitleLayout } from '../../../products/ProductTitleLayout';
+import { SectionSkeleton } from '../../../loading/SectionSkeleton';
+import { PujaCarousel } from './PujaCarousel';
+import { PUJA_PALETTES, pujaCards } from './pujaCards';
 import { usePujaProducts } from './usePujaProducts';
 
-// Mallige & Puja, shown on Home in place: a banner, then every nearby
-// jasmine, flower and puja item three to a row.
+// Mallige & Puja, shown on Home in place: sliding cards (flowers, puja
+// essentials, a poster) whose colour the header follows, then every nearby
+// item three to a row.
 export function PujaView() {
   const { products, isPending, isError, refetch } = usePujaProducts();
+  const cards = useMemo(() => pujaCards(products), [products]);
+  const [tint, setTint] = useState<string>(PUJA_PALETTES.jasmine.header);
   return <ProductTitleLayout products={products}><View className="pb-10">
-    <TileHero colors={['#9C2F5E', '#D9772B']} pill="Morning fresh" title="Mallige & Puja" subtitle="Fresh mallige, flowers, agarbatti and puja needs from shops near you." />
+    <PujaCarousel cards={cards} tint={tint} onTint={setTint} />
+    {products.length ? <Text className="mx-4 mt-2 text-[20px] font-extrabold text-ink">{translateCopy('All puja items')}</Text> : null}
     {isPending && !products.length ? <SectionSkeleton />
       : products.length ? <View className="mx-1 mt-4 flex-row flex-wrap gap-y-5">
         {products.map(product => <View key={product.id} className="px-1" style={{ width: '33.333333%' }}><ProductCard product={product} widthClassName="w-full" /></View>)}

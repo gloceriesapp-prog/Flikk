@@ -8,8 +8,10 @@ import { AUTO_ADVANCE_MS, CARD_GAP, LOOP_COPIES, PROMO_SHAPE, carouselMetrics, l
 // peeking in smaller with an even gap, snapping one card at a time, sliding
 // on its own every few seconds and looping both ways. Scale runs on the UI
 // thread from the scroll position. Cards are drawn by renderCard.
-export function LoopCarousel<T extends { key: string }>({ items, renderCard, shape = PROMO_SHAPE }: {
+export function LoopCarousel<T extends { key: string }>({ items, renderCard, shape = PROMO_SHAPE, onActiveChange }: {
   items: T[]; renderCard: (item: T, size: { width: number; height: number }) => ReactNode; shape?: CarouselShape;
+  // The real index (0..items.length-1) of the centred card, after each slide.
+  onActiveChange?: (index: number) => void;
 }) {
   const { width } = useWindowDimensions();
   const { cardWidth, cardHeight, interval, sideInset, sidePull } = carouselMetrics(width, shape);
@@ -30,7 +32,8 @@ export function LoopCarousel<T extends { key: string }>({ items, renderCard, sha
     const middle = loops ? loopIndex(landed, items.length) : landed;
     index.current = middle;
     if (middle !== landed) listRef.current?.scrollTo({ x: middle * interval, animated: false });
-  }, [interval, loops, items.length, listRef]);
+    onActiveChange?.(items.length ? ((middle % items.length) + items.length) % items.length : 0);
+  }, [interval, loops, items.length, listRef, onActiveChange]);
   useEffect(() => {
     if (!loops || dragging || !focused) return;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
