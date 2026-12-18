@@ -11,7 +11,7 @@ import { SEND, SEND_INSET } from './sendTheme';
 // short note and a big icon sitting in a soft circle at the bottom.
 export function SendBuyForMe() {
   return <View>
-    <SendSectionTitle>Introducing Buy for me</SendSectionTitle>
+    <SendSectionTitle hint="We shop at any store in town, so you don't have to">Introducing Buy for me</SendSectionTitle>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {BUY_FOR_ME_STEPS.map(item => <LinearGradient key={item.step} colors={SEND.sun} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
         <View style={styles.tag}><Text style={styles.tagText}>{item.step}</Text></View>

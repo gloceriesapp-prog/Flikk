@@ -213,7 +213,8 @@ export function HomeScreen({ navigation }: Props) {
   const categorySpacer = useMemo(() => <View testID="home-category-spacer" pointerEvents="none" style={{ height: categoryHeight }} />, [categoryHeight]);
   const categoryHeader = useMemo(() => (
     <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
-      <HomeSearchSheet scrollY={scrollY} />
+      {/* Send has no grocery search. */}
+      {tile !== 'send' && <HomeSearchSheet scrollY={scrollY} />}
       {/* The category row belongs to Glo Now: tile views and Meat & Seafood keep
           only the search bar. */}
       {quickCategoriesEnabled && !tileView && tile !== 'meat' && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectQuickTab} onPrepare={prepareCategory} scrollY={scrollY} />}

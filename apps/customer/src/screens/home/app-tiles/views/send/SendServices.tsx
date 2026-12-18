@@ -9,7 +9,7 @@ import { SEND, SEND_INSET } from './sendTheme';
 // Round service bubbles; the first one wears the yellow.
 export function SendServices() {
   return <View>
-    <SendSectionTitle>Services</SendSectionTitle>
+    <SendSectionTitle hint="Pick what you need moved">What can we do?</SendSectionTitle>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {SEND_SERVICES.map((service, index) => <View key={service.id} style={styles.item}>
         <View style={[styles.bubble, index === 0 && styles.bubbleHero]}>

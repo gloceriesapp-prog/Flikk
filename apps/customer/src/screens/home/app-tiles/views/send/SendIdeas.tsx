@@ -9,7 +9,7 @@ import { SEND, SEND_INSET } from './sendTheme';
 export function SendIdeas() {
   const half = Math.ceil(SEND_IDEAS.length / 2);
   return <View>
-    <SendSectionTitle>What people send</SendSectionTitle>
+    <SendSectionTitle hint="Little errands Udupi sends us every day">What people send</SendSectionTitle>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rows}>
       {[SEND_IDEAS.slice(0, half), SEND_IDEAS.slice(half)].map((row, index) => <View key={index} style={styles.row}>
         {row.map(idea => <View key={idea} style={styles.chip}><Text style={styles.chipText}>{translateCopy(idea)}</Text></View>)}

@@ -19,6 +19,7 @@ import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
 import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { HomeAppTiles } from '../app-tiles/HomeAppTiles';
+import { useAppTileStore } from '../app-tiles/useAppTileStore';
 
 export function AppTopHeader({ scrollWithPage = false, videoBackground = false }: { scrollWithPage?: boolean; videoBackground?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -38,6 +39,9 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
   // The animated value owns the native background. A static transparent style
   // cannot override Reanimated's tint updates on the delivery/address band.
   const headerStyle = useAnimatedStyle(() => ({ backgroundColor: videoBackground ? 'transparent' : tint.value }));
+  // Send is its own page: only the tile row stays in the header (its route
+  // card shows the pickup address instead).
+  const sendPage = useAppTileStore(state => state.selected === 'send') && routeName === 'Home';
 
   return (
     <Animated.View style={[styles.container, usesHomePalette || scrollWithPage ? headerStyle : undefined]}>
@@ -50,7 +54,7 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
         */}
         {/* Section tiles across the top of Home's header. */}
         {routeName === 'Home' && <HomeAppTiles />}
-        <View style={styles.delivery}>
+        {!sendPage && <View style={styles.delivery}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
             light={lightHeader}
@@ -58,7 +62,7 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}
           />
-        </View>
+        </View>}
         {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={usesHomePalette} />}
       </View>
     </Animated.View>

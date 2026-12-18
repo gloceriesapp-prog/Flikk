@@ -13,7 +13,7 @@ export function SendPromos() {
   const { width } = useWindowDimensions();
   const cardWidth = Math.round(width * 0.78);
   return <View>
-    <SendSectionTitle>More from Send</SendSectionTitle>
+    <SendSectionTitle hint="New ways to save a trip">More from Send</SendSectionTitle>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cardWidth + 12} contentContainerStyle={styles.row}>
       {SEND_PROMOS.map(promo => <LinearGradient key={promo.id} colors={promo.tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { width: cardWidth }]}>
         <View style={styles.copy}>
