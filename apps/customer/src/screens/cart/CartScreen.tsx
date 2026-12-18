@@ -62,6 +62,8 @@ import { CancellationNoteCard } from './components/CancellationNoteCard';
 import { CheckoutSkeleton } from './components/CheckoutSkeleton';
 import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
 import { ScheduleChooser, scheduleChoiceValid } from './components/ScheduleChooser';
+import { ScheduleInPreorderNotice } from './components/ScheduleInPreorderNotice';
+import { useAppTileStore } from '../home/app-tiles/useAppTileStore';
 import type { AppStackParamList } from '../../navigation/types';
 import { useIsOutsideOperatingHours, useReopenLabel } from '../../utils/useOperatingHours';
 import { CheckoutHeader, type CheckoutHeaderProps } from './components/CheckoutHeader';
@@ -157,6 +159,14 @@ export function CartScreen({ navigation, route }: Props) {
   const closedForCheckout = (storeClosed || !!orderingClosedIssue) && !(closedButSchedulable && preorder);
   const morning = !isPreorderCart && !schedule && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
   const setMorningSlot = useCartStore((s) => s.setMorningSlot);
+  // Scheduling (slots, morning delivery) is offered only in Pre order mode;
+  // everywhere else the cart is an immediate order. Pre-order product carts
+  // keep their own booking.
+  const scheduleMode = useAppTileStore((state) => state.selected === 'preorder');
+  const offerScheduling = scheduleMode || isPreorderCart;
+  useEffect(() => {
+    if (!offerScheduling && preorder) setMorningSlot(null);
+  }, [offerScheduling, preorder, setMorningSlot]);
   // Drop a booking the cart no longer qualifies for (items changed, or the
   // slot closed).
   useEffect(() => {
@@ -289,8 +299,9 @@ export function CartScreen({ navigation, route }: Props) {
               {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category && <Text className="text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
                 {translateUI('ui.9c010729f282eb68', undefined, 'Includes ')}{deliveryWindow.category}{deliveryWindow.note ? `, ${deliveryWindow.note}` : ''} · {formatWindow(deliveryWindow)}
               </Text>}
-              {schedule && (!storeClosed || closedButSchedulable) && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} nowClosed={closedButSchedulable} />}
-              {morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
+              {offerScheduling && schedule && (!storeClosed || closedButSchedulable) && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} nowClosed={closedButSchedulable} />}
+              {offerScheduling && morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
+              {!offerScheduling && (closedButSchedulable || schedule?.required) && <ScheduleInPreorderNotice reason={closedButSchedulable ? 'closed' : 'slot-required'} />}
 
               {storeGroups.map((group, groupIndex) => (
                 <View key={group.storeId}>

@@ -12,7 +12,8 @@ export interface NavTab {
 export const BOTTOM_NAV_TABS: NavTab[] = [
   { id: 'home', label: 'Home', icon: Home01Icon },
   { id: 'categories', label: 'Categories', icon: GridViewIcon },
-  { id: 'pre-order', label: 'Pre-order', icon: Calendar03Icon },
+  // Pre-order is its own mode now (the Pre order tile on Home, with its own
+  // bar), so the shopping bar no longer links to it.
   // Store is hidden from the bar for now; the Store screen stays reachable
   // from Home. Re-add: { id: 'store', label: 'Store', icon: Store01Icon },
 ];
