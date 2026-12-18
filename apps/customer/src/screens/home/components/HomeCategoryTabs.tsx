@@ -96,7 +96,8 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   const scrollOffset = useRef(initialOffset.x);
   const restorePending = useRef(true);
   const contentWidth = useRef(0);
-  const categories = buildHeaderCategories(tabs);
+  // Meat lives under the Meat & Seafood header tile, not in this row.
+  const categories = buildHeaderCategories(tabs.filter(tab => tab.contentKey !== 'meat'));
   const [rowWidth, setRowWidth] = useState(0);
   const window = useWindowDimensions();
   const viewportWidth = rowWidth || window.width;

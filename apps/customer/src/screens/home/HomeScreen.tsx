@@ -214,10 +214,11 @@ export function HomeScreen({ navigation }: Props) {
   const categoryHeader = useMemo(() => (
     <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
       <HomeSearchSheet scrollY={scrollY} />
-      {/* A tile view is its own little store: no grocery category row. */}
-      {quickCategoriesEnabled && !tileView && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectQuickTab} onPrepare={prepareCategory} scrollY={scrollY} />}
+      {/* The category row belongs to Glo Now: tile views and Meat & Seafood keep
+          only the search bar. */}
+      {quickCategoriesEnabled && !tileView && tile !== 'meat' && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectQuickTab} onPrepare={prepareCategory} scrollY={scrollY} />}
     </Animated.View>
-  ), [udupi, selectedCategoryId, quickCategoriesEnabled, tileView, sweets, activeTab?.id, selectQuickTab, prepareCategory, scrollY, stickyBackground]);
+  ), [udupi, selectedCategoryId, quickCategoriesEnabled, tileView, tile, sweets, activeTab?.id, selectQuickTab, prepareCategory, scrollY, stickyBackground]);
 
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a
