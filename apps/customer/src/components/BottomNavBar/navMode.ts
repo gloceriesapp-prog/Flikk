@@ -15,3 +15,13 @@ export const NAV_MODE_TABS: Record<NavMode, NavTab[]> = { shop: BOTTOM_NAV_TABS,
 export const NAV_MODE_HOME: Record<Exclude<NavMode, 'shop'>, string> = { schedule: 'schedule', send: 'send-home' };
 // Send has no cart and no Call to order button.
 export const showsShoppingExtras = (mode: NavMode) => mode !== 'send';
+
+// A bar without the Call to order button (Send) fits its tabs instead of
+// filling the row: this much per tab, centred, never wider than the row.
+export const PILL_TAB_WIDTH = 96;
+export const PILL_PADDING = 12;
+export function compactPillFrame(screenWidth: number, tabCount: number, inset: number) {
+  const width = Math.min(screenWidth - inset * 2, tabCount * PILL_TAB_WIDTH + PILL_PADDING * 2);
+  const side = (screenWidth - width) / 2;
+  return { left: side, right: side };
+}

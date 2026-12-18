@@ -37,7 +37,7 @@ import { canShowShoppingCart } from '../../navigation/home/cartBarVisibility';
 // pill just never hides there — no behavior change for them.
 
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
@@ -50,7 +50,7 @@ import { BOTTOM_NAV_HORIZONTAL_INSET } from './layout';
 import { BottomNavBarItem } from './BottomNavBarItem';
 import { CALL_TO_ORDER_WIDTH, CallToOrderNavButton } from './CallToOrderNavButton';
 import { BOTTOM_NAV_TABS } from './data';
-import { NAV_MODE_HOME, NAV_MODE_TABS, navModeFor, showsShoppingExtras } from './navMode';
+import { NAV_MODE_HOME, NAV_MODE_TABS, compactPillFrame, navModeFor, showsShoppingExtras } from './navMode';
 import { useAppTileStore } from '../../screens/home/app-tiles/useAppTileStore';
 import type { AppStackParamList } from '../../navigation/types';
 import { shoppingTabAction, type ShoppingTabRoute } from '../../navigation/home/shoppingTabAction';
@@ -123,6 +123,10 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   const tabs = NAV_MODE_TABS[mode];
   const activeId = mode === 'shop' ? ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home' : NAV_MODE_HOME[mode];
   const extras = showsShoppingExtras(mode);
+  const { width: screenWidth } = useWindowDimensions();
+  // With Call to order: pill on the left, button on the right. Without it
+  // (Send): a compact pill sized to its tabs, centred.
+  const pillFrame = extras ? { left: ROW_INSET, right: CALL_TO_ORDER_WIDTH + SIDE_GAP } : compactPillFrame(screenWidth, tabs.length, ROW_INSET);
   // The pill's measured height sizes the Call to order button to match.
   const [pillHeight, setPillHeight] = useState(PILL_HEIGHT);
   const measureBar = (height: number) => { setPillHeight(height); onBarHeightChange?.(height); };
@@ -217,9 +221,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
         <View
           style={{
             position: 'absolute',
-            left: ROW_INSET,
-            // Full width when there is no Call to order button (Send).
-            right: extras ? CALL_TO_ORDER_WIDTH + SIDE_GAP : ROW_INSET,
+            ...pillFrame,
             bottom: insets.bottom + PILL_BOTTOM_OFFSET,
             shadowColor: '#000000',
             shadowOffset: { width: 0, height: 0 },
