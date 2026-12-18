@@ -75,8 +75,25 @@ export function headerLuminance(hex: string) {
     .map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
   return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
 }
-const WHITE_TEXT_COLORS = new Set(Object.values(HOME_TAB_PALETTES as Record<string, HomeHeaderPalette>)
-  .filter((palette) => palette.whiteText).flatMap((palette) => [palette.header, palette.bottom, palette.strip].map((c) => c.toLowerCase())));
+// Each quick category's own header colour (Home's header turns this colour
+// when the tab is picked): rich, slightly muted tones that suit the category
+// and all carry white text. Keys are tab keys or names (letters only).
+export const TAB_HEADER_COLORS: Record<string, string> = {
+  grocery: '#8A5A2B', // roasted spice
+  fresh: '#2E7D46', // leaf green
+  meat: '#8B2332', // deep maroon
+  icecream: '#9B7BC9', // berry lavender
+  snacks: '#C8571B', // tangy masala orange
+  sweets: '#B36469', // rose milk
+  christmas: '#1A396A', // festive midnight blue
+};
+// Any other category tab.
+export const DEFAULT_TAB_HEADER = '#4F7FA8'; // steel blue
+const WHITE_TEXT_COLORS = new Set([
+  ...Object.values(HOME_TAB_PALETTES as Record<string, HomeHeaderPalette>).filter((palette) => palette.whiteText)
+    .flatMap((palette) => [palette.header, palette.bottom, palette.strip]),
+  ...Object.values(TAB_HEADER_COLORS), DEFAULT_TAB_HEADER,
+].map((c) => c.toLowerCase()));
 export function isLightHeaderColor(hex: string) {
   if (WHITE_TEXT_COLORS.has(hex.toLowerCase())) return false;
   return headerLuminance(hex) > 0.179;

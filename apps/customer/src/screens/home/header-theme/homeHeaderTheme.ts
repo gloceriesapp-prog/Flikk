@@ -1,6 +1,6 @@
-// One reference red across Home browsing headers. Legacy category palettes
-// remain available for later; scrolling and selection still share one UI-thread
-// colour controller.
+// Home's header colour follows the picked quick category: red for All, each
+// category's own rich colour (homeHeaderPalette TAB_HEADER_COLORS), white text
+// throughout. Scrolling and selection share one UI-thread colour controller.
 import {
   createContext,
   createElement,
@@ -17,6 +17,8 @@ import {
   paletteForHeaderColor,
   isLightHeaderColor,
   HOME_HEADER_BACKGROUND,
+  TAB_HEADER_COLORS,
+  DEFAULT_TAB_HEADER,
 } from './homeHeaderPalette';
 import {
   Easing,
@@ -42,16 +44,9 @@ export const HOME_HEADER_COLOR = HEADER_COLORS.all;
 export const FADE_DISTANCE = 120;
 // Per-tab colours (below) stay available; off = one header colour for all tabs.
 const SHARED_TAB_HEADER = true;
-// Tabs with their own header colour; every other tab keeps the shared green.
-// Matched on key or name: known aliases (Non-Veg -> meat) first, then letters
-// only, so custom tabs like Snacks and Ice Cream match too.
-const TAB_HEADER_COLORS: Record<string, string> = {
-  meat: '#8B2332',
-  fresh: '#287D3C',
-  grocery: '#79452B',
-  snacks: '#C45116',
-  icecream: '#713DA6',
-};
+// Tab colours live in homeHeaderPalette (TAB_HEADER_COLORS). Matched on key or
+// name: known aliases (Non-Veg -> meat, Festivals -> christmas) first, then
+// letters only, so custom tabs like Snacks and Ice Cream match too.
 export function ownTabHeaderColor(...names: (string | null | undefined)[]) {
   for (const name of names) {
     if (!name) continue;
@@ -88,8 +83,9 @@ export function headerColorFor({
 }) {
   if (udupi) return HEADER_COLORS.udupi;
   if (preorder) return HEADER_COLORS.preorder;
-  // Every other category tab shares the All header colour.
-  if (SHARED_TAB_HEADER) return HEADER_COLORS.all;
+  // All is red; each quick category has its own colour; others steel blue.
+  const isAll = [tabKey, tabName].every(name => !name || /^all$/i.test(name.trim()));
+  if (SHARED_TAB_HEADER) return isAll ? HEADER_COLORS.all : ownTabHeaderColor(tabKey, tabName) ?? DEFAULT_TAB_HEADER;
   if (
     paletteForTab(tabKey ?? tabName ?? '') === HOME_TAB_PALETTES.christmas ||
     paletteForTab(tabName ?? '') === HOME_TAB_PALETTES.christmas
