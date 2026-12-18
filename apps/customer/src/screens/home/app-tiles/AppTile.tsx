@@ -3,33 +3,37 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { APP_FONT } from '../../../theme/fonts';
-import { APP_TILE, type AppTileItem } from './appTiles';
+import { APP_TILE, TILE_FILL, type AppTileItem } from './appTiles';
 
-// One header tile: a blush squircle with the section's wordmark, or the
-// yellow Send badge. The picked tile turns white with a dark ring.
+// One header tile: a white squircle with the section's wordmark, or the
+// yellow Send badge. Picked: filled with its own colour in a white ring,
+// wordmark inverted.
 export const AppTile = memo(function AppTile({ item, picked, onPress }: { item: AppTileItem; picked: boolean; onPress: (item: AppTileItem) => void }) {
   const special = item.id === 'send';
   return <Pressable testID={`app-tile-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: picked }} accessibilityLabel={item.label} onPress={() => onPress(item)}
     style={({ pressed }) => [styles.shadow, picked && styles.lifted, pressed && styles.pressed]}>
-    <LinearGradient colors={special ? APP_TILE.special : picked ? APP_TILE.picked : APP_TILE.face} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
+    <LinearGradient colors={special ? APP_TILE.special : picked ? TILE_FILL[item.id as keyof typeof TILE_FILL] : APP_TILE.face} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
       style={[styles.tile, special && styles.special, picked && styles.picked]}>
-      <Wordmark id={item.id} />
+      <Wordmark id={item.id} inverted={picked && !special} />
     </LinearGradient>
   </Pressable>;
 });
 
-function Wordmark({ id }: { id: AppTileItem['id'] }) {
+// Inverted (on the tile's own colour): white words, a yellow accent.
+const WHITE = { color: '#FFFFFF' };
+const ACCENT = { color: '#FFE234' };
+function Wordmark({ id, inverted }: { id: AppTileItem['id']; inverted: boolean }) {
   switch (id) {
     case 'glo-now': return <View style={styles.center}>
-      <Text style={styles.glo}>glo</Text>
-      <Text style={styles.now}>NOW</Text>
+      <Text style={[styles.glo, inverted && WHITE]}>glo</Text>
+      <Text style={[styles.now, inverted && ACCENT]}>NOW</Text>
     </View>;
-    case 'meat': return <Stacked top="MEAT &" bottom="SEAFOOD" color="#8B2332" />;
+    case 'meat': return <Stacked top="MEAT &" bottom="SEAFOOD" color={inverted ? '#FFFFFF' : '#8B2332'} />;
     case 'puja': return <View style={styles.center}>
-      <Text style={styles.mallige}>Mallige</Text>
-      <Text style={styles.puja}>& PUJA</Text>
+      <Text style={[styles.mallige, inverted && WHITE]}>Mallige</Text>
+      <Text style={[styles.puja, inverted && ACCENT]}>& PUJA</Text>
     </View>;
-    case 'preorder': return <View style={styles.center}><Text style={styles.pre}>pre</Text><Text style={[styles.pre, styles.preTail]}>order</Text></View>;
+    case 'preorder': return <View style={styles.center}><Text style={[styles.pre, inverted && WHITE]}>pre</Text><Text style={[styles.pre, styles.preTail, inverted && ACCENT]}>order</Text></View>;
     case 'send': return <View style={styles.badge}>
       <Text style={styles.badgeText}>SEND</Text>
       <View style={styles.ribbon}><Text style={styles.ribbonText}>PICK & DROP</Text></View>
@@ -50,8 +54,8 @@ const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.95 }] },
   tile: { width: APP_TILE.size, height: APP_TILE.size, borderRadius: APP_TILE.radius, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' },
-  picked: { borderWidth: 2.5, borderColor: '#1A1A1A' },
-  special: { padding: 7, paddingBottom: 9, borderColor: 'rgba(255,255,255,0.7)' },
+  picked: { borderWidth: 2.5, borderColor: '#FFFFFF' },
+  special: { padding: 7, paddingBottom: 9 },
   center: { alignItems: 'center' },
   glo: { fontFamily: APP_FONT.extrabold, fontSize: 24, lineHeight: 26, letterSpacing: -1, color: '#111111' },
   now: { fontFamily: APP_FONT.extrabold, fontSize: 14, lineHeight: 16, letterSpacing: 1.5, color: '#D72620' },

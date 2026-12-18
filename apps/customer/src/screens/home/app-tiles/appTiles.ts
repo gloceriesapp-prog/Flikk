@@ -10,12 +10,19 @@ export type AppTileId = 'glo-now' | 'meat' | 'puja' | 'preorder' | 'send';
 export type TileView = 'puja' | 'preorder' | 'send';
 export interface AppTileItem { id: AppTileId; label: string; tabId?: string }
 
-// App-icon look: squircle corners, a soft blush face lighter at the top, and a
-// small drop shadow off the header. The picked tile turns white with a dark ring.
+// App-icon look: squircle corners, a soft white face, a small drop shadow.
+// The picked tile fills with its own colour (light to deep) inside a white
+// ring and its wordmark turns white; Send is always the yellow badge.
 export const APP_TILE = {
   size: 80, radius: 24, gap: 10, inset: 16,
-  face: ['#FFF6F5', '#F8E1DF'], picked: ['#FFFFFF', '#FFFFFF'], special: ['#FFF27A', '#FFD414'],
+  face: ['#FFFFFF', '#F7F2F1'], special: ['#FFF27A', '#FFD414'],
 } as const;
+export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, string]> = {
+  'glo-now': ['#E8463F', '#C41D17'],
+  meat: ['#A63446', '#7A1C29'],
+  puja: ['#D24D86', '#A82A62'],
+  preorder: ['#1E8BA6', '#0B6A80'],
+};
 
 export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id === 'preorder' || id === 'send';
 

@@ -1,5 +1,7 @@
-import { appTileItems, isTileView } from '../src/screens/home/app-tiles/appTiles';
+import { appTileItems, isTileView , TILE_FILL } from '../src/screens/home/app-tiles/appTiles';
 import { mergePujaResults } from '../src/screens/home/app-tiles/views/usePujaProducts';
+
+import { TILE_HEADER_TINTS, headerForegroundFor } from '../src/screens/home/header-theme/homeHeaderPalette';
 
 const tab = (id: string, contentKey?: string) => ({ id, name: id, contentKey, tiles: [], banners: [] }) as never;
 
@@ -17,4 +19,9 @@ it('shows Puja, Pre order and Send as their own in-place views; Glo Now and Meat
 it('lists each puja product once and drops unavailable ones', () => {
   const p = (id: string, isAvailable = true) => ({ id, isAvailable }) as never;
   expect(mergePujaResults([[p('a'), p('b')], undefined, [p('b'), p('c', false), p('d')]]).map((x: { id: string }) => x.id)).toEqual(['a', 'b', 'd']);
+});
+
+it('gives tile views a pale header with dark text, and picked tiles a fill white text reads on', () => {
+  for (const tint of Object.values(TILE_HEADER_TINTS)) expect(headerForegroundFor(tint)).toBe('#101C10');
+  for (const [, deep] of Object.values(TILE_FILL)) expect(headerForegroundFor(deep)).toBe('#FFFFFF');
 });

@@ -37,9 +37,10 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, ownTabHeaderColor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { isTileView } from './app-tiles/appTiles';
+import { TILE_HEADER_TINTS } from './header-theme/homeHeaderPalette';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -137,7 +138,7 @@ export function HomeScreen({ navigation }: Props) {
   const listRef = useRef<HomeListHandle | null>(null);
   const backToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const headerColor = (tileView && ownTabHeaderColor(tileView)) || headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
+  const headerColor = tileView ? TILE_HEADER_TINTS[tileView] : headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
   useLayoutEffect(() => { if (isFocused) setHeaderColor(headerColor); }, [isFocused, headerColor, setHeaderColor]);
@@ -213,9 +214,10 @@ export function HomeScreen({ navigation }: Props) {
   const categoryHeader = useMemo(() => (
     <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
       <HomeSearchSheet scrollY={scrollY} />
-      {quickCategoriesEnabled && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectQuickTab} onPrepare={prepareCategory} scrollY={scrollY} />}
+      {/* A tile view is its own little store: no grocery category row. */}
+      {quickCategoriesEnabled && !tileView && <HomeCategoryTabs activeId={udupi ? selectedCategoryId : sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectQuickTab} onPrepare={prepareCategory} scrollY={scrollY} />}
     </Animated.View>
-  ), [udupi, selectedCategoryId, quickCategoriesEnabled, sweets, activeTab?.id, selectQuickTab, prepareCategory, scrollY, stickyBackground]);
+  ), [udupi, selectedCategoryId, quickCategoriesEnabled, tileView, sweets, activeTab?.id, selectQuickTab, prepareCategory, scrollY, stickyBackground]);
 
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a

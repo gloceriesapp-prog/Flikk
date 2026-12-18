@@ -86,10 +86,13 @@ export const TAB_HEADER_COLORS: Record<string, string> = {
   snacks: '#C8571B', // tangy masala orange
   sweets: '#B36469', // rose milk
   christmas: '#1A396A', // festive midnight blue
-  // Header tiles with their own view (app-tiles/).
-  puja: '#9C2F5E', // kumkum
-  preorder: '#0E7490', // deep teal
-  send: '#1F2A44', // midnight navy, so the yellow Send tile pops
+};
+// Header tiles with their own view (app-tiles/) get a pale, premium header
+// with dark text, so each feels like its own little store.
+export const TILE_HEADER_TINTS: Record<'puja' | 'preorder' | 'send', string> = {
+  puja: '#FBEAF1', // jasmine blush
+  preorder: '#E4F2F5', // soft aqua
+  send: '#FFF6D2', // butter
 };
 // Any other category tab.
 export const DEFAULT_TAB_HEADER = '#4F7FA8'; // steel blue
