@@ -5,6 +5,14 @@
 // kind: 'image' keys hold an https artwork URL (admin shows an uploader);
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
+  'home.welcomeGifts.enabled': { default: 'true', label: 'Welcome gifts panel', hint: 'Show the three-order welcome gift panel on Home All.', kind: 'toggle' },
+  'home.welcomeGifts.gift1Item': { default: 'Curry leaves + coriander', hint: 'First-order gift items. Display only; configure fulfilment separately.' },
+  'home.welcomeGifts.gift1Code': { default: 'OORU1', hint: 'First-order gift code. Does not create a checkout coupon.' },
+  'home.welcomeGifts.gift2Amount': { default: '', hint: 'Flat rupee discount for the second-order Fresh Catch gift. Blank keeps it locked.' },
+  'home.welcomeGifts.gift2Minimum': { default: '', hint: 'Minimum eligible fish/chicken spend in rupees. Set with the flat discount.' },
+  'home.welcomeGifts.gift2Code': { default: '', hint: 'Fresh Catch coupon code. Category and second-order restrictions must be enforced by checkout.' },
+  'home.welcomeGifts.gift3Item': { default: '1 fresh coconut', hint: 'Third-order mystery gift, revealed at its milestone. Alternatives: 6 eggs or 1 kg onions.' },
+  'home.welcomeGifts.gift3Code': { default: '', hint: 'Optional third-order gift code. Does not create a checkout coupon.' },
   'app.rootPromotion.enabled': { default: 'false', hint: 'Show the root promotional sheet', kind: 'toggle' },
   'app.rootPromotion.maxShows': { default: '1', hint: 'Maximum displays per device for this campaign (1–100). Closing or using the button permanently dismisses the campaign, even if the limit is higher.' },
   'app.rootPromotion.campaignId': { default: '', hint: 'Unique campaign ID. Change it to show a new promotion after customers dismiss the previous one.' },

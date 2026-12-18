@@ -19,7 +19,7 @@ export function HomeHeaderGradient() {
       style={[StyleSheet.absoluteFill, style]}
     >
       {/* Sky palettes fade down to where the category row's gradient starts. */}
-      {palette.headerTo && <LinearGradient testID="home-header-sky" colors={palette === HOME_TAB_PALETTES.all ? ALL_HEADER_GRADIENT : [palette.header, palette.headerTo]} locations={palette === HOME_TAB_PALETTES.all ? [0, 0.48, 1] : undefined} style={StyleSheet.absoluteFill} />}
+      {palette.headerTo && palette.headerTo !== palette.header && <LinearGradient testID="home-header-sky" colors={palette === HOME_TAB_PALETTES.all ? ALL_HEADER_GRADIENT : [palette.header, palette.headerTo]} locations={palette === HOME_TAB_PALETTES.all ? [0, 0.48, 1] : undefined} style={StyleSheet.absoluteFill} />}
     </Animated.View>
   );
 }

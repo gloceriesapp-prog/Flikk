@@ -13,9 +13,9 @@ export function QuickCategoryTabSurface({width,selected=false,light=false}:{widt
 }
 const styles=StyleSheet.create({
  card:{position:'absolute',left:QUICK_TAB_GAP/2,top:4,bottom:0,borderTopLeftRadius:15,borderTopRightRadius:15,alignItems:'center',justifyContent:'flex-end'},
- // White over #00351E gives #476D5D (unpicked). The picked tile slides over an
- // unpicked one, so 0.24 more white lands on #739083.
- inactive:{backgroundColor:'rgba(255,255,255,0.28)'},
+ // Translucent tiles keep the shared reference hue. The selected tile
+ // layers another white tint above the unselected surface.
+ inactive:{backgroundColor:'rgba(255,255,255,0.25)'},
  active:{backgroundColor:'rgba(255,255,255,0.24)'},
  lightInactive:{backgroundColor:'rgba(255,255,255,0.5)'},
  lightActive:{backgroundColor:'rgba(255,255,255,0.7)'},

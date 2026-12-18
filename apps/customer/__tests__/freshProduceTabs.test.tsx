@@ -1,4 +1,5 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { createSection } from '../src/screens/home/content/contracts';
 import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
 import { freshChoiceItemCount, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
@@ -76,4 +77,14 @@ it('counts each nearby product of a choice once and shows it under the title', a
   expect(view.getByText('12 items')).toBeTruthy();
   expect(view.getByText('1 item')).toBeTruthy();
   expect(view.getByText('0 items')).toBeTruthy();
+});
+
+it('bounds every outline to its own tab instead of translating a shared canvas', async () => {
+  const view = await render(<FreshProduceTabs value="fruits" onChange={jest.fn()} images={{ everyday: 'https://example.com/veg.png', fruits: 'https://example.com/fruits.png', village: 'https://example.com/village.png' }} />);
+  for (const [name, id] of [['Vegetables', 'everyday'], ['Fruits', 'fruits'], ['Village Fresh', 'village']]) {
+    const tab = view.getByRole('tab', { name });
+    const outline = within(tab).getByTestId(`fresh-choice-outline-${id}`);
+    expect(outline.props).toMatchObject({ minX: 0, minY: 0, vbWidth: 200, vbHeight: 96 });
+    expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ overflow: 'hidden', height: 112 });
+  }
 });

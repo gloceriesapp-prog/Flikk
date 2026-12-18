@@ -1,4 +1,5 @@
 import type { RemoteHomeTab } from '../data/useHomeTabs';
+import { APP_TILE_PALETTES } from './appTilePalettes';
 
 // The tiles across the top of the Home header. Each one changes what Home
 // shows below, in place (no new screen):
@@ -10,18 +11,28 @@ export type AppTileId = 'glo-now' | 'meat' | 'puja' | 'preorder' | 'send';
 export type TileView = 'puja' | 'preorder' | 'send';
 export interface AppTileItem { id: AppTileId; label: string; tabId?: string }
 
-// App-icon look: squircle corners, a soft white face, a small drop shadow.
-// The picked tile fills with its own colour (light to deep) inside a white
-// ring and its wordmark turns white; Send is always the yellow badge.
+// Android reference proportions: 72 dp fallback, 8 dp gaps, plain white
+// inactive faces. Responsive sizing below retains the fifth-card preview.
+// Selection changes colour, never dimensions or position.
 export const APP_TILE = {
-  size: 80, radius: 24, gap: 10, inset: 16,
-  face: ['#FFFFFF', '#F7F2F1'], special: ['#FFF27A', '#FFD414'],
+  size: 72, radius: 20, gap: 8, inset: 16,
+  face: ['#FFFFFF', '#FFFFFF'],
 } as const;
+
+// Four complete cards plus a 20% preview of the fifth. Count the leading
+// inset and all four gaps; trailing content padding is beyond the viewport.
+export function appTileSize(viewportWidth: number, count: number): number {
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || count <= 0) return APP_TILE.size;
+  const overflowing = count > 4;
+  const gaps = overflowing ? 4 : count - 1;
+  const insets = APP_TILE.inset * (overflowing ? 1 : 2);
+  return Math.max(48, Math.floor((viewportWidth - insets - gaps * APP_TILE.gap) / (overflowing ? 4.2 : count)));
+}
 export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, string]> = {
-  'glo-now': ['#E8463F', '#C41D17'],
-  meat: ['#A63446', '#7A1C29'],
-  puja: ['#D24D86', '#A82A62'],
-  preorder: ['#1E8BA6', '#0B6A80'],
+  'glo-now': APP_TILE_PALETTES['glo-now'].selected,
+  meat: APP_TILE_PALETTES.meat.selected,
+  puja: APP_TILE_PALETTES.puja.selected,
+  preorder: APP_TILE_PALETTES.preorder.selected,
 };
 
 export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id === 'preorder' || id === 'send';

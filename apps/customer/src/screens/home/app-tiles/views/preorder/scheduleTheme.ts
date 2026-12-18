@@ -1,12 +1,13 @@
 import { APP_FONT } from '../../../../../theme/fonts';
+import { APP_TILE_PALETTES } from '../../appTilePalettes';
 
 // Pre-order (scheduled delivery): deep lagoon teal with an amber accent,
 // calm and planned next to Glo Now's quick red.
 export const SCHEDULE = {
-  teal: '#0B5E6E',
+  teal: APP_TILE_PALETTES.preorder.accent,
   tealDeep: '#073F4A',
-  tealSoft: '#E3F2F4',
-  mist: '#F3FAFB',
+  tealSoft: APP_TILE_PALETTES.preorder.header,
+  mist: APP_TILE_PALETTES.preorder.card,
   amber: '#FFB547',
   amberSoft: '#FFF1D9',
   ink: '#10272C',

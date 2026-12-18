@@ -1,3 +1,4 @@
+import { welcomeGiftsProblem } from '../../../../packages/home-content/welcomeGifts.js';
 import { readRootPromotion } from '../../../../packages/home-content/rootPromotion.js';
 // app_content singleton (backend/migrations/100_app_content.sql) — shared
 // shape + server-side validation mirroring the DB CHECKs, so a bad save is a
@@ -106,6 +107,8 @@ export function validateAppContentInput(body: unknown) {
     if (key === 'legal.grievanceOfficer.email' && value.trim() && !EMAIL.test(value.trim())) throw new Error('Enter a valid public grievance email.');
     copy[key] = image ? value.trim() : value;
   }
+  const giftProblem = welcomeGiftsProblem(copy);
+  if (giftProblem) throw new Error(giftProblem);
   if (copy['app.rootPromotion.enabled'] === 'true' && !readRootPromotion(copy)) throw new Error('Root promotion needs a valid campaign ID, an HTTPS poster, a display limit from 1 to 100 and an optional HTTPS button link.');
   if (new TextEncoder().encode(JSON.stringify(copy)).length >= 60000) throw new Error('UI copy is too large.');
 

@@ -1,9 +1,24 @@
-import { appTileItems, isTileView , TILE_FILL } from '../src/screens/home/app-tiles/appTiles';
+import { APP_TILE, appTileItems, appTileSize, isTileView , TILE_FILL } from '../src/screens/home/app-tiles/appTiles';
 import { mergePujaResults } from '../src/screens/home/app-tiles/views/puja/usePujaProducts';
 
 import { TILE_HEADER_TINTS, headerForegroundFor } from '../src/screens/home/header-theme/homeHeaderPalette';
 
 const tab = (id: string, contentKey?: string) => ({ id, name: id, contentKey, tiles: [], banners: [] }) as never;
+
+it.each([320, 360, 402, 430])('shows four complete cards and a small fifth preview at %s dp', width => {
+  const size = appTileSize(width, 5);
+  const fifthStart = APP_TILE.inset + 4 * (size + APP_TILE.gap);
+  expect(fifthStart).toBeLessThan(width);
+  expect(width - fifthStart).toBeGreaterThan(0);
+  expect(width - fifthStart).toBeLessThan(size * 0.27);
+  const fourthEnd = APP_TILE.inset + 4 * size + 3 * APP_TILE.gap;
+  expect(fourthEnd).toBeLessThan(width);
+});
+
+it('fits all cards without clipping when Meat is unavailable and only four tiles remain', () => {
+  const width = 360, size = appTileSize(width, 4);
+  expect(2 * APP_TILE.inset + 4 * size + 3 * APP_TILE.gap).toBeLessThanOrEqual(width);
+});
 
 it('lists the header tiles in order, with Meat & Seafood tied to the Meat tab', () => {
   const items = appTileItems([tab('t-fresh', 'fresh'), tab('t-meat', 'meat')]);
@@ -21,9 +36,9 @@ it('lists each puja product once and drops unavailable ones', () => {
   expect(mergePujaResults([[p('a'), p('b')], undefined, [p('b'), p('c', false), p('d')]]).map((x: { id: string }) => x.id)).toEqual(['a', 'b', 'd']);
 });
 
-it('gives Puja and Send a pale header, Pre order deep teal, and picked tiles a fill white text reads on', () => {
+it('gives destination pages readable pale headers and picked tiles readable deep fills', () => {
   expect(headerForegroundFor(TILE_HEADER_TINTS.puja)).toBe('#101C10');
   expect(headerForegroundFor(TILE_HEADER_TINTS.send)).toBe('#101C10');
-  expect(headerForegroundFor(TILE_HEADER_TINTS.preorder)).toBe('#FFFFFF');
+  expect(headerForegroundFor(TILE_HEADER_TINTS.preorder)).toBe('#101C10');
   for (const [, deep] of Object.values(TILE_FILL)) expect(headerForegroundFor(deep)).toBe('#FFFFFF');
 });

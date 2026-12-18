@@ -27,8 +27,6 @@ import {
   interpolate,
   interpolateColor,
   useAnimatedStyle,
-  useDerivedValue,
-  runOnUI,
   useSharedValue,
   withTiming,
   type SharedValue,
@@ -151,7 +149,7 @@ type HeaderTint = {
 const HeaderTintContext = createContext<HeaderTint | null>(null);
 
 // One controller for the shell, search sheet and category row. Subscribe to
-// intent directly: schedule the UI-thread animation before heavy content renders,
+// intent directly: schedule native animations before heavy content renders,
 // rather than waiting for a separate React effect in every header component.
 function headerColors(color: string) {
   const palette = paletteForHeaderColor(color);
@@ -160,23 +158,10 @@ function headerColors(color: string) {
 
 export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
   const initial = headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR);
-  const from = useSharedValue(initial);
-  const to = useSharedValue(initial);
-  const progress = useSharedValue(1);
-  // One numeric clock drives every surface. Independent string animations
-  // could leave the mode strip on an old palette while React painted the ETA.
-  const tint = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.tint, to.value.tint]),
-  );
-  const bottom = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.bottom, to.value.bottom]),
-  );
-  const deep = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.deep, to.value.deep]),
-  );
-  const accent = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.accent, to.value.accent]),
-  );
+  const tint = useSharedValue(initial.tint);
+  const bottom = useSharedValue(initial.bottom);
+  const deep = useSharedValue(initial.deep);
+  const accent = useSharedValue(initial.accent);
   const value = useMemo(() => ({ tint, bottom, deep, accent }), [tint, bottom, deep, accent]);
   useLayoutEffect(() => {
     let requested = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
@@ -184,34 +169,28 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
       const next = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
       if (requested === next) return;
       requested = next;
-      runOnUI((colors: ReturnType<typeof headerColors>) => {
-        'worklet';
-        from.value = {
-          tint: tint.value,
-          bottom: bottom.value,
-          deep: deep.value,
-          accent: accent.value,
-        };
-        to.value = colors;
-        progress.value = 0;
-        progress.value = withTiming(1, {
-          duration: HEADER_SWITCH_MS,
-          easing: Easing.out(Easing.cubic),
-          reduceMotion: ReduceMotion.System,
-        });
-      })(headerColors(next));
+      const nextColors = headerColors(next);
+      const config = {
+        duration: HEADER_SWITCH_MS,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      };
+      // Schedule native animations directly from the store subscription.
+      // Nested runOnUI dispatch retained the previous background on Android.
+      tint.set(withTiming(nextColors.tint, config));
+      bottom.set(withTiming(nextColors.bottom, config));
+      deep.set(withTiming(nextColors.deep, config));
+      accent.set(withTiming(nextColors.accent, config));
     };
     const unsubscribe = useHomeHeaderThemeStore.subscribe(update);
-    // Reconcile retained shared values on Fast Refresh/app remount. Subscribe
-    // before reading so a child publishing its selected tab cannot be missed.
-    runOnUI((colors: ReturnType<typeof headerColors>) => {
-      'worklet';
-      from.value = colors;
-      to.value = colors;
-      progress.value = 1;
-    })(headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR));
+    // Subscribe before reconciling: child layout effects may publish a tint.
+    const nextColors = headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR);
+    tint.set(nextColors.tint);
+    bottom.set(nextColors.bottom);
+    deep.set(nextColors.deep);
+    accent.set(nextColors.accent);
     return unsubscribe;
-  }, [from, to, progress, tint, bottom, deep, accent]);
+  }, [tint, bottom, deep, accent]);
   return createElement(HeaderTintContext.Provider, { value }, children);
 }
 

@@ -1,7 +1,7 @@
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { Pressable, View } from 'react-native';
-import Svg, { G, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { Apple01Icon, CarrotIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../../components/AppIcon';
 import { AppImage } from '../../../../components/AppImage';
@@ -11,8 +11,8 @@ import type { FreshProduceMode } from '../freshProduceSections';
 
 
 // Three choices side by side (Vegetables, Fruits, Village Fresh). Each
-// outline is 200 units wide on one full-width 600-unit canvas, all meeting
-// at the same baseline; inactive tabs close along the bottom.
+// outline owns its cell so SVG transforms cannot shift over adjacent choices
+// on Android. All three still meet at the same baseline.
 const TAB_CURVE = 'M0 95C4 95 6 93 7 89C8 86 8 81 9 76L14 27Q18 6 39 6H161Q182 6 186 27L191 76C192 81 192 86 193 89C194 93 196 95 200 95';
 
 // Brand blue for the selected choice: outline, icon and title; the tab fill
@@ -49,12 +49,12 @@ export function FreshHeading() {
   useLanguageRender();
   return <View className="items-center px-5 pb-4" accessible accessibilityRole="header"
     accessibilityLabel={translateUI("ui.3fe5bf7be705156d", undefined, "Fresh Every Morning. Picked today for your kitchen")}>
-    <View className="flex-row items-center gap-2">
+    <View className="w-full flex-row items-center justify-center gap-2">
       <Sprig />
-      <Text className="text-[23px] font-bold tracking-tight" style={{ color: '#1E4D33', lineHeight: 28 }}>{translateUI("ui.defbd51a048f79e3", undefined, "Fresh Every Morning")}</Text>
+      <Text className="text-[23px] font-bold tracking-tight" style={{ color: '#1E4D33', lineHeight: 28, flexShrink: 1, textAlign: 'center' }}>{translateUI("ui.defbd51a048f79e3", undefined, "Fresh Every Morning")}</Text>
       <Sprig flip />
     </View>
-    <Text className="mt-1 text-[14px] font-semibold" style={{ color: '#3E6E4E' }}>{translateUI("ui.31e10f851c941589", undefined, "Picked today for your kitchen")}</Text>
+    <Text className="mt-1 text-[14px] font-semibold" style={{ color: '#3E6E4E', textAlign: 'center' }}>{translateUI("ui.31e10f851c941589", undefined, "Picked today for your kitchen")}</Text>
   </View>;
 }
 
@@ -69,20 +69,15 @@ export function FreshProduceTabs({ value, onChange, titles, images, counts }: { 
   return <View className="w-full bg-white pt-8">
     <FreshHeading />
     <View className="relative w-full flex-row" style={{ height: rowHeight }}>
-      <Svg width="100%" height={rowHeight} viewBox="0 0 600 96" preserveAspectRatio="none" accessible={false} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
-        {options.map((option, index) => {
-          const active = value === option.id;
-          return <G key={option.id} transform={`translate(${index * 200}, 0)`}>
-            <Path d={`${TAB_CURVE}L200 96H0Z`} fill="#FFFFFF" />
-            <Path d={TAB_CURVE} fill="none" stroke={active ? BLUE : '#DCE3DA'} strokeWidth={active ? 1.5 : 1} vectorEffect="non-scaling-stroke" />
-            {!active && <Path d="M200 95H0" fill="none" stroke={BLUE} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
-          </G>;
-        })}
-      </Svg>
       {options.map(option => {
         const active = value === option.id;
         return <Pressable key={option.id} accessibilityRole="tab" accessibilityLabel={option.title}
-          accessibilityState={{ selected: active }} onPress={() => onChange(option.id)} className="min-w-0 flex-1 justify-center pt-2" style={{ height: rowHeight }}>
+          accessibilityState={{ selected: active }} onPress={() => onChange(option.id)} className="min-w-0 flex-1 justify-center pt-2" style={{ height: rowHeight, overflow: 'hidden' }}>
+          <Svg testID={`fresh-choice-outline-${option.id}`} width="100%" height={rowHeight} viewBox="0 0 200 96" preserveAspectRatio="none" accessible={false} pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Path d={`${TAB_CURVE}L200 96H0Z`} fill="#FFFFFF" />
+            <Path d={TAB_CURVE} fill="none" stroke={active ? BLUE : '#DCE3DA'} strokeWidth={active ? 1.5 : 1} vectorEffect="non-scaling-stroke" />
+            {!active && <Path d="M200 95H0" fill="none" stroke={BLUE} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+          </Svg>
           {/* Icon centred on top, title centred underneath. Admin artwork (a 3D
               icon) sits on a plain gray tile; without it, the line icon. */}
           <View className="w-full items-center justify-center gap-1.5 px-2">

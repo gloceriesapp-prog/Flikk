@@ -132,6 +132,9 @@ export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, 
   const banner = quickCategoryBannerImage(copy, sourceTab ?? { id: 'builtin-sweets', name: 'Sweets' });
   const tab = useMemo(() => sourceTab && banner ? { ...sourceTab, headerImageUrl: banner } : sourceTab, [sourceTab, banner]);
   const kind = tab ? homeCategoryKind(tab) : undefined;
+  // Release the old shelves before preparing a different destination. Otherwise
+  // their query/context updates can block the selected tile's first paint.
+  if (list.switching) return <HomeBrowseList key="switching" {...list} items={SWITCHING_ITEMS} />;
   if (tileView) return <HomeBrowseList key={`tile:${tileView}`} {...list} items={tileItems} />;
   if (kind === 'sweets' || (!tab && sweets)) return <SweetsFeed key={tab?.id ?? 'sweets'} {...list} tab={tab ?? (banner ? { id: 'builtin-sweets', name: 'Sweets', headerImageUrl: banner, tiles: [], banners: [] } : undefined)} />;
   const tabKey: HomeContentKey | undefined = tab?.contentKey?.startsWith('custom-')

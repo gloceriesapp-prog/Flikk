@@ -20,7 +20,7 @@ function sources(dir: string): string[] {
 }
 
 it('every registered copy key is read by the customer app', () => {
-  const code = sources(customerSrc).join('\n');
+  const code = sources(customerSrc).join('\n') + '\n' + readFileSync(new URL('../../../packages/home-content/welcomeGifts.js', import.meta.url), 'utf8');
   const allTab = readFileSync(join(customerSrc, 'screens/home/sections/AllTabSections.tsx'), 'utf8');
   const sectionKeys = new Set([...allTab.matchAll(/^ {2}'([a-z-]+)': \(/gm)].map((m) => m[1]));
   const camel = (key: string) => key.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -28,4 +28,13 @@ it('every registered copy key is read by the customer app', () => {
   const unread = Object.keys(COPY_KEYS).filter((key) => !dynamic.has(key) && !code.includes(`'${key}'`));
   expect(sectionKeys.size).toBeGreaterThan(5);
   expect(unread).toEqual([]);
+});
+
+it('welcome gift display settings are consumed by the shared reader used on Home', () => {
+  const customerCode = sources(customerSrc).join('\n');
+  expect(customerCode).toContain('readWelcomeGifts(copy)');
+  const reader = readFileSync(new URL('../../../packages/home-content/welcomeGifts.js', import.meta.url), 'utf8');
+  const giftKeys = Object.keys(COPY_KEYS).filter(key => key.startsWith('home.welcomeGifts.'));
+  expect(giftKeys).toHaveLength(8);
+  expect(giftKeys.filter(key => !reader.includes(`'${key}'`))).toEqual([]);
 });

@@ -8,7 +8,7 @@ import { SCHEDULE, SCHEDULE_INSET } from './scheduleTheme';
 // Top of the pre-order page: teal fading to mist, a two-line promise and a
 // drawn tear-off calendar page with the amber pin.
 export function ScheduleHero() {
-  return <LinearGradient colors={[SCHEDULE.teal, SCHEDULE.tealSoft]} locations={[0, 0.95]} style={styles.hero}>
+  return <LinearGradient colors={[SCHEDULE.tealSoft, SCHEDULE.mist]} locations={[0, 0.95]} style={styles.hero}>
     <View style={styles.copy}>
       <Text style={styles.kicker}>{translateCopy('PLAN AHEAD')}</Text>
       <Text style={styles.title}>{translateCopy('Order today,')}</Text>
@@ -27,10 +27,10 @@ export function ScheduleHero() {
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: SCHEDULE_INSET, paddingTop: 22, paddingBottom: 26, flexDirection: 'row', alignItems: 'center', gap: 10 },
   copy: { flex: 1 },
-  kicker: { ...TILE_TYPE.kicker, color: SCHEDULE.amber, marginBottom: 6 },
-  title: { ...TILE_TYPE.hero, color: '#FFFFFF' },
-  accent: { color: SCHEDULE.amber },
-  body: { ...TILE_TYPE.body, color: 'rgba(255, 255, 255, 0.88)', marginTop: 8 },
+  kicker: { ...TILE_TYPE.kicker, color: SCHEDULE.tealDeep, marginBottom: 6 },
+  title: { ...TILE_TYPE.hero, color: SCHEDULE.ink },
+  accent: { color: SCHEDULE.teal },
+  body: { ...TILE_TYPE.body, color: SCHEDULE.inkSoft, marginTop: 8 },
   calendar: { width: 104, height: 112, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', overflow: 'visible', transform: [{ rotate: '6deg' }],
     shadowColor: '#032A32', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   rings: { position: 'absolute', top: -8, flexDirection: 'row', gap: 36, zIndex: 2 },

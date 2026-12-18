@@ -17,7 +17,7 @@ export function HomeSearchSheet({ scrollY, tinted = true }: { scrollY: SharedVal
     style={[styles.roundedTop, { backgroundColor: tinted ? 'transparent' : '#FFFFFF' }]}>
     <View className="flex-1">
       {/* Soft grey + hairline so search stays visible once the sheet turns white. */}
-      <HomeSearchBar onPress={() => navigation.navigate('Search')} borderClassName="border border-[#E3E7ED]" surfaceClassName="bg-[#F5F7FA]" />
+      <HomeSearchBar onPress={() => navigation.navigate('Search')} borderClassName="border border-[#E3E7ED]" surfaceClassName="bg-white" />
     </View>
     <HomeSearchActions />
   </Animated.View>;

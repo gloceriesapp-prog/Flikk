@@ -1,7 +1,3 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { useLocationStore } from '../../store/useLocationStore';
-import { useAuthStore } from '../../store/useAuthStore';
-import { homeReadinessScope, reuseHomeScreen } from './loading/homeReadinessCache';
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../features/language/translate";
 // PRD screen C3 (Home). The header (ETA, location, search) is real UI. The
@@ -94,13 +90,7 @@ export function HomeScreen({ navigation }: Props) {
   const startupLoading = startupPending && firstDestination === homeBrowseDestination(requestedContent);
   // Once the user leaves the opening feed, subsequent destinations use skeletons.
   if (startupPending && !startupLoading) setStartupPending(false);
-  const queryClient = useQueryClient();
-  const location = useLocationStore(state => state.location);
-  const accountId = useAuthStore(state => state.customerId);
-  const sessionEpoch = useAuthStore(state => state.sessionEpoch);
-  const requestedScope = homeReadinessScope({ accountId, sessionEpoch, latitude: location?.latitude, longitude: location?.longitude, destination: homeBrowseDestination(requestedContent) });
-  const cachedDestination = reuseHomeScreen(requestedScope, queryClient.getQueryCache());
-  const content = useSettledHomeContent(requestedContent, isFocused, cachedDestination);
+  const content = useSettledHomeContent(requestedContent, isFocused);
   const switchingContent = homeBrowseDestination(content) !== homeBrowseDestination(requestedContent);
   const openingCategory = useRef(false);
   useFocusEffect(useCallback(() => { openingCategory.current = false; }, []));
@@ -126,11 +116,11 @@ export function HomeScreen({ navigation }: Props) {
   const prepareHomeTab = useWarmHomeBrowse(isFocused && isServiceable && !udupi && activeTabId === ALL_TAB.id);
   const homeReady = useHomeReady(isServiceable && !!storeId);
 
-  // App opening: one full-screen skeleton (HomeNavigationShell) until the
-  // opening feed is ready, so header, tabs and feed appear together. It lifts
-  // at once for the error and unavailable-area screens.
+  // Only cover the shell while its browsing configuration/address resolves.
+  // Once the header is usable, feed loading stays below it so navigation and
+  // category taps remain available while products/photos arrive.
   const setStartupCover = useHomeStartupCover(state => state.setCovered);
-  const coverStartup = startupLoading && serviceability !== 'error' && (isServiceable || serviceability === 'checking');
+  const coverStartup = startupLoading && (!homeReady || isResolvingTabs) && serviceability !== 'error' && (isServiceable || serviceability === 'checking');
   useLayoutEffect(() => { setStartupCover(coverStartup); }, [coverStartup, setStartupCover]);
   useEffect(() => () => setStartupCover(false), [setStartupCover]);
 

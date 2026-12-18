@@ -38,7 +38,7 @@ import { HomeCategoryButton, HomeProductCollectionButton } from '../components/H
 import { HomeSectionBanner } from '../components/HomeSectionBanner';
 import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
-import { TodayGridSection } from '../today-grid/TodayGridSection';
+import { WelcomeGiftsSection } from '../welcome-gifts/WelcomeGiftsSection';
 import { CategoryCardRow } from '../category-cards/CategoryCardRow';
 import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
 import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
@@ -320,9 +320,9 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // doesn't change a given section's inputs reuses its element (React skips the
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
-    // "Today on Gloceries" leads Home.
-    const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> },
-      // Category cards right under the bento grid.
+    // The welcome gift journey replaces the bento grid on All.
+    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <WelcomeGiftsSection /> },
+      // Category cards follow the welcome gifts.
       { key: 'category-cards', node: <CategoryCardRow /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
       { key: 'area-bestsellers', node: <AreaBestsellersSection /> }];

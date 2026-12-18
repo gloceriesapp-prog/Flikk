@@ -1,4 +1,5 @@
 import type { Product } from '../../../products/types';
+import { APP_TILE_PALETTES } from '../../appTilePalettes';
 
 // Mallige & Puja's sliding cards. Each card has its own colours: `header`
 // is the pale tint the Home header takes while that card is centred, `card`
@@ -9,7 +10,7 @@ export type PujaCard =
   | { kind: 'poster'; key: string; kicker: string; title: string; body: string; palette: PujaPalette };
 
 export const PUJA_PALETTES = {
-  jasmine: { header: '#EEF6EA', card: ['#F4FAF1', '#DDEFD6'], band: '#C7E3BC', ink: '#2F6B1F' },
+  jasmine: { header: APP_TILE_PALETTES.puja.header, card: [APP_TILE_PALETTES.puja.card, '#DDEFD6'], band: '#C7E3BC', ink: '#2F6B1F' },
   marigold: { header: '#FFF0DC', card: ['#FFF6EA', '#FFDDB0'], band: '#FFC982', ink: '#8A4300' },
   kumkum: { header: '#FBE8EF', card: ['#FDF1F5', '#F6D0DE'], band: '#EDB2C8', ink: '#8E2452' },
   sandal: { header: '#FBEEDB', card: ['#F7DDB5', '#E8B874'], band: '#D9A25B', ink: '#5E3410' },

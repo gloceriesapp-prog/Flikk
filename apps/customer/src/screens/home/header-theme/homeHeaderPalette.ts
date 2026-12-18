@@ -1,3 +1,4 @@
+import { APP_TILE_PALETTES } from '../app-tiles/appTilePalettes';
 // Header-only identities. Content surfaces and product cards stay white.
 export interface HomeHeaderPalette {
   header: string;
@@ -25,7 +26,7 @@ const BRAND_HEADER = { header: '#FDEE00', bottom: '#FDEE00', strip: '#D1C300', a
 export const MID_STOP = 0.45;
 // Sampled from the reference home screen. One colour across status, delivery,
 // search and quick categories; action buttons retain their brand pink.
-export const HOME_HEADER_BACKGROUND = '#D72620';
+export const HOME_HEADER_BACKGROUND = APP_TILE_PALETTES['glo-now'].header;
 export const ALL_HEADER_GRADIENT = [HOME_HEADER_BACKGROUND, HOME_HEADER_BACKGROUND, HOME_HEADER_BACKGROUND] as const;
 // Retained for the disabled video component; Home uses EmeraldNightBackground.
 export const ALL_HEADER_VIDEO_OVERLAY = ['#07544366', '#26866B55', '#9ED1BA77'] as const;
@@ -81,19 +82,18 @@ export function headerLuminance(hex: string) {
 export const TAB_HEADER_COLORS: Record<string, string> = {
   grocery: '#8A5A2B', // roasted spice
   fresh: '#2E7D46', // leaf green
-  meat: '#8B2332', // deep maroon
+  meat: APP_TILE_PALETTES.meat.header, // coastal blue
   icecream: '#9B7BC9', // berry lavender
   snacks: '#C8571B', // tangy masala orange
   sweets: '#B36469', // rose milk
   christmas: '#1A396A', // festive midnight blue
 };
 // Header tiles with their own view (app-tiles/). Puja and Send get a pale,
-// premium header with dark text; Pre order is deep lagoon teal (white text),
-// its own scheduled mode.
+// header with dark text; Pre order uses teal mist with deep-teal actions.
 export const TILE_HEADER_TINTS: Record<'puja' | 'preorder' | 'send', string> = {
-  puja: '#EEF6EA', // jasmine (the first puja card's tint, no flash)
-  preorder: '#0B5E6E', // lagoon teal (views/preorder/scheduleTheme)
-  send: '#FFF6D2', // butter
+  puja: APP_TILE_PALETTES.puja.header, // jasmine (the first card's tint)
+  preorder: APP_TILE_PALETTES.preorder.header, // calm teal mist
+  send: APP_TILE_PALETTES.send.header, // warm amber
 };
 // Any other category tab.
 export const DEFAULT_TAB_HEADER = '#4F7FA8'; // steel blue

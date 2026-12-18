@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
@@ -10,7 +11,7 @@ const noop = () => {};
 
 // A product-list card: title top-left in the card's ink, up to four rows
 // (photo, name, ADD, price) and a darker footer strip with the item count.
-export function PujaListCard({ card, width, height }: { card: Extract<PujaCard, { kind: 'list' }>; width: number; height: number }) {
+export const PujaListCard = memo(function PujaListCard({ card, width, height }: { card: Extract<PujaCard, { kind: 'list' }>; width: number; height: number }) {
   return <LinearGradient colors={card.palette.card} style={[styles.card, { width, height }]}>
     <View style={styles.head}>
       <Text numberOfLines={2} style={[styles.title, { color: card.palette.ink }]}>{translateCopy(card.title)}</Text>
@@ -23,7 +24,7 @@ export function PujaListCard({ card, width, height }: { card: Extract<PujaCard, 
       <Text style={styles.bandText}>{card.products.length === 1 ? translateCopy('1 item nearby') : `${card.products.length} ${translateCopy('items nearby')}`}</Text>
     </View>
   </LinearGradient>;
-}
+});
 
 const styles = StyleSheet.create({
   card: { borderRadius: 22, borderCurve: 'continuous', overflow: 'hidden', paddingTop: 14, paddingHorizontal: 12 },

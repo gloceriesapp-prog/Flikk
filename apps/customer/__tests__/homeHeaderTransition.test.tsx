@@ -26,10 +26,10 @@ it('all header pieces share one tint and start one coordinated transition per in
   expect(result.current[0]!.value).toBe('#C4ECB0');
   expect(result.current[2]!.value).toBe(headerStripColor('#C4ECB0'));
   expect(result.current[3]!.value).toBe('#C4ECB0');
-  expect(withTiming).toHaveBeenCalledTimes(1);
-  expect(withTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220, reduceMotion: 'system' }));
+  expect(withTiming).toHaveBeenCalledTimes(4);
+  expect(withTiming).toHaveBeenCalledWith('#C4ECB0', expect.objectContaining({ duration: 220, reduceMotion: 'system' }));
   await act(() => { useHomeHeaderThemeStore.getState().setColor('#C4ECB0'); });
-  expect(withTiming).toHaveBeenCalledTimes(1);
+  expect(withTiming).toHaveBeenCalledTimes(4);
 });
 
 it('sets the tint before mode subscribers render and restores the selected Gloceries category', () => {
