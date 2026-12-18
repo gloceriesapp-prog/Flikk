@@ -2,6 +2,8 @@ import { LocalizedText as Text } from "../../../features/language/LocalizedText"
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useHeaderDeliveryStatus } from './headerDeliveryStatus';
 import { DeliveryHeading } from './DeliveryHeading';
+import { ScheduleHeading } from '../app-tiles/views/preorder/ScheduleHeading';
+import { useAppTileStore } from '../app-tiles/useAppTileStore';
 import { useDeliveryWindow } from '../../../api/deliverySettings';
 import { useRoute } from '@react-navigation/native';
 import { useHeaderDeliveryScope, headerDeliveryCategories } from '../top-header/headerDeliveryScope';
@@ -53,6 +55,8 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
   const meat = useHeaderDeliveryScope(state => state.meat);
   const udupi = useHomeModeStore(state => state.mode === 'udupi');
   const estimate = useDeliveryWindow(headerDeliveryCategories(route.name, meat, udupi));
+  // Pre-order (scheduled delivery) shows the plan, not minutes away.
+  const scheduled = useAppTileStore(state => state.selected === 'preorder') && route.name === 'Home';
   const reopen = useReopenLabel();
   const location = useLocationStore((s) => s.location);
   const label = (location?.addressLabel && displayAddressLabel(location.addressLabel)) || location?.city || 'Set your location';
@@ -66,7 +70,7 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
     <Pressable onPress={onPress} className="w-full">
       {isClosed ? <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
         {translateUI("home.closed.title", undefined, "Store closed")}
-      </Text> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
+      </Text> : scheduled ? <ScheduleHeading light={light} /> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
       <View className="flex-row items-center gap-0.5">
         <Text className={isClosed
           ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`

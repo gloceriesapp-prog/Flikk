@@ -87,11 +87,12 @@ export const TAB_HEADER_COLORS: Record<string, string> = {
   sweets: '#B36469', // rose milk
   christmas: '#1A396A', // festive midnight blue
 };
-// Header tiles with their own view (app-tiles/) get a pale, premium header
-// with dark text, so each feels like its own little store.
+// Header tiles with their own view (app-tiles/). Puja and Send get a pale,
+// premium header with dark text; Pre order is deep lagoon teal (white text),
+// its own scheduled mode.
 export const TILE_HEADER_TINTS: Record<'puja' | 'preorder' | 'send', string> = {
   puja: '#EEF6EA', // jasmine (the first puja card's tint, no flash)
-  preorder: '#E4F2F5', // soft aqua
+  preorder: '#0B5E6E', // lagoon teal (views/preorder/scheduleTheme)
   send: '#FFF6D2', // butter
 };
 // Any other category tab.

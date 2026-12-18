@@ -49,7 +49,8 @@ import { CartBar } from '../CartBar/CartBar';
 import { BOTTOM_NAV_HORIZONTAL_INSET } from './layout';
 import { BottomNavBarItem } from './BottomNavBarItem';
 import { CALL_TO_ORDER_WIDTH, CallToOrderNavButton } from './CallToOrderNavButton';
-import { BOTTOM_NAV_TABS } from './data';
+import { BOTTOM_NAV_TABS, SCHEDULE_NAV_TABS } from './data';
+import { useAppTileStore } from '../../screens/home/app-tiles/useAppTileStore';
 import type { AppStackParamList } from '../../navigation/types';
 import { shoppingTabAction, type ShoppingTabRoute } from '../../navigation/home/shoppingTabAction';
 
@@ -116,7 +117,10 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute();
-  const activeId = ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home';
+  // Pre-order tile on Home switches the bar to its scheduled-mode tabs.
+  const scheduleMode = useAppTileStore(state => state.selected === 'preorder') && route.name === 'Home';
+  const tabs = scheduleMode ? SCHEDULE_NAV_TABS : BOTTOM_NAV_TABS;
+  const activeId = scheduleMode ? 'schedule' : ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home';
   // The pill's measured height sizes the Call to order button to match.
   const [pillHeight, setPillHeight] = useState(PILL_HEIGHT);
   const measureBar = (height: number) => { setPillHeight(height); onBarHeightChange?.(height); };
@@ -144,6 +148,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   }));
 
   function handlePress(tabId: string) {
+    if (tabId === 'glo-now') useAppTileStore.getState().select('glo-now');
     if (tabId === 'categories') openTab('Categories');
     if (tabId === 'home') openTab('Home');
     if (tabId === 'store') openTab('Store');
@@ -196,7 +201,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
             style={{ position: 'absolute', left: 0, right: 0, top: -12, height: 12 }}
           />
           <View onLayout={event => measureBar(event.nativeEvent.layout.height)} className="flex-row items-center justify-around px-2 py-2.5">
-            {BOTTOM_NAV_TABS.map((tab) => (
+            {tabs.map((tab) => (
               <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />
             ))}
             <View style={{ marginRight: -8 }}><CallToOrderNavButton height={44} /></View>
@@ -237,7 +242,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
               style={{ borderRadius: 999, overflow: 'hidden', borderWidth: 0.5, borderColor: 'rgba(0,0,0,0.08)' }}
             >
               <View onLayout={event => measureBar(event.nativeEvent.layout.height)} className="flex-row items-center justify-around px-1 py-1.5">
-                {BOTTOM_NAV_TABS.map((tab) => (
+                {tabs.map((tab) => (
                   <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />
                 ))}
               </View>
@@ -261,7 +266,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
                   colorScheme="light" change. */}
               <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.3)' }} />
               <View onLayout={event => measureBar(event.nativeEvent.layout.height)} className="flex-row items-center justify-around px-2 py-2.5">
-                {BOTTOM_NAV_TABS.map((tab) => (
+                {tabs.map((tab) => (
                   <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />
                 ))}
               </View>
