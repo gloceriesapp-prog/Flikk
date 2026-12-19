@@ -28,6 +28,7 @@ import { AllBrandsScreen } from '../screens/categories/AllBrandsScreen';
 import { BrandProductsScreen } from '../screens/categories/BrandProductsScreen';
 import { CategoriesScreen } from '../screens/categories/CategoriesScreen';
 import { CategoryDetailScreen } from '../screens/category-detail/CategoryDetailScreen';
+import { MeatGroupScreen } from '../screens/home/meat/MeatGroupScreen';
 import { BreakfastEssentialsScreen } from '../screens/home/groceries/breakfast-essentials/BreakfastEssentialsScreen';
 import { KitchenEssentialsScreen } from '../screens/home/groceries/kitchen-essentials/KitchenEssentialsScreen';
 import { FestivalCollectionScreen } from '../screens/home/festival/collections/FestivalCollectionScreen';
@@ -131,6 +132,7 @@ export function AppNavigator() {
       {__DEV__ && <Stack.Screen name="PaymentProcessingPreview" component={PaymentProcessingPreviewScreen} options={{ gestureEnabled: false }} />}
       {__DEV__ && <Stack.Screen name="TrackOrderPreview" component={TrackOrderPreviewScreen} />}
       <Stack.Screen name="CategoryDetail" component={CategoryDetailScreen} />
+      <Stack.Screen name="MeatGroup" component={MeatGroupScreen} />
       <Stack.Screen name="BreakfastEssentials" component={BreakfastEssentialsScreen} />
       <Stack.Screen name="KitchenEssentials" component={KitchenEssentialsScreen} />
       <Stack.Screen name="FestivalCollection" component={FestivalCollectionScreen} />

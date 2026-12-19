@@ -34,6 +34,9 @@ export function CategoryDetailScreen({ navigation, route }: Props) {
 
 interface ContentProps {
   initialSubcategoryId?: string;
+  // A fixed sidebar (no All) in place of the category's own, e.g. a Meat tile.
+  groups?: DetailSubCategory[];
+  groupsLoading?: boolean;
   showFilters?: boolean;
   productColumns?: number;
   productBottomPadding?: number;
@@ -44,24 +47,25 @@ interface ContentProps {
 }
 
 export function CategoryDetailContent({
-  categoryId, label, initialSubcategoryId, onBack, onSearch, showFilters = true, productColumns, productBottomPadding,
+  categoryId, label, initialSubcategoryId, groups, groupsLoading = false, onBack, onSearch, showFilters = true, productColumns, productBottomPadding,
 }: ContentProps) {
   useLanguageRender();
   const [selectedSubId, setSelectedSubId] = useState(initialSubcategoryId ?? 'all');
   const isReal = isRealCategoryId(categoryId);
   const [filters, setFilters] = useState<ProductFilters>({ ...DEFAULT_FILTERS });
-  const subCategories = useRealSubCategories(categoryId);
+  const subCategories = useRealSubCategories(groups ? '' : categoryId);
   const realSubCategories = subCategories.data ?? [];
+  const sidebarLoading = groups ? groupsLoading : subCategories.isPending;
 
-  const sidebarItems: DetailSubCategory[] = [
+  const sidebarItems: DetailSubCategory[] = groups ?? [
     {...ALL_TAB,imageUrl:realSubCategories[0]?.pageImageUrl},
     ...realSubCategories,
   ];
   // Honour a direct subgroup link while its labels load. Once loaded, a
   // removed/ineligible subgroup falls back to All without another screen.
   const selectedItem=sidebarItems.find(item=>item.id===selectedSubId||item.legacyIds?.includes(selectedSubId));
-  const activeSubId = subCategories.isPending ? selectedSubId : selectedItem?.id??'all';
-  const browsingCategory = activeSubId === 'all';
+  const activeSubId = sidebarLoading ? selectedSubId : selectedItem?.id ?? sidebarItems[0]?.id ?? 'all';
+  const browsingCategory = !groups && activeSubId === 'all';
   const appliedFilters = filters;
   const categoryProducts = useCategoryProducts(isReal && browsingCategory ? categoryId : '', appliedFilters);
   const subProducts = useSubCategoryProducts(isReal && !browsingCategory ? activeSubId : undefined, appliedFilters);
@@ -79,13 +83,13 @@ export function CategoryDetailContent({
   return (
     <View className="flex-1 bg-white pt-safe">
       <StatusBar style="dark" />
-      <CategoryDetailHeader title={realSubCategories[0]?.pageLabel??label} onBack={onBack} onSearch={onSearch} />
+      <CategoryDetailHeader title={groups ? label : realSubCategories[0]?.pageLabel??label} onBack={onBack} onSearch={onSearch} />
       <View className="flex-1 flex-row">
-        {(sidebarItems.length > 1||(isReal&&subCategories.isPending)) && <SubCategorySidebar items={sidebarItems} selectedId={activeSubId} onSelect={selectSubcategory} bottomPadding={productBottomPadding} loading={subCategories.isPending} />}
+        {(sidebarItems.length > 1||(isReal&&sidebarLoading)) && <SubCategorySidebar items={sidebarItems} selectedId={activeSubId} onSelect={selectSubcategory} bottomPadding={productBottomPadding} loading={sidebarLoading} />}
         <CategoryProductPane
           key={activeSubId}
           products={products}
-          isLoading={isReal && activeQuery.isPending && activeQuery.fetchStatus !== 'idle'}
+          isLoading={(groups && groupsLoading) || (isReal && activeQuery.isPending && activeQuery.fetchStatus !== 'idle')}
           isError={isReal && (activeQuery.isError || subCategories.isError)}
           onRetry={retry}
           previewOnly={false}

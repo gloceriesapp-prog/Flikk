@@ -42,6 +42,7 @@ import { FRESH_EMPTY_COPY, freshChoiceItemCount, freshChoiceProducts, partitionF
 import { PromoCarousel } from '../promo-carousel/PromoCarousel';
 import { buildFreshPromoCards } from '../fresh/freshPromoCards';
 import { buildMeatPromoCards, meatCarouselPosition } from '../meat/meatPromoCards';
+import { MeatCategoryTiles, MeatTrustCards } from '../meat/MeatIntro';
 
 // Keep the published Egg Basket shelf at the same product-card size as the
 // other Non Veg grids. Use its stable identity so Admin title edits still work.
@@ -327,6 +328,8 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
       const carousel: HomeBrowseItem[] = promoCards.length ? [{ key: 'meat-promo-carousel', getImageUrls: () => promoCards.flatMap(card => card.kind === 'poster' ? [card.imageUrl] : card.imageUrls),
         node: <PromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') navigation.navigate('HomeContentCollection', { tabKey, sectionId: card.target }); }} /> }] : [];
       return [
+        { key: 'meat-category-tiles', node: <MeatCategoryTiles /> },
+        { key: 'meat-trust-cards', node: <MeatTrustCards /> },
         ...shelves.slice(0, at).map(shelf => shelf.row), ...carousel, ...shelves.slice(at).map(shelf => shelf.row),
         { key: 'meat-brand-footer', node: <BrandFooter /> },
       ];
