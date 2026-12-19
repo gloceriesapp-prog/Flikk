@@ -39,6 +39,7 @@ import { HomeSectionBanner } from '../components/HomeSectionBanner';
 import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
 import { WelcomeGiftsSection } from '../welcome-gifts/WelcomeGiftsSection';
+import { HomeGroceryCategories } from '../groceries/shop-by-category/HomeGroceryCategories';
 import { CategoryCardRow } from '../category-cards/CategoryCardRow';
 import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
 import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
@@ -321,7 +322,9 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
     // The welcome gift journey replaces the bento grid on All.
-    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <WelcomeGiftsSection /> },
+    // Grocery category cards sit first, right under the header.
+    const items: HomeSectionItem[] = [{ key: 'grocery-categories', node: <HomeGroceryCategories /> },
+      { key: 'welcome-gifts', node: <WelcomeGiftsSection /> },
       // Category cards follow the welcome gifts.
       { key: 'category-cards', node: <CategoryCardRow /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
