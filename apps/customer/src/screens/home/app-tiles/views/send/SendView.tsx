@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HomeHeaderHeightContext } from '../../../top-header/homeHeaderLayout';
+import { HOME_TILE_STRIP, HomeHeaderHeightContext } from '../../../top-header/homeHeaderLayout';
 import { SendBackground, useSendBackgroundLayout } from './SendBackground';
 import { View } from 'react-native';
 import { SendBuyForMe } from './SendBuyForMe';
@@ -19,7 +19,7 @@ export function SendView() {
   const setBodyHeight = useSendBackgroundLayout(state => state.setBodyHeight);
   return <View testID="send-view" style={{ backgroundColor: '#FFFFFF' }}>
     <View testID="send-header-content" onLayout={event => setBodyHeight(event.nativeEvent.layout.height)} style={{ paddingBottom: 20 }}>
-      <SendBackground offset={top + headerHeight} headerHeight={headerHeight} />
+      <SendBackground offset={top + HOME_TILE_STRIP + headerHeight} headerHeight={headerHeight + HOME_TILE_STRIP} />
       <SendHero />
       <SendRouteCard />
     </View>

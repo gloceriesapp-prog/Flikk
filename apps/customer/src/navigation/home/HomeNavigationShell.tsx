@@ -16,7 +16,7 @@ import type { AppStackParamList } from '../types';
 import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
 import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrollingHeader';
-import { HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
+import { HOME_TILE_STRIP, HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
 import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
 import { useHomeStartupCover } from '../../screens/home/loading/homeStartupCover';
@@ -49,6 +49,9 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
     const height = Math.ceil(event.nativeEvent.layout.height);
     if (height > 0) setHomeHeaderHeight(previous => previous === height ? previous : height);
   };
+  // Home's tiles fold into a pinned strip; its content starts below it and
+  // reserves only the part of the header that scrolls away.
+  const tileStrip = showHomeHeader && route.name === 'Home' ? HOME_TILE_STRIP : 0;
   const headerScroll = useSharedValue(0);
   const startupCovered = useHomeStartupCover(state => state.covered) && route.name === 'Home';
   const showCart = showStandaloneCart(route.name, showBar, cartQuantity);
@@ -69,8 +72,8 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
         {/* The space reserved under the content for the floating cart must be
             painted: unpainted, the root window colour (the blue splash colour)
             showed as a full-width blue strip behind the Cart pill. */}
-        <HomeHeaderHeightContext.Provider value={homeHeaderHeight}>
-          <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: showHomeHeader ? insets.top : 0, paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
+        <HomeHeaderHeightContext.Provider value={Math.max(0, homeHeaderHeight - tileStrip)}>
+          <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: showHomeHeader ? insets.top + tileStrip : 0, paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
         </HomeHeaderHeightContext.Provider>
         </HomeRevealSurface>
         {showCart && (

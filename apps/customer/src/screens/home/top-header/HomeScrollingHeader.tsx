@@ -1,7 +1,7 @@
 import { useRoute } from '@react-navigation/native';
 import { EmeraldNightBackground } from './EmeraldNightBackground';
 /** @jsxImportSource react */
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 import { type LayoutChangeEvent } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { TopHeaderScrollContext } from './topHeaderScroll';
@@ -11,6 +11,9 @@ import { homeHeaderTranslation } from './homeHeaderLayout';
 import { useAppTileStore } from '../app-tiles/useAppTileStore';
 import { SendBackground } from '../app-tiles/views/send/SendBackground';
 import { AppTopHeader } from './AppTopHeader';
+import { HomeCompactTiles } from '../app-tiles/HomeCompactTiles';
+import { useAppTileRow } from '../app-tiles/HomeAppTiles';
+import { TileCollapseContext, useTileCollapse } from '../app-tiles/useTileCollapse';
 
 // Delivery and location scroll away; search/categories share the list's
 // sticky row. The list reserves this header's measured height. Translating it out keeps
@@ -41,13 +44,19 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
     opacity: 1 - fadeProgress(scroll?.value ?? 0),
     transform: [{ translateY: -Math.min(top + (height || 100), Math.max(0, scroll?.value ?? 0)) }],
   }));
+  // Tiles hold still until the rows under them (delivery) have scrolled
+  // away, then fold into pills (Noon's header).
+  const tileRow = useAppTileRow();
+  const pinFor = Math.max(24, (height || 0) - tileRow.height);
+  const progress = useTileCollapse(pinFor);
+  const collapse = useMemo(() => ({ progress, pinFor }), [progress, pinFor]);
   const movingStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: homeHeaderTranslation(scroll?.value ?? 0, height) }],
   }));
   // Keep native layout stable: a zero-height clipping window can retain stale
   // clipping after Android Fabric restores the translated content. Both native
   // wrappers pass empty-space taps through, so the pinned search stays usable.
-  return <>
+  return <TileCollapseContext.Provider value={collapse}>
     {homeVideo && <Animated.View testID="home-emerald-header-background" pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + (height || 100), overflow: 'hidden', zIndex: 29, backgroundColor: HOME_HEADER_COLOR }, videoStyle]}>
       <EmeraldNightBackground height={top + (height || 100)} />
     </Animated.View>}
@@ -58,5 +67,6 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
         <AppTopHeader scrollWithPage videoBackground={homeVideo} />
       </Animated.View>
     </Animated.View>
-  </>;
+    {route.name === 'Home' && <HomeCompactTiles top={top} />}
+  </TileCollapseContext.Provider>;
 }
