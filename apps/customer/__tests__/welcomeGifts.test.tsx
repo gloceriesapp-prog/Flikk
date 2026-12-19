@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { WelcomeGiftsSection } from '../src/screens/home/welcome-gifts/WelcomeGiftsSection';
 import { readWelcomeGifts, welcomeGiftsProblem } from '../../../packages/home-content/welcomeGifts.js';
-import { GIFT_WINDOW_MS, welcomeGiftProgress } from '../src/screens/home/welcome-gifts/welcomeGiftProgress';
+import { GIFT_WINDOW_MS, giftCardKind, giftProgressFill, welcomeGiftProgress } from '../src/screens/home/welcome-gifts/welcomeGiftProgress';
 
 jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
 let mockProgress = { states: ['available', 'locked', 'locked'], completed: 0 };
@@ -45,4 +45,16 @@ it('requires a valid fixed discount and minimum before publishing the Fresh Catc
   expect(welcomeGiftsProblem(copy)).toBeNull();
   expect(readWelcomeGifts(copy).gifts[1]).toMatchObject({ title: '₹50 OFF', minimum: 400, configured: true });
   expect(readWelcomeGifts(copy).gifts[2]!.detail).toBe('6 eggs');
+});
+
+it('maps each gift to one card look and fills the line halfway to the next gift', () => {
+  expect(giftCardKind('available', true)).toBe('open');
+  expect(giftCardKind('available', false)).toBe('locked');
+  expect(giftCardKind('completed', true)).toBe('delivered');
+  expect(giftCardKind('expired', true)).toBe('expired');
+  expect(giftCardKind('checking', true)).toBe('locked');
+  expect(giftProgressFill(['checking', 'locked', 'locked'])).toBe(0);
+  expect(giftProgressFill(['available', 'locked', 'locked'])).toBe(0.25);
+  expect(giftProgressFill(['completed', 'available', 'locked'])).toBe(0.75);
+  expect(giftProgressFill(['completed', 'completed', 'available'])).toBe(1);
 });

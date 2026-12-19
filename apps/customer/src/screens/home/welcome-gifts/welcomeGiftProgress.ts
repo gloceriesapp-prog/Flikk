@@ -13,3 +13,21 @@ export function welcomeGiftProgress(deliveries: readonly string[] | undefined, n
     return 'available';
   });
 }
+
+export type GiftCardKind = 'open' | 'delivered' | 'expired' | 'locked';
+
+// One look per gift. An available gift whose reward isn't configured stays
+// locked (never "₹0 off"); still-checking history also shows locked.
+export function giftCardKind(state: GiftState, configured: boolean): GiftCardKind {
+  if (state === 'available') return configured ? 'open' : 'locked';
+  if (state === 'completed') return 'delivered';
+  if (state === 'expired') return 'expired';
+  return 'locked';
+}
+
+// Yellow line: filled through delivered gifts, then halfway to the next one.
+export function giftProgressFill(states: readonly GiftState[]): number {
+  if (states[0] === 'checking') return 0;
+  const delivered = states.filter(state => state === 'completed').length;
+  return Math.min(1, (delivered + 0.5) / (states.length - 1));
+}
