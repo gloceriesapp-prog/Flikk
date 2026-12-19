@@ -71,7 +71,8 @@ function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switchi
   const renderSection = useCallback(({ item, index }: { item: HomeBrowseItem; index: number }) => (
     <View accessibilityElementsHidden={!ready && index > 0} importantForAccessibility={!ready && index > 0 ? 'no-hide-descendants' : 'auto'}><ImageRequestPriorityBoundary priority={parentPriority === 'low' || !visibleIndices.has(index) ? 'low' : 'high'}>{item.node}</ImageRequestPriorityBoundary></View>
   ), [visibleIndices, parentPriority, ready]);
-  const tint = useHeaderTint();
+  // The header's bottom colour, so no lighter seam shows under it.
+  const tint = useHeaderTint('bottom');
   const spacerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
   const spacer = useMemo(() => <Animated.View style={[{ height: headerHeight }, spacerStyle]} />, [headerHeight, spacerStyle]);
   const common = {

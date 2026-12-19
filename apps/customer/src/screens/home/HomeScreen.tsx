@@ -33,10 +33,10 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight, useHeaderTint } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { isTileView } from './app-tiles/appTiles';
-import { TILE_HEADER_TINTS } from './header-theme/homeHeaderPalette';
+import { TILE_HEADER_TINTS, paletteForHeaderColor } from './header-theme/homeHeaderPalette';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
 
@@ -176,10 +176,10 @@ export function HomeScreen({ navigation }: Props) {
   // Keep a pale tint behind the rounded search corners, including while
   // pinned. The search sheet itself fades to white with the header.
 
-  const headerTint = useHeaderTint('bottom');
-  const stickyBackground = useAnimatedStyle(() => ({
-    backgroundColor: headerTint.value,
-  }));
+  // Plain style from this screen's own colour, not the animated tint: on
+  // Android the animated background could keep a previous tile's colour
+  // (Pre order's mist) behind search after a cold start.
+  const stickyBackground = useMemo(() => ({ backgroundColor: paletteForHeaderColor(headerColor).bottom }), [headerColor]);
 
   // Search and quick categories live outside the per-tab list, so a tab tap
   // swaps only the content below: the row keeps its scroll, images and state

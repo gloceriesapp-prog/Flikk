@@ -23,7 +23,9 @@ export function HomeCompactTiles({ top }: { top: number }) {
   const select = useAppTileStore(state => state.select);
   const collapse = useTileCollapseContext();
   const shown = useTilesCollapsed(collapse?.progress);
-  const tint = useHeaderTint();
+  // The header's bottom colour, same as the pinned search row and the
+  // status strip once scrolled, so the folded header is one colour.
+  const tint = useHeaderTint('bottom');
   const strip = useAnimatedStyle(() => ({ opacity: collapse?.progress.value ?? 0, backgroundColor: tint.value }));
   // Starts at the tile's height and shrinks, so it reads as the tile folding.
   const pill = useAnimatedStyle(() => ({ height: PILL + (size - PILL) * (1 - (collapse?.progress.value ?? 0)) }));
