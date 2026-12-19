@@ -43,3 +43,11 @@ it('remeasures a new portrait image and ignores invalid dimensions or late event
   await fireEvent(view.getByTestId('banner-artwork'), 'load', { source: { width: 0, height: 0 } });
   expect(view.getByTestId('quick-category-header-banner').props.style.aspectRatio).toBe(0.6);
 });
+
+it('places the red pixel edge below the Meat artwork only', async () => {
+  const view = await render(<QuickCategoryHeaderBanner tab={{ ...tab, name: 'Meat & Seafood', contentKey: 'meat' }} />);
+  expect(view.getByTestId('meat-header-edge')).toBeTruthy();
+  expect(view.getByTestId('quick-category-header-banner').props.style.marginBottom).toBe(0);
+  await view.rerender(<QuickCategoryHeaderBanner tab={tab} />);
+  expect(view.queryByTestId('meat-header-edge')).toBeNull();
+});

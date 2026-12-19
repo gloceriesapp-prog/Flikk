@@ -3,10 +3,13 @@ import { EmeraldNightBackground } from './EmeraldNightBackground';
 /** @jsxImportSource react */
 import { useContext } from 'react';
 import { type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { HOME_HEADER_COLOR, fadeProgress, useHeaderTint, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
+import { ALL_HEADER_GRADIENT_LOCATIONS, HOME_TAB_PALETTES, MEAT_HEADER_GRADIENT, MEAT_HEADER_GRADIENT_LOCATIONS } from '../header-theme/homeHeaderPalette';
 import { homeHeaderTranslation } from './homeHeaderLayout';
+import { useAppTileStore } from '../app-tiles/useAppTileStore';
+import { SendBackground } from '../app-tiles/views/send/SendBackground';
 import { AppTopHeader } from './AppTopHeader';
 
 // Delivery and location scroll away; search/categories share the list's
@@ -17,12 +20,23 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
   top: number; height: number; onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const videoEnabled = useHomeHeaderThemeStore(state => state.homeVideoVisible);
-  const homeVideo = useRoute().name === 'Home' && videoEnabled;
+  const route = useRoute();
+  const homeVideo = route.name === 'Home' && videoEnabled;
+  const sendHeader = useAppTileStore(state => state.selected === 'send') && route.name === 'Home';
   const scroll = useContext(TopHeaderScrollContext);
   const tint = useHeaderTint();
-  // The status bar strip stays the header green on every tab (it was see-through
-  // on tabs without the night background, so white showed through).
-  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: homeVideo ? HOME_HEADER_COLOR : tint.value }));
+  const bottomTint = useHeaderTint('bottom');
+  const meatHeader = useHomeHeaderThemeStore(state => state.color === HOME_TAB_PALETTES.meat.header);
+  const meatGradient = meatHeader && !!HOME_TAB_PALETTES.meat.mid;
+  // Keep the status strip in the same palette as the visible header while
+  // it scrolls away; Android's solid Meat palette stays solid throughout.
+  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: homeVideo ? HOME_HEADER_COLOR : meatGradient ? interpolateColor(
+    Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height))),
+    [...MEAT_HEADER_GRADIENT_LOCATIONS], [...MEAT_HEADER_GRADIENT],
+  ) : interpolateColor(
+    Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height * ALL_HEADER_GRADIENT_LOCATIONS[1]))),
+    [0, 1], [tint.value, bottomTint.value],
+  ) }));
   const videoStyle = useAnimatedStyle(() => ({
     opacity: 1 - fadeProgress(scroll?.value ?? 0),
     transform: [{ translateY: -Math.min(top + (height || 100), Math.max(0, scroll?.value ?? 0)) }],
@@ -37,9 +51,10 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
     {homeVideo && <Animated.View testID="home-emerald-header-background" pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + (height || 100), overflow: 'hidden', zIndex: 29, backgroundColor: HOME_HEADER_COLOR }, videoStyle]}>
       <EmeraldNightBackground height={top + (height || 100)} />
     </Animated.View>}
-    <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: 31 }, statusStyle]} />
+    <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: 31 }, statusStyle]}>{sendHeader && <SendBackground offset={0} headerHeight={height} />}</Animated.View>
     <Animated.View testID="home-header-window" collapsable={false} pointerEvents="box-none" style={{ position: 'absolute', top, left: 0, right: 0, height: height || undefined, overflow: 'hidden', zIndex: 30 }}>
       <Animated.View testID="home-moving-header" collapsable={false} pointerEvents="box-none" onLayout={onLayout} style={movingStyle}>
+        {sendHeader && <SendBackground offset={top} headerHeight={height} />}
         <AppTopHeader scrollWithPage videoBackground={homeVideo} />
       </Animated.View>
     </Animated.View>

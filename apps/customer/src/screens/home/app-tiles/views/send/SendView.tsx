@@ -1,3 +1,7 @@
+import { useContext } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HomeHeaderHeightContext } from '../../../top-header/homeHeaderLayout';
+import { SendBackground, useSendBackgroundLayout } from './SendBackground';
 import { View } from 'react-native';
 import { SendBuyForMe } from './SendBuyForMe';
 import { SendHero } from './SendHero';
@@ -10,9 +14,15 @@ import { SendSignOff } from './SendSignOff';
 // Glo Send (pick & drop), shown on Home when the Send tile is picked.
 // Layout only for now: booking, riders and pricing are added later.
 export function SendView() {
+  const headerHeight = useContext(HomeHeaderHeightContext);
+  const { top } = useSafeAreaInsets();
+  const setBodyHeight = useSendBackgroundLayout(state => state.setBodyHeight);
   return <View testID="send-view" style={{ backgroundColor: '#FFFFFF' }}>
-    <SendHero />
-    <SendRouteCard />
+    <View testID="send-header-content" onLayout={event => setBodyHeight(event.nativeEvent.layout.height)} style={{ paddingBottom: 20 }}>
+      <SendBackground offset={top + headerHeight} headerHeight={headerHeight} />
+      <SendHero />
+      <SendRouteCard />
+    </View>
     <SendServices />
     <SendBuyForMe />
     <SendIdeas />

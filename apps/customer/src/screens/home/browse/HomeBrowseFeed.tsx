@@ -11,7 +11,6 @@ import { memo, useCallback, useContext, useLayoutEffect, useMemo, useState, type
 import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
-import { CategoryDeliveryNote, MEAT_CATEGORIES } from '../category-page/components/CategoryDeliveryNote';
 import { useManagedHomeSectionItems } from '../content/ManagedHomeTab';
 import { CHRISTMAS_CARDS_ID } from '../content/contracts';
 import type { HomeContentKey } from '../content/contracts';
@@ -102,7 +101,6 @@ function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: Home
     const rows: HomeBrowseItem[] = [];
     if (tab && !udupi && (tabKey !== 'festivals' || !tab.festival?.enabled)) rows.push({ key: 'quick-category-header-banner', getImageUrls: () => tab.headerImageUrl ? [tab.headerImageUrl] : [], node: <QuickCategoryHeaderBanner tab={tab} /> });
     if (udupi) rows.push({ key: 'udupi-welcome', getImageUrls: () => [tab?.headerImageUrl || UDUPI_WELCOME_IMAGE], node: <UdupiWelcomeBanner imageUrl={tab?.headerImageUrl} /> });
-    if (tabKey === 'meat') rows.push({ key: 'delivery-note', node: <CategoryDeliveryNote categories={MEAT_CATEGORIES} /> });
     if (tabKey === 'festivals' && tab?.festival?.enabled) {
       const festival = tab.festival;
       if (tab.headerImageUrl || festival.bannerImageUri) rows.push({ key: 'festival-welcome', getImageUrls: () => [tab.headerImageUrl || festival.bannerImageUri!], node: <FestivalBanner uri={tab.headerImageUrl || festival.bannerImageUri!} label={festival.title} backgroundColor={headerBannerBackground(tab)} /> });

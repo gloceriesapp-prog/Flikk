@@ -9,7 +9,7 @@ import { TopHeaderScrollContext } from '../src/screens/home/top-header/topHeader
 import type { SharedValue } from 'react-native-reanimated';
 
 jest.mock('../src/screens/home/top-header/AppTopHeader', () => ({ AppTopHeader: () => null }));
-jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ HOME_HEADER_COLOR: '#87AADD', useHomeHeaderThemeStore: (select:(state:{homeVideoVisible:boolean})=>unknown)=>select({homeVideoVisible:mockHomeVideoVisible}), fadeProgress: (y:number)=>Math.max(0,Math.min(1,y/120)), useHeaderTint: () => ({ value: '#0C1413' }) }));
+jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ HOME_HEADER_COLOR: '#87AADD', useHomeHeaderThemeStore: (select:(state:{homeVideoVisible:boolean})=>unknown)=>select({homeVideoVisible:mockHomeVideoVisible}), fadeProgress: (y:number)=>Math.max(0,Math.min(1,y/120)), useHeaderTint: (kind?: string) => ({ value: kind === 'bottom' ? '#288237' : '#0C1413' }) }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, default: { View: jest.requireActual('react-native').View },
   useAnimatedStyle: (factory: () => unknown) => factory(),
@@ -63,4 +63,11 @@ it('removes Emerald Night and restores the section header surface outside All', 
   const view = await render(<HomeScrollingHeader top={24} height={190} onLayout={jest.fn()} />);
   expect(view.queryByTestId('home-emerald-header-background')).toBeNull();
   expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#0C1413');
+});
+
+it('continues the gradient base into the status strip after the header scrolls away', async () => {
+  mockHomeVideoVisible = false;
+  const scroll = { value: 200 } as SharedValue<number>;
+  const view = await render(<TopHeaderScrollContext.Provider value={scroll}><HomeScrollingHeader top={24} height={190} onLayout={jest.fn()} /></TopHeaderScrollContext.Provider>);
+  expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#288237');
 });

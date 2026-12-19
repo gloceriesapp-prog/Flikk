@@ -6,12 +6,13 @@ import type { IconSvgElement } from '@hugeicons/react-native';
 export interface NavTab {
   id: string;
   label: string;
-  icon: IconSvgElement;
+  icon?: IconSvgElement; // Custom SVG tabs resolve their icon in BottomNavBarItem.
 }
 
 export const BOTTOM_NAV_TABS: NavTab[] = [
   { id: 'home', label: 'Home', icon: Home01Icon },
   { id: 'categories', label: 'Categories', icon: GridViewIcon },
+  { id: 'deal-zone', label: 'Deal Zone' },
   // Pre-order is its own mode now (the Pre order tile on Home, with its own
   // bar), so the shopping bar no longer links to it.
   // Store is hidden from the bar for now; the Store screen stays reachable

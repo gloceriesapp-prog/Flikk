@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { APP_TILE_PALETTES } from '../app-tiles/appTilePalettes';
 // Header-only identities. Content surfaces and product cards stay white.
 export interface HomeHeaderPalette {
@@ -24,10 +25,13 @@ export const UDUPI_HEADER_COLOR = '#FFC93C';
 const BRAND_HEADER = { header: '#FDEE00', bottom: '#FDEE00', strip: '#D1C300', accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: false } as const;
 // Category tabs: a top -> mid (45%) -> bottom gradient fading towards white.
 export const MID_STOP = 0.45;
-// Sampled from the reference home screen. One colour across status, delivery,
-// search and quick categories; action buttons retain their brand pink.
-export const HOME_HEADER_BACKGROUND = APP_TILE_PALETTES['glo-now'].header;
-export const ALL_HEADER_GRADIENT = [HOME_HEADER_BACKGROUND, HOME_HEADER_BACKGROUND, HOME_HEADER_BACKGROUND] as const;
+// Home All gradient. Its base continues below the header without restarting
+// the lighter top colour; action buttons retain their brand pink.
+export const HOME_HEADER_BACKGROUND = '#6BB353';
+// Continue this exact end colour behind search, quick categories and gifts.
+export const HOME_HEADER_BASE = '#288237';
+export const ALL_HEADER_GRADIENT = [HOME_HEADER_BACKGROUND, HOME_HEADER_BASE, HOME_HEADER_BASE] as const;
+export const ALL_HEADER_GRADIENT_LOCATIONS = [0, 0.42, 1] as const;
 // Retained for the disabled video component; Home uses EmeraldNightBackground.
 export const ALL_HEADER_VIDEO_OVERLAY = ['#07544366', '#26866B55', '#9ED1BA77'] as const;
 const SKY_HEADER = {
@@ -35,12 +39,22 @@ const SKY_HEADER = {
   row: { colors: [ALL_HEADER_GRADIENT[2], ALL_HEADER_GRADIENT[2]], locations: [0, 1] },
   bottom: ALL_HEADER_GRADIENT[2], strip: ALL_HEADER_GRADIENT[0], accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: true,
 } as const;
+export const MEAT_HEADER_GRADIENT = ['#A8152C', '#C32235', '#D83841'] as const;
+export const MEAT_HEADER_GRADIENT_LOCATIONS = [0, 0.5, 1] as const;
+export function meatHeaderPalette(platform: string): HomeHeaderPalette {
+  const solid = platform === 'android';
+  const header = solid ? MEAT_HEADER_GRADIENT[1] : MEAT_HEADER_GRADIENT[0];
+  const bottom = solid ? MEAT_HEADER_GRADIENT[1] : MEAT_HEADER_GRADIENT[2];
+  return { header, mid: solid ? undefined : MEAT_HEADER_GRADIENT[1], headerTo: solid ? undefined : bottom,
+    row: { colors: [bottom, bottom], locations: [0, 1] }, bottom, strip: header,
+    accent: MEAT_HEADER_GRADIENT[0], sectionTint: '#FFFFFF', whiteText: true };
+}
 export const HOME_TAB_PALETTES = {
   all: SKY_HEADER,
   christmas: { header: '#E8505B', mid: '#F49AA0', bottom: '#FFE6E8', strip: '#C8102E', accent: '#C8102E', sectionTint: '#FFFFFF' }, // Festive red
   grocery: { header: '#F5A623', mid: '#FAC66E', bottom: '#FFF1D9', strip: '#D98C0B', accent: '#8E1B2E', sectionTint: '#FFFFFF' }, // Haldi amber
   fresh: { header: '#72C150', mid: '#A6DA87', bottom: '#E5FAD6', strip: '#5AA63A', accent: '#2F7D32', sectionTint: '#FFFFFF' }, // Leaf green
-  meat: { header: '#4BB0E6', mid: '#8ECDF0', bottom: '#E2F4FF', strip: '#0B5E85', accent: '#0B5E85', sectionTint: '#FFFFFF' }, // Malpe sea blue
+  meat: meatHeaderPalette(Platform.OS),
   dairy: BRAND_HEADER,
   sweets: { header: '#F07AAE', mid: '#F7AECF', bottom: '#FFE8F2', strip: '#D9568F', accent: '#BE185D', sectionTint: '#FFFFFF' }, // Rose pink
 } as const satisfies Record<string, HomeHeaderPalette>;
@@ -82,7 +96,7 @@ export function headerLuminance(hex: string) {
 export const TAB_HEADER_COLORS: Record<string, string> = {
   grocery: '#8A5A2B', // roasted spice
   fresh: '#2E7D46', // leaf green
-  meat: APP_TILE_PALETTES.meat.header, // coastal blue
+  meat: HOME_TAB_PALETTES.meat.header, // Burgundy gradient; solid on Android
   icecream: '#9B7BC9', // berry lavender
   snacks: '#C8571B', // tangy masala orange
   sweets: '#B36469', // rose milk

@@ -176,7 +176,7 @@ export function HomeScreen({ navigation }: Props) {
   // Keep a pale tint behind the rounded search corners, including while
   // pinned. The search sheet itself fades to white with the header.
 
-  const headerTint = useHeaderTint();
+  const headerTint = useHeaderTint('bottom');
   const stickyBackground = useAnimatedStyle(() => ({
     backgroundColor: headerTint.value,
   }));

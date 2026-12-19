@@ -161,3 +161,30 @@ part of this documentation refresh; the four pre-existing UI edits above remain.
 - HomeTabSkeleton now uses that lightweight collection/card geometry. Header startup cover lifts as soon as address/coverage and tabs resolve; HomeFeedReadiness owns product/photo loading below the live header.
 - Readiness still uses real query/image events, reuses loaded destinations, ignores background refresh/prefetch, bounds photo waits and offers retry for stuck data. No artificial minimum loading delay.
 - Sixteen focused loading/readiness tests, TypeScript and lint passed. App reload sent and Android browsing checked.
+
+### Home green gradient (19 December)
+- Home All uses #6BB353 at 0%, #288237 at 42% and 100%. HOME_HEADER_BASE is shared by the sticky search/category surface and compact welcome gift panel; other top-card palettes and gift layouts remain unchanged.
+- The status strip follows the base colour as the header scrolls away. No video/animation renderer was re-enabled.
+- Android was disconnected during this change; verify live device appearance when reconnected.
+
+### Deal Zone navbar button
+- Shopping bar order: Home, Categories, Deal Zone. IconlyDiscount.tsx preserves the supplied SVG outline and follows the existing tint/size rules. Button only: no route/screen was added, and tapping it intentionally leaves the current screen unchanged. Schedule/Send bars and Call to order stay unchanged.
+
+### Send amber backdrop
+- SendBackground.tsx holds the exact six-stop palette (0%, 18%, 38%, 62%, 76%, 100%). Status strip, tile header and hero/route area draw clipped slices of one measured gradient; hero no longer restarts a cream-to-white background.
+- SendView measures the hero + route block once per geometry change; repeated/invalid measurements are ignored. Layers are noninteractive, and no per-frame state updates or timers were added.
+- Added a subtle amber ribbon behind the existing hero, matched Send’s active tile to the amber palette, and preserved text, route controls, booking-preview behaviour and lower sections.
+- Android was not connected for live visual verification.
+
+- Send follow-up: orange gradient now uses #FFF1DF (0%), #FFBB79 (38%), #EF772E (62%), #FFBB79 (77%) and white (100%). Hero badge, old heading, location highlighter and description replaced with “Pick, drop or shop. We've got it.” Existing parcel artwork, coming-soon notice and route controls remain.
+
+### Meat & Seafood burgundy header
+- Header uses #862B32 → #AA3941 → #C65458 at 0/50/100% on iOS and other non-Android platforms. Android uses solid #AA3941, including the status strip and search backing. Meat aliases resolve through the same palette. The selected top-card artwork, products and section layouts remain unchanged.
+
+- Meat & Seafood palette updated to #A8152C → #C32235 → #D83841 at 0/50/100%. The existing Android solid-colour rule now follows the shared middle stop, #C32235.
+
+- Meat header now ends in a 10-point static pixel fringe below its search row. The shared PixelEdge renderer matches the supplied reference and uses the current platform-specific red endpoint over white. It participates in measured layout so the feed clears it. Other headers are unchanged.
+
+- Placement correction: the Meat pixel fringe is below the category header artwork/banner, not in the pinned search row. Banner and edge have no gap; normal section spacing follows the edge.
+
+- Removed the separate “Meat delivery in …” notice from Home and category pages, including its unused component and display-specific delivery-window lookup. Shared header/cart delivery estimates and checkout rules are unchanged.

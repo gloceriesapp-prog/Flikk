@@ -34,20 +34,17 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
   const usesHomePalette = routeName === 'Home' || routeName === 'Store';
   // On Home the header wears the browsing colour (header-theme/); the
   // search sheet starts in it and whitens on scroll.
+  const sendPage = useAppTileStore(state => state.selected === 'send') && routeName === 'Home';
   const tint = useHeaderTint();
   const lightHeader=useHeaderIsLight();
   // The animated value owns the native background. A static transparent style
   // cannot override Reanimated's tint updates on the delivery/address band.
-  const headerStyle = useAnimatedStyle(() => ({ backgroundColor: videoBackground ? 'transparent' : tint.value }));
-  // Send is its own page: only the tile row stays in the header (its route
-  // card shows the pickup address instead).
-  const sendPage = useAppTileStore(state => state.selected === 'send') && routeName === 'Home';
-
+  const headerStyle = useAnimatedStyle(() => ({ backgroundColor: videoBackground || sendPage ? 'transparent' : tint.value }));
   return (
     <Animated.View style={[styles.container, usesHomePalette || scrollWithPage ? headerStyle : undefined]}>
       {usesHomePalette && !scrollWithPage && <Animated.View testID="home-header-safe-area" style={[{ height: insets.top }, headerStyle]} />}
       <View style={usesHomePalette || scrollWithPage ? undefined : { paddingTop: insets.top }}>
-        {!videoBackground && (usesHomePalette || scrollWithPage) && <HomeHeaderGradient />}
+        {!videoBackground && !sendPage && (usesHomePalette || scrollWithPage) && <HomeHeaderGradient />}
         {!usesHomePalette && !scrollWithPage && <HeaderBackgroundGradient colors={gradient.colors} />}
         {/* Paused for now: notice above the delivery estimate.
         <HomeHeaderNotice isClosed={isClosed} />

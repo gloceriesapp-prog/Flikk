@@ -153,6 +153,8 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   }));
 
   function handlePress(tabId: string) {
+    // Button only for now; no Deal Zone screen or navigation destination yet.
+    if (tabId === 'deal-zone') return;
     if (tabId === 'account') navigation.navigate('Profile');
     // 'bookings' (scheduled orders) and 'my-sends' (Send's orders) are added
     // with their booking flows; the mode's home tab is the page already shown.
