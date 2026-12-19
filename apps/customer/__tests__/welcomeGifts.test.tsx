@@ -14,8 +14,8 @@ it('starts with the specified first gift and keeps later details locked', async 
   const view = await render(<WelcomeGiftsSection />);
   expect(view.getByText('Code: OORU1')).toBeTruthy();
   expect(view.getByText('Available now')).toBeTruthy();
-  expect(view.getByText('2nd Order')).toBeTruthy();
-  expect(view.getByText('3rd Order')).toBeTruthy();
+  expect(view.getByTestId('welcome-gift-2').props.accessibilityLabel).toContain('2nd Order');
+  expect(view.getByTestId('welcome-gift-3').props.accessibilityLabel).toContain('3rd Order');
   expect(view.getByTestId('welcome-gift-1')).toBeTruthy();
   expect(view.queryByTestId('today-grid-carousel')).toBeNull();
 });
