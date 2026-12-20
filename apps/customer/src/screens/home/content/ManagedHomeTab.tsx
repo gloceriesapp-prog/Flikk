@@ -42,6 +42,7 @@ import { FRESH_EMPTY_COPY, freshChoiceItemCount, freshChoiceProducts, partitionF
 import { PromoCarousel } from '../promo-carousel/PromoCarousel';
 import { buildFreshPromoCards } from '../fresh/freshPromoCards';
 import { buildMeatPromoCards, meatCarouselPosition } from '../meat/meatPromoCards';
+import { HomeGroceryCategories } from '../groceries/shop-by-category/HomeGroceryCategories';
 import { MeatCategoryTiles, MeatTrustCards } from '../meat/MeatIntro';
 
 // Keep the published Egg Basket shelf at the same product-card size as the
@@ -333,6 +334,15 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
         ...shelves.slice(0, at).map(shelf => shelf.row), ...carousel, ...shelves.slice(at).map(shelf => shelf.row),
         { key: 'meat-brand-footer', node: <BrandFooter /> },
       ];
+    }
+    if (tabKey === 'grocery') {
+      // The live category cards replace admin's categories section in place
+      // (its items still used placeholder photos), or lead the tab without one.
+      const cards = { key: 'grocery-categories', node: <HomeGroceryCategories /> };
+      const rows = sections.map(section => section.kind === 'categories' ? cards : row(section));
+      return [...(sections.some(section => section.kind === 'categories') ? [] : [cards]),
+        ...rows.filter((item, index) => item !== cards || rows.indexOf(cards) === index),
+        ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
     }
     return [...sections.map(section => row(section)), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
   }, [record, inventory, tabKey, freshMode, isPending, isError, refetch, posters, navigation]);

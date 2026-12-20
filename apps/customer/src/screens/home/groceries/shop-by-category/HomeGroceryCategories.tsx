@@ -10,7 +10,7 @@ import { CARD_ROW, CategoryPromoCard } from './GroceryCategoryCards';
 import { useCategorySections } from '../../../../components/CategorySections/useCategorySections';
 import { groceryCard, groceryCategories } from './groceryPages';
 
-// Home, right under the header: the grocery category pages as promo cards.
+// Grocery tab: the grocery categories as promo cards, at admin's categories slot.
 // Counts and photos come from the same sidebar responses the pages use, so a
 // card's number matches what its page shows; empty pages are left out.
 export function HomeGroceryCategories() {
