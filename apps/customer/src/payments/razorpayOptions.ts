@@ -56,7 +56,7 @@ export function razorpayOptions(order: RazorpayOrder, method: PaymentMethod = 'o
       ...(walletContact ? { contact: walletContact } : {}),
       ...(preferredMethod && customer.contact && customer.email ? { method: preferredMethod } : {}),
     },
-    theme: { color: '#155DFC' },
+    theme: { color: '#1E5B33' },
     timeout: Math.max(1, Math.floor((expires - nowMs) / 1000)),
     modal: { confirm_close: true },
   };

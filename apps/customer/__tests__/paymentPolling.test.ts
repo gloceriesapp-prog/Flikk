@@ -54,4 +54,9 @@ describe('payment reconciliation across suspension', () => {
     await jest.advanceTimersByTimeAsync(4000);
     await expect(pending).resolves.toBe(true);
   });
+  it('stops at once when the backend reports the newest attempt failed', async () => {
+    jest.mocked(recoverPayment).mockResolvedValue({ target, state: 'unpaid', lastAttemptFailed: true, record: { id: 'x', total: 10, status: 'placed', provider_payment_id: null } });
+    await expect(pollOrderPaid(target, Date.now() + 60_000)).resolves.toBe(false);
+    expect(recoverPayment).toHaveBeenCalledTimes(1);
+  });
 });

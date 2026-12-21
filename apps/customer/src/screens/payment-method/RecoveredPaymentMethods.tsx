@@ -47,6 +47,7 @@ export function RecoveredPaymentMethods({ target, navigation }: Props) {
       <Text className="text-sm text-ink/60">{recovery.canResumeUpi ? translateUI("ui.84d175844c561698", undefined, "Choose your UPI app to finish the existing payment.") : checking ? translateUI("ui.11bbc0dc320293dd", undefined, "Confirming your last payment before another attempt.") : translateUI("ui.9b522cb3dcdce18d", undefined, "Choose a method to complete this order.")}</Text>
     </View>
     {Platform.OS === 'android' && paymentAvailabilityLoaded && !directUpiAvailable && allowed.online && <Text className="text-sm text-ink/60">{translateUI("ui.46cdcb2a33fa1d31", undefined, "UPI app payments are unavailable in this test environment. Choose another payment method.")}</Text>}
+    {state === 'unpaid' && recovery.query.data?.lastAttemptFailed && !recovery.error && <Text accessibilityLiveRegion="polite" className="text-sm font-semibold text-red-600">{translateUI("payments.lastAttemptFailed", undefined, "Payment failed. No money was taken for this order. Try again or choose another method.")}</Text>}
     {!!recovery.error && <Text accessibilityLiveRegion="polite" className="text-sm text-red-600">{recovery.error}</Text>}
     {recovery.query.isError && <Text className="text-sm text-red-600">{translateUI("ui.675522ec98c7724d", undefined, "Couldn’t check your payment. Reconnect and retry.")}</Text>}
     {recovery.busy && <Text accessibilityLiveRegion="polite" className="text-sm text-ink/60">{translateUI("ui.89a0574842b325a5", undefined, "Opening your payment…")}</Text>}
