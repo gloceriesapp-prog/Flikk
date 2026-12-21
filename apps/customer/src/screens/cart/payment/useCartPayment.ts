@@ -17,6 +17,7 @@ import { useAuthStore } from '../../../store/useAuthStore';
 import { fetchAvailableWallets, fetchNetbankingBanks, fetchPendingPayments, recoverPayment, createPaymentOrder, verifyPayment, fetchPaymentPreference, rememberPaymentMethod } from '../../../api/payments';
 import { popularUpiApps } from '../../../payments/popularUpiApps';
 import { openRazorpayCheckout } from '../../../payments/openRazorpayCheckout';
+import { canPayCardInApp } from '../../../payments/card/cardPayment';
 import { usePaymentReceiptEmail } from '../../../payments/usePaymentReceiptEmail';
 import { usesIosUpiCheckout } from '../../../payments/iosUpiCheckout';
 import { requiresUpiReceiptEmail } from '../../../payments/upiReceiptRequirement';
@@ -281,6 +282,15 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           target: payTarget, appName: upiApps.find(app => paymentMethod === `upi_app:${app.id}`)?.name ?? 'your UPI app',
           paymentMethod, amount: confirmedAmount, order: orderSummary, items: orderedItems,
           deliveryAddress, isTrip: isMultiStore, expiresAt: providerOrder.expiresAt, iosUpiOrder: providerOrder,
+        });
+        return;
+      }
+      // Card: our own form, then Razorpay and the bank do the rest. Older
+      // builds without the native Custom UI SDK keep the standard sheet.
+      if (paymentMethod === 'card' && canPayCardInApp(providerOrder)) {
+        navigation.navigate('AddCard', {
+          target: payTarget, paymentMethod, amount: confirmedAmount, order: orderSummary, items: orderedItems,
+          deliveryAddress, isTrip: isMultiStore, expiresAt: providerOrder.expiresAt, cardOrder: providerOrder,
         });
         return;
       }

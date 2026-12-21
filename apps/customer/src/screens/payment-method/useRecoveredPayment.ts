@@ -8,6 +8,7 @@ import { fetchAvailableWallets, fetchNetbankingBanks, type NetbankingBank, aband
 import { useAuthStore } from '../../store/useAuthStore';
 import { usePaymentReceiptEmail } from '../../payments/usePaymentReceiptEmail';
 import { openRazorpayCheckout } from '../../payments/openRazorpayCheckout';
+import { canPayCardInApp } from '../../payments/card/cardPayment';
 import { prepareUpiIntent, usesDirectUpiIntent } from '../../payments/upiIntent';
 import type { PaymentMethod } from '../../payments/paymentMethod';
 import { requiresUpiReceiptEmail } from '../../payments/upiReceiptRequirement';
@@ -104,6 +105,11 @@ export function useRecoveredPayment(target: PaymentTarget, navigation: NativeSta
       if (usesIosUpiCheckout(action)) {
         navigation.replace('PaymentProcessing', { target, appName: 'your UPI app', paymentMethod: action,
           amount: Number(latest.record.total), expiresAt: order.expiresAt, iosUpiOrder: order, recovered: true });
+        return;
+      }
+      if (action === 'card' && canPayCardInApp(order)) {
+        navigation.replace('AddCard', { target, paymentMethod: action, amount: Number(latest.record.total),
+          expiresAt: order.expiresAt, cardOrder: order, recovered: true });
         return;
       }
       const result = await openRazorpayCheckout(order, action, bank, contact);

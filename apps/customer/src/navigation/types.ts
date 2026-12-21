@@ -116,6 +116,12 @@ export type AppStackParamList = {
     iosUpiOrder?: import('../api/payments').RazorpayOrder;
     recovered?: boolean;
   };
+  // Our own card form for an already-reserved order. Card values never go in
+  // these params: they live only in the screen's local state. On success it
+  // hands over to PaymentProcessing, which waits for server-confirmed payment.
+  AddCard: Omit<AppStackParamList['PaymentProcessing'], 'appName' | 'upiIntent' | 'iosUpiOrder'> & {
+    cardOrder: import('../api/payments').RazorpayOrder;
+  };
   // Shown once checkout succeeds (OrderPlacedScreen), then replaced by
   // TrackOrder. orderId is the real orders.id, or trips.id when isTrip;
   // orderNumber is the human-facing "GLO-…" the partner app shows too.

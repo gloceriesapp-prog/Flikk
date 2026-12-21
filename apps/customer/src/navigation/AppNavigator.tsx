@@ -50,6 +50,7 @@ import { LocationPermissionScreen } from '../screens/location/LocationPermission
 import { LocationSearchScreen } from '../screens/location/LocationSearchScreen';
 import { SelectLocationScreen } from '../screens/location/SelectLocationScreen';
 import { PaymentProcessingScreen } from '../screens/payment-processing/PaymentProcessingScreen';
+import { AddCardScreen } from '../screens/add-card/AddCardScreen';
 import { PaymentStatusScreen } from '../screens/payment-status/PaymentStatusScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { PurchaseScreen } from '../screens/purchase/PurchaseScreen';
@@ -154,6 +155,7 @@ export function AppNavigator() {
       <Stack.Screen name="PaymentRecovery" component={PaymentRecoveryScreen} />
       <Stack.Screen name="PaymentStatus" component={PaymentStatusScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="PaymentProcessing" component={PaymentProcessingScreen} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="AddCard" component={AddCardScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="TrackOrder" component={TrackOrderScreen} />
       <Stack.Screen name="OrderSummary" component={OrderSummaryScreen} />
