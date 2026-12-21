@@ -1,3 +1,4 @@
+import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { Pressable, View } from 'react-native';
@@ -127,7 +128,7 @@ export function PopularStorePanel({
             text-[#111111]
           "
         >
-          {storeName}
+          <CatalogueName entity="store" id={storeId} name={storeName} />
         </Text>
 
         <Text

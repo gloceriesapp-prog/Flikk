@@ -1,4 +1,5 @@
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { TimeToFullDisplay } from '@sentry/react-native';
 import { translateUI, useLanguageRender } from "../../features/language/translate";
 // PRD screen C3 (Home). The header (ETA, location, search) is real UI. The
 // body is the 'all' discovery view: nearby stores + essentials + deals promo
@@ -247,6 +248,7 @@ export function HomeScreen({ navigation, route }: Props) {
     <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1,backgroundColor:'#FFFFFF' }}>
       {/* System icons follow the active palette contrast. */}
       {isFocused && <StatusBar style={headerIsLight ? "dark" : "light"} />}
+      <TimeToFullDisplay record={homeReady} />
       <ImageRequestPriorityBoundary priority={isFocused ? 'normal' : 'low'}>
       <HomeBrowseFeed
         startupLoading={startupLoading}

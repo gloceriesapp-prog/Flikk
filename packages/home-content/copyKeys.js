@@ -83,7 +83,7 @@ export const COPY_KEYS = {
   'home.search.placeholder': { default: '', hint: 'Home search bar text. Blank = rotating product suggestions' },
   'cart.empty.title': { default: 'Your cart is empty', hint: 'Empty cart heading' },
   'cart.empty.subtitle': { default: 'Add something from a store to see it here.', hint: 'Empty cart sub-text' },
-  'checkout.placeOrder.cta': { default: 'Proceed to Payment', hint: 'Cart button that opens Choose how to pay' },
+  'checkout.placeOrder.cta': { default: 'Select payment method', hint: 'Cart button before a payment method is chosen (opens Choose how to pay)' },
   'orders.empty.title': { default: 'No orders yet.', hint: 'Orders screen heading when there are no orders' },
   'support.hours.text': { default: '', hint: 'Support availability line on the Help screen, e.g. "We reply 7 AM – 10 PM". Blank = hidden' },
   'serviceability.unavailable.title': { default: 'Your Area Could Be Next!', hint: 'Area not serviceable heading' },

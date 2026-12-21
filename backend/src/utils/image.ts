@@ -1,4 +1,6 @@
 import sharp from 'sharp';
+import { hasTransparency } from '../../../packages/server-media/alpha.cjs';
+import { placeCutout } from '../../../packages/server-media/placeCutout.cjs';
 import { AppError } from '../lib/errors.js';
 const MAX_BYTES = 4 * 1024 * 1024;
 const MAX_PIXELS = 20_000_000;
@@ -33,3 +35,12 @@ export async function normalizeImage(input: Buffer, format: 'webp' | 'jpeg'): Pr
   } finally { processing--; }
 }
 export const toWebp = (input: Buffer) => normalizeImage(input, 'webp');
+
+// Product photos: a cut-out (real see-through pixels, e.g. from Canva or
+// Photoroom) is re-placed to stand on the app's shadow base line
+// (packages/server-media/placeCutout.cjs); anything else is the plain WebP.
+export async function toProductWebp(input: Buffer): Promise<Buffer> {
+  const webp = await toWebp(input); // validation, size limits, alpha kept
+  if (!(await hasTransparency(sharp, webp))) return webp;
+  return (await placeCutout(sharp, input).catch(() => null)) ?? webp;
+}

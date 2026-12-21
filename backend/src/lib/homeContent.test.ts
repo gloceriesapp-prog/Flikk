@@ -226,3 +226,18 @@ describe('Festival section publication', () => {
     expect(selectContentProducts([], options[0]!.selection)).toEqual([]);
   });
 });
+
+describe('product band styling', () => {
+  it('keeps band style, theme and text colour on product sections and rejects them elsewhere', () => {
+    const doc = fixture();
+    const section = doc.sections.find(s => s.kind === 'products')!;
+    Object.assign(section, { style: 'band', bandTheme: 'vRoots', textColor: '#0B3D5C' });
+    expect(validateContent(doc).sections.find(s => s.id === section.id)).toMatchObject({ style: 'band', bandTheme: 'vRoots', textColor: '#0B3D5C' });
+    const bad = fixture();
+    Object.assign(bad.sections.find(s => s.kind === 'categories')!, { style: 'band' });
+    expect(() => validateContent(bad)).toThrow('choose plain or band');
+    const unknownTheme = fixture();
+    Object.assign(unknownTheme.sections.find(s => s.kind === 'products')!, { bandTheme: 'neon' });
+    expect(() => validateContent(unknownTheme)).toThrow('supported band theme');
+  });
+});

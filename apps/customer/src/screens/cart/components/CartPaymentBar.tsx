@@ -9,6 +9,7 @@ import { IconlyChevronDown } from '../../../components/icons/IconlyChevronDown';
 import { UpiAppLogo } from '../../../components/payments/UpiAppLogo';
 import { paymentMethodLabel, type PaymentMethod } from '../../../payments/paymentMethod';
 import type { UpiApp } from '../../../payments/upiApps';
+import { useCopy } from '../../../api/appConfig';
 
 interface Props {
   total: number | null; busy: boolean; loading?: boolean; disabled: boolean; storeClosed?: boolean;
@@ -19,10 +20,12 @@ interface Props {
 // Selecting a method never places an order. Cart owns the explicit final confirmation.
 export function CartPaymentBar({total,busy,loading=false,disabled,storeClosed=false,addressPrompt,onProceed,paymentMethod=null,upiApps=[],bankName,onChangeMethod}: Props) {
   useLanguageRender();
+  // Admin App content: checkout.placeOrder.cta (default "Select payment method").
+  const chooseLabel=useCopy('checkout.placeOrder.cta');
   const amount=total==null?null:`₹${total.toLocaleString('en-IN',{maximumFractionDigits:2})}`;
   const selected=!!paymentMethod && !addressPrompt;
   const blocked=busy || (!addressPrompt && (disabled || storeClosed || (selected && total==null)));
-  const label=addressPrompt ?? (storeClosed ? translateCopy('Store closed') : !selected ? translateCopy('Select payment method')
+  const label=addressPrompt ?? (storeClosed ? translateCopy('Store closed') : !selected ? chooseLabel
     : amount ? translateUI('cart.placeOrderTotal',{value1:amount},'Place order | {value1}') : translateCopy(loading?'Checking total…':'Place order'));
   const app=upiApps.find(app=>`upi_app:${app.id}`===paymentMethod);
   const methodLabel=paymentMethod==='cod'?translateCopy('Cash'):paymentMethod?translateCopy(bankName && paymentMethod==='netbanking'?bankName:paymentMethodLabel(paymentMethod,upiApps)):'';

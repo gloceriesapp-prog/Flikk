@@ -113,7 +113,7 @@ function previewOrder(elapsed: number) {
     placed_at: at(0), packed_at: at(10_000),
     picked_up_at: pickedUp ? at(PLACED_MS + PICKUP_MS) : null, rider_arrived_at: null,
     delivered_at: stage.name === 'delivered' ? at(PLACED_MS + PICKUP_MS + DROP_MS) : null,
-    delivery_otp: stage.name === 'drop' ? '4821' : null, trip_id: null,
+    trip_id: null,
     order_items: sampleProducts.length ? sampleProducts.map((p, i) => ({
       id: `i${i}`, product_id: p.id, quantity: i + 1, unit_price_at_order: p.price, unit_at_order: p.weight,
       variant_id: p.defaultVariantId ?? null, products: { name: p.name, image_url: p.imageUrl ?? null, unit: p.weight },

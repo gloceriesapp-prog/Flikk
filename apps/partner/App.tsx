@@ -25,6 +25,7 @@ import { onSessionReset } from './src/store/sessionScope';
 import { useAuthStore } from './src/store/useAuthStore';
 import { AEONIK_FONT_FILES } from './src/theme/fonts';
 import { IncomingOrderAlert } from './src/features/incoming-order-alert/IncomingOrderAlert';
+import { useOrderRing } from './src/features/order-ring';
 import { primeOrderAlertSound } from './src/features/incoming-order-alert/playOrderAlertSound';
 import { OrderReminderBanner } from './src/features/order-expiry/components/OrderReminderBanner';
 import { useOrderExpiryWatcher } from './src/features/order-expiry/useOrderExpiryWatcher';
@@ -126,6 +127,8 @@ function AppContent() {
   // useOrderExpiryWatcher above — the watcher keeps running regardless,
   // DeliveryEarnedBanner below is what's actually gated by hasFullAccess.
   useDeliveryEarnedWatcher();
+  // Stops the closed-app ring once the app is open (features/order-ring).
+  useOrderRing(hasFullAccess);
 
   // Warms up the alert sound's audio session + buffers the file itself
   // well before any real order arrives — see playOrderAlertSound.ts's own

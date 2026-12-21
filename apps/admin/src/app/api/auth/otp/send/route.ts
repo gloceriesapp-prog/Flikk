@@ -2,13 +2,14 @@
 // point of the SOLE admin login — no prior session is required (and none
 // exists yet). middleware.ts keeps /api/auth/otp/* public for exactly this.
 // Throttled: 3 sends per minute for the one admin (claim_auth_budget,
-// migration 082).
+// migration 082), and no send at all while the wrong-guess budget is spent
+// (lib/otpWindow.ts).
 
 import { createHmac } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { adminUserId } from '@/lib/adminIdentity';
-import { issueOtp, maskEmail, otpRecipient, OTP_TTL_MINUTES } from '@/lib/adminOtp';
+import { issueOtp, maskEmail, otpRecipient, OtpLockedError, OTP_TTL_MINUTES } from '@/lib/adminOtp';
 
 const SENDS_PER_MINUTE = 3;
 
@@ -39,6 +40,14 @@ export async function POST() {
   try {
     await issueOtp(userId, recipient);
   } catch (err) {
+    if (err instanceof OtpLockedError) {
+      console.error('Admin sign-in locked: too many wrong codes in the last hour');
+      const minutes = Math.ceil(err.retryAfterSeconds / 60);
+      return NextResponse.json(
+        { error: `Too many wrong codes. Sign-in is locked for ${minutes} more minute${minutes === 1 ? '' : 's'}.` },
+        { status: 429, headers: { 'Retry-After': String(err.retryAfterSeconds) } },
+      );
+    }
     // Log the real SMTP failure so it's visible in the server terminal:
     // nodemailer sets .code (EAUTH = bad user/app-password, ETIMEDOUT/ESOCKET
     // = network/port 465 blocked) and .response (Gmail's reply). The client

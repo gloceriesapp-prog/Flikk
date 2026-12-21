@@ -1,0 +1,537 @@
+{
+  "_note": "NEEDS NATIVE REVIEW. Grocery search aliases: what people type (Kannada script, Kanglish, Indian-English) -> the English word used in product names. Seeded into localization_dictionary by migration 20261209100000; keep both in sync (backend/tests/sql/bilingual-search.sql checks the seed).",
+  "aliases": {
+    "sugar": [
+      "sakkare",
+      "sakre",
+      "sakkre",
+      "sakkari",
+      "ಸಕ್ಕರೆ",
+      "cheeni",
+      "chini"
+    ],
+    "toor dal": [
+      "togari bele",
+      "togaribele",
+      "thogari bele",
+      "togari",
+      "ತೊಗರಿ ಬೇಳೆ",
+      "ತೊಗರಿಬೇಳೆ",
+      "arhar dal",
+      "tuvar dal",
+      "tur dal"
+    ],
+    "atta": [
+      "godhi hittu",
+      "godi hittu",
+      "godhi",
+      "ಗೋಧಿ ಹಿಟ್ಟು",
+      "wheat flour",
+      "gehu atta",
+      "aata"
+    ],
+    "rice": [
+      "akki",
+      "ಅಕ್ಕಿ",
+      "chawal",
+      "chaval"
+    ],
+    "oil": [
+      "enne",
+      "yenne",
+      "ಎಣ್ಣೆ"
+    ],
+    "coconut oil": [
+      "kobbari enne",
+      "tengina enne",
+      "ಕೊಬ್ಬರಿ ಎಣ್ಣೆ",
+      "ತೆಂಗಿನ ಎಣ್ಣೆ"
+    ],
+    "sunflower oil": [
+      "surya kanthi enne",
+      "ಸೂರ್ಯಕಾಂತಿ ಎಣ್ಣೆ"
+    ],
+    "milk": [
+      "haalu",
+      "halu",
+      "ಹಾಲು",
+      "doodh",
+      "dudh"
+    ],
+    "curd": [
+      "mosaru",
+      "mosru",
+      "ಮೊಸರು",
+      "dahi",
+      "yogurt",
+      "yoghurt"
+    ],
+    "buttermilk": [
+      "majjige",
+      "ಮಜ್ಜಿಗೆ",
+      "chaas",
+      "chaach"
+    ],
+    "ghee": [
+      "tuppa",
+      "thuppa",
+      "ತುಪ್ಪ",
+      "desi ghee"
+    ],
+    "butter": [
+      "benne",
+      "ಬೆಣ್ಣೆ",
+      "makhan"
+    ],
+    "paneer": [
+      "panir",
+      "ಪನೀರ್",
+      "cottage cheese"
+    ],
+    "salt": [
+      "uppu",
+      "ಉಪ್ಪು",
+      "namak"
+    ],
+    "rava": [
+      "sooji",
+      "suji",
+      "semolina",
+      "ravai",
+      "ರವೆ",
+      "ರವಾ",
+      "bombay rava"
+    ],
+    "jaggery": [
+      "bella",
+      "ಬೆಲ್ಲ",
+      "gud",
+      "gur"
+    ],
+    "tea": [
+      "chaha",
+      "chai",
+      "ಚಹಾ",
+      "tea powder",
+      "tea leaves"
+    ],
+    "coffee": [
+      "kaapi",
+      "kapi",
+      "ಕಾಫಿ",
+      "filter coffee"
+    ],
+    "egg": [
+      "motte",
+      "ಮೊಟ್ಟೆ",
+      "anda",
+      "eggs"
+    ],
+    "chicken": [
+      "koli",
+      "kozhi",
+      "ಕೋಳಿ",
+      "murgi",
+      "chikan"
+    ],
+    "fish": [
+      "meenu",
+      "minu",
+      "ಮೀನು",
+      "machli"
+    ],
+    "mackerel": [
+      "bangude",
+      "bangdo",
+      "ಬಂಗುಡೆ"
+    ],
+    "sardine": [
+      "boothai",
+      "bhoothai",
+      "tarle",
+      "ಬೂತಾಯಿ"
+    ],
+    "prawns": [
+      "sigadi",
+      "yetti",
+      "ಸಿಗಡಿ",
+      "jhinga",
+      "shrimp"
+    ],
+    "mutton": [
+      "kuri mamsa",
+      "ಕುರಿ ಮಾಂಸ",
+      "goat meat"
+    ],
+    "onion": [
+      "eerulli",
+      "irulli",
+      "ಈರುಳ್ಳಿ",
+      "pyaaz",
+      "pyaz",
+      "kanda"
+    ],
+    "potato": [
+      "alugadde",
+      "aloo",
+      "alu",
+      "ಆಲೂಗಡ್ಡೆ",
+      "batata"
+    ],
+    "tomato": [
+      "tomato hannu",
+      "ಟೊಮೆಟೊ",
+      "tamatar",
+      "tamato"
+    ],
+    "garlic": [
+      "bellulli",
+      "ಬೆಳ್ಳುಳ್ಳಿ",
+      "lahsun"
+    ],
+    "ginger": [
+      "shunti",
+      "ಶುಂಠಿ",
+      "adrak"
+    ],
+    "green chilli": [
+      "hasi menasinakai",
+      "hasimenasu",
+      "ಹಸಿ ಮೆಣಸಿನಕಾಯಿ",
+      "hari mirch"
+    ],
+    "chilli powder": [
+      "menasina pudi",
+      "khara pudi",
+      "ಮೆಣಸಿನ ಪುಡಿ",
+      "lal mirch"
+    ],
+    "pepper": [
+      "menasu",
+      "kari menasu",
+      "ಕಾಳು ಮೆಣಸು",
+      "kali mirch"
+    ],
+    "turmeric": [
+      "arishina",
+      "arisina",
+      "ಅರಿಶಿನ",
+      "haldi"
+    ],
+    "coriander": [
+      "kottambari",
+      "kothambari",
+      "ಕೊತ್ತಂಬರಿ",
+      "dhania",
+      "dhaniya"
+    ],
+    "cumin": [
+      "jeerige",
+      "jeera",
+      "ಜೀರಿಗೆ"
+    ],
+    "mustard": [
+      "sasive",
+      "saasive",
+      "ಸಾಸಿವೆ",
+      "rai"
+    ],
+    "fenugreek": [
+      "menthya",
+      "ಮೆಂತ್ಯ",
+      "methi"
+    ],
+    "curry leaves": [
+      "karibevu",
+      "karibevina soppu",
+      "ಕರಿಬೇವು",
+      "kadi patta"
+    ],
+    "tamarind": [
+      "hunase",
+      "hunasehannu",
+      "ಹುಣಸೆ",
+      "imli"
+    ],
+    "coconut": [
+      "tengina kai",
+      "tenginakai",
+      "ತೆಂಗಿನಕಾಯಿ",
+      "nariyal"
+    ],
+    "banana": [
+      "balehannu",
+      "bale hannu",
+      "ಬಾಳೆಹಣ್ಣು",
+      "kela"
+    ],
+    "mango": [
+      "mavina hannu",
+      "mavu",
+      "ಮಾವಿನಹಣ್ಣು",
+      "aam"
+    ],
+    "lemon": [
+      "nimbe hannu",
+      "nimbe",
+      "ನಿಂಬೆ",
+      "nimbu"
+    ],
+    "apple": [
+      "sebu",
+      "ಸೇಬು",
+      "seb"
+    ],
+    "orange": [
+      "kittale",
+      "ಕಿತ್ತಳೆ",
+      "santra"
+    ],
+    "grapes": [
+      "drakshi",
+      "ದ್ರಾಕ್ಷಿ",
+      "angoor"
+    ],
+    "brinjal": [
+      "badane kai",
+      "badanekai",
+      "ಬದನೆಕಾಯಿ",
+      "baingan",
+      "eggplant"
+    ],
+    "beans": [
+      "hurali kai",
+      "huralikai",
+      "ಹುರುಳಿಕಾಯಿ"
+    ],
+    "cabbage": [
+      "ele kosu",
+      "elekosu",
+      "ಎಲೆಕೋಸು",
+      "patta gobi"
+    ],
+    "cauliflower": [
+      "hoo kosu",
+      "hookosu",
+      "ಹೂಕೋಸು",
+      "gobi"
+    ],
+    "carrot": [
+      "gajjari",
+      "ಗಜ್ಜರಿ",
+      "gajar"
+    ],
+    "cucumber": [
+      "southekai",
+      "sautekai",
+      "ಸೌತೆಕಾಯಿ",
+      "kheera"
+    ],
+    "ladies finger": [
+      "bende kai",
+      "bendekai",
+      "ಬೆಂಡೆಕಾಯಿ",
+      "bhindi",
+      "okra"
+    ],
+    "drumstick": [
+      "nugge kai",
+      "nuggekai",
+      "ನುಗ್ಗೆಕಾಯಿ",
+      "moringa"
+    ],
+    "spinach": [
+      "palak",
+      "palya soppu",
+      "ಪಾಲಕ್",
+      "basale soppu"
+    ],
+    "bitter gourd": [
+      "hagalakai",
+      "ಹಾಗಲಕಾಯಿ",
+      "karela"
+    ],
+    "pumpkin": [
+      "kumbalakai",
+      "ಕುಂಬಳಕಾಯಿ",
+      "kaddu"
+    ],
+    "green peas": [
+      "batani",
+      "ಬಟಾಣಿ",
+      "matar"
+    ],
+    "groundnut": [
+      "kadalekai",
+      "kadle kai",
+      "ಕಡಲೆಕಾಯಿ",
+      "peanut",
+      "mungfali"
+    ],
+    "chana dal": [
+      "kadale bele",
+      "kadalebele",
+      "ಕಡಲೆ ಬೇಳೆ",
+      "bengal gram"
+    ],
+    "moong dal": [
+      "hesaru bele",
+      "hesarubele",
+      "ಹೆಸರು ಬೇಳೆ",
+      "green gram dal"
+    ],
+    "urad dal": [
+      "uddina bele",
+      "uddu",
+      "ಉದ್ದಿನ ಬೇಳೆ",
+      "black gram"
+    ],
+    "dal": [
+      "bele",
+      "ಬೇಳೆ",
+      "daal"
+    ],
+    "poha": [
+      "avalakki",
+      "ಅವಲಕ್ಕಿ",
+      "flattened rice",
+      "beaten rice"
+    ],
+    "ragi": [
+      "ragi hittu",
+      "ರಾಗಿ",
+      "finger millet",
+      "nachni"
+    ],
+    "vermicelli": [
+      "shavige",
+      "semige",
+      "ಶ್ಯಾವಿಗೆ",
+      "sevai"
+    ],
+    "flour": [
+      "hittu",
+      "ಹಿಟ್ಟು"
+    ],
+    "maida": [
+      "maida hittu",
+      "ಮೈದಾ",
+      "all purpose flour"
+    ],
+    "besan": [
+      "kadale hittu",
+      "ಕಡಲೆ ಹಿಟ್ಟು",
+      "gram flour"
+    ],
+    "cashew": [
+      "godambi",
+      "godhambi",
+      "ಗೋಡಂಬಿ",
+      "kaju"
+    ],
+    "almond": [
+      "badami",
+      "ಬಾದಾಮಿ",
+      "badam"
+    ],
+    "raisins": [
+      "ona drakshi",
+      "ಒಣ ದ್ರಾಕ್ಷಿ",
+      "kishmish"
+    ],
+    "cardamom": [
+      "elakki",
+      "yelakki",
+      "ಏಲಕ್ಕಿ",
+      "elaichi"
+    ],
+    "cloves": [
+      "lavanga",
+      "ಲವಂಗ",
+      "laung"
+    ],
+    "cinnamon": [
+      "chakke",
+      "ಚಕ್ಕೆ",
+      "dalchini"
+    ],
+    "pickle": [
+      "uppinakai",
+      "uppinkai",
+      "ಉಪ್ಪಿನಕಾಯಿ",
+      "achar",
+      "achaar"
+    ],
+    "papad": [
+      "happala",
+      "ಹಪ್ಪಳ",
+      "pappadam"
+    ],
+    "bread": [
+      "bred",
+      "ಬ್ರೆಡ್",
+      "pav"
+    ],
+    "biscuit": [
+      "biscuits",
+      "ಬಿಸ್ಕೆಟ್",
+      "cookies"
+    ],
+    "soap": [
+      "sabunu",
+      "ಸಾಬೂನು",
+      "sabun"
+    ],
+    "detergent": [
+      "batte sabunu",
+      "washing powder"
+    ],
+    "toothpaste": [
+      "hallu pudi",
+      "ಟೂತ್‌ಪೇಸ್ಟ್"
+    ],
+    "water": [
+      "neeru",
+      "ನೀರು",
+      "pani"
+    ],
+    "matchbox": [
+      "benki potna",
+      "ಬೆಂಕಿಪೊಟ್ಟಣ",
+      "matchstick"
+    ],
+    "incense sticks": [
+      "agarbatti",
+      "oodabatti",
+      "ಊದುಬತ್ತಿ"
+    ],
+    "lamp oil": [
+      "deepada enne",
+      "ದೀಪದ ಎಣ್ಣೆ"
+    ],
+    "camphor": [
+      "karpoora",
+      "ಕರ್ಪೂರ",
+      "kapur"
+    ],
+    "noodles": [
+      "nudals",
+      "ನೂಡಲ್ಸ್"
+    ],
+    "ice cream": [
+      "aiskrim",
+      "ಐಸ್ ಕ್ರೀಮ್"
+    ],
+    "chocolate": [
+      "chaklet",
+      "chocklate",
+      "ಚಾಕೊಲೇಟ್"
+    ],
+    "honey": [
+      "jenu",
+      "jenu tuppa",
+      "ಜೇನುತುಪ್ಪ",
+      "shahad"
+    ]
+  }
+}

@@ -721,3 +721,35 @@ it('keeps the loaded map and GPS watch through address details and back without 
   await view.unmount();
  }finally{geo.requestLocationPermission=permission;}
 });
+
+it('blocks saving an out-of-coverage pin and offers a new location search', async () => {
+  mockCoverage.mockResolvedValue([]);
+  const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Outside area' }));
+  await settleTimers();
+  expect(view.getByText('Sorry, we’re not here yet')).toBeTruthy();
+  await pressConfirm(view);
+  expect(mockSetLocation).not.toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+it('keeps a failed coverage request separate from outside-service-area status', async () => {
+  mockCoverage.mockRejectedValue(new Error('offline'));
+  const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Selected place' }));
+  await settleTimers();
+  expect(view.getByText('Could not check this location')).toBeTruthy();
+  expect(view.queryByText('Sorry, we’re not here yet')).toBeNull();
+  mockCoverage.mockResolvedValue([{ id: 'store' }]);
+  await pressConfirm(view);
+  await settleTimers();
+  expect(mockSetLocation).not.toHaveBeenCalled();
+  await pressConfirm(view);
+  expect(mockSetLocation).toHaveBeenCalled();
+});
+
+it('remeasures the whole bottom stack when its content shrinks', async () => {
+  const view = await render(screen({ latitude: 13.2, longitude: 74.7 }));
+  await fireEvent(view.getByTestId('map'), 'onMapReady');
+  await layoutAddressCard(view, 280);
+  const expanded = view.getByTestId('map').props.mapPadding.bottom;
+  await layoutAddressCard(view, 190);
+  expect(view.getByTestId('map').props.mapPadding.bottom).toBe(expanded - 90);
+});

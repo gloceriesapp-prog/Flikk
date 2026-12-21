@@ -55,3 +55,27 @@ it('repeats only boundary cards around the hero-first collection', () => {
   expect(loop[1]).toMatchObject({ item: 'hero', index: 0, duplicate: false });
   expect(bentoLoopItems(['hero'])).toHaveLength(1);
 });
+
+it.each([360, 430])('fits the carousel panels to a %ipx screen', async (width) => {
+  const dimensions = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockReturnValue({ width, height: 900, scale: 3, fontScale: 1 });
+  try {
+    const { panelWidth, inset } = bentoCarouselMetrics(width);
+    expect(panelWidth + inset * 2).toBe(width);
+    const view = await render(<TodayGridView headerImageUrl="https://img/header" grid={grid(4)} onTap={jest.fn()} />);
+    expect(view.getAllByTestId(/^bento-panel-/)).toHaveLength(5);
+  } finally { dimensions.mockRestore(); }
+});
+
+it('keeps the hero first and all scheduled cards in order', async () => {
+  const view = await render(<TodayGridView headerImageUrl="https://img/header" grid={grid(4)} onTap={jest.fn()} />);
+  expect(view.getAllByTestId(/^bento-panel-/).map(node => node.props.testID)).toEqual([
+    'bento-panel-todays-catch', 'bento-panel-milk-breakfast', 'bento-panel-your-usuals',
+    'bento-panel-breakfast-ready', 'bento-panel-tea-coffee',
+  ]);
+});
+
+it('shows discounts as yellow badges and other tags as maroon pills', () => {
+  const { isDiscountTag } = jest.requireActual('../src/screens/home/today-grid/layout');
+  for (const tag of ['₹40 off', 'Up to 30%', 'Up to 33% OFF', '₹1,200 off']) expect(isDiscountTag(tag)).toBe(true);
+  for (const tag of ['Order by 5 AM', 'Malpe', 'From ₹20', 'Landed 6:40 AM', 'Trending']) expect(isDiscountTag(tag)).toBe(false);
+});

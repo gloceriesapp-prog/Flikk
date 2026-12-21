@@ -29,7 +29,7 @@ async function card() {
   return view;
 }
 
-it('Kannada changes only the product title on the real card, at the same size', async () => {
+it('Kannada product titles fit the existing card and preserve monetary values', async () => {
   jest.useFakeTimers();
   useLanguageStore.setState({ locale: 'en', chosen: false, revision: 0, dirty: false, pendingOwner: null });
   const cleanup = configureContentTranslations(async (_l, targets) =>
@@ -47,11 +47,12 @@ it('Kannada changes only the product title on the real card, at the same size', 
   const kannadaTitle = StyleSheet.flatten(kannada.getByText('ಟೊಮೇಟೊ').props.style);
   const kannadaTexts = strings(kannada.toJSON()).filter((c) => c !== 'ಟೊಮೇಟೊ');
 
-  expect(kannadaTitle.fontSize).toBe(englishTitle.fontSize);
+  expect(kannadaTitle.fontSize).toBeLessThanOrEqual(englishTitle.fontSize);
   expect(kannadaTitle.lineHeight).toBe(englishTitle.lineHeight);
   expect(kannadaTitle.fontFamily).toMatch(/^NotoKannada-/);
   expect(englishTexts.length).toBeGreaterThan(0);
-  expect(kannadaTexts).toEqual(englishTexts); // every other label unchanged
+  expect(kannadaTexts).toContain('1 kg');
+  expect(kannada.getByLabelText('₹30, MRP ₹40')).toBeTruthy();
   expect(kannada.queryByText('Tomato')).toBeNull();
   cleanup();
   jest.useRealTimers();

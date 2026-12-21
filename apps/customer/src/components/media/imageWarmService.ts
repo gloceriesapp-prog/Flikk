@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
+import { cardImageUri } from './imageSizes';
 import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { totalMemory } from 'expo-device';
 import { ImageWarmQueue } from './ImageWarmQueue';
 import { imageLoadingPolicy } from './imageLoadingPolicy';
 
-export const imageWarmQueue = new ImageWarmQueue(uri => Image.prefetch(uri, 'disk'));
+export const imageWarmQueue = new ImageWarmQueue(uri => Image.prefetch(cardImageUri(uri), 'disk'));
 let foreground = AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
 let online = true;
 let metered = false;

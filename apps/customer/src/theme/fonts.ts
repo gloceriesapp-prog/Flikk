@@ -12,10 +12,6 @@ export const APP_FONT = {
 } as const;
 
 export const APP_FONT_FILES = {
-  'Managed-Gilroy-Medium': require('../../assets/fonts/managed/Gilroy-Medium.ttf'),
-  'Managed-Gilroy-SemiBold': require('../../assets/fonts/managed/Gilroy-SemiBold.ttf'),
-  'Managed-Gilroy-Bold': require('../../assets/fonts/managed/Gilroy-Bold.ttf'),
-  'Managed-Gilroy-ExtraBold': require('../../assets/fonts/managed/Gilroy-ExtraBold.ttf'),
   [APP_FONT.regular]: require('../../assets/fonts/Figtree-Regular.ttf'),
   [APP_FONT.medium]: require('../../assets/fonts/Figtree-Medium.ttf'),
   [APP_FONT.semibold]: require('../../assets/fonts/Figtree-SemiBold.ttf'),
@@ -23,5 +19,5 @@ export const APP_FONT_FILES = {
   [APP_FONT.extrabold]: require('../../assets/fonts/Figtree-ExtraBold.ttf'),
 } as const;
 
-// Home Tab Content premium sections retain their requested Gilroy typography.
-export const MANAGED_FONT = { medium: 'Managed-Gilroy-Medium', semibold: 'Managed-Gilroy-SemiBold', bold: 'Managed-Gilroy-Bold', extrabold: 'Managed-Gilroy-ExtraBold' } as const;
+// Managed shelves share the released Figtree families with the rest of the app.
+export const MANAGED_FONT = APP_FONT;

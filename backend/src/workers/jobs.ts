@@ -16,6 +16,7 @@ import { expandDispatchOrRebroadcast } from '../lib/riderDispatch.js';
 import { runTripRefunds } from '../payments/tripRefunds.js';
 import { runCustomerNotifications } from '../notifications/worker.js';
 import { runStoreNoResponse } from '../jobs/storeNoResponse.js';
+import { runOrderSla } from '../jobs/orderSla.js';
 import { runStuckStateAlerts } from '../jobs/stuckStateAlerts.js';
 import { runCartReminders } from '../jobs/cartReminders.js';
 export const jobs: Jobs = {
@@ -39,6 +40,9 @@ export const queues: Record<string, (shouldStop: () => boolean) => Promise<unkno
   reservationExpiry: runReservationExpiry,
   // Orders a store never answered within delivery_settings' response window.
   storeNoResponse: (shouldStop) => runStoreNoResponse(shouldStop),
+  // Delivery SLA: delay prompts, re-offers, cancels before pickup, overdue
+  // alerts (migration 20261213090000; sla_mode alert_only records only).
+  orderSla: (shouldStop) => runOrderSla(shouldStop),
   // Refund jobs only exist after a real payment; without keys they would
   // lease and fail every poll, so they wait until Razorpay is configured.
   tripRefunds: async () => { if (paymentsConfigured) await runTripRefunds(); },

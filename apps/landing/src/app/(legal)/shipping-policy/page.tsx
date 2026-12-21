@@ -55,7 +55,6 @@ export default function ShippingPolicyPage() {
         <LegalList
           items={[
             "You can follow your order from placed, to packed, to out for delivery, to delivered in the app.",
-            "Your order has a delivery code shown in the app. Share it with the rider only when you receive your order — the rider needs it to complete the delivery.",
             "Please check your items at the door and report any problem through Help & Support.",
           ]}
         />

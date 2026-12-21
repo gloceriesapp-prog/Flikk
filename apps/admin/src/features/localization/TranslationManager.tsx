@@ -17,6 +17,8 @@ const ENTITIES: Entity[] = [
   'home_content',
   'product_option',
   'notification',
+  'store',
+  'home_tab',
 ];
 export function TranslationManager() {
   const [entity, setEntity] = useState<Entity>('ui'),

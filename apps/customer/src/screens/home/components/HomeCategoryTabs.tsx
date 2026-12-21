@@ -1,4 +1,5 @@
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 // Home's header category row: picture + label per tab, All first. Tapping a
 // tab swaps the Home body to that category in place (HomeScreen.tsx) instead

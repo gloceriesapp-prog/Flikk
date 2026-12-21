@@ -77,7 +77,7 @@ export default function TermsPage() {
 
       <LegalSection title="6. Delivery">
         <p>
-          Delivery areas, charges, timelines and the delivery code handover are described in our{" "}
+          Delivery areas, charges, timelines and handover are described in our{" "}
           <a className="underline" href={policyHref("shipping-policy")}>
             Delivery &amp; Shipping Policy
           </a>

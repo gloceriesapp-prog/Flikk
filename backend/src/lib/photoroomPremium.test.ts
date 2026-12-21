@@ -71,7 +71,7 @@ beforeEach(() => {
   Object.assign(db, { used: 0, cap: 300, imageUrl: 'https://images.gloceries.com/products/standard.webp', extras: [], category: 'Spices & Masala', attempts: [], updates: [], inserts: [] });
   stored.length = 0;
   photoroomCalls = [];
-  photoroomReply = async () => new Response(new Uint8Array(await frame(720, 810)), { status: 200 });
+  photoroomReply = async () => new Response(new Uint8Array(await frame(800, 1040)), { status: 200 });
   consoleSpy.mockClear();
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url === lib.PHOTOROOM_URL) {
@@ -126,23 +126,23 @@ describe('request and prompts', () => {
     expect(lib.PRESETS.studio.prompt).toBe('soft studio gradient, light neutral tones');
   });
 
-  it('asks for exactly 720x810 with the product fitted in the 648x668 safe box, centred', () => {
+  it('asks for exactly 800x1040 with the product fitted in the 720x856 safe box, centred', () => {
     const form = lib.editForm(new Blob(['x']), { preset: 'fruits_veg' });
-    expect(form.get('outputSize')).toBe('720x810');
+    expect(form.get('outputSize')).toBe('800x1040');
     expect(form.get('scaling')).toBe('fit');
     expect(form.get('removeBackground')).toBe('true');
     expect(form.get('horizontalAlignment')).toBe('center');
     expect(form.get('verticalAlignment')).toBe('center');
     expect(form.get('ignorePaddingAndSnapOnCroppedSides')).toBe('false');
-    expect([form.get('paddingLeft'), form.get('paddingRight'), form.get('paddingTop'), form.get('paddingBottom')]).toEqual(['36px', '36px', '71px', '71px']);
+    expect([form.get('paddingLeft'), form.get('paddingRight'), form.get('paddingTop'), form.get('paddingBottom')]).toEqual(['40px', '40px', '92px', '92px']);
     const { left, right, top, bottom } = lib.SAFE_PADDING;
-    expect([lib.FRAME.width - left - right, lib.FRAME.height - top - bottom]).toEqual([648, 668]);
-    expect(lib.FRAME).toEqual({ width: 720, height: 810 });
-    expect(lib.SAFE_PADDING).toEqual({ left: 36, right: 36, top: 71, bottom: 71 });
+    expect([lib.FRAME.width - left - right, lib.FRAME.height - top - bottom]).toEqual([720, 856]);
+    expect(lib.FRAME).toEqual({ width: 800, height: 1040 });
+    expect(lib.SAFE_PADDING).toEqual({ left: 40, right: 40, top: 92, bottom: 92 });
     // Every category preset gets the same frame and safe box.
     for (const preset of lib.CATEGORY_PRESET_IDS) {
       const f = lib.editForm(new Blob(['x']), { preset });
-      expect([f.get('outputSize'), f.get('paddingLeft'), f.get('paddingTop'), f.get('scaling')]).toEqual(['720x810', '36px', '71px', 'fit']);
+      expect([f.get('outputSize'), f.get('paddingLeft'), f.get('paddingTop'), f.get('scaling')]).toEqual(['800x1040', '40px', '92px', 'fit']);
     }
     expect(String(form.get('background.prompt'))).toContain(lib.REQUIRED_PROMPT);
   });
@@ -159,20 +159,20 @@ describe('request and prompts', () => {
     expect(form.get('background.imageFile')).toBeInstanceOf(Blob);
     expect(form.get('shadow.mode')).toBe('ai.soft');
     expect(form.get('background.prompt')).toBeNull();
-    expect(form.get('outputSize')).toBe('720x810');
+    expect(form.get('outputSize')).toBe('800x1040');
     const pad = lib.TEXT_PADDING;
     expect(pad.left >= lib.SAFE_PADDING.left && pad.right >= lib.SAFE_PADDING.right && pad.top >= lib.SAFE_PADDING.top && pad.bottom >= lib.SAFE_PADDING.bottom).toBe(true);
     expect(() => lib.editForm(new Blob(['x']), { preset: 'text' })).toThrow('headline background');
-    const ok = `data:image/png;base64,${(await sharp({ create: { width: 720, height: 810, channels: 3, background: '#eeeeee' } }).png().toBuffer()).toString('base64')}`;
+    const ok = `data:image/png;base64,${(await sharp({ create: { width: 800, height: 1040, channels: 3, background: '#eeeeee' } }).png().toBuffer()).toString('base64')}`;
     await expect(lib.headlineBackground(ok)).resolves.toBeInstanceOf(Blob);
     const wrong = `data:image/png;base64,${(await sharp({ create: { width: 500, height: 500, channels: 3, background: '#eeeeee' } }).png().toBuffer()).toString('base64')}`;
-    await expect(lib.headlineBackground(wrong)).rejects.toThrow('720x810');
+    await expect(lib.headlineBackground(wrong)).rejects.toThrow('800x1040');
     await expect(lib.headlineBackground('https://evil.test/x.png')).rejects.toThrow('missing');
   });
 
-  it('accepts only an exact 720x810 result', async () => {
-    await expect(lib.checkFrame(await frame(720, 810))).resolves.toBeUndefined();
-    await expect(lib.checkFrame(await frame(720, 720))).rejects.toThrow('not 720x810');
+  it('accepts only an exact 800x1040 result', async () => {
+    await expect(lib.checkFrame(await frame(800, 1040))).resolves.toBeUndefined();
+    await expect(lib.checkFrame(await frame(800, 800))).rejects.toThrow('not 800x1040');
   });
 
   it('cap and month boundary (India time)', () => {
@@ -207,10 +207,10 @@ describe('premium route', () => {
     expect(db.updates.filter((u) => u.table === 'products')).toHaveLength(1); // only the earlier "use standard"
   });
 
-  it('text headline needs valid words and its 720x810 background, and records them', async () => {
+  it('text headline needs valid words and its 800x1040 background, and records them', async () => {
     expect((await post({ action: 'generate', productId: PRODUCT, preset: 'text', headline: 'a\nb\nc' })).status).toBe(400);
     expect(photoroomCalls).toHaveLength(0);
-    const background = `data:image/png;base64,${(await sharp({ create: { width: 720, height: 810, channels: 3, background: '#EEF1F6' } }).png().toBuffer()).toString('base64')}`;
+    const background = `data:image/png;base64,${(await sharp({ create: { width: 800, height: 1040, channels: 3, background: '#EEF1F6' } }).png().toBuffer()).toString('base64')}`;
     const res = await post({ action: 'generate', productId: PRODUCT, preset: 'text', headline: 'Black friday', textColor: '#0B1026', color: '#EEF1F6', background });
     expect(res.status).toBe(200);
     expect(photoroomCalls[0].body.get('background.imageFile')).toBeInstanceOf(Blob);

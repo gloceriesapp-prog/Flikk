@@ -5,7 +5,7 @@ import { parseCustomerOnboarding } from '../src/features/customer-onboarding/api
 
 jest.mock('../src/features/customer-onboarding/CustomerOnboardingNavigator', () => {
   const MockText = jest.requireActual('react-native').Text;
-  return { CustomerOnboardingNavigator: ({ step }: { step: string }) => <MockText>Setup: {step}</MockText> };
+  return { CustomerOnboardingNavigator: () => <MockText>Setup: name</MockText> };
 });
 
 it('keeps existing and completed accounts in the normal app', async () => {
@@ -20,9 +20,9 @@ it('removes the icon loader immediately once the account is ready', async () => 
   expect(view.queryByRole('progressbar')).toBeNull();
   expect(view.getByText('Normal app')).toBeTruthy();
 });
-it.each(['name', 'age'] as const)('keeps an unfinished new account in the %s step', async step => {
+it.each(['name', 'age'] as const)('returns an unfinished %s account to the single name/email setup page', async step => {
   const view = await render(<CustomerAccountGate state={{ required: true, step, name: step === 'age' ? 'Asha' : null, age: null }} failed={false} onRetry={jest.fn()}><Text>Normal app</Text></CustomerAccountGate>);
-  expect(view.getByText(`Setup: ${step}`)).toBeTruthy();
+  expect(view.getByText('Setup: name')).toBeTruthy();
   expect(view.queryByText('Normal app')).toBeNull();
 });
 it('does not enter the app on a failed account lookup and provides retry', async () => {

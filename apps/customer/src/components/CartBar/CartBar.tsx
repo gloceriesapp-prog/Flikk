@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { cartPreviewItems } from './cartPreviewItems';
 import { useWelcomeDelivery, welcomeDeliveryMessage } from '../../features/welcome-delivery/useWelcomeDelivery';
 import { useWindowDimensions } from 'react-native';
@@ -27,7 +27,16 @@ export function CartBar({ onBeforeNavigate }: Props) {
   const recentItemIds = useCartStore(state => state.recentItemIds);
   const previewItems = useMemo(() => cartPreviewItems(items, recentItemIds), [items, recentItemIds]);
   const queryClient = useQueryClient();
-  if (totalQuantity === 0) return null;
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const customerId = useAuthStore((state) => state.customerId);
+  const hasItems = totalQuantity > 0;
+  // Warm the address book as soon as the cart bar shows, so opening the cart
+  // can ask for the bill straight away instead of first waiting for the
+  // addresses. Skipped when the cached list is still fresh.
+  useEffect(() => {
+    if (hasItems && accessToken) void queryClient.prefetchQuery({ queryKey: ['addresses', customerId], queryFn: fetchAddresses });
+  }, [hasItems, accessToken, customerId, queryClient]);
+  if (!hasItems) return null;
 
   const openCart = () => {
     onBeforeNavigate?.();

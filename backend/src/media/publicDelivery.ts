@@ -8,7 +8,7 @@ import { readPublicImage } from './publicImages.js';
 
 export function publicObjectKey(folder: string, file: string): string {
   if (!PUBLIC_FOLDERS.some(allowed => allowed === folder) ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i.test(file))
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:-r)?\.webp$/i.test(file))
     throw new AppError(404, 'IMAGE_NOT_FOUND', 'Image unavailable.');
   return `${folder}/${file}`;
 }

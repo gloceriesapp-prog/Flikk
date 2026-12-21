@@ -1,3 +1,4 @@
+import { CatalogueName } from '../../../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { Pressable, View } from 'react-native';
@@ -21,7 +22,7 @@ export function FestivalStoreCard({ store, onPress }: { store: NearbyStore; onPr
         </View>
       </View>
       <View className="p-4">
-        <Text numberOfLines={1} className="text-[15px] font-bold text-ink">{store.name}</Text>
+        <Text numberOfLines={1} className="text-[15px] font-bold text-ink"><CatalogueName entity="store" id={store.id} name={store.name} /></Text>
         <Text numberOfLines={1} className="mt-1 text-[12px] text-ink/60">{store.locality || store.distanceLabel || 'Nearby shop'}</Text>
         {!store.isOpen && store.openTime && <Text numberOfLines={1} className="mt-1 text-[11px] text-ink/55">{translateUI("ui.3c4fd6be3a05205e", undefined, "Opens ")}{store.openTime}</Text>}
         <View className="mt-4 flex-row items-center justify-between rounded-xl bg-[#F3F4F6] px-3 py-2.5">

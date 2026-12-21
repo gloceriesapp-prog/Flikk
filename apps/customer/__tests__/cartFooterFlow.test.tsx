@@ -1,3 +1,4 @@
+jest.mock('../src/api/appConfig',()=>({useCopy:()=>'Select payment method'}));
 import { render, fireEvent } from '@testing-library/react-native';
 import { CartPaymentBar } from '../src/screens/cart/components/CartPaymentBar';
 import { CartFooterAddress } from '../src/screens/cart/components/CartFooterAddress';

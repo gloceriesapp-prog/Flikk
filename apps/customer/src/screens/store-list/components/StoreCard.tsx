@@ -1,3 +1,4 @@
+import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
@@ -210,7 +211,7 @@ export function StoreCard({ store }: Props) {
               text-[#111111]
             "
           >
-            {store.name}
+            <CatalogueName entity="store" id={store.id} name={store.name} />
           </Text>
 
           {/* ADDRESS */}

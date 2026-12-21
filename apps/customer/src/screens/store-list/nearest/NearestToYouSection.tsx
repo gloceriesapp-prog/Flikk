@@ -1,3 +1,4 @@
+import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
@@ -226,7 +227,7 @@ function NearestStoreCard({
               text-[#111111]
             "
           >
-            {store.name}
+            <CatalogueName entity="store" id={store.id} name={store.name} />
           </Text>
 
           {/* DISTANCE + STATUS */}

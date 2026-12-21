@@ -58,7 +58,9 @@ async function sources(
     category: 'categories',
     section: 'home_sections',
     product_option: 'product_options',
-  }[entity];
+    store: 'stores',
+    home_tab: 'home_tabs',
+  }[entity]!;
   const id = entity === 'section' ? 'key' : 'id';
   const fields =
     entity === 'product' ? 'name,description' : entity === 'section' ? 'title,subtitle' : 'name';

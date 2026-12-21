@@ -23,13 +23,14 @@ import {
   type OrderStatus,
 } from '../lib/orderStateMachine.js';
 import { notifyStoresOfNewOrder } from '../payments/newOrderPush.js';
-import { customerDeliveryCodes, completeDelivery, verifyDelivery } from '../orders/deliveryCodes.js';
+import { completeDelivery, verifyDelivery } from '../orders/deliveryCodes.js';
 import { notifyStoresOfDelivery } from '../orders/deliveredPush.js';
 import { isRiderCancelReasonCode } from '../lib/cancelReasons.js';
 import { isRiderDeliveryFailureReasonCode } from '../lib/deliveryFailureReasons.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from './stores.js';
 import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib/buyItAgain.js';
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
+import { notifySlaCancelled, type SlaCancelled } from '../jobs/orderSla.js';
 import { assertPaymentMethodAvailable } from '../payments/availability.js';
 import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { resolvePreorder } from '../lib/preorders.js';
@@ -252,6 +253,23 @@ ordersRouter.get('/reorder-items', requireAuth, requireRole('customer'), async (
   }
 });
 
+// "Cancel & refund" after the delay prompt (migration 20261213090000): the
+// SLA's guarded cancel, own order only, only before pickup.
+ordersRouter.post('/:id/cancel-delayed', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try {
+    const { data, error } = await supabase.rpc('customer_cancel_delayed_order', { p_order: req.params.id, p_customer: req.user!.id });
+    if (error?.code === 'P0404') throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    if (error?.code === 'P0409') throw new AppError(409, 'ORDER_NOT_CANCELLABLE', error.message);
+    if (error) throw error;
+    const cancelled = (data?.cancelled ?? []) as SlaCancelled[];
+    if (!cancelled.length) throw new AppError(409, 'ORDER_NOT_CANCELLABLE', 'Your order is already on its way');
+    void notifySlaCancelled(cancelled);
+    res.json({ cancelled: cancelled.map(c => c.order_id) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
   try {
     // RLS (via a user-scoped client) is the real enforcement; service-role fetch
@@ -296,9 +314,8 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
       rider = riderRow ? { ...riderRow, deliveries: deliveries ?? 0 } : null;
     }
 
-    const codes = u.role === 'customer' ? await customerDeliveryCodes(u.id,[data.id]) : new Map<string,string>();
     res.set('Cache-Control','private, no-store');
-    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), delivery_otp: codes.get(data.id) ?? null, riders: rider });
+    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), riders: rider });
   } catch (err) {
     next(err);
   }
@@ -405,7 +422,7 @@ ordersRouter.patch(
         }
         const { data: cancelled, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
         if (readError) throw readError;
-        res.json({ ...cancelled, delivery_otp: null });
+        res.json(cancelled);
         return;
       }
 
@@ -428,7 +445,7 @@ ordersRouter.patch(
           if (tripError) throw new AppError(409, 'TRIP_CHANGED', 'Refresh this trip before retrying.');
           const { data: failed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
           if (readError) throw readError;
-          res.json({ ...failed, delivery_otp: null });
+          res.json(failed);
           return;
         }
         // REUSE orders.cancel_reason — status ('failed' vs 'cancelled')
@@ -456,9 +473,6 @@ ordersRouter.patch(
         if (!result) throw new AppError(409, 'ORDER_CHANGED', 'The order changed. Refresh before retrying.');
         updated = result;
       }
-      // delivery_otp on orders is permanently null; only customer-owned reads
-      // may project a code from the private delivery_codes table.
-      updated.delivery_otp = null;
 
       // The rider search normally started when the store accepted (worker,
       // lib/riderDispatch.ts). On packed: start it now if it hasn't started

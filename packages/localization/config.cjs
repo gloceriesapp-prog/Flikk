@@ -25,6 +25,8 @@ const FIELDS = Object.freeze({
   product_option: ['name'],
   ui: ['message'],
   notification: ['title', 'body'],
+  store: ['name'],
+  home_tab: ['name'],
 });
 function fieldsFor(entity) {
   return Object.hasOwn(FIELDS, entity) ? FIELDS[entity] : undefined;

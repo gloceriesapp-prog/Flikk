@@ -2,13 +2,26 @@ import {
   renderMessage,
   sourceKey,
   type MessageValues,
+  type MessageOverride,
 } from '../../../../../packages/localization/engine.cjs';
+import type { Locale } from '../../../../../packages/localization/config.cjs';
 import { useLanguageStore } from './store';
 export { useLocale } from './store';
-// Language changes only product titles (content/ContentText). App copy stays
-// English in every language so layout, wrapping and text size never shift.
+const overrides: Partial<Record<Locale, Record<string, MessageOverride>>> = {};
+export function installUiTranslations(
+  locale: Locale,
+  messages: Record<string, MessageOverride>,
+  fromCache = false,
+) {
+  if (fromCache && overrides[locale]) return;
+  if (JSON.stringify(overrides[locale]) !== JSON.stringify(messages)) {
+    overrides[locale] = messages;
+    useLanguageStore.getState().bumpUiRevision();
+  }
+}
 export function translateUI(key: string, values?: MessageValues, fallback = ''): string {
-  return renderMessage('en', key, values, fallback);
+  const locale = useLanguageStore.getState().locale;
+  return renderMessage(locale, key, values, fallback, overrides[locale]);
 }
 // Explicitly for trusted UI copy/admin labels, never customer names or addresses.
 export function translateCopy(source: string): string {
@@ -18,5 +31,5 @@ export function translateCopy(source: string): string {
 
 // React render subscription; changing language never remounts navigation.
 export function useLanguageRender() {
-  return useLanguageStore((state) => state.locale);
+  return useLanguageStore((state) => `${state.locale}:${state.uiRevision}`);
 }

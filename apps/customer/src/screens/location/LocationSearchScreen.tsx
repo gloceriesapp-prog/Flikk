@@ -778,6 +778,15 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
         </View>}
 
+        {mapLoaded && hasSelectedPin && <View pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
+          <View style={{ maxWidth: '100%', backgroundColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Text style={{ fontSize: 14, color: coverage === 'unavailable' ? '#CF174C' : '#111111', textAlign: 'center' }}>
+              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? 'Your order will be delivered here' : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
+            </Text>
+          </View>
+          <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
+        </View>}
+
         {/* Title is its own absolutely-centered layer (not a flex sibling
             of the back button) so it centers on the screen regardless of
             the back button's width — a flex-row would center it in the

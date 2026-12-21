@@ -17,6 +17,19 @@ it('managers can toggle shop availability, but cannot change identity or the pay
   for (const [path,body] of [['/store',{pan_number:'ABCDE1234F'}],['/payout-account',{}],['/store-document-photo',{}]] as const) expect((await invoke(guard,path,body)).error).toMatchObject({code:'OWNER_REQUIRED',status:403});
   expect((await invoke(guard,'/products',{name:'Item'})).error).toBeUndefined();
 });
+it('the manager guard cannot be skipped by letter case, a trailing slash or doubled slashes', async () => {
+  const guard = partnerRouter.stack[4]!.handle as RequestHandler;
+  for (const path of ['/Payout-Account','/PAYOUT-ACCOUNT/','/payout-account/','//payout-account','/Payout-Account/Validate-UPI','/Store-Document-Photo','/store-document-photo/'])
+    expect((await invoke(guard,path,{},'PUT')).error, path).toMatchObject({code:'OWNER_REQUIRED',status:403});
+  for (const path of ['/Store','/store/','/STORE//'])
+    expect((await invoke(guard,path,{pan_number:'ABCDE1234F'},'PATCH')).error, path).toMatchObject({code:'OWNER_REQUIRED',status:403});
+  expect((await invoke(guard,'/Store/',{is_active:false},'PATCH')).error).toBeUndefined();
+});
+it('PUT /payout-account refuses a manager inside the handler as well', async () => {
+  const route = partnerRouter.stack.find(layer => layer.route?.path === '/payout-account' && (layer.route as unknown as {methods:Record<string,boolean>}).methods.put)!.route!;
+  const { error } = await invoke(route.stack.at(-1)!.handle as RequestHandler,'/payout-account',{upi_id:'x@bank'},'PUT');
+  expect(error).toMatchObject({code:'OWNER_REQUIRED',status:403});
+});
 it('fences private document upload before image parsing even though onboarding mounts first', async () => {
   const guard = storeOnboardingRouter.stack.find(layer => layer.route?.path === '/store-document-photo')!.route!.stack[1]!.handle as RequestHandler;
   expect((await invoke(guard,'/store-document-photo')).error).toMatchObject({code:'OWNER_REQUIRED',status:403});

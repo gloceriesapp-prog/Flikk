@@ -15,6 +15,7 @@ import clsx from 'clsx';
 import { CommissionSettingsCard } from '@/components/settings/CommissionSettingsCard';
 import { WelcomeDeliverySettings } from '@/features/welcome-delivery/WelcomeDeliverySettings';
 import { DeliveryWindowsCard } from '@/components/settings/DeliveryWindowsCard';
+import { OrderSlaCard } from '@/components/settings/OrderSlaCard';
 import { fetchDeliverySettings, minuteToTimeInput, timeInputToMinute, type DeliverySettings } from '@/lib/supabase/deliverySettings';
 import { toast } from '@/components/ui/Toast';
 
@@ -676,6 +677,7 @@ export default function SettingsPage() {
 
       <WelcomeDeliverySettings onApplyFixedPricing={() => setDraft(current => current ? { ...current, flatDeliveryFee: '27', handlingFee: '6.7', freeDeliveryHandlingFee: '9', extraStopFee: '0', deliveryFeeTiers: [] } : current)} />
       <DeliveryWindowsCard />
+      <OrderSlaCard />
       <CommissionSettingsCard />
     </form>
   );

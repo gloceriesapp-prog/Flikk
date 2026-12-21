@@ -1,8 +1,8 @@
 // One order line within a settlement's full history — Order ID, date/time,
-// and a real commission breakdown (gross → commission deducted → net).
+// and what the store gets for it (no commission or fee shown).
 
 import { Text, View } from 'react-native';
-import { formatCommissionPercent, type ApiPayoutOrder } from '../../../api/payouts';
+import { type ApiPayoutOrder } from '../../../api/payouts';
 
 interface Props {
   order: ApiPayoutOrder;
@@ -30,9 +30,6 @@ function formatOrderDateTime(deliveredAt: string): string {
 }
 
 export function PayoutOrderHistoryRow({ order, isLast }: Props) {
-  // The rate this order was really charged — from the API, else from its own
-  // amounts (sample rows), never a hard-coded percentage.
-  const rate = order.commissionRate ?? (order.grossAmount > 0 ? order.commissionAmount / order.grossAmount : 0);
   return (
     <View className={`py-3.5 ${isLast ? '' : 'border-b border-black/5'}`}>
       {/* Top Row: Order ID (Left), Formatted Date & Time (Right) */}
@@ -46,16 +43,8 @@ export function PayoutOrderHistoryRow({ order, isLast }: Props) {
         </Text>
       </View>
 
-      {/* Bottom Breakdown Row: Total – Commission (rate) = Net */}
+      {/* What the store gets for this order. No commission or fee shown. */}
       <View className="mt-1.5 flex-row items-center gap-1.5">
-        <Text className="text-[12.5px] font-medium text-ink/50" style={{ fontVariant: ['tabular-nums'] }}>
-          ₹{order.grossAmount.toLocaleString('en-IN')}
-        </Text>
-
-        <Text className="text-[12.5px] font-medium text-ink/40">
-          − ₹{order.commissionAmount.toLocaleString('en-IN')} ({formatCommissionPercent(rate)} fee)
-        </Text>
-
         <View className="ml-auto flex-row items-center gap-1">
           <Text className="text-[13.5px] font-semibold text-emerald-700/70">You get</Text>
           <Text className="text-[13.5px] font-semibold text-emerald-600" style={{ fontVariant: ['tabular-nums'] }}>
@@ -68,9 +57,10 @@ export function PayoutOrderHistoryRow({ order, isLast }: Props) {
   );
 }
 
-// "GST on fee ₹0.69 · TCS ₹1.50 · TDS ₹0.30", only the deductions that apply.
+// "TCS ₹1.50 · TDS ₹0.30", only the tax deductions that apply (the fee's GST
+// is part of the commission, which partners are not shown).
 function taxLine(order: ApiPayoutOrder): string | null {
-  const parts = ([['GST on fee', order.gstOnCommissionPaise], ['TCS', order.tcsPaise], ['TDS', order.tdsPaise]] as const)
+  const parts = ([['TCS', order.tcsPaise], ['TDS', order.tdsPaise]] as const)
     .filter(([, paise]) => (paise ?? 0) > 0)
     .map(([label, paise]) => `${label} ₹${((paise ?? 0) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`);
   return parts.length ? parts.join(' · ') : null;

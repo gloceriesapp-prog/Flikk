@@ -2,6 +2,14 @@ import { supabase } from '../db/supabase.js';
 import { logger } from '../lib/logger.js';
 import { metrics } from '../observability/metrics.js';
 
+// logger.error only reaches Sentry when the line carries an `err`
+// (lib/logger.ts). These states mean money is owed to a customer or a store,
+// so they must page someone, not only sit in the log. Named so each class
+// groups as its own Sentry issue.
+export class OperatorAlert extends Error {
+  constructor(message: string) { super(message); this.name = 'OperatorAlert'; }
+}
+
 // Issue #26: a loud, pipeline-friendly alert on money/dispatch states that
 // have gone stuck. No paid SaaS — just a metric the founder's Prometheus can
 // alert on and a WARN/ERROR structured log the log pipeline can page on.
@@ -82,6 +90,7 @@ export async function runStuckStateAlerts(
   metrics.gauge('flikk_payment_pending_overdue', unconfirmed.count ?? 0);
   metrics.gauge('flikk_payment_unpaid_fulfilment', advancedUnpaid.count ?? 0);
   if ((captures.count ?? 0) + (unconfirmed.count ?? 0) + (advancedUnpaid.count ?? 0) > 0) logger.error({
+    err: new OperatorAlert('Payment reconciliation requires operator review'),
     unmatchedCaptures: captures.count, overduePayments: unconfirmed.count, unpaidFulfilment: advancedUnpaid.count,
   }, 'Payment reconciliation requires operator review');
   const refunds = summarizeStuckRefunds(refundRows, now, STUCK_REFUND_MINUTES * 60_000);
@@ -97,10 +106,10 @@ export async function runStuckStateAlerts(
   metrics.gauge('flikk_store_deliveries_unearned', Number(m.unearned_deliveries ?? 0));
   metrics.gauge('flikk_store_earning_mismatches', Number(m.earning_mismatches ?? 0));
   if (Number(m.overdue_payouts ?? 0) > 0) {
-    logger.error({ stores: m.overdue_payouts, overduePaise: m.overdue_paise }, 'Store payouts overdue: pay and record them on the Store payouts page');
+    logger.error({ err: new OperatorAlert('Store payouts overdue'), stores: m.overdue_payouts, overduePaise: m.overdue_paise }, 'Store payouts overdue: pay and record them on the Store payouts page');
   }
   if (Number(m.unearned_deliveries ?? 0) + Number(m.earning_mismatches ?? 0) > 0) {
-    logger.error({ unearnedDeliveries: m.unearned_deliveries, earningMismatches: m.earning_mismatches }, 'Store ledger needs review');
+    logger.error({ err: new OperatorAlert('Store ledger needs review'), unearnedDeliveries: m.unearned_deliveries, earningMismatches: m.earning_mismatches }, 'Store ledger needs review');
   }
   if (Number(m.negative_balances ?? 0) > 0) {
     logger.warn({ stores: m.negative_balances }, 'Stores owe money back; it comes off their next payout');
@@ -111,7 +120,7 @@ export async function runStuckStateAlerts(
   metrics.gauge('flikk_stuck_dispatch_unassigned', dispatchExhausted);
 
   if (refunds.needingAction > 0) {
-    logger.error({ needingAction: refunds.needingAction }, 'Refunds need manual action (failed/manual_required)');
+    logger.error({ err: new OperatorAlert('Refunds need manual action'), needingAction: refunds.needingAction }, 'Refunds need manual action (failed/manual_required)');
   }
   if (refunds.processingStuck > 0) {
     logger.warn({ processingStuck: refunds.processingStuck, thresholdMinutes: STUCK_REFUND_MINUTES }, 'Refund jobs stuck in flight past threshold');

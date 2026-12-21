@@ -11,8 +11,8 @@ import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppIcon } from '../../components/AppIcon';
-import { colors } from '../../theme/tokens';
-import { cancelOrder, type ApiOrder } from '../../api/orders';
+import { actionColors, colors } from '../../theme/tokens';
+import { cancelDelayedOrder, cancelOrder, type ApiOrder } from '../../api/orders';
 import { cancelTrip, type TripCancellation, type ApiTrip } from '../../api/trips';
 import { useTracking } from './state/useTracking';
 import { TrackingFeedback } from './components/TrackingFeedback';
@@ -70,6 +70,10 @@ function TrackingDetails({ navigation, route }: Props) {
   const [cancellationResult, setCancellationResult] = useState<TripCancellation>();
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [keepWaiting, setKeepWaiting] = useState(false);
+  // The SLA's late-order message (push opens this screen): keep waiting, or
+  // cancel with a full refund while the order is still at the store.
+  const delayedLeg = (isTrip ? legs : order ? [order] : []).find(l => l.sla_prompted_at && isCancellable(l.status) && !l.picked_up_at);
   // Mirrors the old CancelOrderCard render guards: a single order is
   // cancellable while placed/packed; a trip while at least one leg is still
   // cancellable and no leg has moved past that window (bar already-cancelled
@@ -111,6 +115,30 @@ function TrackingDetails({ navigation, route }: Props) {
     },
   });
 
+  const delayCancel = useMutation({
+    mutationFn: (id: string) => cancelDelayedOrder(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: isTrip ? ['trip-live', orderId, customerId] : ['order-live', orderId, customerId] });
+      void queryClient.invalidateQueries({ queryKey: ['my-orders', customerId] });
+      void queryClient.invalidateQueries({ queryKey: isTrip ? ['trip', orderId, customerId] : ['order', orderId, customerId] });
+    },
+    onError: () => Alert.alert('Could not cancel', 'Your order may already be on its way. Refresh tracking to check.'),
+  });
+  const delayPrompt = delayedLeg && canCancel && !keepWaiting ? (
+    <View className="w-full gap-3 rounded-2xl bg-white p-4">
+      <Text className="text-[15px] font-semibold text-ink">{translateUI("ui.b887d8f4b8d2ddf1", undefined, "Your order is taking longer than usual")}</Text>
+      <Text className="text-[13.5px] text-gray-500">{translateUI("ui.f65483e050f6c74b", undefined, "Keep waiting, or cancel now for a full refund.")}</Text>
+      <View className="flex-row gap-2">
+        <Pressable accessibilityRole="button" onPress={() => setKeepWaiting(true)} className="flex-1 items-center rounded-xl border border-gray-200 py-2.5">
+          <Text className="text-[14px] font-semibold text-ink">{translateUI("ui.b9ad2e4e8954b13e", undefined, "Keep waiting")}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" disabled={delayCancel.isPending} onPress={() => delayCancel.mutate(delayedLeg.id)} className="flex-1 items-center rounded-xl py-2.5" style={{ backgroundColor: actionColors.fill }}>
+          <Text className="text-[14px] font-semibold text-white">{translateUI("ui.c004de14d480da1a", undefined, "Cancel & refund")}</Text>
+        </Pressable>
+      </View>
+    </View>
+  ) : null;
+
   return (
     <View className="flex-1 bg-[#F1F2F4]">
       {/* Dark (black) status-bar icons on both iOS and Android — the screen's
@@ -140,6 +168,7 @@ function TrackingDetails({ navigation, route }: Props) {
 
           return (
             <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
+              {delayPrompt}
               <OrderInfoCard order={leg} hideRefund />
               <TripCancellationResult result={cancellationDetails} refund={trip?.cancellation_refund} />
 
@@ -158,8 +187,9 @@ function TrackingDetails({ navigation, route }: Props) {
         })()
       ) : (
         <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
+          {delayPrompt}
           {/* On the way with a rider: the map, then the rider card (minutes,
-              call, delivery code), which replaces the status card. Delivered
+              call), which replaces the status card. Delivered
               by a rider: the delivered card (time taken, rating, call). Every other
               state keeps the status card above the map and the plain rider card. */}
           {order!.status === 'out_for_delivery' && order!.riders ? <>

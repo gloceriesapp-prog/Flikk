@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TranslateLanguageIcon } from '../../components/icons/TranslateLanguageIcon';
 import { useAuthStore } from '../../store/useAuthStore';
-import { LanguagePopover, type LanguageAnchor } from './LanguagePopover';
-import { CUSTOMER_LOCALES, useLanguageStore } from './store';
+import { LANGUAGE_OPTIONS, LanguagePopover, type LanguageAnchor } from './LanguagePopover';
+import { useLanguageStore } from './store';
 export function LanguageSettingsCard() {
   useLanguageRender();
   const locale = useLanguageStore((s) => s.locale);
   const [anchor, setAnchor] = useState<LanguageAnchor | null>(null);
-  const selected = CUSTOMER_LOCALES.find((row) => row.code === locale) ?? CUSTOMER_LOCALES[0];
+  const selected = LANGUAGE_OPTIONS.find((row) => row.code === locale) ?? LANGUAGE_OPTIONS[0];
   return (
     <View className="rounded-3xl bg-white px-4 py-2">
       <Pressable
@@ -22,9 +22,8 @@ export function LanguageSettingsCard() {
         className="min-h-[52px] flex-row items-center gap-3"
       >
         <TranslateLanguageIcon size={22} />
-        <Text className="flex-1 text-[15px] font-semibold text-ink">
-          {translateUI('ui.a4fe65264ef7dbb3', undefined, 'Language')}
-        </Text>
+        {/* Bilingual on purpose: findable whichever language is on. */}
+        <Text className="flex-1 text-[15px] font-semibold text-ink">Language / ಭಾಷೆ</Text>
         <Text className="text-[14px] text-ink/70">{selected.nativeName}</Text>
       </Pressable>
       {anchor && (

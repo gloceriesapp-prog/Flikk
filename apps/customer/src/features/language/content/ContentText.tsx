@@ -1,4 +1,4 @@
-import { LocalizedText as Text } from '../LocalizedText';
+import { Text } from 'react-native';
 import { useEffect, useSyncExternalStore } from 'react';
 import { type TextProps } from 'react-native';
 import type { Entity } from '../../../../../../packages/localization/config.cjs';
@@ -10,10 +10,7 @@ export function useContentText(
   field: string,
   source: string,
 ): string {
-  // Only product titles are translated; every other field shows its source.
-  const productTitle = entity === 'product' && field === 'name';
-  const current = useLocale();
-  const locale = productTitle ? current : 'en';
+  const locale = useLocale();
   const value = useSyncExternalStore(
     (listener) => subscribeContent(locale, entity, entityId, listener),
     () => contentText(locale, entity, entityId, field, source),

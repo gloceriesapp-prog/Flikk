@@ -1,8 +1,7 @@
 // MSG91 sends the login OTP SMS (customer, partner and rider apps). Supabase
 // Auth still generates and verifies the code; the Send SMS hook
 // (auth/sendSmsHook.ts) hands it to this module, which only delivers it
-// through the DLT-approved template. Delivery OTPs at the doorstep are a
-// separate, in-app code (lib/deliveryOtp.ts) and never pass through here.
+// through the DLT-approved template. There is no doorstep delivery code.
 //
 // Default is MSG91's SMS Flow API: it sends the SMS-section template
 // (MSG91 -> SMS -> Templates, "Verified by DLT") and fills its ##OTP##
