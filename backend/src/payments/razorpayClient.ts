@@ -29,7 +29,7 @@ export function toPaise(rupees: unknown): number {
 export function checkoutReceipt(targetId: string) { return `gl_${targetId.replace(/-/g, '')}`; }
 export function refundRequestKey(key: string) { return `gl_${crypto.createHash('sha256').update(key).digest('hex').slice(0, 32)}`; }
 export interface RazorpayOrder { id: string; amount: number; currency: string; receipt: string; status: string; notes?: Record<string, string>; }
-export interface RazorpayPayment { id: string; order_id: string; amount: number; currency: string; status: string; captured: boolean; }
+export interface RazorpayPayment { id: string; order_id: string; amount: number; currency: string; status: string; captured: boolean; created_at?: number; }
 export interface RazorpayUpiIntent { razorpay_payment_id: string; link: string; }
 export interface RazorpayRefund { id: string; payment_id: string; amount: number; status: string; receipt?: string; notes?: Record<string, string>; }
 async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers?: Record<string,string>): Promise<T> {
@@ -67,6 +67,13 @@ export async function getOrderPayments(id: string): Promise<RazorpayPayment[]> {
   return result.items;
 }
 export function getProviderPayment(id: string) { return call<RazorpayPayment>('GET', `/payments/${encodeURIComponent(id)}`); }
+// Documented capture API (POST /v1/payments/:id/capture, amount + currency):
+// only an `authorized` payment can be captured. Used only as a safety net
+// when dashboard auto-capture did not run (recovery.ts captureIfPayable).
+export function captureProviderPayment(id: string, amountPaise: number) {
+  if (!/^pay_[A-Za-z0-9]+$/.test(id) || !Number.isSafeInteger(amountPaise) || amountPaise <= 0) throw new Error('Invalid capture request');
+  return call<RazorpayPayment>('POST', `/payments/${encodeURIComponent(id)}/capture`, { amount: amountPaise, currency: 'INR' });
+}
 // Razorpay test instructions use simulated VPAs. Real UPI apps cannot pay
 // those addresses; never send a test-mode instruction to an installed app.
 export function requireLiveUpiIntent(mode: string = env.razorpayEnv): void {
