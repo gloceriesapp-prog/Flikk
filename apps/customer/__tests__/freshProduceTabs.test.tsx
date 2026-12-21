@@ -3,6 +3,9 @@ import { DEFAULT_CONTENT, createSection } from '../src/screens/home/content/cont
 import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
 import { freshChoiceItemCount, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
+// Published legacy documents keep their original section identities even
+// though the curated new-install defaults now use explicit placements.
+const legacySections = [createSection('products','everyday-fresh'), createSection('products','everyday-vegetables'), createSection('products','fruit-favourites'), createSection('hero','home-grown-nearby'), createSection('footer','footer')];
 
 it('has three full-width choices with accessible selection', async () => {
   const onChange = jest.fn();
@@ -24,7 +27,7 @@ it('has three full-width choices with accessible selection', async () => {
   expect(view.getByRole('tab', { name: 'Village Fresh', selected: true })).toBeTruthy();
 });
 it('keeps Everyday Fresh above the selector and separates fruit and village content', () => {
-  const parts = partitionFreshSections(DEFAULT_CONTENT.fresh.sections);
+  const parts = partitionFreshSections(legacySections);
   expect(parts.intro.at(-1)?.id).toBe('everyday-fresh');
   expect(parts.everyday.some(section => section.id === 'everyday-vegetables')).toBe(true);
   expect(parts.everyday.some(section => section.id === 'home-grown-nearby')).toBe(false);
@@ -34,7 +37,7 @@ it('keeps Everyday Fresh above the selector and separates fruit and village cont
   expect(parts.footer.every(section => section.kind === 'footer')).toBe(true);
 });
 it('respects Admin visibility and keeps reordered village content out of the shared intro', () => {
-  const sections = structuredClone(DEFAULT_CONTENT.fresh.sections);
+  const sections = structuredClone(legacySections);
   const village = sections.find(section => section.id === 'home-grown-nearby')!;
   const reordered = [village, ...sections.filter(section => section !== village)];
   expect(partitionFreshSections(reordered).intro.some(section => section.id === village.id)).toBe(false);
@@ -44,7 +47,7 @@ it('respects Admin visibility and keeps reordered village content out of the sha
 });
 
 it('uses explicit placements for new, renamed and reordered sections', () => {
-  const sections = structuredClone(DEFAULT_CONTENT.fresh.sections);
+  const sections = structuredClone(legacySections);
   const shelf = { ...sections[0], id: 'village-vegetables', title: 'Local harvest', freshPlacement: 'village' as const };
   const shared = { ...sections[0], id: 'shared-picks', freshPlacement: 'both' as const };
   const mango = { ...sections[0], id: 'mango-season', freshPlacement: 'fruits' as const };
@@ -73,4 +76,13 @@ it('counts each nearby product of a choice once and shows it under the title', a
   expect(view.getByText('12 items')).toBeTruthy();
   expect(view.getByText('1 item')).toBeTruthy();
   expect(view.getByText('0 items')).toBeTruthy();
+});
+
+it('partitions the curated defaults by their explicit placements',()=>{
+ const parts=partitionFreshSections(DEFAULT_CONTENT.fresh.sections);
+ expect(parts.everyday.length).toBeGreaterThan(0);
+ expect(parts.village.length).toBeGreaterThan(0);
+ for(const section of DEFAULT_CONTENT.fresh.sections.filter(s=>s.kind==='products')){
+  expect([...parts.everyday,...parts.fruits,...parts.village].some(s=>s.id===section.id)).toBe(true);
+ }
 });
