@@ -8,11 +8,17 @@ import { publicFolder, MediaError, r2Config } from '../../../../../../packages/s
 import { generateProductBgColor } from '@/lib/bgColor';
 import { fitProductImage, productAreaIsSmall } from '@/lib/productImage';
 import { hasTransparency } from '../../../../../../packages/server-media/alpha.cjs';
-import { placeCutout } from '../../../../../../packages/server-media/placeCutout.cjs';
+import { frameProductCard } from '../../../../../../packages/server-media/productCardFrame.cjs';
 
 async function productWebp(input: Buffer): Promise<Buffer> {
+  const meta = await sharp(input, { limitInputPixels: 20_000_000, animated: false }).metadata();
+  // A confirmed 4:5 crop is already framed. Never trim, enlarge or crop it again.
+  if (meta.width === 1000 && meta.height === 1250 && (!meta.orientation || meta.orientation === 1)) {
+    return sharp(input, { limitInputPixels: 20_000_000, animated: false }).timeout({ seconds: 8 })
+      .webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+  }
   if (await hasTransparency(sharp, input)) {
-    const placed = await placeCutout(sharp, input).catch(() => null);
+    const placed = await frameProductCard(sharp, input).catch(() => null);
     if (placed) return placed;
   }
   return fitProductImage(input);
@@ -49,9 +55,8 @@ export async function POST(request: Request) {
     // Content artwork retains more detail than thumbnail photographs.
     const maxDimension = ['appsui', 'banners', 'festivals', 'illustrations'].includes(folder) ? 2048 : 800;
     const input = Buffer.from(await file.arrayBuffer());
-    // Product photos are framed to the card's 800×1040; other folders keep their shape.
-    // A product cut-out (real see-through pixels) stands on the app's shadow
-    // base line (placeCutout); other product photos fill the card frame.
+    // Confirmed 1000×1250 crops retain their composition. Transparent originals
+    // use centred 4:5 placement; older unprepared photos keep the legacy fitter.
     const webpBuffer = folder === 'products' ? await productWebp(input) : await sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'warning' })
       .timeout({seconds:8})
       .rotate()

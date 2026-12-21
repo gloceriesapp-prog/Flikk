@@ -1,4 +1,5 @@
 import { withNewForYouSection } from '../../../../../../packages/home-content/newForYouSection.js';
+import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE, withRecommendedSection } from '../../../../../../packages/home-content/recommendedSection.js';
 // Server-side read/write for the home_sections layout config (migration 058)
 // — the customer Home "All" tab's admin-controllable sections. Service-role
 // client, auto-auth via middleware. GET lists every section ordered by
@@ -13,7 +14,8 @@ import { withNewForYouSection } from '../../../../../../packages/home-content/ne
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { acceptsPins, isCustomSection, newCustomSectionKey, parseSourceCategoryId, scheduleToIso } from '@/lib/homeSectionPins';
+import { acceptsPins, isCustomSection, supportsBand, newCustomSectionKey, parseSourceCategoryId, scheduleToIso } from '@/lib/homeSectionPins';
+import { BAND_THEMES } from '../../../../../../packages/home-content/bandThemes.js';
 import { defaultHomeProductLayout, supportsHomeBanner, isHomeProductLayout, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 
 interface HomeSectionRow {
@@ -32,9 +34,22 @@ interface HomeSectionRow {
   use_premium_images: boolean;
   starts_at: string | null;
   ends_at: string | null;
+  // Designed band (migration 20261214150000): theme, else bg_color.
+  band: boolean;
+  band_theme: string | null;
+  text_color: string | null;
+  // Band "View All" fill (migration 20261216200000); white when null.
+  view_all_color?: string | null;
 }
 
-const SELECT = 'key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, use_premium_images, starts_at, ends_at, display_layout, banner_image_url, source_category_id';
+const SELECT = 'key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, use_premium_images, starts_at, ends_at, display_layout, banner_image_url, source_category_id, band, band_theme, text_color';
+// False once Postgres reports view_all_color missing (migration not applied
+// yet): the page keeps loading and saving everything else.
+let viewAllColumn = true;
+// Postgres reports an unknown column on read as 42703; PostgREST reports one in
+// a write payload as PGRST204 ("Could not find the 'view_all_color' column").
+const missingViewAll = (error: { code?: string; message?: string } | null) =>
+  (error?.code === '42703' || error?.code === 'PGRST204') && /view_all_color/.test(error.message ?? '');
 
 function clean(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -63,20 +78,46 @@ function parseSectionBanner(value: unknown): string | null {
   return url.href;
 }
 
+function parseBand(key: string, r: Record<string, unknown>) {
+  const band = Boolean(r.band);
+  if (band && !supportsBand(key)) throw new Error('Only product sections can use a designed band.');
+  const theme = clean(r.band_theme);
+  if (theme && !Object.hasOwn(BAND_THEMES, theme)) throw new Error('Choose a supported band theme.');
+  const text = clean(r.text_color);
+  if (text && !/^#[0-9a-f]{6}$/i.test(text)) throw new Error('Band text colour must be a six-digit hex such as #7A2E10.');
+  const viewAll = clean(r.view_all_color);
+  if (viewAll && !/^#[0-9a-f]{6}$/i.test(viewAll)) throw new Error('View All colour must be a six-digit hex such as #FFFFFF.');
+  return { band, band_theme: band ? theme : null, text_color: band ? text : null,
+    ...(r.view_all_color === undefined ? {} : { view_all_color: band ? viewAll : null }) };
+}
+
 async function listSections() {
-  const [{ data, error }, { data: pins, error: pinsError }] = await Promise.all([
+  const [{ data, error }, { data: pins, error: pinsError }, colours] = await Promise.all([
     supabaseAdmin.from('home_sections').select(SELECT).order('sort_index', { ascending: true }),
     supabaseAdmin.from('home_section_products').select('section_key, product_id, position').order('position', { ascending: true }),
+    viewAllColumn
+      ? supabaseAdmin.from('home_sections').select('key, view_all_color')
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (error || pinsError) throw error ?? pinsError;
+  if (missingViewAll(colours.error)) viewAllColumn = false;
+  else if (colours.error) throw colours.error;
+  const viewAllByKey = new Map(((colours.data ?? []) as { key: string; view_all_color: string | null }[]).map((row) => [row.key, row.view_all_color]));
   const byKey = new Map<string, string[]>();
   for (const pin of pins ?? []) byKey.set(pin.section_key, [...(byKey.get(pin.section_key) ?? []), pin.product_id]);
-  const rows = (data ?? []).map((row) => ({ ...row, product_ids: byKey.get(row.key) ?? [] }));
-  return withNewForYouSection(rows, () => ({
+  const rows = (data ?? []).map((row) => ({ ...row, view_all_color: viewAllByKey.get(row.key) ?? null, product_ids: byKey.get(row.key) ?? [] }));
+  return withRecommendedSection(withNewForYouSection(rows, () => ({
     key: 'new-for-you', title: 'New for you', subtitle: 'Fresh finds, just added.',
     enabled: true, sort_index: 0, bg_color: null, is_custom: false,
     pinned_only: false, use_premium_images: false, starts_at: null, ends_at: null,
     display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
+    band: false, band_theme: null, text_color: null, view_all_color: null,
+  })), () => ({
+    key: RECOMMENDED_SECTION_KEY, title: RECOMMENDED_SECTION_TITLE, subtitle: null,
+    enabled: true, sort_index: 0, bg_color: null, is_custom: true,
+    pinned_only: true, use_premium_images: false, starts_at: null, ends_at: null,
+    display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
+    band: false, band_theme: null, text_color: null, view_all_color: null,
   })).map((row, index) => ({ ...row, sort_index: index * 10 }));
 }
 
@@ -121,16 +162,18 @@ export async function PUT(request: Request) {
           enabled: Boolean(r.enabled),
           sort_index: i * 10,
           bg_color: clean(r.bg_color),
-          ...(supportsHomeBanner(key) && r.banner_image_url !== undefined
+          // A band's header image also lives in banner_image_url.
+          ...((supportsHomeBanner(key) || (r.band === true && supportsBand(key))) && r.banner_image_url !== undefined
             ? { banner_image_url: parseSectionBanner(r.banner_image_url) } : {}),
           ...(r.display_layout === undefined ? {} : { display_layout: parseLayout(key, r.display_layout) }),
           // Sent so the upsert's insert half satisfies home_sections_custom_key_check.
           is_custom: isCustomSection(key),
-          pinned_only: Boolean(r.pinned_only),
+          pinned_only: key === RECOMMENDED_SECTION_KEY || Boolean(r.pinned_only),
           use_premium_images: Boolean(r.use_premium_images),
-          ...(sourceCategoryId === undefined ? {} : { source_category_id: sourceCategoryId }),
+          ...(key === RECOMMENDED_SECTION_KEY ? { source_category_id: null } : sourceCategoryId === undefined ? {} : { source_category_id: sourceCategoryId }),
           starts_at: scheduleToIso(r.starts_at),
           ends_at: scheduleToIso(r.ends_at),
+          ...parseBand(key, r),
         };
       });
 
@@ -178,7 +221,15 @@ export async function PUT(request: Request) {
       }
     }
 
-    const { error } = await supabaseAdmin.from('home_sections').upsert(rows, { onConflict: 'key' });
+    const viewAllPending = 'The View All colour needs the latest database update. Ask for it to be applied, then save again.';
+    if (!viewAllColumn && rows.some((row) => row.view_all_color)) throw new Error(viewAllPending);
+    const withoutViewAll = () => rows.map((row) => { const copy = { ...row }; delete copy.view_all_color; return copy; });
+    let { error } = await supabaseAdmin.from('home_sections').upsert(viewAllColumn ? rows : withoutViewAll(), { onConflict: 'key' });
+    if (missingViewAll(error)) {
+      viewAllColumn = false;
+      if (rows.some((row) => row.view_all_color)) throw new Error(viewAllPending);
+      ({ error } = await supabaseAdmin.from('home_sections').upsert(withoutViewAll(), { onConflict: 'key' }));
+    }
     if (error) throw error;
 
     return NextResponse.json(await listSections());
@@ -215,7 +266,7 @@ export async function DELETE(request: Request) {
   const { denied } = await requireAdmin();
   if (denied) return denied;
   const key = new URL(request.url).searchParams.get('key') ?? '';
-  if (!isCustomSection(key)) return NextResponse.json({ error: 'Only sections you created can be deleted.' }, { status: 400 });
+  if (!isCustomSection(key) || key === RECOMMENDED_SECTION_KEY) return NextResponse.json({ error: 'Only sections you created can be deleted. Use Show on Home to hide the recommendations.' }, { status: 400 });
   try {
     const { error } = await supabaseAdmin.from('home_sections').delete().eq('key', key).eq('is_custom', true);
     if (error) throw error;

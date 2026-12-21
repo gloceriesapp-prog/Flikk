@@ -66,6 +66,7 @@ it('filters and sorts the whole store catalogue in SQL with a bounded keyset pag
     p_store: store, p_category: 'Dairy', p_veg: true, p_deals: true, p_price_band: 'under_100', p_sort: 'price_low', p_after_score: null, p_limit: 3 }));
   expect(mocks.calls).toContainEqual(['hydrate', ids.slice(0, 2).map(p => p.id)]);
   expect(mocks.calls).toContainEqual(['approval_status', 'approved']);
+  expect(mocks.calls).toContainEqual(['customer_visible', true]);
   const { nextCursor } = (first.res.json as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { nextCursor: string };
   expect(nextCursor).toEqual(expect.any(String));
   await request('/:id/products-page', { limit: '2', category: 'Dairy', veg: '1', deals: '1', price: 'under_100', sort: 'price_low', after: nextCursor });

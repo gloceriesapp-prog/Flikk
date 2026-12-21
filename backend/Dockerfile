@@ -11,6 +11,7 @@ COPY backend/tsconfig.json backend/
 COPY backend/src backend/src
 COPY packages/server-media packages/server-media
 COPY packages/product-options packages/product-options
+COPY packages/category-navigation packages/category-navigation
 COPY packages/localization packages/localization
 COPY packages/welcome-delivery packages/welcome-delivery
 COPY packages/home-content packages/home-content

@@ -28,7 +28,7 @@ export function browsePage(query: Request['query'], scope: unknown) {
 export async function hydrateBrowse(ids: { id: string }[], stores: string[], fields: string, preorder = false) {
   if (!ids.length || !stores.length) return [];
   const { data, error } = await supabase.from('products').select(fields).in('id', ids.map(r => r.id)).in('store_id', stores)
-    .eq('approval_status', 'approved').eq('preorder_enabled', preorder);
+    .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', preorder);
   if (error) throw error;
   return ids.flatMap(id => (data ?? []).filter(row => (row as unknown as { id: string }).id === id.id));
 }

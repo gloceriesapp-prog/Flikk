@@ -7,6 +7,8 @@ import { mapsBudget } from '../customer-experience/mapsBudget.js';
 import { shortCache } from '../middleware/shortCache.js';
 import { AppError } from '../lib/errors.js';
 import { validPin } from '../lib/checkoutEligibility.js';
+import { supabase } from '../db/supabase.js';
+import { BUILDING_SEARCH_DEG, pickBuilding, type Ring } from '../lib/buildingFootprint.js';
 
 export const locationRouter = Router();
 locationRouter.use((req, _res, next) => {
@@ -14,12 +16,32 @@ locationRouter.use((req, _res, next) => {
   if (req.path === '/search') {
     if (typeof req.query.q !== 'string' || req.query.q.trim().length < 3 || req.query.q.length > 120)
       return next(new AppError(400, 'INVALID_LOCATION_QUERY', 'Enter between 3 and 120 characters.'));
-  } else if (req.path === '/reverse-geocode' || req.path === '/nearby') {
+  } else if (req.path === '/reverse-geocode' || req.path === '/nearby' || req.path === '/building') {
     if (typeof req.query.lat !== 'string' || typeof req.query.lng !== 'string' || !req.query.lat.trim() || !req.query.lng.trim()
       || !validPin(Number(req.query.lat), Number(req.query.lng))) return next(new AppError(400, 'INVALID_COORDINATES', 'Choose a valid map location.'));
   } else return next(new AppError(404, 'LOCATION_ROUTE_NOT_FOUND', 'Location endpoint not found.'));
   return next();
 });
+// The building outline under a delivery pin, from our own imported
+// footprints: no paid provider, so it sits before the Maps budget. Returns
+// { ring: [[lng, lat], ...] } or { ring: null } (open land, or outside the
+// imported zone). Outlines never change, so clients may cache for a day.
+locationRouter.get('/building', async (req, res, next) => {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    const { data, error } = await supabase.from('building_footprints').select('ring')
+      .lte('min_lat', lat + BUILDING_SEARCH_DEG).gte('max_lat', lat - BUILDING_SEARCH_DEG)
+      .lte('min_lng', lng + BUILDING_SEARCH_DEG).gte('max_lng', lng - BUILDING_SEARCH_DEG)
+      .limit(40);
+    if (error) throw new AppError(503, 'BUILDING_LOOKUP_UNAVAILABLE', 'Building outline is unavailable right now.');
+    res.set('Cache-Control', 'public, max-age=86400');
+    res.json({ ring: pickBuilding(lat, lng, (data ?? []).map(row => row.ring as Ring)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 locationRouter.use(mapsBudget('client'), shortCache(60_000), mapsBudget('provider'));
 
 // A provider reply as JSON. Mappls answers "no matches" with an empty body

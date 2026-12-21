@@ -36,7 +36,7 @@ homeFestivalSectionRouter.get('/', async (_req, res, next) => {
       .from('festival_section_products')
       .select(`sort_order, products!inner(${PRODUCT_WITH_VARIANTS_SELECT})`)
       .eq('festival_section_id', section.id)
-      .eq('products.approval_status', 'approved')
+      .eq('products.approval_status', 'approved').eq('products.customer_visible', true)
       .is('products.quick_tab_key', null)
       .order('sort_order');
     if (linksError) throw linksError;

@@ -56,7 +56,7 @@ export const PRODUCT_WITH_VARIANTS_SELECT =
   '*, brands(name), stores!inner(name, is_active, open_time, close_time, availability_override, availability_override_until, fssai_number, address_line, city, district, photo_url), product_variants(*), product_options(stock_quantity, id, name, image_url, extra_image_urls, sort_order, is_available, price_overrides)';
 
 // Every one of this file's customer-facing feeds also filters
-// .eq('approval_status', 'approved') and leaves out pre-order products (Home
+// .eq('approval_status', 'approved').eq('customer_visible', true) and leaves out pre-order products (Home
 // Pre-orders section only, GET /browse/preorders)
 // Product submissions remain pending until approved by an admin.
 // (routes/partner.ts POST /products) starts 'pending' and only a founder's
@@ -145,7 +145,7 @@ storesRouter.get('/products/deals', async (req, res, next) => {
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
       .is('quick_tab_key', null)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
       .in('store_id', res.locals.deliveryStores ?? [])
       .not('original_price', 'is', null)
       .order('name')
@@ -167,7 +167,7 @@ storesRouter.get('/products/catalog', async (req, res, next) => {
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
       .is('quick_tab_key', null)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
       .in('store_id', res.locals.deliveryStores ?? [])
       .order('created_at', { ascending: false })
       .order('name')
@@ -232,7 +232,7 @@ storesRouter.get('/:id/products', async (req, res, next) => {
       .from('products')
       .select(PRODUCT_WITH_VARIANTS_SELECT)
       .is('quick_tab_key', null)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
       .eq('store_id', req.params.id)
       ;
     if (dealsOnly) query = query.not('original_price', 'is', null);

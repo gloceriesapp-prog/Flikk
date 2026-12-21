@@ -81,11 +81,12 @@ export function validateContent(raw) {
   const sections = unique(
     list(doc.sections, 'sections', 40).map((rawSection, index) => {
       const path = `sections[${index}]`,
-        s = object(rawSection, path, [...Object.keys(createSection('products', 'new')), 'categoryCardStyle', 'showProductImages', 'freshPlacement', 'style', 'textColor', 'bandTheme']);
+        s = object(rawSection, path, [...Object.keys(createSection('products', 'new')), 'categoryCardStyle', 'showProductImages', 'freshPlacement', 'style', 'textColor', 'bandTheme', 'viewAllColor']);
       if (s.bandTheme !== undefined && (s.kind !== 'products' || !Object.hasOwn(BAND_THEMES, s.bandTheme))) fail(path + '.bandTheme', 'choose a supported band theme');
       if (s.style !== undefined && (s.kind !== 'products' || !['plain', 'band'].includes(s.style)))
         fail(path + '.style', 'choose plain or band for a product section');
       if (s.textColor !== undefined && s.kind !== 'products') fail(path + '.textColor', 'only product sections support this setting');
+      if (s.viewAllColor !== undefined && s.kind !== 'products') fail(path + '.viewAllColor', 'only product sections support this setting');
       if (s.freshPlacement !== undefined && (s.kind === 'footer' || !['intro', 'everyday', 'fruits', 'village', 'both'].includes(s.freshPlacement)))
         fail(path + '.freshPlacement', 'choose a valid Fresh section placement');
       if (!SECTION_KINDS.includes(s.kind)) fail(path + '.kind', 'invalid section type');
@@ -109,6 +110,7 @@ export function validateContent(raw) {
         ...(s.style === undefined ? {} : { style: s.style }),
         ...(s.bandTheme === undefined ? {} : { bandTheme: s.bandTheme }),
         ...(s.textColor === undefined ? {} : { textColor: color(s.textColor, path + '.textColor') }),
+        ...(s.viewAllColor === undefined ? {} : { viewAllColor: color(s.viewAllColor, path + '.viewAllColor') }),
         ...(s.freshPlacement === undefined ? {} : { freshPlacement: s.freshPlacement }),
         id: key(s.id, path + '.id'),
         kind: s.kind,
