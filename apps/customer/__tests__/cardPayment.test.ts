@@ -35,11 +35,11 @@ describe('card payment options', () => {
 
 describe('failure parsing', () => {
   it('keeps only the machine reason from object or JSON-string errors', () => {
-    expect(failureReason({ code: 1, error: { reason: 'card_declined', description: 'Card 4100280000001007 declined' } })).toEqual({ reason: 'card_declined', cancelled: false });
-    expect(failureReason({ code: 1, description: JSON.stringify({ error: { reason: 'incorrect_otp' } }) })).toEqual({ reason: 'incorrect_otp', cancelled: false });
-    expect(failureReason({ code: 2, description: 'Payment processing cancelled by user' })).toEqual({ reason: null, cancelled: false });
+    expect(failureReason({ code: 1, error: { reason: 'card_declined', description: 'Card 4100280000001007 declined' } })).toEqual({ reason: 'card_declined', cancelled: false, detail: 'Card [card] declined' });
+    expect(failureReason({ code: 1, description: JSON.stringify({ error: { reason: 'incorrect_otp' } }) })).toEqual({ reason: 'incorrect_otp', cancelled: false, detail: null });
+    expect(failureReason({ code: 2, description: 'Payment processing cancelled by user' })).toEqual({ reason: null, cancelled: false, detail: 'Payment processing cancelled by user' });
     expect(failureReason({ error: { reason: 'payment_cancelled' } }).cancelled).toBe(true);
-    expect(failureReason(null)).toEqual({ reason: null, cancelled: false });
+    expect(failureReason(null)).toEqual({ reason: null, cancelled: false, detail: null });
   });
   it('flags only card-related reasons for re-entry', () => {
     expect(isCardRelatedFailure('card_declined')).toBe(true);

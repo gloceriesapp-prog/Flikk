@@ -31,7 +31,7 @@ export function AddCardScreen({ route, navigation }: Props) {
       if (owner()) navigation.replace('PaymentProcessing', { ...processing, target, appName: 'your card' });
     } catch (error) {
       if (!owner()) return;
-      if (error instanceof CardPaymentError) return { reason: error.reason, cancelled: error.cancelled };
+      if (error instanceof CardPaymentError) return { reason: error.reason, cancelled: error.cancelled, detail: error.detail };
       // Unclear outcome: check the same order, never pay again.
       navigation.replace('PaymentProcessing', { ...processing, target, appName: 'your card' });
     } finally {

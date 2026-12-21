@@ -2,6 +2,7 @@ import { NativeEventEmitter, NativeModules, type EmitterSubscription } from 'rea
 import type { RazorpayOrder, RazorpayPaymentResult } from '../../api/payments';
 import { razorpayOptions, razorpayResult } from '../razorpayOptions';
 import { digitsOnly, parseExpiry, type CardFields } from './cardValidation';
+import { scrubCardNumbers } from '../../observability/sanitize';
 
 // Card payment through Razorpay's native Custom UI SDK. We collect the card on
 // our own screen; Razorpay and the bank do everything else (network, 3-D
@@ -64,7 +65,9 @@ export function cardPaymentOptions(order: RazorpayOrder, card: CardFields, nowMs
 }
 
 export class CardPaymentError extends Error {
-  constructor(readonly reason: string | null, readonly cancelled: boolean) {
+  // detail: Razorpay's own customer-facing description, card-like digit runs
+  // removed. Shown under "Payment failed" so a refusal is understandable.
+  constructor(readonly reason: string | null, readonly cancelled: boolean, readonly detail: string | null = null) {
     super(cancelled ? 'Payment cancelled' : 'Payment failed');
     this.name = 'CardPaymentError';
   }
@@ -72,7 +75,7 @@ export class CardPaymentError extends Error {
 
 // Keep only Razorpay's machine reason (e.g. card_declined). Free-form error
 // descriptions are dropped so nothing card-like can reach a message or log.
-export function failureReason(data: unknown): { reason: string | null; cancelled: boolean } {
+export function failureReason(data: unknown): { reason: string | null; cancelled: boolean; detail: string | null } {
   const token = (value: unknown) => (typeof value === 'string' && /^[a-z_]{1,60}$/.test(value) ? value : null);
   let error: Record<string, unknown> | undefined;
   const raw = data && typeof data === 'object' ? data as Record<string, unknown> : {};
@@ -83,7 +86,9 @@ export function failureReason(data: unknown): { reason: string | null; cancelled
   const reason = token(error?.reason);
   // Numeric SDK codes differ by platform; only the documented reason counts.
   const cancelled = reason === 'payment_cancelled';
-  return { reason, cancelled };
+  const text = typeof error?.description === 'string' ? error.description : typeof raw.description === 'string' && !raw.description.trim().startsWith('{') ? raw.description : '';
+  const detail = scrubCardNumbers(text).replace(/\s+/g, ' ').trim().slice(0, 160) || null;
+  return { reason, cancelled, detail };
 }
 
 // Card-related failures mean the typed card itself should be re-entered.
@@ -92,7 +97,9 @@ export function isCardRelatedFailure(reason: string | null): boolean {
 }
 
 export function payWithCard(order: RazorpayOrder, card: CardFields, signal?: AbortSignal): Promise<RazorpayPaymentResult> {
-  const options = cardPaymentOptions(order, card);
+  let options: ReturnType<typeof cardPaymentOptions>;
+  try { options = cardPaymentOptions(order, card); }
+  catch (error) { return Promise.reject(new CardPaymentError(null, false, error instanceof Error ? error.message : null)); }
   const native = NativeModules.RazorpayCustomui as CustomNative;
   const events = new NativeEventEmitter(NativeModules.RazorpayEventEmitterCustom);
   return new Promise((resolve, reject) => {
@@ -106,10 +113,12 @@ export function payWithCard(order: RazorpayOrder, card: CardFields, signal?: Abo
     }));
     subscriptions.push(events.addListener('Razorpay::PAYMENT_ERROR', data => {
       clean();
-      const { reason, cancelled } = failureReason(data);
-      reject(new CardPaymentError(reason, cancelled));
+      const { reason, cancelled, detail } = failureReason(data);
+      // Development builds only: the refusal's code and scrubbed text.
+      if (__DEV__) console.warn('[card] Razorpay error', { code: (data as { code?: unknown } | null)?.code, reason, detail });
+      reject(new CardPaymentError(reason, cancelled, detail));
     }));
     if (signal?.aborted) { abort(); return; }
-    try { native.open(options); } catch { clean(); reject(new CardPaymentError(null, false)); }
+    try { native.open(options); } catch { clean(); reject(new CardPaymentError(null, false, 'The secure payment window could not open. Try again.')); }
   });
 }

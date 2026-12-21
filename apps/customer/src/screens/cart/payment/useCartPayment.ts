@@ -317,7 +317,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           if (!stillOwner()) return;
           // Declined or cancelled at the bank: retry on the SAME reserved
           // order. Any other outcome is unclear: check it, never pay again.
-          if (error instanceof CardPaymentError) navigation.navigate('AddCard', { ...processing, cardOrder: providerOrder, failure: { reason: error.reason, cancelled: error.cancelled } });
+          if (error instanceof CardPaymentError) navigation.navigate('AddCard', { ...processing, cardOrder: providerOrder, failure: { reason: error.reason, cancelled: error.cancelled, detail: error.detail } });
           else navigation.navigate('PaymentProcessing', { ...processing, appName: 'your card' });
         }
         return;

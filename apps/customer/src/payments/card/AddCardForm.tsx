@@ -13,15 +13,16 @@ import { OutlinedField } from './OutlinedField';
 import { protectCardScreen } from './screenProtection';
 
 type Field = keyof CardFields;
-export interface CardFailure { reason: string | null; cancelled: boolean }
+export interface CardFailure { reason: string | null; cancelled: boolean; detail?: string | null }
 const GREEN = '#1E5B33';
 const EMPTY: CardFields = { number: '', expiry: '', cvv: '', name: '' };
 const UNTOUCHED: Record<Field, boolean> = { number: false, expiry: false, cvv: false, name: false };
 
 export function cardFailureMessage(failure: CardFailure): string {
-  return failure.cancelled
+  const base = failure.cancelled
     ? translateUI('card.cancelled', undefined, 'Payment cancelled. Try again or choose another method.')
     : translateUI('card.failed', undefined, 'Payment failed. Try again or choose another method.');
+  return failure.detail && !failure.cancelled ? `${base}\n${failure.detail}` : base;
 }
 
 // "Add New Card": number, Valid Through (MM/YY) + CVV, name on card, then
