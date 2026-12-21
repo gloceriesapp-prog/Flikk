@@ -244,6 +244,9 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
               provider={USES_GOOGLE_MAPS ? PROVIDER_GOOGLE : undefined}
               customMapStyle={USES_GOOGLE_MAPS ? TRACKING_MAP_STYLE : undefined}
               mapType={USES_GOOGLE_MAPS ? 'standard' : 'mutedStandard'}
+              // Always the light map, like the location picker: the default
+              // ("system") turns the whole map dark when the phone is in dark mode.
+              userInterfaceStyle="light"
               initialRegion={{ ...toLatLng(anchor), latitudeDelta: 0.02, longitudeDelta: 0.02 }}
               onMapReady={() => {
                 lastFrame.current = null;

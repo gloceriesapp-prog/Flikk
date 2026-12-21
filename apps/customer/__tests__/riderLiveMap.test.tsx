@@ -31,6 +31,11 @@ it('renders the rider and delivery pins without a caption row while fresh', asyn
   expect(view.getByLabelText('Map. Location updated 25s ago')).toBeTruthy();
 });
 
+it('always draws the light map, even when the phone is in dark mode', async () => {
+  const view = await render(<RiderLiveMap outForDelivery response={base} fetchedAt={Date.now()} />);
+  expect(view.getByLabelText('Map. Location updated 25s ago').props.userInterfaceStyle).toBe('light');
+});
+
 it('hides the rider when stale but keeps the card', async () => {
   const view = await render(<RiderLiveMap outForDelivery response={{ ...base, rider_location: { ...base.rider_location!, stale: true, age_seconds: 300 } }} fetchedAt={Date.now()} />);
   expect(view.getByText('Live location unavailable · last seen 5 min ago')).toBeTruthy();
