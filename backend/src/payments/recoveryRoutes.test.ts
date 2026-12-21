@@ -40,3 +40,12 @@ it('fails closed while another reconciliation lease owns the fresh provider read
   expect((await run()).res.json).toHaveBeenCalledWith(expect.objectContaining({ state: 'pending', canResumeUpiIntent: false }));
   expect(m.payments).not.toHaveBeenCalled();
 });
+it('flags a failed newest attempt as retryable without inventing a new state for old apps', async () => {
+  m.payments.mockResolvedValue([{ id: 'pay_one', order_id: 'order_one', currency: 'INR', amount: 3000, status: 'failed', captured: false }]);
+  const json = (await run()).res.json;
+  expect(json).toHaveBeenCalledWith(expect.objectContaining({ state: 'unpaid', lastAttemptFailed: true }));
+  m.rpc.mockResolvedValue({ data: { claimed: false, state: 'failed' }, error: null });
+  const cached = (await run()).res.json;
+  expect(cached).toHaveBeenCalledWith(expect.objectContaining({ state: 'unpaid', lastAttemptFailed: true }));
+  expect(m.payments).toHaveBeenCalledTimes(1);
+});

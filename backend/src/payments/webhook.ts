@@ -7,7 +7,7 @@ import { logger } from '../lib/logger.js';
 import { paymentsConfigured, paymentsNotConfigured, verifyWebhookSignature, getProviderOrder, getProviderPayment, getPaymentRefunds } from './razorpayClient.js';
 import { settleCheckoutPayment } from './settleCheckoutPayment.js';
 import { validateCapturedPayment } from './validateCapturedPayment.js';
-import { paymentTarget, recoverProviderOrder } from './recovery.js';
+import { paymentTarget, reconcileProvider, recoverProviderOrder } from './recovery.js';
 import type { OrderIdBody } from './types.js';
 
 type Tags = Record<string, string | undefined> | null | undefined;
@@ -64,6 +64,26 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
         }
       }
     }
+    // Authorized but not yet captured: reconcile now, which captures it only
+    // while the checkout can still settle (recovery.ts captureIfPayable) and
+    // then settles through the same validated path. Unknown checkouts are ignored.
+    if (event.event === 'payment.authorized') {
+      const providerOrderId = event.payload?.payment?.entity?.order_id;
+      if (providerOrderId) {
+        const target = await resolveCheckoutTarget(providerOrderId, (await getProviderOrder(providerOrderId))?.notes);
+        if (target) {
+          const parsed = paymentTarget(target);
+          const { data: local, error } = await supabase.from(parsed.table).select('total').eq('id', parsed.id).single();
+          if (error) throw error;
+          const recovered = await recoverProviderOrder(parsed, local.total);
+          if (recovered?.id !== providerOrderId) throw new AppError(409, 'PAYMENT_MISMATCH', 'Payment order mismatch.');
+          await reconcileProvider(parsed, providerOrderId, Number(local.total));
+        }
+      }
+    }
+    // payment.failed moves no money. Recovery reads the provider and reports
+    // "failed, retry" itself (reconcileProviderSnapshot lastAttemptFailed);
+    // acknowledging keeps Razorpay from retrying the delivery.
     if (event.event === 'refund.processed' || event.event === 'refund.failed') {
       const refund = event.payload?.refund?.entity;
       if (refund?.id && refund.payment_id) {
