@@ -36,10 +36,10 @@ export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
   const Icon = ICON_BY_TAB[tab.id] ?? IconlyHome;
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: isActive }} className="min-w-0 flex-1 items-center px-0">
-      {/* Android: drop the gray active pill per request — the active state
-          still reads via the filled icon + bold label. iOS keeps the pill. */}
+      {/* A soft active surface keeps selection clear without changing size. */}
       <View
-        className={`items-center justify-center gap-1 rounded-full h-[54px] w-full max-w-[72px] ${isActive && Platform.OS !== 'android'
+        style={Platform.OS === 'android' ? { height: 56, maxWidth: '100%', borderRadius: 999, backgroundColor: isActive ? '#EDEDED' : 'transparent' } : undefined}
+        className={`items-center justify-center gap-1 rounded-full h-[54px] w-full max-w-[72px] ${isActive
             ? 'bg-black/10'
             : 'bg-transparent'
           }`}

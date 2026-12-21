@@ -974,12 +974,36 @@
       "sha256": "13d1bc7a892b2f8ac950e8ffe540f0b8adf42999c4128c521d523651560dbd0f"
     },
     {
+      "file": "20261208160000_partner_push_rings.sql",
+      "sha256": "af0cae98230f70008faa07ba1035fdd47b46c4376de725b9535ce75f9ab3231c"
+    },
+    {
+      "file": "20261209100000_bilingual_catalogue_search.sql",
+      "sha256": "d5662ed060fdd09692cccf4c20662bd79d8a6eba054183e92ccc6a2fd70819cf"
+    },
+    {
+      "file": "20261209110000_search_normalize_explicit_punctuation.sql",
+      "sha256": "6335bc5bcb095acf0408e089757bf5ca63c06b784ae760f4359500beb754a1ee"
+    },
+    {
+      "file": "20261212090000_product_image_shadow.sql",
+      "sha256": "1c8f8710e883c071edff285cee5b7639f27b5f3bc93d92a65b6754e905af45b4"
+    },
+    {
+      "file": "20261213090000_order_sla.sql",
+      "sha256": "0250c0c8dad3400b7d1aecc78794484a12c10f08ffbf17d20d3b8278e024f714"
+    },
+    {
       "file": "20261213120000_copy_product_to_stores.sql",
       "sha256": "796e0e134ec00b3b201fbd96205aa2b7f7db77786bfa07b85690de020847f3d0"
     },
     {
       "file": "20261214150000_home_section_bands.sql",
       "sha256": "3b50317c8d74045c80084de13fb083b2b7bcc4861445ff41bacd735f77d0dda9"
+    },
+    {
+      "file": "20261214190000_remove_delivery_codes.sql",
+      "sha256": "9d48ad43b4fe4246a8fd3b9be76aeba357c756804553e1fc0f1741e5f3a6db50"
     },
     {
       "file": "20261215090000_customer_catalogue_scope.sql",
@@ -1016,6 +1040,18 @@
     {
       "file": "20261218100000_building_footprints.sql",
       "sha256": "40eb8f03af9b9ebe40f2a556d6de6e0dcfdc4786c0f2332f6ee1f9fa8fc5c9e2"
+    },
+    {
+      "file": "20261221100000_catalogue_editor_site.sql",
+      "sha256": "f53bfeb424f275455e94eea985811a475eb5c6eecb05043df4c3cb2e52ba1e88"
+    },
+    {
+      "file": "20261221110000_catalogue_editors.sql",
+      "sha256": "2c0a9d3f9027dbb565e57188878dce67da8b3270e6cb31f54037f8ac027f25e3"
+    },
+    {
+      "file": "20261221120000_customer_name_email_onboarding.sql",
+      "sha256": "ce63816e81ddc3898bb598732643f97281b40e1c477c6a7c669aa6e63aceb10f"
     }
   ]
 }

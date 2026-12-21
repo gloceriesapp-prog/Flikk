@@ -161,7 +161,7 @@ const ManagedSection = memo(function ManagedSection({
       <SeeAllProductsButton
         products={previewProducts}
         sectionTitle={section.title || 'products'}
-        label={bottomProductAction ? 'See all' : section.buttonLabel}
+        label={bottomProductAction ? 'See all products' : section.buttonLabel}
         avatarCount={section.showProductImages === false ? 0 : section.kind === 'hero' ? 2 : 3}
         onPress={() => openCollection()}
       />
@@ -294,7 +294,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
     const content = record.content;
     const row = (section: HomeContentSection, resolved?: ResolvedSectionStyle): HomeBrowseItem => ({ key: section.id,
       getImageUrls: () => sectionPreviewImages(section, inventory.visibleProducts),
-      node: <SectionHeadingScope scope={tabKey} id={section.id} actionPlacement="heading"><ManagedSection tabKey={tabKey} section={resolved ? { ...section, ...(section.style ? { style: resolved.style } : {}) } : section} resolved={resolved} inventory={inventory} /></SectionHeadingScope> });
+      node: <SectionHeadingScope scope={tabKey} id={section.id}><ManagedSection tabKey={tabKey} section={resolved ? { ...section, ...(section.style ? { style: resolved.style } : {}) } : section} resolved={resolved} inventory={inventory} /></SectionHeadingScope> });
     if (tabKey === 'fresh') {
       const sections = partitionFreshSections(content.sections);
       const stockReady = inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length);

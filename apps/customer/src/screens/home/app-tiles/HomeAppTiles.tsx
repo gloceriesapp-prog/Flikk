@@ -2,7 +2,7 @@ import { useCallback, useContext, useMemo } from 'react';
 import { ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useHomeTabs } from '../data/useHomeTabs';
-import { useHeaderTint } from '../header-theme/homeHeaderTheme';
+import { useHeaderTint, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from '../top-header/topHeaderScroll';
 import { AppTile } from './AppTile';
 import { APP_TILE, appTileItems, appTileSize, type AppTileItem } from './appTiles';
@@ -31,11 +31,12 @@ export function HomeAppTiles() {
   const scroll = useContext(TopHeaderScrollContext);
   const collapse = useTileCollapseContext();
   const tint = useHeaderTint();
+  const emeraldNight = useHomeHeaderThemeStore(state => state.homeVideoVisible);
   // Holds still while the header under it scrolls (the delivery row slides
   // beneath, over the header colour), then leaves with the page.
   const pinned = useAnimatedStyle(() => {
     const offset = Math.max(0, scroll?.value ?? 0);
-    return { backgroundColor: offset > 0 ? tint.value : 'transparent', transform: [{ translateY: Math.min(offset, collapse?.pinFor ?? 0) }] };
+    return { backgroundColor: offset > 0 && !emeraldNight ? tint.value : 'transparent', transform: [{ translateY: Math.min(offset, collapse?.pinFor ?? 0) }] };
   });
   // Fades as the pills (HomeCompactTiles) take over.
   const fade = useAnimatedStyle(() => ({ opacity: 1 - (collapse?.progress.value ?? 0) }));

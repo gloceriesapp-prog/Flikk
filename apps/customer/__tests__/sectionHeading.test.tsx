@@ -19,7 +19,7 @@ beforeEach(() => { mockCopy = {}; });
 it.each([360,430])('renders the configured image and routes See all to the existing collection on a %s dp screen', async width => {
  mockCopy = { [sectionHeadingKey('all','trending','imageUrl')]: 'https://images.gloceries.com/icons/fresh.png', [sectionHeadingKey('all','trending','subtitle')]: 'Picked nearby' };
  const first = jest.fn(), latest = jest.fn();
- const tree = (onPress: () => void) => <View style={{width}}><SectionHeadingScope scope="all" id="trending"><SectionTitle>Popular this week</SectionTitle><CollectionButton onPress={onPress}/></SectionHeadingScope></View>;
+ const tree = (onPress: () => void) => <View style={{width}}><SectionHeadingScope actionPlacement="heading" scope="all" id="trending"><SectionTitle>Popular this week</SectionTitle><CollectionButton onPress={onPress}/></SectionHeadingScope></View>;
  const view = await render(tree(first));
  expect(view.getByText('Picked nearby')).toBeTruthy();
  expect(view.getByTestId('heading-image').props.source.uri).toContain('fresh.png');
@@ -49,6 +49,16 @@ it('isolates identical titles by stable destination and section IDs, and rejects
  expect(sectionHeading({[sectionHeadingKey('all','id','imageUrl')]:'javascript:bad'},'all','id').imageUrl).toBe('');
 });
 
+it('shows the footer See all only where Admin left See all on', async () => {
+ const tree = (id: string) => <SectionHeadingScope scope="all" id={id}><SectionTitle>Masalas</SectionTitle><CollectionButton onPress={jest.fn()}/></SectionHeadingScope>;
+ mockCopy = { [sectionHeadingKey('all','off','showSeeAll')]: 'false' };
+ const off = await render(tree('off'));
+ expect(off.queryByRole('button',{name:'Original collection'})).toBeNull();
+ expect(off.queryByRole('button',{name:'View All'})).toBeNull();
+ const on = await render(tree('on'));
+ expect(on.getByRole('button',{name:'Original collection'})).toBeTruthy();
+ expect(on.queryByRole('button',{name:'View All'})).toBeNull();
+});
 it('keeps the action below Non Veg products even when the heading enables See all', async () => {
  const onPress = jest.fn();
  const view = await render(<SectionHeadingScope scope="meat" id="eggs" actionPlacement="footer"><SectionTitle onSeeAll={onPress}>Egg Basket</SectionTitle><CollectionButton onPress={onPress}/></SectionHeadingScope>);

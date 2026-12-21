@@ -37,13 +37,13 @@ export function CartOutOfStockNotice({ items, onDismiss }: { items: CartItem[]; 
   return <Modal visible={items.length > 0} transparent animationType="fade" onRequestClose={onDismiss} statusBarTranslucent>
     <View testID="cart-out-of-stock-notice" style={styles.backdrop}>
       <View accessibilityViewIsModal style={[styles.dialog,{maxHeight:height*0.82}]}>
-        <Text accessibilityRole="header" style={styles.title}>Your cart has a few updates</Text>
-        <Text style={styles.subtitle}>We will automatically remove items from your cart</Text>
+        <Text accessibilityRole="header" style={styles.title}>Some items are unavailable</Text>
+        <Text style={styles.subtitle}>These unavailable items have been removed from your basket.</Text>
         <ScrollView style={styles.list} contentContainerStyle={styles.listContent} bounces={false} showsVerticalScrollIndicator={false}>
           <Text style={styles.sectionTitle}>Items out of stock</Text>
           {items.map(item=><RemovedProduct key={item.id} item={item}/>)}
         </ScrollView>
-        <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.button}><Text style={styles.buttonText}>Got it</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={onDismiss} style={styles.button}><Text style={styles.buttonText}>Back to basket</Text></Pressable>
       </View>
     </View>
   </Modal>;

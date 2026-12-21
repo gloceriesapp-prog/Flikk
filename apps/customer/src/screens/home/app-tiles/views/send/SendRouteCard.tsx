@@ -13,12 +13,13 @@ interface Props {
   onPickupPress?: () => void;
   onDropPress?: () => void;
   onSwap?: () => void;
+  onContinue?: () => void;
+  canContinue?: boolean;
 }
 
-// Send is a preview for now. Do not silently use the shopping delivery address
-// as a parcel pickup. Explicit route values/callbacks can be supplied when the
-// booking flow is connected; empty fields always retain their own prompt.
-export function SendRouteCard({ pickupAddress, dropAddress, onPickupPress, onDropPress, onSwap }: Props = {}) {
+// Controlled by SendRoutePlanner: pickup/drop stay independent of the grocery
+// delivery address. The fallback keeps isolated design previews usable.
+export function SendRouteCard({ pickupAddress, dropAddress, onPickupPress, onDropPress, onSwap, onContinue, canContinue = true }: Props = {}) {
   const pickup = pickupAddress?.trim();
   const drop = dropAddress?.trim();
   const canSwap = !!pickup && !!drop && !!onSwap;
@@ -34,23 +35,23 @@ export function SendRouteCard({ pickupAddress, dropAddress, onPickupPress, onDro
   const comingSoon = () => Alert.alert(translateCopy('Glo Send'),
     translateCopy('Pickup and drop booking is coming soon.'));
   return <View testID="send-route-card" style={styles.card}>
-    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy(pickup ? 'Change pickup address' : 'Where is your pickup?')}
+    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy(pickup ? 'Change pickup address' : 'Where to pick up?')}
       onPress={onPickupPress ?? comingSoon} onLayout={event => measure('pickup', event)} className="active:opacity-80" style={[styles.field, styles.pickup]}>
+      {pickup && <Text style={[styles.label, styles.pickupLabel]}>{translateCopy('Pickup location')}</Text>}
       <View style={[styles.iconBox, styles.pickupIcon]}><AppIcon icon={CenterFocusIcon} size={22} color={SEND.ink} strokeWidth={2} /></View>
       <View style={styles.copy}>
-        {pickup && <Text style={styles.label}>{translateCopy('Pickup from')}</Text>}
         <Text numberOfLines={2} style={pickup ? styles.address : styles.prompt}>
-          {pickup || translateCopy('Where is your pickup?')}
+          {pickup || translateCopy('Where to pick up?')}
         </Text>
       </View>
     </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy(drop ? 'Change drop address' : 'Where is your drop?')}
+    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy(drop ? 'Change drop address' : 'Where to drop off?')}
       onPress={onDropPress ?? comingSoon} onLayout={event => measure('drop', event)} className="active:opacity-80" style={[styles.field, styles.drop]}>
+      {drop && <Text style={[styles.label, styles.dropLabel]}>{translateCopy('Drop-off location')}</Text>}
       <View style={[styles.iconBox, styles.dropIcon]}><AppIcon icon={Location01Icon} size={22} color={SEND.ink} strokeWidth={2} /></View>
       <View style={styles.copy}>
-        {drop && <Text style={styles.label}>{translateCopy('Deliver to')}</Text>}
         <Text numberOfLines={2} style={drop ? styles.address : styles.prompt}>
-          {drop || translateCopy('Where is your drop?')}
+          {drop || translateCopy('Where to drop off?')}
         </Text>
       </View>
     </Pressable>
@@ -62,6 +63,13 @@ export function SendRouteCard({ pickupAddress, dropAddress, onPickupPress, onDro
       hitSlop={5} className="active:opacity-70" style={[styles.swap, { top: swapTop }]}>
       <AppIcon icon={ArrowUpDownIcon} size={19} color={canSwap ? SEND.ink : '#BABABA'} strokeWidth={2} />
     </Pressable>
+    {!!pickup && !!drop && <>
+      {!canContinue && <Text style={styles.routeError}>{translateCopy('Choose a different drop-off location.')}</Text>}
+      <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Continue to payment')} accessibilityState={{ disabled: !canContinue || !onContinue }}
+        disabled={!canContinue || !onContinue} onPress={onContinue} style={[styles.continue, (!canContinue || !onContinue) && styles.disabled]}>
+        <Text style={styles.continueText}>{translateCopy('Continue to payment')}</Text>
+      </Pressable>
+    </>}
   </View>;
 }
 
@@ -77,9 +85,15 @@ const styles = StyleSheet.create({
   pickupIcon: { backgroundColor: 'rgba(255,255,255,0.32)' },
   dropIcon: { backgroundColor: '#FFF3CF' },
   copy: { flex: 1, minWidth: 0, gap: 2 },
-  prompt: { fontFamily: SEND.font.bold, fontSize: 16, lineHeight: 22, color: SEND.ink },
-  label: { fontFamily: SEND.font.medium, fontSize: 11, lineHeight: 15, color: '#665018' },
+  prompt: { fontFamily: SEND.font.semibold, fontSize: 16, lineHeight: 22, color: SEND.ink },
+  label: { position: 'absolute', left: 58, top: -9, paddingHorizontal: 4, fontFamily: SEND.font.semibold, fontSize: 12, lineHeight: 17, color: SEND.ink },
+  pickupLabel: { backgroundColor: ACCENT },
+  dropLabel: { backgroundColor: '#FFFFFF' },
   address: { fontFamily: SEND.font.semibold, fontSize: 14, lineHeight: 19, color: SEND.ink },
+  continue: { minHeight: 50, borderRadius: 25, backgroundColor: '#F81947', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  continueText: { fontFamily: SEND.font.semibold, fontSize: 16, lineHeight: 22, color: '#FFFFFF' },
+  disabled: { opacity: 0.45 },
+  routeError: { fontFamily: SEND.font.semibold, fontSize: 12, color: '#B42318' },
   connector: { position: 'absolute', left: 42, width: 2, zIndex: 1 },
   swap: { position: 'absolute', right: 25, width: 34, height: 34, borderRadius: 10, backgroundColor: '#FFFFFF',
     borderWidth: 1, borderColor: '#DEDEDE', alignItems: 'center', justifyContent: 'center', zIndex: 2 },

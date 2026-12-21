@@ -69,6 +69,16 @@ are embedded identifiers; package/certificate and API restrictions protect them.
   The cache contains native readings rather than filtered display anchors.
   Explicit recentering reanchors the blue dot and delivery pin together,
   preferring a newer precise watch reading over an older acquisition result.
+- The live device dot stays visible while GPS follow is active, with a white
+  border and one accuracy circle whose radius uses reported metres. The black
+  delivery pin remains separate. A provider that stops reporting loses its
+  live dot after 15 seconds.
+- Device-mode Home/Store browsing watches foreground movement with a 15-second,
+  25-metre native watch. A move of at least 50 metres (and twice the reported
+  uncertainty) refreshes coordinates and reverse-geocoded header text together.
+  Backgrounding stops the watch; resume requests a fresh fix. Manual and saved
+  delivery addresses remain fixed. Late geocoder/account results cannot replace
+  a newly chosen address, and jitter does not repeatedly reset the catalogue.
 - Request gates discard stale reverse-geocoding results after a newer map
   movement. Nearby repeated camera settles reuse in-flight address lookups.
   Dragging or searching stops GPS follow; newer readings cannot overwrite a

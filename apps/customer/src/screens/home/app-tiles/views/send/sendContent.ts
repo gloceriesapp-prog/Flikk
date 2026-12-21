@@ -1,20 +1,18 @@
-import { DocumentValidationIcon, GiftIcon, Key01Icon, Medicine02Icon, PackageIcon, PackageReceiveIcon, TShirtIcon, ShoppingBag01Icon, Store01Icon, WashingMachineIcon } from '@hugeicons/core-free-icons';
+import { GiftIcon, Medicine02Icon, PackageIcon, TShirtIcon, DocumentValidationIcon, PackageReceiveIcon, WashingMachineIcon } from '@hugeicons/core-free-icons';
 
 // Static copy and lists for the Send view. Booking, pricing and riders come
 // later; nothing here can be ordered yet.
 export const SEND_SERVICES = [
-  { id: 'send', label: 'Send', icon: PackageIcon },
-  { id: 'receive', label: 'Receive', icon: PackageReceiveIcon },
-  { id: 'buy-for-me', label: 'Buy for me', icon: ShoppingBag01Icon },
-  { id: 'shops', label: 'Local shops', icon: Store01Icon },
-  { id: 'documents', label: 'Documents', icon: DocumentValidationIcon },
-  { id: 'keys', label: 'Keys', icon: Key01Icon },
+  { id: 'documents', label: 'Documents', file: 'parcel-box', itemType: 'Documents' },
+  { id: 'food', label: 'Food', file: 'food', itemType: 'Food' },
+  { id: 'forgotten', label: 'Keys', file: 'keys', itemType: 'Keys' },
+  { id: 'gifts', label: 'Gifts', file: 'gifts', itemType: 'Gifts' },
 ] as const;
 
-export const BUY_FOR_ME_STEPS = [
-  { step: 'STEP 1', title: 'Pick any shop', body: 'Your favourite bakery, tailor or medical store in town.', icon: Store01Icon },
-  { step: 'STEP 2', title: 'Tell us what to buy', body: 'Type the list or send a photo of it.', icon: ShoppingBag01Icon },
-  { step: 'STEP 3', title: 'We buy & bring it', body: 'Pay for the items and the ride when it arrives.', icon: PackageIcon },
+export const PARCEL_PREPARATION_STEPS = [
+  { step: 'STEP 1', title: 'Pack it securely', body: 'Use a sturdy box or bag. Cushion the contents and seal every opening.', icon: PackageIcon, tint: '#FFF5DE' },
+  { step: 'STEP 2', title: 'Label it clearly', body: 'Add the recipient’s name and phone number. Remove old delivery labels.', icon: DocumentValidationIcon, tint: '#F2F3F5' },
+  { step: 'STEP 3', title: 'Keep it ready', body: 'Keep your parcel handy and share pickup instructions for an easy handover.', icon: PackageReceiveIcon, tint: '#FFF0F4' },
 ] as const;
 
 // Everyday things people in Udupi send across town.

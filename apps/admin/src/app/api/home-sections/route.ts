@@ -1,4 +1,5 @@
 import { withNewForYouSection } from '../../../../../../packages/home-content/newForYouSection.js';
+import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE, withRecommendedSection } from '../../../../../../packages/home-content/recommendedSection.js';
 // Server-side read/write for the home_sections layout config (migration 058)
 // — the customer Home "All" tab's admin-controllable sections. Service-role
 // client, auto-auth via middleware. GET lists every section ordered by
@@ -105,10 +106,16 @@ async function listSections() {
   const byKey = new Map<string, string[]>();
   for (const pin of pins ?? []) byKey.set(pin.section_key, [...(byKey.get(pin.section_key) ?? []), pin.product_id]);
   const rows = (data ?? []).map((row) => ({ ...row, view_all_color: viewAllByKey.get(row.key) ?? null, product_ids: byKey.get(row.key) ?? [] }));
-  return withNewForYouSection(rows, () => ({
+  return withRecommendedSection(withNewForYouSection(rows, () => ({
     key: 'new-for-you', title: 'New for you', subtitle: 'Fresh finds, just added.',
     enabled: true, sort_index: 0, bg_color: null, is_custom: false,
     pinned_only: false, use_premium_images: false, starts_at: null, ends_at: null,
+    display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
+    band: false, band_theme: null, text_color: null, view_all_color: null,
+  })), () => ({
+    key: RECOMMENDED_SECTION_KEY, title: RECOMMENDED_SECTION_TITLE, subtitle: null,
+    enabled: true, sort_index: 0, bg_color: null, is_custom: true,
+    pinned_only: true, use_premium_images: false, starts_at: null, ends_at: null,
     display_layout: 'horizontal', banner_image_url: null, source_category_id: null, product_ids: [],
     band: false, band_theme: null, text_color: null, view_all_color: null,
   })).map((row, index) => ({ ...row, sort_index: index * 10 }));
@@ -161,9 +168,9 @@ export async function PUT(request: Request) {
           ...(r.display_layout === undefined ? {} : { display_layout: parseLayout(key, r.display_layout) }),
           // Sent so the upsert's insert half satisfies home_sections_custom_key_check.
           is_custom: isCustomSection(key),
-          pinned_only: Boolean(r.pinned_only),
+          pinned_only: key === RECOMMENDED_SECTION_KEY || Boolean(r.pinned_only),
           use_premium_images: Boolean(r.use_premium_images),
-          ...(sourceCategoryId === undefined ? {} : { source_category_id: sourceCategoryId }),
+          ...(key === RECOMMENDED_SECTION_KEY ? { source_category_id: null } : sourceCategoryId === undefined ? {} : { source_category_id: sourceCategoryId }),
           starts_at: scheduleToIso(r.starts_at),
           ends_at: scheduleToIso(r.ends_at),
           ...parseBand(key, r),
@@ -259,7 +266,7 @@ export async function DELETE(request: Request) {
   const { denied } = await requireAdmin();
   if (denied) return denied;
   const key = new URL(request.url).searchParams.get('key') ?? '';
-  if (!isCustomSection(key)) return NextResponse.json({ error: 'Only sections you created can be deleted.' }, { status: 400 });
+  if (!isCustomSection(key) || key === RECOMMENDED_SECTION_KEY) return NextResponse.json({ error: 'Only sections you created can be deleted. Use Show on Home to hide the recommendations.' }, { status: 400 });
   try {
     const { error } = await supabaseAdmin.from('home_sections').delete().eq('key', key).eq('is_custom', true);
     if (error) throw error;

@@ -35,7 +35,7 @@ export function CheckoutHeader({ hasItems, window, statusLabel, closed, quote, o
   useLanguageRender();
   const timed = hasItems && !statusLabel && Number.isFinite(window.min) && Number.isFinite(window.max) && window.min > 0 && window.max >= window.min;
   const eta = window.min === window.max ? String(window.min) : `${window.min}–${window.max}`;
-  const title = !hasItems ? translateCopy('Checkout') : statusLabel || (timed ? translateUI('cart.header.estimatedDelivery', {value1: eta}, 'Estimated delivery in {value1} minutes') : translateCopy('Delivery time will be confirmed'));
+  const title = !hasItems ? translateCopy('Review & pay') : statusLabel || (timed ? translateUI('cart.header.estimatedDelivery', {value1: eta}, 'Estimated delivery in {value1} minutes') : translateCopy('Delivery time will be confirmed'));
   const original = quote ? originalBillTotal(quote.bill) : undefined;
   const savings = original !== undefined && quote ? Math.round((original - quote.bill.total) * 100) / 100 : 0;
   return <View testID="checkout-header" style={[styles.root, compact && styles.compactRoot, !hasItems && { minHeight: 76 }]}>
@@ -81,11 +81,11 @@ export function CheckoutHeader({ hasItems, window, statusLabel, closed, quote, o
       <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Go back')} onPress={onBack} hitSlop={4} style={[styles.iconButton, compact && styles.compactIconButton]}>
         <IconlyChevronLeft size={25} color="#101A18" />
       </Pressable>
-      <View accessible accessibilityRole="header" accessibilityLabel={compact ? `${translateCopy('Checkout')}. ${title}` : title} style={[styles.center, compact && styles.compactCenter]}>
+      <View accessible accessibilityRole="header" accessibilityLabel={compact ? `${translateCopy('Review & pay')}. ${title}` : title} style={[styles.center, compact && styles.compactCenter]}>
         {compact ? <>
-          <Text style={styles.compactTitle}>{translateCopy('Checkout')}</Text>
+          <Text style={styles.compactTitle}>{translateCopy('Review & pay')}</Text>
           <Text numberOfLines={2} style={styles.compactSubtitle}>{statusLabel || (timed
-            ? translateUI('cart.header.compactDelivery', {value1: eta}, '{value1} minutes delivery') : title)}</Text>
+            ? translateUI('cart.header.arrivalEstimate', {value1: eta}, 'Est. arrival: {value1} mins') : title)}</Text>
         </> : closed && hasItems ? <StoreClosedSign width={74} /> : timed ? <CheckoutEtaBadge window={window} /> : <View style={styles.status}>
           {hasItems && <IconlyCalendar size={26} color="#8E1B2E" />}
           <Text numberOfLines={3} style={styles.statusLabel}>{title}</Text>
@@ -97,7 +97,7 @@ export function CheckoutHeader({ hasItems, window, statusLabel, closed, quote, o
     </View>
     {hasItems && <View style={[styles.savings, compact && styles.compactSavings]}>
       {compact && <NativeGradient pointerEvents="none" colors={['#EEFCF5', '#ECF5F6']} start={{x:0,y:0}} end={{x:1,y:1}} style={StyleSheet.absoluteFill} />}
-      <Text style={[styles.savingsLabel, compact && styles.compactSavingsLabel]}>{translateCopy(savings > 0 ? 'Your savings on this order!' : 'Review your order')}</Text>
+      <Text style={[styles.savingsLabel, compact && styles.compactSavingsLabel]}>{translateCopy(savings > 0 ? 'Saved on your basket' : 'Your order at a glance')}</Text>
       {savings > 0 && <CheckoutSavingsPill amount={savings} compact={compact} />}
     </View>}
   </View>;

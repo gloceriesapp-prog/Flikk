@@ -1,3 +1,4 @@
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { KajuRoyaleSection } from '../src/screens/home/sweets/kaju-royale/KajuRoyaleSection';
 

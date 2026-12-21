@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { BillDetailsCard } from '../src/screens/cart/components/BillDetailsCard';
 import type { CheckoutQuote } from '../src/api/checkout';
 
@@ -39,7 +39,7 @@ it('hides equal or smaller original fees', async () => {
 
 it('shows the original combined bill beside To Pay without duplicating delivery or tip', async () => {
   const view = await render(<BillDetailsCard quote={quote({ storeCount: 2, originalItemTotal: 100, additionalShopFee: 15, deliveryFee: 35, discountAmount: 5, tipAmount: 10, total: 90.01 })} itemCount={1} />);
-  expect(view.getByText('To Pay')).toBeTruthy();
+  expect(view.getByText('Total due')).toBeTruthy();
   expect(view.getByText('original ₹167.55')).toBeTruthy();
   expect(view.getByText('₹90.01')).toBeTruthy();
 });
@@ -61,4 +61,12 @@ it('waives delivery while charging handling on a phone welcome order', async () 
  expect(view.getByText('original ₹27.00')).toBeTruthy();
  expect(view.getByText('₹6.00')).toBeTruthy();
  expect(view.getByText('₹106.00')).toBeTruthy();
+});
+
+it('opens the existing tip controls without changing the supplied bill total', async () => {
+ const onEditTip = jest.fn();
+ const view = await render(<BillDetailsCard quote={quote()} itemCount={1} onEditTip={onEditTip} />);
+ await fireEvent.press(view.getByRole('button', { name: 'Add a tip' }));
+ expect(onEditTip).toHaveBeenCalledTimes(1);
+ expect(view.getByText('₹70.01')).toBeTruthy();
 });

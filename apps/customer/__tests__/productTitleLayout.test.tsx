@@ -45,3 +45,20 @@ it('keeps unrelated sections independent', async () => {
   expect(view.getByTestId('first').props.children).toBe(1);
   expect(view.getByTestId('second').props.children).toBe(2);
 });
+
+it('does not rerender memoized cards for title measurements that leave their layout unchanged', async () => {
+  const { memo } = require('react') as typeof import('react');
+  const renders = jest.fn();
+  const Card = memo(function MeasuredCard() {
+    const layout = useContext(ProductTitleLayoutContext)!;
+    renders(layout.lines);
+    return <Text testID="stable-card">{layout.lines}</Text>;
+  });
+  const view = await render(<ProductTitleLayout products={products} cardWidth={120}><Card /></ProductTitleLayout>);
+  expect(renders).toHaveBeenCalledTimes(1);
+  await fireEvent(view.getByTestId('product-title-probe-1', { includeHiddenElements: true }), 'textLayout', measured(1));
+  expect(renders).toHaveBeenCalledTimes(1);
+  await fireEvent(view.getByTestId('product-title-probe-2', { includeHiddenElements: true }), 'textLayout', measured(1));
+  expect(view.getByTestId('stable-card').props.children).toBe(1);
+  expect(renders).toHaveBeenCalledTimes(2);
+});

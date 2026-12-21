@@ -8,10 +8,10 @@ import { AUTO_ADVANCE_MS, CARD_GAP, LOOP_COPIES, PROMO_SHAPE, carouselMetrics, l
 // peeking in smaller with an even gap, snapping one card at a time, sliding
 // on its own every few seconds and looping both ways. Scale runs on the UI
 // thread from the scroll position. Cards are drawn by renderCard.
-export function LoopCarousel<T extends { key: string }>({ items, renderCard, shape = PROMO_SHAPE, onActiveChange }: {
+export function LoopCarousel<T extends { key: string }>({ items, renderCard, shape = PROMO_SHAPE, onActiveChange, minCardHeight = 0 }: {
   items: T[]; renderCard: (item: T, size: { width: number; height: number }) => ReactNode; shape?: CarouselShape;
   // The real index (0..items.length-1) of the centred card, after each slide.
-  onActiveChange?: (index: number) => void;
+  onActiveChange?: (index: number) => void; minCardHeight?: number;
 }) {
   const { width } = useWindowDimensions();
   const { cardWidth, cardHeight, interval, sideInset, sidePull } = carouselMetrics(width, shape);
@@ -54,7 +54,7 @@ export function LoopCarousel<T extends { key: string }>({ items, renderCard, sha
     onScrollBeginDrag={() => setDragging(true)} onScrollEndDrag={() => setDragging(false)}
     onMomentumScrollEnd={event => settle(event.nativeEvent.contentOffset.x)}>
     {slides.map((slide, position) => <ScaledSlide key={slide.key} position={position} interval={interval} pull={sidePull} scale={shape.sideScale} scrollX={scrollX}>
-      {renderCard(slide.item, { width: cardWidth, height: cardHeight })}
+      {renderCard(slide.item, { width: cardWidth, height: Math.max(cardHeight, minCardHeight) })}
     </ScaledSlide>)}
   </Animated.ScrollView>;
 }

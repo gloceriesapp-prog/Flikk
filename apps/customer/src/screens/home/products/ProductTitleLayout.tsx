@@ -1,4 +1,4 @@
-import { createContext, useContext, useCallback, useLayoutEffect, useState, type PropsWithChildren } from 'react';
+import { createContext, useContext, useCallback, useLayoutEffect, useMemo, useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { useContentText } from '../../../features/language/content/ContentText';
@@ -58,8 +58,9 @@ function TitleMeasurements({ generation, products, width, reportCardWidth, child
       return { generation, values: next };
     });
   }, [generation]);
-  const lines = measurements.generation === generation && products.length > 0 && products.every(product => measurements.values[product.id] === 1) ? 1 : 2;
-  return <ProductTitleLayoutContext.Provider value={{ lines, reportCardWidth }}>
+  const lines: 1 | 2 = measurements.generation === generation && products.length > 0 && products.every(product => measurements.values[product.id] === 1) ? 1 : 2;
+  const layout = useMemo(() => ({ lines, reportCardWidth }), [lines, reportCardWidth]);
+  return <ProductTitleLayoutContext.Provider value={layout}>
     {width > 4 && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[styles.probes, { width: width - 4 }]}>
       {products.map(product => <TitleProbe key={`${generation}:${product.id}`} product={product} report={report} />)}

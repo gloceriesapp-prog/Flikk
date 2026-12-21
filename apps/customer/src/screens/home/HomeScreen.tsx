@@ -7,7 +7,7 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // in place; the quick-categories grid still opens the HomeCategory page.
 
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, useNavigationState } from '@react-navigation/native';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -36,15 +36,18 @@ import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
 import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { isTileView } from './app-tiles/appTiles';
-import { TILE_HEADER_TINTS, paletteForHeaderColor } from './header-theme/homeHeaderPalette';
+import { EMERALD_NIGHT_PALETTE, TILE_HEADER_TINTS, paletteForHeaderColor } from './header-theme/homeHeaderPalette';
+import { useEmeraldNightHeader } from './header-theme/useEmeraldNightHeader';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
+import { locationFlowOwnsHomeTheme } from '../../navigation/home/addressSheetUnderlay';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
 
-export function HomeScreen({ navigation }: Props) {
+export function HomeScreen({ navigation, route }: Props) {
   useLanguageRender();
   const isFocused = useIsFocused();
+  const ownsHeader = useNavigationState(state => locationFlowOwnsHomeTheme(state.routes, state.index, route.key));
   const { data: realTabs = [], isResolvingTabs } = useHomeTabs();
   const quickCategoriesEnabled = useQuickCategoriesEnabled();
   const [selection, setSelection] = useState({ id: ALL_TAB.id, enabled: quickCategoriesEnabled });
@@ -66,9 +69,6 @@ export function HomeScreen({ navigation }: Props) {
   const selectedCategoryId = udupi ? udupiTab?.id ?? ALL_TAB.id : activeTabId;
   const headerIsLight = useHeaderIsLight();
   const setHomeVideoVisible = useHomeHeaderThemeStore(state => state.setHomeVideoVisible);
-  // The reference uses one solid browsing header; retain the night renderer
-  // for later without running its animation underneath the new colour.
-  useLayoutEffect(() => { if (isFocused) setHomeVideoVisible(false); }, [isFocused, setHomeVideoVisible]);
   // A tab admin removes falls back to All.
   const activeTab = udupi ? udupiTab : quickCategoriesEnabled ? realTabs.find(tab => tab.id === activeTabId ||
     (activeTabId === SWEETS_TAB.id && [tab.name, tab.label].some(name => /^sweets$/i.test(name?.trim() ?? '')))) : undefined;
@@ -83,6 +83,11 @@ export function HomeScreen({ navigation }: Props) {
   // A header tile with its own view (app-tiles/) replaces the tab content below.
   const tile = useAppTileStore(state => state.selected);
   const tileView = isTileView(tile) ? tile : undefined;
+  const emeraldNight = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader);
+  useLayoutEffect(() => {
+    setHomeVideoVisible(emeraldNight);
+    return () => setHomeVideoVisible(false);
+  }, [emeraldNight, setHomeVideoVisible]);
   const requestedContent = useMemo(() => ({ activeTab, sweets, udupi, tileView }), [activeTab, sweets, udupi, tileView]);
   const [firstDestination] = useState(() => homeBrowseDestination(requestedContent));
   const [startupPending, setStartupPending] = useState(true);
@@ -128,10 +133,19 @@ export function HomeScreen({ navigation }: Props) {
   const listRef = useRef<HomeListHandle | null>(null);
   const backToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
   // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const headerColor = tileView ? TILE_HEADER_TINTS[tileView] : headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
+  const sectionHeaderColor = tileView ? TILE_HEADER_TINTS[tileView] : headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
+  const headerColor = emeraldNight ? EMERALD_NIGHT_PALETTE.header : sectionHeaderColor;
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
-  useLayoutEffect(() => { if (isFocused) setHeaderColor(headerColor); }, [isFocused, headerColor, setHeaderColor]);
+  useLayoutEffect(() => {
+    if (!ownsHeader) return;
+    setHeaderColor(headerColor);
+    return () => {
+      // The returning-shopper sky belongs to All, not retained Store headers.
+      if (headerColor === EMERALD_NIGHT_PALETTE.header && useHomeHeaderThemeStore.getState().color === headerColor)
+        setHeaderColor(sectionHeaderColor);
+    };
+  }, [ownsHeader, headerColor, sectionHeaderColor, setHeaderColor]);
   // Keep the selected tint across routes. Unmounting an older Home instance
   // must not reset the active Store/Home header during a navigation pop.
   const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);

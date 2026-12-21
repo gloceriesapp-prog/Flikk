@@ -73,16 +73,6 @@ const BADGE_PATH = (() => {
 })();
 const amount = (value: number) => Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2);
 
-// Rupee mark drawn from the brand SVG, cropped to the glyph and sized to the
-// price: slightly taller than the numerals so it reads at the same weight.
-function RupeeGlyph({ fontSize, color }: { fontSize: number; color: string }) {
-  const height = fontSize * 0.85;
-  return <Svg width={height * 0.706} height={height} viewBox="7.2 5.2 9.6 13.6" style={{ marginRight: 2 }} accessible={false}>
-    <Path d="M12.2485 9.49665C12.2485 7.97915 11.0178 6.74936 9.49972 6.75L7.99829 6.75C7.58408 6.75 7.24829 6.41421 7.24829 6C7.24829 5.58579 7.58408 5.25 7.99829 5.25L9.49909 5.25C11.8451 5.24918 13.7485 7.15004 13.7485 9.49665V9.49909C13.7485 11.7451 12.0065 13.5839 9.79935 13.7378L13.5313 17.4697C13.8242 17.7626 13.8242 18.2374 13.5313 18.5303C13.2384 18.8232 12.7635 18.8232 12.4706 18.5303L7.46877 13.5285C7.25428 13.314 7.19011 12.9914 7.30619 12.7112C7.42228 12.4309 7.69576 12.2482 7.9991 12.2482H9.50072C11.0185 12.2474 12.2485 11.017 12.2485 9.49909V9.49665Z" fill={color} />
-    <Path d="M7.24805 6.00293C7.24805 5.58872 7.58383 5.25293 7.99805 5.25293H16.0013C16.4155 5.25293 16.7513 5.58872 16.7513 6.00293C16.7513 6.41714 16.4155 6.75293 16.0013 6.75293H7.99805C7.58383 6.75293 7.24805 6.41714 7.24805 6.00293Z" fill={color} />
-    <Path d="M7.24805 9.36426C7.24805 8.95004 7.58383 8.61426 7.99805 8.61426H16.0013C16.4155 8.61426 16.7513 8.95004 16.7513 9.36426C16.7513 9.77847 16.4155 10.1143 16.0013 10.1143H7.99805C7.58383 10.1143 7.24805 9.77847 7.24805 9.36426Z" fill={color} />
-  </Svg>;
-}
 
 function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = true, compact = false, cartPreview = true, imageAction = 'plus', onDark = false, onPress, onAdd, estimatedMinutes, categoryWindows, isAvailable, availabilityLabel }: Props) {
   useLanguageRender();
@@ -157,10 +147,9 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   // ₹199 then the struck MRP number (no symbol), as in the reference card.
   const priceRow = <View className={band?undefined:'flex-row items-center gap-1.5'} style={band?cardText.bandPriceRow:undefined}
     accessible accessibilityLabel={mrp != null ? `₹${amount(price)}, MRP ₹${amount(mrp)}` : `₹${amount(price)}`}>
-    <View className="flex-row items-center">
-      <RupeeGlyph fontSize={band ? 16 : cardText.price.fontSize} color={onDark ? '#FFFFFF' : '#1A1A1A'} />
-      <Text numberOfLines={1} style={[cardText.price, band && cardText.bandPrice]} className={ink}>{amount(price)}</Text>
-    </View>
+    {/* One text run keeps the currency and numerals on the same baseline,
+        including when the customer increases the system text size. */}
+    <Text numberOfLines={1} style={[cardText.price, band && cardText.bandPrice]} className={ink}>₹{amount(price)}</Text>
     {mrp != null && <Text numberOfLines={1} style={[cardText.mrp, band && cardText.bandMrp]} className={`${band?'':'flex-shrink '}line-through ${muted}`}>{amount(mrp)}</Text>}
   </View>;
   return (
@@ -273,7 +262,7 @@ const cardText = StyleSheet.create({
   bandPackRow:{flexDirection:'row',alignItems:'center',gap:4,marginTop:6,height:18},
   bandWeight: { fontFamily:APP_FONT.regular,fontSize: 13, lineHeight: 18, color: '#8A8D93',flexShrink:1 },
   bandStock:{fontFamily:APP_FONT.semibold,fontSize:10,lineHeight:15,color:'#D92D20',flexShrink:1},
-  bandPriceRow:{flexDirection:'row',alignItems:'baseline',flexWrap:'wrap',columnGap:5,marginTop:6,minHeight:42},
+  bandPriceRow:{flexDirection:'row',alignItems:'baseline',flexWrap:'wrap',columnGap:5,marginTop:6,minHeight:21},
   bandPrice:{fontSize:16,lineHeight:21},
   bandMrp:{fontSize:14,lineHeight:21,flexShrink:0,color:'#8A8D93'},
   weight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, height: 18, includeFontPadding: false },

@@ -1,45 +1,10 @@
 import { canShowShoppingCart } from '../../navigation/home/cartBarVisibility';
-// Two genuinely different containers by platform now, per an explicit
-// ask — iOS: a floating rounded pill with insets on both sides, real iOS
-// 26 Liquid Glass (GlassView, expo-glass-effect) when
-// isLiquidGlassAvailable(), falling back to a light BlurView tint
-// wherever that native module isn't there (older iOS, Expo Go without
-// the dev build). Android: a flat, solid-white, full-device-width bar
-// flush with the bottom edge — no glass/blur attempt at all there
-// anymore (Android's BlurView backend was never a real blur to begin
-// with, just a flat tint — see the iOS branch's own note below for the
-// history). GlassView.tsx itself already no-ops to a plain untinted View
-// on non-iOS, so this component decides which container to mount rather
-// than relying on that no-op alone.
-//
-// All four tabs have real screens now.
-//
-// The detached circle button that used to sit to the pill's right is gone
-// — per an explicit ask. The pill itself keeps its existing width exactly
-// as it was (still narrower than a full left:20/right:20 span, PILL_INSET
-// below preserves that same width) rather than widening to fill the space
-// the button left behind — that resize wasn't asked for.
-//
-// Android gets its own real bar, not the iOS pill — per an explicit ask
-// to keep iOS exactly as-is (rounded floating glass pill, insets on both
-// sides) while Android renders a flat, solid-white, full-device-width bar
-// flush with the bottom edge instead. Same tab content/handlers/active-
-// tab logic either way, just a different container: BOTTOM_NAV_CONTAINER
-// below picks which one actually renders.
-//
-// `hidden` (optional SharedValue<number>, 0..1) — the nav pill + side
-// button + fade gradient animate away (slide down + fade) as this goes
-// toward 1, driven by the caller's own scroll handler (HomeScreen.tsx's
-// own note on the direction-detection logic); the CartBar row below stays
-// untouched and always visible regardless, per an explicit ask ("only add
-// to cart section need to be visible"). Screens that don't pass this
-// (Purchase/Categories/Store) fall back to a local always-0 value, so the
-// pill just never hides there — no behavior change for them.
+// Android uses a floating white navigation pill. iOS keeps its native glass
+// treatment. Both share the existing destinations, mode logic and call action.
 
 import { useState } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -80,15 +45,8 @@ const SIDE_GAP = 8;
 const USE_LIQUID_GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
 const IS_ANDROID = Platform.OS === 'android';
-// Android's own bar sits flush at the real bottom edge (paddingBottom:
-// insets.bottom absorbs the safe area itself, no floating gap) rather
-// than the iOS pill's "float PILL_BOTTOM_OFFSET above insets.bottom"
-// trick — so the content box's own top edge is exactly insets.bottom +
-// PILL_HEIGHT above the screen bottom on Android, vs. insets.bottom +
-// PILL_BOTTOM_OFFSET + PILL_HEIGHT on iOS. CartBar's own resting position
-// (below) needs whichever one actually matches, hence 0 here instead of
-// PILL_BOTTOM_OFFSET on Android.
-const NAV_BOTTOM_OFFSET = IS_ANDROID ? 0 : PILL_BOTTOM_OFFSET;
+// Android floats 8 dp above the safe area; iOS retains its existing offset.
+const NAV_BOTTOM_OFFSET = IS_ANDROID ? 8 : PILL_BOTTOM_OFFSET;
 
 // This component is mounted fresh inside every screen that renders it
 // (HomeScreen, PurchaseScreen, CategoriesScreen, StoreListScreen each render
@@ -125,9 +83,9 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   const { width: screenWidth } = useWindowDimensions();
   // With Call to order: pill on the left, button on the right. Without it
   // (Schedule, Send): a compact pill sized to its tabs, centred.
+  // The measured outer height keeps the yellow edge button aligned.
+  const [pillHeight, setPillHeight] = useState(IS_ANDROID ? 68 : PILL_HEIGHT);
   const pillFrame = config.callToOrder ? { left: ROW_INSET, right: CALL_TO_ORDER_WIDTH + SIDE_GAP } : compactPillFrame(screenWidth, tabs.length, ROW_INSET);
-  // The pill's measured height sizes the Call to order button to match.
-  const [pillHeight, setPillHeight] = useState(PILL_HEIGHT);
   const measureBar = (height: number) => { setPillHeight(height); onBarHeightChange?.(height); };
   const openTab = (name: ShoppingTabRoute) => {
     const action = shoppingTabAction(navigation.getState(), name);
@@ -149,7 +107,7 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   // Opacity untouched — this row should stay fully visible throughout,
   // only its position changes.
   const cartBarAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(navProgress.value, [0, 1], [0, 73]) }],
+    transform: [{ translateY: interpolate(navProgress.value, [0, 1], [0, IS_ANDROID ? pillHeight + 4 : 73]) }],
   }));
 
   function handlePress(tabId: string) {
@@ -181,41 +139,23 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
           content now, not a page-wide overlay. */}
 
       {IS_ANDROID ? (
-        // Real solid bar, not a glass/blur pill — per an explicit ask,
-        // Android gets its own full-device-width white bar flush with the
-        // bottom edge instead of the iOS floating pill. left:0/right:0 (no
-        // PILL_INSET), no borderRadius, paddingBottom: insets.bottom
-        // absorbs the safe area itself rather than floating PILL_BOTTOM_
-        // OFFSET above it — same "elevation only" shadow convention the
-        // iOS branch's own comment already documents for Android.
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: '#FFFFFF',
-            paddingBottom: insets.bottom,
-            elevation: 12,
-          }}
-        >
-          {/* Android elevation casts its shadow DOWNWARD, which is off-screen
-              for a bar flush at the bottom edge — so the top edge gets no
-              visible lift. A thin transparent→ink gradient riding just above
-              the bar's top edge paints a soft upward shadow onto the scrolled
-              content, giving the bar a clean floating separation. */}
-          <LinearGradient
-            pointerEvents="none"
-            colors={['rgba(16,28,16,0)', 'rgba(16,28,16,0.07)']}
-            style={{ position: 'absolute', left: 0, right: 0, top: -12, height: 12 }}
-          />
-          <View onLayout={event => measureBar(event.nativeEvent.layout.height)} className="flex-row items-center justify-around px-2 py-2.5">
-            {tabs.map((tab) => (
-              <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />
-            ))}
-            {config.callToOrder && <View style={{ marginRight: -8 }}><CallToOrderNavButton height={44} /></View>}
+        <>
+          <View testID="android-bottom-nav-pill" onLayout={event => measureBar(event.nativeEvent.layout.height)} style={{
+            position: 'absolute', ...pillFrame, bottom: insets.bottom + NAV_BOTTOM_OFFSET,
+            borderRadius: 999, backgroundColor: '#FFFFFF', borderWidth: 1,
+            borderColor: '#ECEDEF', elevation: 10,
+            shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 12,
+            shadowOffset: { width: 0, height: 3 },
+          }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', gap: 2, paddingHorizontal: 4, paddingVertical: 5 }}>
+              {tabs.map(tab => <BottomNavBarItem key={tab.id} tab={tab} isActive={tab.id === activeId} onPress={() => handlePress(tab.id)} />)}
+            </View>
           </View>
-        </View>
+          {config.callToOrder && <View style={{ position: 'absolute', right: 0,
+            bottom: insets.bottom + NAV_BOTTOM_OFFSET }}>
+            <CallToOrderNavButton height={pillHeight} />
+          </View>}
+        </>
       ) : (<>
         {/* Pill on the left, Call to order button on the right; both
             get an even shadow halo on every side. */}
@@ -289,28 +229,11 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
 
       </Animated.View>
 
-      {/* Sits right above the nav bar — insets.bottom + NAV_BOTTOM_OFFSET +
-          PILL_HEIGHT + 4 (that last 4 is the gap between the two rows,
-          trimmed down from 10 — was reading as too much empty space) —
-          while it's visible. NAV_BOTTOM_OFFSET (this file's own note on
-          why it differs from PILL_BOTTOM_OFFSET on Android) is what keeps
-          this lined up correctly against whichever container actually
-          rendered above. When the pill hides
-          (navAnimatedStyle above), this row has nothing left to sit above,
-          so cartBarAnimatedStyle slides it down by that same ~73px to
-          rest near the real screen edge instead of floating in the gap
-          the pill left behind — same navProgress driving both, so they
-          move in lockstep rather than the cart row lagging/leading the
-          pill's own animation. Same left/right margins as the pill row
-          above, so both line up while the pill's still shown.
-          Free-delivery messaging (the "Unlock FREE Delivery" pill + its
-          unlock celebration) was pulled from this bar entirely per an
-          explicit ask — just CartBar now, always centered, no locked/
-          unlocked/celebrating state to branch on. CartBar itself
-          self-nulls when the cart's empty. */}
+      {/* Cart stays above the measured Android pill (or the existing iOS
+          height), and slides down with the navigation's scroll progress. */}
       {config.cart && canShowShoppingCart(route.name) && <Animated.View
         pointerEvents="box-none"
-        style={[{ position: 'absolute', left: BOTTOM_NAV_HORIZONTAL_INSET, right: BOTTOM_NAV_HORIZONTAL_INSET, bottom: insets.bottom + NAV_BOTTOM_OFFSET + PILL_HEIGHT + 4 + cartBottomOffset }, cartBarAnimatedStyle]}
+        style={[{ position: 'absolute', left: BOTTOM_NAV_HORIZONTAL_INSET, right: BOTTOM_NAV_HORIZONTAL_INSET, bottom: insets.bottom + NAV_BOTTOM_OFFSET + (IS_ANDROID ? pillHeight : PILL_HEIGHT) + 4 + cartBottomOffset }, cartBarAnimatedStyle]}
         className="flex-row items-center justify-center"
       >
         <CartBar />

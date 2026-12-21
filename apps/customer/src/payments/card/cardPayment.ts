@@ -1,4 +1,4 @@
-import { NativeEventEmitter, NativeModules, type EmitterSubscription } from 'react-native';
+import { DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform, type EmitterSubscription } from 'react-native';
 import type { RazorpayOrder, RazorpayPaymentResult } from '../../api/payments';
 import { razorpayOptions, razorpayResult } from '../razorpayOptions';
 import { digitsOnly, parseExpiry, type CardFields } from './cardValidation';
@@ -26,9 +26,14 @@ export function secondsLeftToPay(order: Pick<RazorpayOrder, 'expiresAt'>, nowMs 
 }
 
 // Installed builds from before the Custom UI SDK keep the standard sheet.
+// iOS sends SDK events through its own RazorpayEventEmitterCustom module;
+// Android sends them through React Native's DeviceEventEmitter.
 export function cardSdkAvailable(): boolean {
   const native = NativeModules.RazorpayCustomui as Partial<CustomNative> | undefined;
-  return typeof native?.open === 'function' && !!NativeModules.RazorpayEventEmitterCustom;
+  return typeof native?.open === 'function' && (Platform.OS !== 'ios' || !!NativeModules.RazorpayEventEmitterCustom);
+}
+function sdkEvents(): { addListener: (event: string, listener: (data: unknown) => void) => EmitterSubscription } {
+  return Platform.OS === 'ios' ? new NativeEventEmitter(NativeModules.RazorpayEventEmitterCustom) : DeviceEventEmitter;
 }
 
 // Contact comes from the server (create-order `customer`, the signed-in
@@ -101,7 +106,7 @@ export function payWithCard(order: RazorpayOrder, card: CardFields, signal?: Abo
   try { options = cardPaymentOptions(order, card); }
   catch (error) { return Promise.reject(new CardPaymentError(null, false, error instanceof Error ? error.message : null)); }
   const native = NativeModules.RazorpayCustomui as CustomNative;
-  const events = new NativeEventEmitter(NativeModules.RazorpayEventEmitterCustom);
+  const events = sdkEvents();
   return new Promise((resolve, reject) => {
     const subscriptions: EmitterSubscription[] = [];
     const clean = () => { subscriptions.forEach(s => s.remove()); signal?.removeEventListener('abort', abort); };

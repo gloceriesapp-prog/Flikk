@@ -1,3 +1,5 @@
+import { CartTipSheet } from './components/CartTipSheet';
+import { CartRecipientCard } from './components/CartRecipientCard';
 import { CartOutOfStockNotice } from './components/CartOutOfStockNotice';
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../features/language/translate";
@@ -102,6 +104,7 @@ export function CartScreen({ navigation, route }: Props) {
   const clearCart = useCartStore((state) => state.clear);
 
   const [addressSheetVisible, setAddressSheetVisible] = useState(false);
+  const [tipSheetVisible, setTipSheetVisible] = useState(false);
   const [deliveryInstructionsPending, setDeliveryInstructionsPending] = useState(false);
   const [selectingAddressId, setSelectingAddressId] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -206,7 +209,7 @@ export function CartScreen({ navigation, route }: Props) {
 
   function addAddressAtLocation() {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
-    navigation.navigate('LocationSearch', { ...(location ?? {}), intent: 'address-book' });
+    navigation.navigate('LocationSearch', { fromGps: true, intent: 'address-book' });
   }
   // Missing: pick/confirm the pin, then fill the form. Incomplete: edit that
   // saved address at its own pin.
@@ -217,6 +220,16 @@ export function CartScreen({ navigation, route }: Props) {
       return;
     }
     addAddressAtLocation();
+  }
+
+  function changeOrderRecipient() {
+    if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
+    if (!selectedAddress || selectedAddress.latitude == null || selectedAddress.longitude == null) {
+      fixDeliveryAddress();
+      return;
+    }
+    navigation.navigate('AddressForm', { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude,
+      addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
   }
 
   async function handleSelectAddress(id: string) {
@@ -271,6 +284,7 @@ export function CartScreen({ navigation, route }: Props) {
           override guarantees dark (visible) icons on Cart's header
           regardless of what the previous screen left it as. */}
       <StatusBar style="dark" />
+      <CartTipSheet visible={tipSheetVisible && cartFocused && !!accessToken} onClose={() => setTipSheetVisible(false)} />
       {cartFocused && <CartOutOfStockNotice items={outOfStock.removedItems} onDismiss={outOfStock.dismiss} />}
 
       <View className="bg-white pt-safe">
@@ -289,12 +303,13 @@ export function CartScreen({ navigation, route }: Props) {
             {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
 
             {(storeClosed || orderingClosedIssue) && !closedButSchedulable && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
+            <CartRecipientCard address={selectedAddress} disabled={!addressSettled || deliveryInstructionsPending} onChange={changeOrderRecipient} />
             <View className="rounded-3xl border border-[#E3E4E9] bg-white px-3 py-3">
               <View className="flex-row items-center justify-between gap-3">
-                <Text accessibilityRole="header" className="flex-1 text-[18px] leading-6 font-bold text-[#1B2027]">{translateUI('cart.yourCart', undefined, 'Your cart')}</Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={translateUI('ui.32da73a0316b5a41', undefined, 'Clear cart')}
+                <Text accessibilityRole="header" className="flex-1 text-[18px] leading-6 font-bold text-[#1B2027]">{translateUI('cart.basket.heading', undefined, 'Your basket')}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={translateUI('cart.basket.clear', undefined, 'Empty basket')}
                   onPress={clearCart} hitSlop={8} className="min-h-7 justify-center">
-                  <Text className="text-[14px] font-semibold text-[#1B2027]" style={{textDecorationLine:'underline',textDecorationStyle:'dashed'}}>{translateUI('ui.32da73a0316b5a41', undefined, 'Clear cart')}</Text>
+                  <Text className="text-[14px] font-semibold text-[#1B2027]" style={{textDecorationLine:'underline',textDecorationStyle:'dashed'}}>{translateUI('cart.basket.clear', undefined, 'Empty basket')}</Text>
                 </Pressable>
               </View>
               {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category && <Text className="text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
@@ -340,12 +355,8 @@ export function CartScreen({ navigation, route }: Props) {
             <RiderTipCard />
             {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
               onPendingChange={setDeliveryInstructionsPending}
-              onChangeRecipient={() => {
-                if (selectedAddress.latitude == null || selectedAddress.longitude == null) { fixDeliveryAddress(); return; }
-                navigation.navigate('AddressForm', { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude,
-                  addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
-              }} /> }
-            <CartBillPreview quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
+              onChangeRecipient={changeOrderRecipient} /> }
+            <CartBillPreview onEditTip={accessToken ? () => setTipSheetVisible(true) : undefined} quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
               refreshing={isGuest ? guestEstimate.isFetching : quoteQuery.isFetching || availabilityQuery.isFetching}
               onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
             {quote && !quoteQuery.isError && minimumShortfall > 0 && (

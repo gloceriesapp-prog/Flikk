@@ -1,3 +1,5 @@
+import { savedSendContact, sendSelectionCurrent } from '../../features/send-route/addressSelection';
+import { useSendRouteStore } from '../../features/send-route/store';
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../features/language/LocalizedText";
 import { translateCopy, translateUI, useLanguageRender } from "../../features/language/translate";
 // A coordinate-anchored pin follows live GPS. Panning switches to a fixed
@@ -18,17 +20,18 @@ import { translateCopy, translateUI, useLanguageRender } from "../../features/la
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
-import { matchSavedAddress } from '../../features/delivery-address/matchSavedAddress';
+import { matchSavedAddress, savedAddressesAtPin } from '../../features/delivery-address/matchSavedAddress';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { BuildingOutline } from './components/BuildingOutline';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigationState } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { IconlySend } from '../../components/icons/IconlySend';
+import { CurrentLocationIcon } from './components/CurrentLocationIcon';
 import { LocationPulse } from './components/LocationPulse';
 import { DismissKeyboardView } from '../../components/DismissKeyboardView';
 import {
@@ -63,22 +66,10 @@ import { IconlyArrowLeft, IconlySearch } from '../../components/icons/iconly';
 type Props = NativeStackScreenProps<AppStackParamList, 'LocationSearch'>;
 
 
-// Straight-down (pitch 0), not tilted — an earlier pass tried a 45°
-// pitch to get Google's real 3D building EXTRUSION, but that's exactly
-// the wrong approach for a pin-precision screen: true 3D extrusion is
-// inherently zoom-dependent (the tilted camera's own viewing angle
-// changes as you zoom in, and extruded buildings can clip/vanish at
-// close range — confirmed, that's exactly the bug this fixes), which is
-// also why Blinkit/Instamart/Zepto don't tilt their own confirm-pin map
-// either. Their "box" look — and this app's own, via mapStyle.ts's
-// landscape.man_made fill/stroke — is just flat 2D building footprints
-// with a distinct fill color, viewed straight-down. A plain filled
-// polygon never disappears at any zoom, because there's no 3D geometry
-// to clip in the first place. zoom (Android/Google) and altitude
-// (iOS/Apple) both describe "how close" in each SDK's own units — Camera
-// accepts both at once, each platform just reads the one it understands.
+// Keep a straight-down camera for precise placement. Android starts close
+// enough to distinguish individual houses; recenter restores the same zoom.
 const INITIAL_PITCH = 0;
-const INITIAL_ZOOM = 18.5;
+const INITIAL_ZOOM = Platform.OS === 'android' ? 19 : 18.5;
 const INITIAL_ALTITUDE = 300;
 // Kaup/outer Udupi — this app's only launch zone (CLAUDE.md) — is the
 // sensible default center when no real coords were handed in yet.
@@ -86,9 +77,8 @@ const DEFAULT_CENTER = { latitude: 13.2167, longitude: 74.7469 };
 // Lock-on, the way quick-commerce pickers behave: the pin lands on the first
 // fix at least this precise (coarser network fixes are never shown)…
 const LOCK_ACCURACY_M = 50;
-// …then moves only for a clearly better reading (a fix this much tighter
-// and this far away), and stops for good once it is this precise. GPS
-// jitter never drags the pin or reloads the address.
+// Better readings refine the starting position; subsequent filtered movement
+// follows the device until the user pans or selects a manual location.
 const BETTER_FIX_RATIO = 0.6;
 const FOLLOW_MIN_MOVE_M = 4;
 const SETTLED_ACCURACY_M = 15;
@@ -110,19 +100,8 @@ const FAR_FROM_DEVICE_KM = 0.1;
 // Shown next to "Use my current location" while the fix is still vague.
 const VAGUE_ACCURACY_M = 25;
 
-// Teardrop pin — replaces the old plain blue-dot-only marker, per an
-// explicit ask/reference (same Google-Maps-pin-drop look). The source
-// asset is a square canvas with the actual teardrop drawn inside it with
-// transparent padding around it, not edge-to-edge — PIN_TIP_RATIO is
-// where the tip sits within that square, needed because the true
-// selected coordinate is the pin's TIP, not its visual center, so the
-// image box has to be anchored by that point rather than centered the
-// way a plain circle marker was. Measured directly off the real 512x512
-// PNG (lowest opaque pixel row / image height), not eyeballed — the
-// previous 0.87 guess was off by ~3.5px at this PIN_SIZE, which is
-// exactly the "pin isn't exactly on my location" the eyeball estimate
-// caused. Re-measure this if the asset URL below is ever swapped for a
-// visually different pin.
+// The SVG's ground-contact point stays on the coordinate read under the
+// visible pin, including after the full-width footer changes height.
 const PIN_SIZE = DELIVERY_PIN_SIZE;
 const PIN_TIP_RATIO = DELIVERY_PIN_TIP;
 
@@ -130,8 +109,9 @@ const USES_GOOGLE_MAPS = usesGoogleMaps();
 
 export function LocationSearchScreen({ navigation, route }: Props) {
   useLanguageRender();
-  const { intent, ...startingPoint } = route.params ?? {};
-  const isAddressBookIntent = intent === 'address-book';
+  const { intent, sendSelection, ...startingPoint } = route.params ?? {};
+  const startsAtDevice = startingPoint.latitude == null || startingPoint.fromGps === true;
+  const isAddressBookIntent = intent === 'address-book' && !sendSelection;
 
   // Guest (no accessToken) hitting the address-book flow specifically —
   // every one of its entry points (CartScreen's "Add address", the empty-
@@ -149,14 +129,28 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // same class of bug as the earlier CartScreen/addresses-query one this
   // session, just caught before the user invests any time in the flow.
   const accessToken = useAuthStore((s) => s.accessToken);
+  const customerId = useAuthStore((s) => s.customerId);
   const exitGuestMode = useAuthStore((s) => s.exitGuestMode);
   useEffect(() => {
     if (isAddressBookIntent && !accessToken) exitGuestMode();
   }, [isAddressBookIntent, accessToken, exitGuestMode]);
 
   const queryClient = useQueryClient();
+  const checkSavedAddresses = isAddressBookIntent && !startingPoint.returnToAddressForm && !!accessToken && !!customerId;
+  const savedAddressesQuery = useQuery({
+    queryKey: ['addresses', customerId], queryFn: fetchAddresses,
+    enabled: checkSavedAddresses, staleTime: 30_000,
+  });
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
+  // The transparent details sheet still displays this map underneath it.
+  // Keep its GPS watch warm until that sheet closes; selection changes remain
+  // focus-gated, so typing an address cannot move the chosen delivery point.
+  const detailsCoveringMap = useNavigationState(state => {
+    const mapIndex = state.routes.findIndex(item => item.key === route.key);
+    return mapIndex >= 0 && state.index === mapIndex + 1
+      && state.routes[state.index].name === 'AddressForm';
+  });
   const focused = useRef(isFocused);
   useEffect(() => { focused.current = isFocused; }, [isFocused]);
   const mapRef = useRef<MapView>(null);
@@ -168,7 +162,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     latitude: startingPoint.latitude ?? DEFAULT_CENTER.latitude,
     longitude: startingPoint.longitude ?? DEFAULT_CENTER.longitude,
   });
-  const [addressLabel, setAddressLabel] = useState(startingPoint.addressLabel ?? '');
+  const [addressLabel, setAddressLabel] = useState(startsAtDevice ? '' : startingPoint.addressLabel ?? '');
   // Bold headline on the confirm card — real named-place components via
   // reverseGeocode's own shortName (geocoding.ts's note on why this isn't
   // addressLabel.split(',')[0] anymore). No shortName arrives through
@@ -176,9 +170,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // starts as a reasonable guess from whatever addressLabel came in and
   // gets replaced with the real thing the moment the map settles and
   // reverse-geocodes (handleRegionSettled below).
-  const [shortName, setShortName] = useState(startingPoint.addressLabel?.split(',')[0]?.trim() ?? '');
-  const [city, setCity] = useState(startingPoint.city ?? '');
-  const [resolving, setResolving] = useState(!startingPoint.addressLabel);
+  const [shortName, setShortName] = useState(startsAtDevice ? '' : startingPoint.addressLabel?.split(',')[0]?.trim() ?? '');
+  const [city, setCity] = useState(startsAtDevice ? '' : startingPoint.city ?? '');
+  const [resolving, setResolving] = useState(startsAtDevice || !startingPoint.addressLabel);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // react-native-maps' Android native view doesn't reliably resize when
@@ -228,26 +222,29 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // The live, filtered device position (useLiveLocation): the blue dot is
   // drawn from it and the pin moves to exactly this coordinate, so the two
   // always line up. Starts once location permission is granted.
-  const { fix: liveFix, adoptDeviceFix } = useLiveLocation(hasLocationPermission && isFocused);
+  const { fix: liveFix, adoptDeviceFix } = useLiveLocation(hasLocationPermission && (isFocused || detailsCoveringMap), startsAtDevice);
   const dotCoordinate = liveFix ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : null;
   // True while the pin should stay on the blue dot: the screen opened on the
   // person's GPS position (or with no position at all) and they have not
   // dragged the map or picked a search result yet. "Use my current
   // location" turns it back on.
-  const followDot = useRef(startingPoint.latitude == null || startingPoint.fromGps === true);
-  const [followingDevice, setFollowingDevice] = useState(startingPoint.latitude == null || startingPoint.fromGps === true);
+  const followDot = useRef(startsAtDevice);
+  const [followingDevice, setFollowingDevice] = useState(startsAtDevice);
   const lastFollowMoveAt = useRef(0);
   // Where the pin was placed from GPS, and how precise that reading was.
   const lastFollowCameraTarget = useRef<Coordinates | null>(null);
   const placedAccuracy = useRef(Infinity);
   // Opening on the person's position: cover the map until the pin is on a
   // precise fix, so it never shows the default area and then flies away.
-  const [located, setLocated] = useState(!(startingPoint.latitude == null || startingPoint.fromGps === true));
+  const [located, setLocated] = useState(!startsAtDevice);
   const [permissionChecked, setPermissionChecked] = useState(false);
   const [locateTimedOut, setLocateTimedOut] = useState(false);
   useEffect(() => {
     if (located) return;
-    const timer = setTimeout(() => setLocateTimedOut(true), LOCATE_TIMEOUT_MS);
+    const timer = setTimeout(() => {
+      setLocateTimedOut(true);
+      setError('Could not get a precise location yet. Tap Current location to retry, or search for your address.');
+    }, LOCATE_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [located]);
   const lastFollowPadding = useRef<number | null>(null);
@@ -257,11 +254,11 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // A search lands on the area's centre, not the door: ask once for a drag
   // before confirming a pin nobody has moved since the search.
   const [searchPin, setSearchPin] = useState<'off' | 'unmoved' | 'asked'>('off');
-  const [hasSelectedPin, setHasSelectedPin] = useState(startingPoint.latitude != null && startingPoint.longitude != null);
+  const [hasSelectedPin, setHasSelectedPin] = useState(!startsAtDevice && startingPoint.latitude != null && startingPoint.longitude != null);
   const [addressFailed, setAddressFailed] = useState(false);
   const pendingAddressAt = useRef<Coordinates | null>(null);
   // The coordinate the address on the card belongs to.
-  const resolvedAt = useRef<Coordinates | null>(startingPoint.addressLabel && startingPoint.latitude != null && startingPoint.longitude != null
+  const resolvedAt = useRef<Coordinates | null>(!startsAtDevice && startingPoint.addressLabel && startingPoint.latitude != null && startingPoint.longitude != null
     ? { latitude: startingPoint.latitude, longitude: startingPoint.longitude }
     : null);
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -287,11 +284,17 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // requestLocationPermission (geocoding.ts) waits out the post-dialog
   // settle window before any location call (its own note on the crash).
   useEffect(() => {
+    let active = true;
     requestLocationPermission()
-      .then(setHasLocationPermission)
-      .catch(() => setHasLocationPermission(false))
-      .finally(() => setPermissionChecked(true));
-  }, []);
+      .then(granted => {
+        if (!active) return;
+        setHasLocationPermission(granted);
+        if (!granted && startsAtDevice) setError('Location access is off. Enable it or search for your address.');
+      })
+      .catch(() => { if (active) setHasLocationPermission(false); })
+      .finally(() => { if (active) setPermissionChecked(true); });
+    return () => { active = false; };
+  }, [startsAtDevice]);
 
   // Debounced (300ms) — firing a request on every keystroke would spam
   // the backend/Mappls for no benefit; a short pause after the user stops
@@ -316,12 +319,17 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // empty successful response means outside coverage; network errors do not.
   const coverageQuery = useQuery({
     ...nearbyStoresQuery({ ...center, addressLabel, city }),
-    enabled: isFocused && hasSelectedPin && !resolving && !addressFailed,
+    enabled: !sendSelection && isFocused && hasSelectedPin && !resolving && !addressFailed,
   });
   const coverage: PinCoverage = resolving || !hasSelectedPin ? 'checking'
+    : sendSelection ? 'available'
     : coverageQuery.isError ? 'error'
     : !coverageQuery.isSuccess ? 'checking'
     : coverageQuery.data.length > 0 ? 'available' : 'unavailable';
+  const savedAtPin = checkSavedAddresses && hasSelectedPin && !resolving
+    ? savedAddressesAtPin(savedAddressesQuery.data ?? [], center) : [];
+  const selectedSavedAddress = savedAtPin.find(item => item.id === route.params?.selectedAddressId) ?? savedAtPin[0];
+  const checkingSavedAddresses = checkSavedAddresses && !savedAddressesQuery.isSuccess;
 
 
   // Shared by mapPadding (below) and the pin's own vertical anchor — this
@@ -334,7 +342,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // which is exactly the "pin isn't on my exact location" mismatch this
   // fixes: Google was centering the coordinate one place, our pin was
   // drawn somewhere else entirely.
-  const bottomPadding = cardHeight + insets.bottom + 16 + 16;
+  const bottomPadding = cardHeight + 16;
   const pinAnchorTop = (mapAreaHeight - bottomPadding) / 2;
 
   // Moves the map so `coords` sits exactly under the pin tip. animateCamera
@@ -364,7 +372,11 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     setHasSelectedPin(true);
     commandedCameraTarget.current = target;
     queueAddress(target);
-    mapRef.current?.animateCamera(resetZoom ? { center: target, zoom: INITIAL_ZOOM, altitude: INITIAL_ALTITUDE, heading: 0, pitch: INITIAL_PITCH } : { center: target }, { duration: resetZoom ? 400 : 300 });
+    // A new GPS/address-card layout can interrupt an in-flight recenter. Keep
+    // the detail zoom in follow mode instead of cancelling it with center-only
+    // commands before the first zoom animation finishes.
+    const detailZoom = resetZoom || followDot.current;
+    mapRef.current?.animateCamera(detailZoom ? { center: target, zoom: INITIAL_ZOOM, altitude: INITIAL_ALTITUDE, heading: 0, pitch: INITIAL_PITCH } : { center: target }, { duration: resetZoom ? 400 : 300 });
   }
 
   function stopFollowing() {
@@ -497,6 +509,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   async function handleConfirm() {
     if (coverage !== 'available' || resolving || confirming || !hasSelectedPin || !resolvedAt.current || addressFailed
       || distanceMeters(resolvedAt.current, selectedCenter.current) >= REGEOCODE_MIN_MOVE_M) return;
+    if (checkingSavedAddresses || (savedAtPin.length > 0 && !selectedSavedAddress)) return;
     if (searchPin === 'unmoved') { setSearchPin('asked'); return; }
     setConfirming(true);
     const owner = useAuthStore.getState().sessionEpoch;
@@ -505,14 +518,41 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       && useAuthStore.getState().sessionEpoch === owner
       && distanceMeters(center, selectedCenter.current) < REGEOCODE_MIN_MOVE_M;
     try {
+      if (sendSelection) {
+        if (!sendSelectionCurrent(sendSelection, owner)) { setError('This location selection has expired. Go back and choose the location again.'); return; }
+        const formParams = { ...center, addressLabel, city, sendSelection };
+        if (route.params?.returnToAddressForm) {
+          navigation.popTo('AddressForm', formParams, { merge: true });
+          return;
+        }
+        // Reuse only the recipient explicitly chosen from the saved list.
+        // A new pin, even at a shared apartment building, needs its own details.
+        if (route.params?.selectedAddressId) {
+          const addresses = await fetchAddresses();
+          if (!currentConfirmation() || !sendSelectionCurrent(sendSelection, owner)) return;
+          const chosen = addresses.find(address => address.id === route.params?.selectedAddressId);
+          const existing = chosen ? matchSavedAddress([chosen], center) : null;
+          const contact = existing ? savedSendContact(existing) : null;
+          if (existing && contact && existing.line1?.trim()) {
+            const accepted = useSendRouteStore.getState().confirm(sendSelection, { ...center, addressLabel: existing.line1, city, addressId: existing.id, mapAddress: addressLabel }, owner, contact, existing.delivery_instructions ?? '');
+            if (accepted) navigation.popTo(sendSelection.returnTo ?? 'Home');
+            return;
+          }
+          navigation.navigate('AddressForm', { ...formParams, address: existing ?? undefined });
+          return;
+        }
+        navigation.navigate('AddressForm', formParams);
+        return;
+      }
       if (intent === 'address-book') {
         if (route.params?.returnToAddressForm && route.params.editingAddress) {
           navigation.popTo('AddressForm', { ...center, addressLabel, city, address: route.params.editingAddress }, { merge: true });
           return;
         }
-        const addresses = await fetchAddresses();
+        const selectedId = selectedSavedAddress?.id ?? route.params?.selectedAddressId;
+        const addresses = selectedId ? await fetchAddresses() : [];
         if (!currentConfirmation()) return;
-        const chosen = addresses.find(address => address.id === route.params?.selectedAddressId);
+        const chosen = addresses.find(address => address.id === selectedId);
         // Re-confirming the saved address the person came from selects it.
         // Any other pin creates a new address, even beside a saved one:
         // neighbours and flats share pins, and silently switching to the old
@@ -521,7 +561,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         if (existing) {
           await setDefaultAddress(existing.id);
           if (!currentConfirmation()) return;
-          await setLocation({ ...center, addressLabel, city, source: 'manual' });
+          await setLocation({ latitude: existing.latitude!, longitude: existing.longitude!, addressLabel: existing.map_address || addressLabel, city, source: 'manual' });
           await queryClient.invalidateQueries({ queryKey: ['addresses', useAuthStore.getState().customerId] });
           const names = navigation.getState?.().routes.map(item => item.name) ?? [];
           const count = addressFlowReturnCount(names);
@@ -561,7 +601,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // already schedule their own lookup via queueAddress.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFocused]);
-  // Place the pin on the person's position once, then only improve it.
+  // Place the pin only after fresh GPS, map readiness, and footer measurement agree.
   useEffect(() => {
     // onMapReady can precede the first rendered map and the address card's
     // layout. Camera commands issued then were lost on Android, leaving the
@@ -574,9 +614,13 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       ? placedAccuracy.current > SETTLED_ACCURACY_M && liveFix.accuracy <= placedAccuracy.current * BETTER_FIX_RATIO
         && distanceMeters(placed, liveFix) >= FOLLOW_MIN_MOVE_M
       : liveFix.accuracy <= LOCK_ACCURACY_M;
-    // A resized card only re-centres the pin already placed.
-    if (!improves && !(placed && paddingChanged)) return;
-    const target = improves || !placed ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : placed;
+    // Follow genuine movement after the initial fix, without moving the camera
+    // for stationary jitter or a deteriorating coarse reading.
+    const moved = placed && liveFix.accuracy <= LOCK_ACCURACY_M
+      && distanceMeters(placed, liveFix) >= Math.max(FOLLOW_MIN_MOVE_M, liveFix.accuracy * 0.5)
+      && liveFix.timestamp - lastFollowMoveAt.current >= 1000;
+    if (!improves && !moved && !(placed && paddingChanged)) return;
+    const target = improves || moved || !placed ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : placed;
     const accuracy = liveFix.accuracy;
     const frame = requestAnimationFrame(() => {
       if (!focused.current || !followDot.current) return;
@@ -585,6 +629,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       lastFollowPadding.current = bottomPadding;
       if (improves) placedAccuracy.current = accuracy;
       setLocated(true);
+      setError(null);
       moveCameraTo(target, !placed);
     });
     return () => cancelAnimationFrame(frame);
@@ -608,14 +653,15 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           setMapAreaHeight(e.nativeEvent.layout.height);
           setMapAreaWidth(e.nativeEvent.layout.width);
         }}>
-        {mapAreaHeight > 0 && <MapView
+        {mapAreaHeight > 0 && (Platform.OS !== 'android' || !startsAtDevice || hasSelectedPin
+          || (liveFix && liveFix.accuracy <= LOCK_ACCURACY_M) || locateTimedOut || (permissionChecked && !hasLocationPermission)) && <MapView
           key={`map-${mapAttempt}`}
           ref={mapRef}
           style={{ width: '100%', height: mapAreaHeight, backgroundColor: '#F4F5F7' }}
           userInterfaceStyle="light"
           loadingEnabled
           loadingBackgroundColor="#F4F5F7"
-          loadingIndicatorColor="#155DFC"
+          loadingIndicatorColor={Platform.OS === 'android' ? '#202027' : '#155DFC'}
           onMapLoaded={() => setMapLoaded(true)}
           provider={USES_GOOGLE_MAPS ? PROVIDER_GOOGLE : undefined}
           customMapStyle={USES_GOOGLE_MAPS ? GRAYSCALE_MAP_STYLE : undefined}
@@ -641,7 +687,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           // concept at all, only a lat/lng delta "span", which is exactly
           // why the 3D buildings weren't showing regardless of how tight
           // that span was made.
-          initialCamera={{ center, pitch: INITIAL_PITCH, heading: 0, zoom: INITIAL_ZOOM, altitude: INITIAL_ALTITUDE }}
+          initialCamera={{ center: Platform.OS === 'android' && startsAtDevice && !hasSelectedPin && liveFix
+            ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : center,
+            pitch: INITIAL_PITCH, heading: 0, zoom: INITIAL_ZOOM, altitude: INITIAL_ALTITUDE }}
           // Caps how far out this screen can zoom — per an explicit ask,
           // and it also sidesteps Google's own default blue "world view"
           // ocean/base color that only appears once you zoom out past
@@ -673,12 +721,12 @@ export function LocationSearchScreen({ navigation, route }: Props) {
         >
           {/* The house the pin rests on, outlined once the map settles. */}
           <BuildingOutline coordinate={center} visible={mapLoaded && !panning} />
-          {liveFix && dotCoordinate && !followingDevice ? (
-            <LiveLocationHalo coordinate={dotCoordinate} />
+          {liveFix && dotCoordinate ? (
+            <LiveLocationHalo coordinate={dotCoordinate} accuracy={liveFix.accuracy} />
           ) : null}
         </MapView>}
         {!mapLoaded && <MapLoadingState key={`loading-${mapAttempt}`} onRetry={retryMap} />}
-        {mapLoaded && followingDevice && !located && !locateTimedOut && !(permissionChecked && !hasLocationPermission) && (
+        {Platform.OS !== 'android' && mapLoaded && followingDevice && !located && !locateTimedOut && !(permissionChecked && !hasLocationPermission) && (
           <View testID="locating-cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#F4F5F7', alignItems: 'center', justifyContent: 'center', paddingBottom: bottomPadding }}>
             <LocationPulse active />
             <Text style={{ marginTop: 14, fontSize: 15, fontWeight: '600', color: '#202027' }}>{translateCopy('Finding your location…')}</Text>
@@ -691,12 +739,12 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             Heavier toward the bottom, where the white sheet sits, so the
             map fades out right where it meets that sheet rather than
             cutting off abruptly. */}
-        <LinearGradient
+        {Platform.OS !== 'android' && <LinearGradient
           pointerEvents="none"
           colors={['rgba(0,0,0,0.05)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0.16)']}
           locations={[0, 0.45, 1]}
           className="absolute inset-0"
-        />
+        />}
 
         {/* The pin itself, anchored by its TIP (not its center) to the
             map's own visually-centered point — see this file's own
@@ -718,16 +766,13 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             marginTop: -PIN_SIZE * PIN_TIP_RATIO,
           }}
         >
-          {followingDevice && dotCoordinate && <View style={{ position: 'absolute', left: PIN_SIZE / 2 - 42, top: PIN_SIZE * PIN_TIP_RATIO - 42 }}>
-            <LocationPulse active={isFocused} />
-          </View>}
-          <DeliveryPinArtwork />
+          <DeliveryPinArtwork mapMarker />
         </View>}
 
-        {mapLoaded && hasSelectedPin && <View pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
+        {mapLoaded && hasSelectedPin && pinAnchorTop - PIN_SIZE * PIN_TIP_RATIO - 72 > insets.top + 72 && <View testID="map-pin-callout" pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
           <View style={{ maxWidth: '100%', backgroundColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
             <Text style={{ fontSize: 14, color: coverage === 'unavailable' ? '#CF174C' : '#111111', textAlign: 'center' }}>
-              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? (searchPin === 'off' ? 'Your order will be delivered here' : searchPin === 'asked' ? 'Is the pin on your door? Drag the map to adjust, or tap Confirm again' : 'Drag the map to put the pin on your door') : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
+              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? (searchPin === 'off' ? (sendSelection ? sendSelection.field === 'pickup' ? 'Your pickup location' : 'Your drop-off location' : 'Your order will be delivered here') : searchPin === 'asked' ? 'Is the pin on your door? Drag the map to adjust, or tap Confirm again' : 'Drag the map to put the pin on your door') : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
             </Text>
           </View>
           <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
@@ -795,19 +840,20 @@ export function LocationSearchScreen({ navigation, route }: Props) {
 
         <View testID="location-address-card"
           onLayout={event => { const height = Math.round(event.nativeEvent.layout.height); setCardHeight(previous => Math.abs(height - previous) > 1 ? height : previous); }}
-          style={{ position: 'absolute', bottom: insets.bottom + 12, left: 12, right: 12, gap: 8 }}>
+          style={{ position: 'absolute', bottom: 0, left: 0, right: 0, gap: 12, backgroundColor: 'transparent' }}>
           <View style={{ alignItems: 'center' }} pointerEvents="box-none">
             <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} onPress={handleGoToCurrentLocation}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 28, backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 12 }}>
-              <IconlySend size={20} />
+              {Platform.OS === 'android' ? <CurrentLocationIcon /> : <IconlySend size={20} />}
               <Text className="text-[16px] font-semibold text-black">{translateCopy('Current location')}{liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? ` (±${Math.round(liveFix.accuracy)} m)` : ''}</Text>
             </Pressable>
           </View>
-          <MapDeliveryPanel coverage={coverage} title={shortName} address={resolving ? translateCopy('Finding the address for this pin…') : addressLabel}
+          <View style={{ backgroundColor: '#FFFFFF', paddingBottom: insets.bottom }}><MapDeliveryPanel coverage={coverage} title={shortName} address={resolving ? translateCopy('Finding the address for this pin…') : addressLabel}
             distance={distanceFromCurrent !== null && distanceFromCurrent > FAR_FROM_DEVICE_KM ? formatDistance(distanceFromCurrent) : undefined}
-            disabled={resolving || !hasSelectedPin || coverage !== 'available'} busy={confirming} addressFailed={addressFailed} addressBook={isAddressBookIntent}
+            disabled={resolving || !hasSelectedPin || coverage !== 'available' || checkingSavedAddresses || (savedAtPin.length > 0 && !selectedSavedAddress)} busy={confirming} addressFailed={addressFailed || (checkSavedAddresses && savedAddressesQuery.isError)} addressBook={isAddressBookIntent} selectionKind={sendSelection?.field}
+            checkingSavedAddresses={checkingSavedAddresses}
             onConfirm={handleConfirm} onSearch={() => searchInputRef.current?.focus()}
-            onRetry={() => { if (addressFailed) queueAddress(selectedCenter.current, true); else void coverageQuery.refetch(); }} />
+            onRetry={() => { if (checkSavedAddresses && savedAddressesQuery.isError) void savedAddressesQuery.refetch(); else if (addressFailed) queueAddress(selectedCenter.current, true); else void coverageQuery.refetch(); }} /></View>
         </View>
       </View>
     </DismissKeyboardView>

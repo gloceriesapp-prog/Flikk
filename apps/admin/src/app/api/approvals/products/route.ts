@@ -30,9 +30,25 @@ export async function GET() {
     if (imageRes.error) throw imageRes.error;
     if (editsRes.error) throw editsRes.error;
 
+    // Catalogue-site extras (queued photos after the cover, who added it).
+    // Read apart from productColumns so the rest of admin works before that
+    // migration (20261221100000) is applied; a failed read just shows none.
+    const pending = (pendingRes.data as unknown as ProductRow[]).map(mapRowToProduct);
+    const imageChanges = (imageRes.data as unknown as ProductRow[]).map(mapRowToProduct);
+    const ids = [...pending, ...imageChanges].map(p => p.id);
+    const { data: extras } = ids.length
+      ? await supabaseAdmin.from('products').select('id, pending_extra_image_urls, submitted_by').in('id', ids)
+      : { data: [] };
+    const extraById = new Map((extras ?? []).map(row => [row.id as string, row as { pending_extra_image_urls: string[] | null; submitted_by: string | null }]));
+    for (const product of [...pending, ...imageChanges]) {
+      const row = extraById.get(product.id);
+      product.pendingExtraImageUrls = row?.pending_extra_image_urls ?? null;
+      product.submittedBy = row?.submitted_by ?? null;
+    }
+
     return NextResponse.json({
-      pending: (pendingRes.data as unknown as ProductRow[]).map(mapRowToProduct),
-      imageChanges: (imageRes.data as unknown as ProductRow[]).map(mapRowToProduct),
+      pending,
+      imageChanges,
       edits: (editsRes.data as unknown as ProductRow[]).map(mapRowToProduct),
     });
   } catch (err) {

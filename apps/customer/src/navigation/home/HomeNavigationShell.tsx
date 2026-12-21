@@ -34,7 +34,7 @@ interface Props {
 const DELIVERY_RATING_PROMPT_ON = false;
 
 export function HomeNavigationShell({ children, route, navigation }: Props) {
-  useHomeLocationRefresh(route.name === 'Home' || route.name === 'HomeCategory');
+  useHomeLocationRefresh(route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'Store');
   const hidden = useSharedValue(0);
   const insets = useSafeAreaInsets();
   const cartQuantity = useCartStore(selectCartTotalQuantity);

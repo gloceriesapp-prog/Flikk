@@ -1,3 +1,4 @@
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { CrunchCornerSection } from '../src/screens/home/sweets/crunch-corner/CrunchCornerSection';
 import { packetPath } from '../src/screens/home/sweets/crunch-corner/CrunchArtwork';

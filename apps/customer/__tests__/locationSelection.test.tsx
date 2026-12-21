@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+import { useSendRouteStore } from '../src/features/send-route/store';
 /* eslint-disable @typescript-eslint/no-require-imports -- Native module factories must load mocks lazily. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render as renderNative, waitFor } from '@testing-library/react-native';
@@ -24,15 +26,18 @@ const mockCanGoBack = jest.fn();
 const mockReplace = jest.fn();
 const mockPop = jest.fn(), mockPopTo = jest.fn();
 let mockRoutes: string[] = [];
+let mockFocused = true;
+let mockNavigationState = { index: 0, routes: [{ key: 'location', name: 'LocationSearch' }] };
+const mockLiveLocation = jest.fn();
 jest.mock('../src/api/addresses', () => ({ fetchAddresses: (...args: any[]) => mockFetchAddresses(...args), setDefaultAddress: (...args: any[]) => mockSetDefault(...args) }));
 
-jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
+jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused, useNavigationState: (select: any) => select(mockNavigationState) }));
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
 jest.mock('../src/components/AppImage', () => ({ AppImage: () => null }));
 jest.mock('../src/components/DismissKeyboardView', () => ({ DismissKeyboardView: ({ children }: any) => children }));
-jest.mock('../src/location/useLiveLocation', () => ({ useLiveLocation: () => ({ fix: mockLiveFix, adoptDeviceFix: mockAdoptDeviceFix }) }));
+jest.mock('../src/location/useLiveLocation', () => ({ useLiveLocation: (...args: any[]) => { mockLiveLocation(...args); return { fix: mockLiveFix, adoptDeviceFix: mockAdoptDeviceFix }; } }));
 jest.mock('../src/location/deviceLocation', () => ({ getRecentDeviceFix: () => mockRecentDeviceFix(), getDeviceLocationFix: (...args: any[]) => mockDeviceFix(...args) }));
-jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: Object.assign((select: any) => select({ accessToken: 'test', exitGuestMode: jest.fn() }), { getState: () => ({ sessionEpoch: 1, customerId: 'customer' }) }) }));
+jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: Object.assign((select: any) => select({ accessToken: 'test', customerId:'customer', exitGuestMode: jest.fn() }), { getState: () => ({ sessionEpoch: 1, customerId: 'customer' }) }) }));
 jest.mock('../src/store/useLocationStore', () => ({ useLocationStore: (select: any) => select({ setLocation: mockSetLocation }) }));
 jest.mock('../src/store/useRecentSearchesStore', () => ({ useRecentSearchesStore: (select: any) => select({ add: jest.fn() }) }));
 jest.mock('../src/location/geocoding', () => ({
@@ -86,6 +91,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockRoutes = [];
+  mockFocused = true;
+  mockNavigationState = { index: 0, routes: [{ key: 'location', name: 'LocationSearch' }] };
   mockCoverage.mockResolvedValue([{ id: 'store' }]);
   mockCanGoBack.mockReturnValue(true);
   mockLiveFix = null;
@@ -148,8 +155,11 @@ it('blocks unresolved addresses and allows retry for the same selected pin', asy
 });
 
 it('keeps current-location mode when confirming a GPS-selected pin', async () => {
+  mockLiveFix={latitude:13.2,longitude:74.7,accuracy:5,timestamp:Date.now()};
   const view = await render(screen({ latitude: 13.2, longitude: 74.7, fromGps: true }));
   await fireEvent(view.getByTestId('map'), 'onMapReady');
+  await fireEvent(view.getByTestId('map'), 'onMapLoaded');
+  await layoutAddressCard(view);
   await settleTimers();
   await pressConfirm(view);
   expect(mockSetLocation).toHaveBeenCalledWith({ latitude: 13.2, longitude: 74.7,
@@ -229,8 +239,9 @@ it('resolves a current-location action without waiting for a native settle and r
     expect(target).toEqual({ latitude: mockLiveFix!.latitude, longitude: mockLiveFix!.longitude });
 
     expect(view.getByTestId('live-location-pin')).toBeTruthy();
-  expect(view.getByTestId('live-location-pulse')).toBeTruthy();
-  expect(view.queryByTestId('device-location-dot-marker')).toBeNull();
+  expect(view.queryByTestId('live-location-pulse')).toBeNull();
+  expect(view.getAllByTestId('delivery-pin-artwork').length).toBeGreaterThan(0);
+  expect(view.getByTestId('device-location-dot-marker')).toBeTruthy();
     expect(view.queryByTestId('manual-location-pin')).toBeNull();
     expect(mockAdoptDeviceFix).toHaveBeenCalledTimes(1);
   } finally {
@@ -287,19 +298,20 @@ it('keeps the manually selected delivery pin when a later GPS update arrives', a
   expect(view.queryByTestId('live-location-pin')).toBeNull();
 });
 
-it('adds a new address even when a saved address shares the pin', async () => {
+it('reuses a saved address at the selected pin instead of adding its details again', async () => {
   mockFetchAddresses.mockResolvedValue([{ id: 'saved', latitude: 13.2, longitude: 74.7, is_default: true }]);
   const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book' }));
   await pressConfirm(view);
-  expect(mockNavigate).toHaveBeenCalledWith('AddressForm', { latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' });
-  expect(mockSetDefault).not.toHaveBeenCalled();
-  expect(mockGoBack).not.toHaveBeenCalled();
+  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockSetDefault).toHaveBeenCalledWith('saved');
+  expect(mockSetLocation).toHaveBeenCalledWith(expect.objectContaining({latitude:13.2,longitude:74.7}));
 });
 it('opens the existing receiver-details form for a genuinely new pin', async () => {
   const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book' }));
   await pressConfirm(view);
   expect(mockNavigate).toHaveBeenCalledWith('AddressForm', { latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup' });
   expect(mockSetDefault).not.toHaveBeenCalled();
+  expect(mockFetchAddresses).toHaveBeenCalledTimes(1);
 });
 it('covers the map until tiles render and uses a light native loading background', async () => {
   const view = await render(screen({ latitude: 13.2, longitude: 74.7 }));
@@ -331,8 +343,9 @@ it('locks the pin on a precise fix and ignores small GPS wobble afterwards', asy
   await view.rerender(screen({ fromGps: true }));
   const target = { latitude: 13.2, longitude: 74.7 };
   expect(view.getByTestId('live-location-pin')).toBeTruthy();
-  expect(view.getByTestId('live-location-pulse')).toBeTruthy();
-  expect(view.queryByTestId('device-location-dot-marker')).toBeNull();
+  expect(view.queryByTestId('live-location-pulse')).toBeNull();
+  expect(view.getAllByTestId('delivery-pin-artwork').length).toBeGreaterThan(0);
+  expect(view.getByTestId('device-location-dot-marker')).toBeTruthy();
 
   expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
   await pressConfirm(view);
@@ -422,6 +435,8 @@ it('recenters an unchanged GPS fix after the address card changes the visible ma
   await settleTimers();
   expect(mockAnimateCamera).toHaveBeenCalledTimes(1);
   expect(mockAnimateCamera.mock.calls[0][0].center).toEqual({ latitude: 13.2, longitude: 74.7 });
+  // A footer resize must not cancel an in-flight detail-zoom animation.
+  expect(mockAnimateCamera.mock.calls[0][0].zoom).toBe(18.5);
 });
 
 it('selects the coordinate under the visible pin instead of the provider camera centre', async () => {
@@ -433,7 +448,7 @@ it('selects the coordinate under the visible pin instead of the provider camera 
   await fireEvent(map, 'onPanDrag');
   await fireEvent(map, 'onRegionChangeComplete', { latitude: 13.3, longitude: 74.8 });
   await settleTimers();
-  expect(mockCoordinateForPoint).toHaveBeenCalledWith({ x: 180, y: 284 });
+  expect(mockCoordinateForPoint).toHaveBeenCalledWith({ x: 180, y: 292 });
   expect(mockReverse).toHaveBeenLastCalledWith(pin);
   await pressConfirm(view);
   expect(mockSetLocation).toHaveBeenCalledWith(expect.objectContaining(pin));
@@ -472,28 +487,41 @@ it('supplies an ordered zoom range so Google Maps iOS cannot receive min 14 and 
   expect(maxZoomLevel).toBeGreaterThan(minZoomLevel);
 });
 
-it('keeps one live halo without overlapping accuracy circles for precise GPS fixes', async () => {
+it('shows one accuracy circle in metres and a live dot that follows device fixes', async () => {
   mockLiveFix = { latitude: 13.2, longitude: 74.7, accuracy: 5, timestamp: Date.now() };
   const view = await render(screen({ latitude: 13.2, longitude: 74.7 }));
-  expect(view.queryByTestId('device-location-accuracy')).toBeNull();
-  expect(view.getByTestId('device-location-marker').props.coordinate).toEqual({ latitude: 13.2, longitude: 74.7 });
-  expect(view.getByTestId('device-location-halo')).toBeTruthy();
-  expect(view.getByTestId('device-location-dot')).toBeTruthy();
-  expect(view.getByTestId('device-location-dot-marker').props.zIndex).toBeGreaterThan(2);
-  expect(view.getByTestId('device-location-marker').props.tracksViewChanges).toBe(true);
-  await fireEvent(view.getByTestId('device-location-halo'), 'layout', {
-    nativeEvent: { layout: { width: 64, height: 64, x: 0, y: 0 } },
-  });
+  expect(view.getByTestId('device-location-accuracy-circle').props.radius).toBe(5);
+  expect(view.getByTestId('device-location-dot-marker').props.coordinate).toEqual({latitude:13.2,longitude:74.7});
+  await fireEvent(view.getByTestId('device-location-dot'),'layout',{nativeEvent:{layout:{width:18,height:18,x:0,y:0}}});
   await settleTimers();
-  expect(view.getByTestId('device-location-marker').props.tracksViewChanges).toBe(false);
-  mockLiveFix = { ...mockLiveFix!, latitude: 13.21, timestamp: Date.now() };
+  expect(view.getByTestId('device-location-dot-marker').props.tracksViewChanges).toBe(false);
+  mockLiveFix = { ...mockLiveFix, latitude: 13.21, accuracy: 20, timestamp: Date.now() };
   await view.rerender(screen({ latitude: 13.2, longitude: 74.7 }));
-  expect(view.getByTestId('device-location-marker').props.coordinate.latitude).toBe(13.21);
-  expect(view.getByTestId('device-location-marker').props.tracksViewChanges).toBe(false);
+  expect(view.getByTestId('device-location-dot-marker').props.coordinate.latitude).toBe(13.21);
+  expect(view.getByTestId('device-location-accuracy-circle').props.radius).toBe(20);
   mockLiveFix = null;
   await view.rerender(screen({ latitude: 13.2, longitude: 74.7 }));
-  expect(view.queryByTestId('device-location-accuracy')).toBeNull();
-  expect(view.queryByTestId('device-location-halo')).toBeNull();
+  expect(view.queryByTestId('device-location-accuracy-circle')).toBeNull();
+  expect(view.queryByTestId('device-location-dot-marker')).toBeNull();
+});
+
+it('keeps following real movement until the user drags the map', async () => {
+  mockLiveFix = {latitude:13.2,longitude:74.7,accuracy:5,timestamp:Date.now()};
+  const view=await render(screen({fromGps:true}));
+  await fireEvent(view.getByTestId('map'),'onMapReady');
+  await fireEvent(view.getByTestId('map'),'onMapLoaded');
+  await layoutAddressCard(view);await settleTimers();
+  await act(async()=>{jest.advanceTimersByTime(1500);});
+  mockAnimateCamera.mockClear();
+  mockLiveFix={...mockLiveFix,latitude:13.2002,timestamp:Date.now()};
+  await view.rerender(screen({fromGps:true}));await settleTimers();
+  expect(mockAnimateCamera.mock.calls.at(-1)[0].center.latitude).toBe(13.2002);
+  await fireEvent(view.getByTestId('map'),'onPanDrag');
+  mockAnimateCamera.mockClear();
+  await act(async()=>{jest.advanceTimersByTime(1500);});
+  mockLiveFix={...mockLiveFix,latitude:13.2004,timestamp:Date.now()};
+  await view.rerender(screen({fromGps:true}));await settleTimers();
+  expect(mockAnimateCamera).not.toHaveBeenCalled();
 });
 
 it('blocks saving an out-of-coverage pin and offers a new location search', async () => {
@@ -552,4 +580,144 @@ it('preserves the explicitly selected recipient when two saved addresses share a
   const view = await render(screen({ latitude: 13.2, longitude: 74.7, addressLabel: 'Real street, Kaup', city: 'Kaup', intent: 'address-book', selectedAddressId: 'friend' }));
   await pressConfirm(view);
   await waitFor(() => expect(mockSetDefault).toHaveBeenCalledWith('friend'));
+});
+
+it('continues with one existing address without adding any saved-address UI',async()=>{
+ mockFetchAddresses.mockResolvedValue([
+  {id:'home',label:'Home',line1:'Flat 1',recipient_name:'One',latitude:13.2,longitude:74.7,is_default:true},
+  {id:'friend',label:'Other',line1:'Flat 2',recipient_name:'Two',latitude:13.2,longitude:74.7,is_default:false},
+ ]);
+ const view=await render(screen({latitude:13.2,longitude:74.7,addressLabel:'Real street, Kaup',intent:'address-book'}));
+ await pressConfirm(view);
+ expect(mockSetDefault).toHaveBeenCalledWith('home');
+ expect(view.queryByText('Already saved at this location')).toBeNull();
+ expect(view.queryByRole('radio')).toBeNull();
+ expect(view.getByLabelText('Continue')).toBeTruthy();
+ expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+it('does not offer new address creation before the saved-address check finishes',async()=>{
+ mockFetchAddresses.mockImplementation(()=>new Promise(()=>{}));
+ const view=await render(screen({latitude:13.2,longitude:74.7,addressLabel:'Real street, Kaup',intent:'address-book'}));
+ await pressConfirm(view);
+ expect(view.getByLabelText('Checking saved addresses…').props.accessibilityState.disabled).toBe(true);
+ expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+it('opens the existing address form for a new Send pin without committing it or changing groceries', async () => {
+  useSendRouteStore.getState().clear();
+  const sendSelection = useSendRouteStore.getState().begin('pickup', 1);
+  const view = await render(screen({ latitude: 13.3, longitude: 74.7, addressLabel: 'Pickup market', sendSelection }));
+  await pressConfirm(view);
+  expect(useSendRouteStore.getState().pickup).toBeUndefined();
+  expect(useSendRouteStore.getState().pending).toEqual(sendSelection);
+  expect(mockNavigate).toHaveBeenCalledWith('AddressForm',expect.objectContaining({sendSelection,addressLabel:'Pickup market'}));
+  expect(mockSetLocation).not.toHaveBeenCalled();expect(mockSetDefault).not.toHaveBeenCalled();expect(mockCoverage).not.toHaveBeenCalled();
+});
+it('returns a pin edit to the open Send address form without consuming its selection',async()=>{
+  useSendRouteStore.getState().clear();
+  const sendSelection=useSendRouteStore.getState().begin('drop',1,'SendDeliveryDetails');
+  const view=await render(screen({latitude:13.3,longitude:74.7,addressLabel:'New road',sendSelection,returnToAddressForm:true}));
+  await pressConfirm(view);
+  expect(mockPopTo).toHaveBeenCalledWith('AddressForm',expect.objectContaining({sendSelection,addressLabel:'New road'}),{merge:true});
+  expect(useSendRouteStore.getState().drop).toBeUndefined();expect(useSendRouteStore.getState().pending).toEqual(sendSelection);
+});
+it('reuses the explicitly selected saved Send recipient without making it the grocery default',async()=>{
+  useSendRouteStore.getState().clear();
+  const sendSelection=useSendRouteStore.getState().begin('drop',1,'SendDeliveryDetails');
+  mockFetchAddresses.mockResolvedValue([
+    {id:'default',latitude:13.3,longitude:74.7,is_default:true,line1:'Default flat',recipient_name:'Other recipient',recipient_phone:'+919000000002'},
+    {id:'friend',latitude:13.3,longitude:74.7,is_default:false,line1:'Flat 4, Pickup market',recipient_name:'Friend',recipient_phone:'+919876543210',delivery_instructions:'Gate 2'},
+  ]);
+  const view=await render(screen({latitude:13.3,longitude:74.7,addressLabel:'Pickup market',sendSelection,selectedAddressId:'friend'}));
+  await pressConfirm(view);
+  await waitFor(()=>expect(mockPopTo).toHaveBeenCalledWith('SendDeliveryDetails'));
+  expect(useSendRouteStore.getState().drop).toMatchObject({addressId:'friend',addressLabel:'Flat 4, Pickup market'});
+  expect(useSendRouteStore.getState().details).toMatchObject({dropContact:{name:'Friend',phone:'9876543210'},dropNote:'Gate 2'});
+  expect(mockSetDefault).not.toHaveBeenCalled();expect(mockSetLocation).not.toHaveBeenCalled();
+});
+it('requires new details when the pin moves away from the selected saved Send address',async()=>{
+  useSendRouteStore.getState().clear();const sendSelection=useSendRouteStore.getState().begin('drop',1);
+  mockFetchAddresses.mockResolvedValue([{id:'friend',latitude:14,longitude:75,line1:'Old flat',recipient_name:'Friend',recipient_phone:'+919876543210'}]);
+  const view=await render(screen({latitude:13.3,longitude:74.7,addressLabel:'Different road',sendSelection,selectedAddressId:'friend'}));
+  await pressConfirm(view);
+  await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith('AddressForm',expect.objectContaining({sendSelection,address:undefined})));
+  expect(useSendRouteStore.getState().drop).toBeUndefined();
+});
+
+it('automatically places a new GPS selection at the device instead of the old supplied address',async()=>{
+  const params={latitude:12,longitude:73,addressLabel:'Old delivery address',fromGps:true};
+  const view=await render(screen(params));
+  await fireEvent(view.getByTestId('map'),'onMapReady');
+  await fireEvent(view.getByTestId('map'),'onMapLoaded');
+  await layoutAddressCard(view);await settleTimers();
+  expect(mockReverse).not.toHaveBeenCalled();
+  await pressConfirm(view);expect(mockSetLocation).not.toHaveBeenCalled();
+  mockLiveFix={latitude:13.2,longitude:74.7,accuracy:8,timestamp:Date.now()};
+  await view.rerender(screen(params));await settleTimers();
+  expect(mockAnimateCamera.mock.calls.at(-1)[0].center).toEqual({latitude:13.2,longitude:74.7});
+  expect(mockReverse).toHaveBeenLastCalledWith({latitude:13.2,longitude:74.7});
+  expect(view.queryByText('Old delivery address')).toBeNull();
+});
+
+it('shows the accurate Android device dot while following and after a manual pan',async()=>{
+  const platform=jest.replaceProperty(Platform,'OS','android');
+  try{
+    mockLiveFix={latitude:13.2,longitude:74.7,accuracy:8,timestamp:Date.now()};
+    const view=await render(screen({fromGps:true}));
+    expect(view.getByTestId('device-location-dot-marker')).toBeTruthy();
+    expect(view.getByTestId('device-location-accuracy-circle').props.radius).toBe(8);
+    await fireEvent(view.getByTestId('map'),'onPanDrag');
+    expect(view.getByTestId('device-location-dot-marker')).toBeTruthy();
+    expect(view.getByTestId('device-location-accuracy-circle').props.radius).toBe(8);
+    await view.unmount();
+  }finally{platform.restore();}
+});
+
+it('waits for a precise Android entry fix before mounting the map at the real device position',async()=>{
+ const platform=jest.replaceProperty(Platform,'OS','android');
+ const geo=require('../src/location/geocoding');
+ const permission=geo.requestLocationPermission;
+ geo.requestLocationPermission=async()=>true;
+ try{
+  const view=await render(screen({fromGps:true,intent:'address-book'}));
+  expect(view.queryByTestId('map')).toBeNull();
+  expect(view.getByTestId('map-loading-cover')).toBeTruthy();
+  mockLiveFix={latitude:13.2,longitude:74.7,accuracy:200,timestamp:Date.now()};
+  await view.rerender(screen({fromGps:true,intent:'address-book'}));
+  expect(view.queryByTestId('map')).toBeNull();
+  mockLiveFix={latitude:13.2,longitude:74.7,accuracy:8,timestamp:Date.now()};
+  await view.rerender(screen({fromGps:true,intent:'address-book'}));
+  expect(view.getByTestId('map').props.initialCamera.center).toEqual({latitude:13.2,longitude:74.7});
+  await view.unmount();
+ }finally{platform.restore();geo.requestLocationPermission=permission;}
+});
+
+it('keeps the loaded map and GPS watch through address details and back without moving the chosen pin',async()=>{
+ const geo=require('../src/location/geocoding');
+ const permission=geo.requestLocationPermission;
+ geo.requestLocationPermission=async()=>true;
+ try{
+  mockLiveFix={latitude:13.2,longitude:74.7,accuracy:8,timestamp:Date.now()};
+  const params={fromGps:true,intent:'address-book'};
+  const view=await render(screen(params));
+  await fireEvent(view.getByTestId('map'),'onMapReady');
+  await fireEvent(view.getByTestId('map'),'onMapLoaded');
+  await settleTimers();
+  mockFocused=false;
+  mockNavigationState={index:1,routes:[{key:'location',name:'LocationSearch'},{key:'details',name:'AddressForm'}]};
+  await view.rerender(screen(params));
+  expect(mockLiveLocation).toHaveBeenLastCalledWith(true,true);
+  mockAnimateCamera.mockClear();
+  mockLiveFix={...mockLiveFix,latitude:13.3,timestamp:Date.now()};
+  await view.rerender(screen(params));
+  expect(mockAnimateCamera).not.toHaveBeenCalled();
+  expect(view.queryByTestId('map-loading-cover')).toBeNull();
+  mockFocused=true;
+  mockNavigationState={index:0,routes:[{key:'location',name:'LocationSearch'}]};
+  await view.rerender(screen(params));
+  expect(mockLiveLocation).toHaveBeenLastCalledWith(true,true);
+  expect(view.queryByTestId('map-loading-cover')).toBeNull();
+  await view.unmount();
+ }finally{geo.requestLocationPermission=permission;}
 });

@@ -1,3 +1,4 @@
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
 import {parivarProducts} from '../test-fixtures/parivar';
 import { fireEvent, render, renderHook, within } from '@testing-library/react-native';
 import { SweetsTabContent, useSweetsSectionItems } from '../src/screens/home/sweets/SweetsTabContent';

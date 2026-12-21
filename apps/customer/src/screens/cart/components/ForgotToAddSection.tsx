@@ -24,18 +24,18 @@ export function ForgotToAddSection({ cartItemIds }: Props) {
   const products = [...candidates.slice(start), ...candidates.slice(0, start)].slice(0, PREVIEW_SIZE);
   return <ProductTitleLayout products={products}><View style={styles.card}>
     <View style={styles.heading}>
-      <Text accessibilityRole="header" style={styles.title}>{translateCopy('You may also like…')}</Text>
-      {candidates.length > PREVIEW_SIZE && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Refresh Items')}
+      <Text accessibilityRole="header" style={styles.title}>{translateCopy('A few more good picks')}</Text>
+      {candidates.length > PREVIEW_SIZE && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Show other picks')}
         onPress={() => { setExcludedIds(new Set(cartItemIds)); setPage(value => value + 1); }} style={styles.refresh}>
-        <Text style={styles.refreshText}>{translateCopy('Refresh Items')}</Text>
+        <Text style={styles.refreshText}>{translateCopy('Show other picks')}</Text>
       </Pressable>}
     </View>
     <View style={styles.grid}>
       {products.map(product => <ProductCard key={product.id} product={product} widthClassName="w-[31%]" cartPreview />)}
     </View>
-    {candidates.length > PREVIEW_SIZE && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('See all')}
+    {candidates.length > PREVIEW_SIZE && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Browse more')}
       onPress={() => setShowAll(true)} style={styles.seeAll}>
-      <Text style={styles.seeAllText}>{translateCopy('See all')}</Text>
+      <Text style={styles.seeAllText}>{translateCopy('Browse more')}</Text>
       <IconlyChevronRight size={17} color="#242936" />
     </Pressable>}
     {showAll && <ForgotToAddModal visible cartItemIds={cartItemIds} onClose={() => setShowAll(false)} />}

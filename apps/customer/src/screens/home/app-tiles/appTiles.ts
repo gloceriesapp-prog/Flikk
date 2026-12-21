@@ -42,8 +42,8 @@ export function appTileItems(tabs: RemoteHomeTab[]): AppTileItem[] {
   const meat = tabs.find(item => item.contentKey === 'meat');
   const items: (AppTileItem | null)[] = [
     { id: 'glo-now', label: 'Glo Now' },
-    meat ? { id: 'meat', label: 'Meat & Seafood', tabId: meat.id } : null,
-    { id: 'puja', label: 'Mallige & Puja' },
+    meat ? { id: 'meat', label: 'Meat, Seafood and Poultry', tabId: meat.id } : null,
+    { id: 'puja', label: 'Pooja & Flowers' },
     { id: 'preorder', label: 'Pre order' },
     { id: 'send', label: 'Send, pick and drop' },
   ];

@@ -9,7 +9,7 @@ const tab: RemoteHomeTab = { id: 'fresh', name: 'Fresh', contentKey: 'fresh', ti
 it('shows temporary artwork without needing an uploaded banner', async () => {
   const view = await render(<QuickCategoryHeaderBanner tab={tab} />);
   expect(view.getByTestId('banner-artwork').props.source).toBeTruthy();
-  expect(view.getByTestId('quick-category-header-banner').props.style.backgroundColor).toBe('#E5FAD6');
+  expect(view.getByTestId('quick-category-header-banner').props.style.backgroundColor).toBe('#2E7D46');
   expect(view.getByTestId('banner-artwork').props.source.uri).toBeUndefined();
 });
 it('falls back on a failed upload and displays a newly published image immediately', async () => {

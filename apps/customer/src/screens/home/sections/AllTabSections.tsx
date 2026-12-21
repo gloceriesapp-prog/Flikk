@@ -48,6 +48,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
 import { DesignedProductBand } from '../content/DesignedProductBand';
 import { ContentProducts } from '../content/ContentProducts';
+import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE } from '../../../../../../packages/home-content/recommendedSection.js';
 import type { HomeContentSection } from '../content/contracts';
 
 export type HomeSectionItem = HomeBrowseItem;
@@ -297,8 +298,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const map: Record<string, SectionCopy> = {};
     for (const cfg of sections) {
       map[cfg.key] = {
-        title: cfg.title?.trim() || t(`${copyPrefix(cfg.key)}.title`),
-        subtitle: cfg.subtitle?.trim() || t(`${copyPrefix(cfg.key)}.subtitle`) || null,
+        title: cfg.title?.trim() || (cfg.key === RECOMMENDED_SECTION_KEY ? RECOMMENDED_SECTION_TITLE : t(`${copyPrefix(cfg.key)}.title`)),
+        subtitle: cfg.subtitle?.trim() || (cfg.key === RECOMMENDED_SECTION_KEY ? null : t(`${copyPrefix(cfg.key)}.subtitle`) || null),
       };
     }
     return map;
@@ -321,11 +322,22 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
     // The welcome gift journey replaces the bento grid on All.
-    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <WelcomeGiftsSection /> },
-      // Category cards follow the welcome gifts.
+    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <WelcomeGiftsSection /> }];
+    const recommendation = sections.find(section => section.key === RECOMMENDED_SECTION_KEY);
+    // Empty/disabled shelves leave no heading or blank gap. Preserve the
+    // founder's selected order and use the normal live product-card pipeline.
+    if (recommendation && (picks[RECOMMENDED_SECTION_KEY] ?? []).some(product => product.isAvailable !== false)) {
+      items.push({ key: RECOMMENDED_SECTION_KEY,
+        getImageUrls: () => (picks[RECOMMENDED_SECTION_KEY] ?? []).slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl),
+        node: <HomeSection renderSection={renderPickedSection} config={recommendation} ctx={ctx} copy={copyByKey[RECOMMENDED_SECTION_KEY]}
+          loading={false} bgColor={recommendation.bgColor} isQuickLeading={false} shortcutsBackground={shortcutsBackground} />,
+      });
+    }
+    items.push(
+      // Category cards always follow the curated recommendations.
       { key: 'category-cards', node: <CategoryCardRow /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
-      { key: 'area-bestsellers', node: <AreaBestsellersSection /> }];
+      { key: 'area-bestsellers', node: <AreaBestsellersSection /> });
     if (welcomeOn) items.push({
       key: 'welcome-banner',
       getImageUrls: () => [welcomeImage],
@@ -341,6 +353,7 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       ),
     });
     for (const cfg of sections) {
+      if (cfg.key === RECOMMENDED_SECTION_KEY) continue;
       const usesPicks = cfg.custom || !!cfg.sourceCategoryId;
       const render = usesPicks ? renderPickedSection : SECTION_REGISTRY[cfg.key];
       if (!render) continue; // config key with no code section yet
@@ -368,5 +381,5 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const dealsAfter = items.findIndex(item => item.key === 'category-sections');
     items.splice(dealsAfter >= 0 ? dealsAfter + 1 : items.findIndex(item => item.key === 'category-cards') + 1, 0, { key: 'deals-showcase', node: <DealsShowcaseSection /> });
     return items;
-  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
+  }, [sections, ctx, picks, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
 }

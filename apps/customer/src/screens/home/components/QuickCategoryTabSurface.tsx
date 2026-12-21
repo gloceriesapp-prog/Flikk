@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 // Tabs on the green header: see-through white tiles with rounded tops that sit
 // flush on the content below. The picked tab is a lighter tile with a short
-// white bar along its bottom edge; it slides between tabs (HomeCategoryTabs).
+// white bar along its bottom edge; HomeCategoryTabs positions it at the selected tab.
 export const QUICK_TAB_GAP = 5;
 // On a light (pastel) header the tiles are whiter and the bar dark, so both still show.
 export function QuickCategoryTabSurface({width,selected=false,light=false}:{width:number;selected?:boolean;light?:boolean}) {

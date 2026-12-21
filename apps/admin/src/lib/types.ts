@@ -482,6 +482,10 @@ export interface Product {
   // the Approvals screen's Products tab (app/api/products/[id]/image-review).
   // null = nothing pending; undefined only for rows read before the column existed.
   pendingImageUrl?: string | null;
+  // Approvals only: photos after the cover in a queued catalogue-site photo set,
+  // and the catalogue editor email that added the product.
+  pendingExtraImageUrls?: string[] | null;
+  submittedBy?: string | null;
   // A partner's name / pack-price edit to this LIVE product awaiting review
   // (products.pending_changes, migration 115). The fields above stay the
   // approved values customers see until the Approvals screen approves it

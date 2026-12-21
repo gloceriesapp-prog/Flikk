@@ -32,6 +32,14 @@ export const HOME_HEADER_BACKGROUND = '#6BB353';
 export const HOME_HEADER_BASE = '#288237';
 export const ALL_HEADER_GRADIENT = [HOME_HEADER_BACKGROUND, HOME_HEADER_BASE, HOME_HEADER_BASE] as const;
 export const ALL_HEADER_GRADIENT_LOCATIONS = [0, 0.42, 1] as const;
+// Returning shoppers only: the welcome-gift header above remains unchanged.
+export const EMERALD_NIGHT_GRADIENT = ['#083F3A', '#176B5B', '#73B5A0', '#DDEEE5', '#FFFFFF', '#FFFFFF'] as const;
+export const EMERALD_NIGHT_LOCATIONS = [0, 0.25, 0.45, 0.65, 0.9, 1] as const;
+export const EMERALD_NIGHT_PALETTE: HomeHeaderPalette = {
+  header: EMERALD_NIGHT_GRADIENT[0], headerTo: '#FFFFFF', bottom: '#FFFFFF',
+  strip: EMERALD_NIGHT_GRADIENT[0], accent: '#176B5B', sectionTint: '#FFFFFF',
+  row: { colors: ['#FFFFFF', '#FFFFFF'], locations: [0, 1] }, whiteText: true,
+};
 // Retained for the disabled video component; Home uses EmeraldNightBackground.
 export const ALL_HEADER_VIDEO_OVERLAY = ['#07544366', '#26866B55', '#9ED1BA77'] as const;
 const SKY_HEADER = {
@@ -124,6 +132,7 @@ export function headerForegroundFor(hex: string) {
   return isLightHeaderColor(hex) ? '#101C10' : '#FFFFFF';
 }
 export function paletteForHeaderColor(header: string): HomeHeaderPalette {
+  if (header.toLowerCase() === EMERALD_NIGHT_PALETTE.header.toLowerCase()) return EMERALD_NIGHT_PALETTE;
   if (header.toUpperCase() === UDUPI_HEADER_COLOR)
     return { header: UDUPI_HEADER_COLOR, bottom: UDUPI_HEADER_COLOR, strip: '#FFF5D6', accent: '#7A4B00', sectionTint: '#FFFFFF' };
   return (
@@ -137,6 +146,8 @@ export function paletteForHeaderColor(header: string): HomeHeaderPalette {
 // Resolve stable content identity first so Admin title changes retain colour.
 export function headerBannerBackground(tab: { name: string; contentKey?: string }): string {
   const palette = paletteForTab(tab.contentKey ?? '') ?? paletteForTab(tab.name);
+  // Fresh artwork uses the same solid leaf green as its selected top header.
+  if (palette === HOME_TAB_PALETTES.fresh) return TAB_HEADER_COLORS.fresh;
   if (palette) return palette.bottom;
   if (tab.contentKey === 'regional' || ['regional', 'udupi'].includes(tab.name.trim().toLowerCase()))
     return paletteForHeaderColor(UDUPI_HEADER_COLOR).bottom;

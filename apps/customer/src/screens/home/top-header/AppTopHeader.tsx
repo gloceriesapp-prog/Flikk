@@ -40,6 +40,9 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
   // The animated value owns the native background. A static transparent style
   // cannot override Reanimated's tint updates on the delivery/address band.
   const headerStyle = useAnimatedStyle(() => ({ backgroundColor: videoBackground || sendPage ? 'transparent' : tint.value }));
+  // The sky stays visible behind pinned tiles. Fade delivery details before
+  // they can slide through the gaps between those transparent-backed cards.
+  const deliveryStyle = useAnimatedStyle(() => ({ opacity: videoBackground ? 1 - Math.min(1, Math.max(0, publishedScroll?.value ?? 0) / 48) : 1 }));
   return (
     <Animated.View style={[styles.container, usesHomePalette || scrollWithPage ? headerStyle : undefined]}>
       {usesHomePalette && !scrollWithPage && <Animated.View testID="home-header-safe-area" style={[{ height: insets.top }, headerStyle]} />}
@@ -51,16 +54,16 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
         */}
         {/* Section tiles across the top of Home's header. */}
         {routeName === 'Home' && <HomeAppTiles />}
-        {!sendPage && <View style={styles.delivery}>
+        {!sendPage && <Animated.View style={[styles.delivery, deliveryStyle]}>
           <CollapsibleHeaderTop
             scrollY={scrollY}
             collapse={!scrollWithPage}
-            light={lightHeader}
+            light={videoBackground || lightHeader}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}
           />
-        </View>}
+        </Animated.View>}
         {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={usesHomePalette} />}
       </View>
     </Animated.View>

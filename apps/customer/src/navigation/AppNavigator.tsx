@@ -40,6 +40,8 @@ import { FruitFavouritesScreen } from '../screens/home/fresh/fruit-favourites/Fr
 import { HomeGrownProduceScreen } from '../screens/home/fresh/home-grown-nearby/HomeGrownProduceScreen';
 import { RegionalCategoryScreen } from '../screens/home/regional/shop-by-category/RegionalCategoryScreen';
 import { CoconutOilScreen } from '../screens/home/regional/coconut-oil/CoconutOilScreen';
+import { SendDeliveryDetailsScreen } from '../screens/send/SendDeliveryDetailsScreen';
+import { SendCheckoutScreen } from '../screens/send/SendCheckoutScreen';
 import { PaymentMethodScreen } from '../screens/payment-method/PaymentMethodScreen';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { HomeCategoryScreen } from '../screens/home/category-page/HomeCategoryScreen';
@@ -104,6 +106,8 @@ export function AppNavigator() {
       <Stack.Screen name="LocationPermission" component={LocationPermissionScreen} />
       <Stack.Screen name="HomeContentCollection" component={HomeContentCollectionScreen} />
       <Stack.Screen name="HomeSectionCollection" component={HomeSectionCollectionScreen} />
+      <Stack.Screen name="SendDeliveryDetails" component={SendDeliveryDetailsScreen} />
+      <Stack.Screen name="SendCheckout" component={SendCheckoutScreen} />
       <Stack.Screen name="SelectLocation" component={SelectLocationScreen} options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       <Stack.Screen name="LocationSearch" component={LocationSearchScreen} options={{ presentation: 'fullScreenModal', animation: 'none', headerShown: false, contentStyle: { backgroundColor: '#F4F5F7', borderRadius: 0 } }} />
       {/* animation: 'none' on these four — they're the bottom nav's own tabs

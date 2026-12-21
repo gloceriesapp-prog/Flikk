@@ -28,7 +28,7 @@ it('keeps the real bill visible during availability refreshes and errors', async
   const quote = { bill: { ...bill, deliveryFee: 0, baseDeliveryFee: 0, total: 206 } } as CheckoutQuote;
   const retry = jest.fn();
   const view = await render(<CartBillPreview quote={quote} items={items} settings={settings} tip={0} refreshing onRetry={retry} />);
-  expect(view.getByText('Bill details')).toBeTruthy();
+  expect(view.getByText('Order breakdown')).toBeTruthy();
   expect(view.getByText('₹206.00')).toBeTruthy();
   expect(view.getByText('₹6.00')).toBeTruthy();
   expect(view.queryByText(/Estimated bill/)).toBeNull();
@@ -37,7 +37,7 @@ it('keeps the real bill visible during availability refreshes and errors', async
 });
 it('shows a clearly labelled estimate on first open when the server cannot price the cart', async () => {
   const view = await render(<CartBillPreview items={items} settings={settings} tip={0} refreshing={false} />);
-  expect(view.getByText('Bill details')).toBeTruthy();
+  expect(view.getByText('Order breakdown')).toBeTruthy();
   expect(view.getByText('₹233.00')).toBeTruthy();
   expect(view.getByText(/Estimated bill/)).toBeTruthy();
   expect(view.queryByText('FREE')).toBeNull();

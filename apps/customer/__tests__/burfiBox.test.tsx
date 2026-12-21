@@ -1,3 +1,4 @@
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
 import { fireEvent, render } from '@testing-library/react-native';
 import { BurfiBoxSection } from '../src/screens/home/sweets/burfi-box/BurfiBoxSection';
 

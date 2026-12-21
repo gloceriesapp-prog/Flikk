@@ -24,6 +24,7 @@ import { BAND_THEMES, BAND_THEME_NAMES } from '../../../../../../packages/home-c
 import { fetchCategories } from '@/lib/supabase/categories';
 import type { Category, Product } from '@/lib/types';
 import { defaultHomeBanner, supportsHomeBanner, homeProductLayout, isHomeProductLayout, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
+import { RECOMMENDED_SECTION_KEY } from '../../../../../../packages/home-content/recommendedSection.js';
 
 interface HomeSection {
   heading_image_url?: string;
@@ -185,6 +186,7 @@ export default function HomeSectionsPage() {
       const next = [...prev];
       const target = index + dir;
       if (target < 0 || target >= next.length) return prev;
+      if (next[index].key === RECOMMENDED_SECTION_KEY || next[target].key === RECOMMENDED_SECTION_KEY) return prev;
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
@@ -306,6 +308,7 @@ export default function HomeSectionsPage() {
 
       <fieldset disabled={saving || creating} className="flex flex-col gap-3">
         {sections.map((s, i) => {
+          const recommended = s.key === RECOMMENDED_SECTION_KEY;
           const pinnable = acceptsPins(s.key);
           const layout = homeProductLayout(s.key, s.display_layout);
           const capacity = pinCapacity(s.key, layout);
@@ -315,8 +318,8 @@ export default function HomeSectionsPage() {
             <div key={s.key} className={clsx('card p-4', open && 'ring-2 ring-blue-500/30')}>
               <div className="flex items-center gap-3">
                 <div className="flex flex-col">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="icon-btn h-7 w-7"><ArrowUp size={14} /></button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === sections.length - 1} aria-label="Move down" className="icon-btn h-7 w-7"><ArrowDown size={14} /></button>
+                  <button type="button" onClick={() => move(i, -1)} disabled={recommended || i === 0 || sections[i - 1]?.key === RECOMMENDED_SECTION_KEY} aria-label="Move up" className="icon-btn h-7 w-7"><ArrowUp size={14} /></button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={recommended || i === sections.length - 1} aria-label="Move down" className="icon-btn h-7 w-7"><ArrowDown size={14} /></button>
                 </div>
                 <span className="w-6 shrink-0 text-center text-xs font-semibold text-muted">{i + 1}</span>
                 <button type="button" onClick={() => setExpanded(open ? null : s.key)} aria-expanded={open}
@@ -324,7 +327,7 @@ export default function HomeSectionsPage() {
                   <span className="flex flex-wrap items-center gap-2">
                     <span className={clsx('text-sm font-semibold text-ink', !s.enabled && 'text-muted')}>{s.is_custom ? labelFor(s) : s.title || labelFor(s)}</span>
                     <span className={clsx('rounded-full px-2 py-0.5 text-[11px] font-semibold', STATUS_CLASS[status.tone])}>{status.label}</span>
-                    {s.is_custom && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-ink-soft">Your section</span>}
+                    {s.is_custom && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-ink-soft">{recommended ? 'Above category cards' : 'Your section'}</span>}
                     {s.band && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700">Band{s.band_theme ? ` · ${BAND_THEME_NAMES[s.band_theme as BandTheme] ?? s.band_theme}` : ''}</span>}
                     {pinnable && (s.source_category_id
                       ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand">From a category</span>
@@ -342,7 +345,7 @@ export default function HomeSectionsPage() {
               </div>
 
               {open && <div className="mt-4 border-t border-border pt-4">
-              {s.is_custom && <div className="mb-4 flex justify-end">
+              {s.is_custom && !recommended && <div className="mb-4 flex justify-end">
                 <button type="button" className="btn btn-ghost text-danger" onClick={() => void handleDelete(s)}><Trash2 size={14} /> Delete section</button>
               </div>}
               <StepTitle>Heading and colours</StepTitle>
@@ -484,7 +487,8 @@ export default function HomeSectionsPage() {
               {pinnable && (
                 <div className="mt-5 border-t border-border pt-4">
                   <StepTitle>Products</StepTitle>
-                  <label className="block max-w-sm text-xs font-medium text-muted">
+                  {recommended && <p className="mb-3 text-sm text-muted">Choose products below and save. This section appears above the category cards and stays hidden until a selected product is available for the customer’s location.</p>}
+                  {!recommended && <label className="block max-w-sm text-xs font-medium text-muted">
                     Product source
                     <select className={clsx(inputClass, 'mt-1.5')} value={s.source_category_id ?? ''}
                       onChange={(e) => patch(s.key, { source_category_id: e.target.value || null })}>
@@ -498,8 +502,8 @@ export default function HomeSectionsPage() {
                         ))}
                       </optgroup>
                     </select>
-                  </label>
-                  {categories === null && (
+                  </label>}
+                  {!recommended && categories === null && (
                     <button type="button" className="mt-2 text-xs text-brand" onClick={() => void fetchCategories().then(setCategories, () => toast.error('Could not load categories'))}>
                       Load catalogue categories
                     </button>

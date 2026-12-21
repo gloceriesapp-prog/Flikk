@@ -1,3 +1,4 @@
+jest.mock('../src/api/appConfig', () => ({ useAppConfig: () => ({ copy: {} }) }));
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { LadduFavouritesSection } from '../src/screens/home/sweets/laddu-favourites/LadduFavouritesSection';
 

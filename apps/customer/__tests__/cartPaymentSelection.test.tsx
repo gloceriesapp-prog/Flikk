@@ -1,3 +1,4 @@
+import { useSendRouteStore } from '../src/features/send-route/store';
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PaymentMethodScreen } from '../src/screens/payment-method/PaymentMethodScreen';
@@ -45,4 +46,30 @@ it('preserves profile preference saving',async()=>{
 it('keeps recovery separate from new cart selection',async()=>{
  const {navigation,client,props}=setup({recoveryTarget:{orderId:'existing'}});const view=await render(<QueryClientProvider client={client}><PaymentMethodScreen {...props}/></QueryClientProvider>);
  expect(view.getByText('Recovery flow')).toBeTruthy();expect(view.queryByText('cod')).toBeNull();expect(navigation.popTo).not.toHaveBeenCalled();client.clear();
+});
+
+it('keeps Send payment selection separate from cart and profile preferences',async()=>{
+ const store=useSendRouteStore.getState();store.clear();
+ store.confirm(store.begin('pickup',1),{latitude:13,longitude:74,addressLabel:'Pickup road'},1);
+ store.confirm(store.begin('drop',1),{latitude:14,longitude:74,addressLabel:'Drop road'},1);
+ store.updateDetails({pickupContact:{name:'Sender',phone:'9876543210'},dropContact:{name:'Receiver',phone:'9876543211'}});
+ const {navigation,client,props}=setup({source:'send',sendRevision:useSendRouteStore.getState().revision});
+ const view=await render(<QueryClientProvider client={client}><PaymentMethodScreen {...props}/></QueryClientProvider>);
+ expect(view.getByText('Send payments are coming soon. No payment will be taken.')).toBeTruthy();
+ await fireEvent.press(view.getByText('card'));
+ expect(useSendRouteStore.getState().payment?.method).toBe('card');
+ expect(navigation.goBack).toHaveBeenCalledTimes(1);
+ expect(navigation.popTo).not.toHaveBeenCalled();
+ expect(selectPaymentPreference).not.toHaveBeenCalled();client.clear();
+});
+it('rejects a Send payment selection after the route changes',async()=>{
+ const store=useSendRouteStore.getState();store.clear();
+ store.confirm(store.begin('pickup',1),{latitude:13,longitude:74,addressLabel:'Pickup road'},1);
+ store.confirm(store.begin('drop',1),{latitude:14,longitude:74,addressLabel:'Drop road'},1);
+ store.updateDetails({pickupContact:{name:'Sender',phone:'9876543210'},dropContact:{name:'Receiver',phone:'9876543211'}});
+ const {navigation,client,props}=setup({source:'send',sendRevision:useSendRouteStore.getState().revision});
+ const view=await render(<QueryClientProvider client={client}><PaymentMethodScreen {...props}/></QueryClientProvider>);
+ store.swap();await fireEvent.press(view.getByText('card'));
+ expect(view.getByText('Your delivery details changed. Go back and review them.')).toBeTruthy();
+ expect(navigation.goBack).not.toHaveBeenCalled();expect(navigation.popTo).not.toHaveBeenCalled();client.clear();
 });

@@ -22,7 +22,8 @@ export const DesignBand = memo(function DesignBand({ section, palette, artwork, 
   const title = settings?.title || section.title;
   const subtitle = settings?.subtitle || section.subtitle;
   return <View testID="designed-band" style={[styles.band, { backgroundColor: palette.background }]}>
-    <View testID="band-header" style={[styles.header, artwork ? { height: bandHeaderHeight(width) } : styles.headerTextOnly]}>
+    {/* Keep heading text in flow so wrapped titles/delivery lines grow the header. */}
+    <View testID="band-header" style={[styles.header, artwork ? { minHeight: bandHeaderHeight(width) } : styles.headerTextOnly]}>
       {artwork ? <>
         <AppImage testID="band-header-artwork" source={artwork.source} contentFit={artwork.fill} contentPosition="right center"
           style={artwork.fill === 'cover' ? StyleSheet.absoluteFill : styles.containArt} accessible={false} onError={artwork.onError} />
@@ -30,7 +31,7 @@ export const DesignBand = memo(function DesignBand({ section, palette, artwork, 
         {artwork.fill === 'cover' && <LinearGradient pointerEvents="none" start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} locations={[0, 0.42, 0.7]}
           colors={[palette.background, `${palette.background}CC`, `${palette.background}00`]} style={StyleSheet.absoluteFill} />}
       </> : null}
-      <View style={[styles.heading, artwork ? styles.headingOverArt : null]}>
+      <View testID="band-heading" style={[styles.heading, artwork ? styles.headingOverArt : null]}>
         <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, { color: palette.title }]}>{title}</Text>
         {subtitle ? <Text numberOfLines={2} style={[styles.subtitle, { color: palette.sub }]}>{subtitle}</Text> : null}
         <BandDeliveryLine color={palette.title} />
@@ -50,7 +51,7 @@ const styles = StyleSheet.create({
   headerTextOnly: { paddingTop: 20, paddingBottom: 6 },
   containArt: { position: 'absolute', right: 0, top: 8, bottom: 8, width: '46%' },
   heading: { paddingHorizontal: BAND_LAYOUT.inset },
-  headingOverArt: { position: 'absolute', left: 0, top: 22, width: BAND_LAYOUT.textWidth, paddingRight: 0 },
+  headingOverArt: { width: BAND_LAYOUT.textWidth, paddingTop: 22, paddingBottom: 12, paddingRight: 0 },
   title: { fontFamily: MANAGED_FONT.extrabold, fontSize: 24, lineHeight: 28, letterSpacing: -0.4 },
   subtitle: { fontFamily: MANAGED_FONT.medium, fontSize: 14, lineHeight: 18, marginTop: 4, opacity: 0.85 },
   action: { marginHorizontal: BAND_LAYOUT.inset, marginTop: 16, minHeight: 46, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 10,

@@ -51,6 +51,14 @@ describe('failure parsing', () => {
 
 describe('availability', () => {
   afterEach(() => { delete (NativeModules as Record<string, unknown>).RazorpayCustomui; delete (NativeModules as Record<string, unknown>).RazorpayEventEmitterCustom; });
+  it('on Android needs only the native module (events come through DeviceEventEmitter)', () => {
+    const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+    const original = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
+    Object.assign(NativeModules, { RazorpayCustomui: { open: jest.fn() } });
+    try { expect(canPayCardInApp(order)).toBe(true); }
+    finally { Object.defineProperty(Platform, 'OS', { configurable: true, get: () => original }); }
+  });
   it('needs the native SDK and the server-supplied contact', () => {
     expect(canPayCardInApp(order)).toBe(false);
     Object.assign(NativeModules, { RazorpayCustomui: { open: jest.fn() }, RazorpayEventEmitterCustom: {} });

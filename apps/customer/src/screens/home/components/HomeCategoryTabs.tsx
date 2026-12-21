@@ -10,18 +10,13 @@ import {
   useContext,
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, {
-  Easing,
-  ReduceMotion,
   useAnimatedStyle,
   useDerivedValue,
-  useSharedValue,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useCopyImage } from '../../../api/appConfig';
@@ -35,7 +30,7 @@ import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
 import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
 import {QuickCategoryTabSurface} from './QuickCategoryTabSurface';
-import { useHeaderIsLight } from '../header-theme/homeHeaderTheme';
+import { useHeaderIsLight, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import {
   aimHomeCategoryTabs,
@@ -48,12 +43,6 @@ import {
 // Once delivery details leave the screen, fold the artwork into a compact
 // label-only strip. Keep the same mounted tabs and horizontal scroll position.
 export const evenTabWidth = quickTabWidth;
-const SLIDE = {
-  duration: 200,
-  easing: Easing.out(Easing.cubic),
-  reduceMotion: ReduceMotion.System,
-};
-
 export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   activeId,
   onSelect,
@@ -68,7 +57,9 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   useLanguageRender();
   const headerHeight = useContext(HomeHeaderHeightContext);
   // Dark labels and icons on a light (pastel) header, white on a dark one.
-  const light = useHeaderIsLight();
+  const headerIsLight = useHeaderIsLight();
+  const emeraldNight = useHomeHeaderThemeStore(state => state.homeVideoVisible);
+  const light = headerIsLight || emeraldNight;
   const labelColor = light ? '#101C10' : '#FFFFFF';
   const collapse = useDerivedValue(() =>
     Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
@@ -107,13 +98,6 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
     0,
     categories.findIndex((category) => category.id === activeId),
   );
-  const indicatorX = useSharedValue(activeIndex * tabWidth);
-  useLayoutEffect(() => {
-    indicatorX.value = withTiming(activeIndex * tabWidth, SLIDE);
-  }, [activeIndex, tabWidth, indicatorX]);
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: indicatorX.value }],
-  }));
 
   const restorePosition = useCallback(
     (viewport: number, content: number) => {
@@ -205,11 +189,11 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
         <Animated.View
           pointerEvents="none"
           testID="quick-tab-selection"
-          style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: tabWidth, zIndex: 1 }, indicatorStyle]}
+          style={{ position: 'absolute', left: activeIndex * tabWidth, top: 0, bottom: 0, width: tabWidth, zIndex: 1 }}
         >
           <QuickCategoryTabSurface width={tabWidth} selected light={light}/>
         </Animated.View>
-        {categories.map((category, index) => {
+        {categories.map((category) => {
           const tab = tabs.find((item) => item.id === category.id);
           const isGrocery =
             !!tab &&
@@ -235,7 +219,6 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 if (!selected) onPrepare?.(category.id);
               }}
               onPress={() => {
-                indicatorX.value = withTiming(index * tabWidth, SLIDE);
                 revealTab(category.id, true);
                 onSelect(category.id);
               }}

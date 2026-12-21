@@ -35,6 +35,7 @@ import * as sections from '../../../apps/admin/src/app/api/home-sections/route';
 import * as picks from '../../../apps/admin/src/app/api/home-sections/products/route';
 import * as byProduct from '../../../apps/admin/src/app/api/home-sections/by-product/route';
 import { acceptsPins, isoToScheduleInput, newCustomSectionKey, parseProductIds, pinCapacity, scheduleToIso } from '../../../apps/admin/src/lib/homeSectionPins';
+import { RECOMMENDED_SECTION_KEY } from '../../../packages/home-content/recommendedSection.js';
 
 const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
@@ -57,7 +58,24 @@ it('helpers: only product rails and custom sections take picks; ids and schedule
 
 it('GET lists sections with their picked product ids in order', async () => {
   const body = await (await sections.GET()).json();
-  expect(body[0]).toMatchObject({ key: 'trending', display_layout: 'horizontal', product_ids: [B] });
+  expect(body.find((row: { key: string }) => row.key === 'trending')).toMatchObject({ key: 'trending', display_layout: 'horizontal', product_ids: [B] });
+});
+
+it('offers recommendations without a migration and saves only manually selected products', async () => {
+  const body = await (await sections.GET()).json();
+  expect(body[0]).toMatchObject({ key: RECOMMENDED_SECTION_KEY, title: 'Recommended for you', enabled: true,
+    is_custom: true, pinned_only: true, source_category_id: null, product_ids: [], display_layout: 'horizontal' });
+  expect(acceptsPins(RECOMMENDED_SECTION_KEY)).toBe(true);
+  const save = await sections.PUT(json({ sections: [{ key: RECOMMENDED_SECTION_KEY, title: 'Recommended for you',
+    enabled: true, pinned_only: false, source_category_id: A, display_layout: 'horizontal' }] }));
+  expect(save.status).toBe(200);
+  expect(db.upserted).toEqual([expect.objectContaining({ key: RECOMMENDED_SECTION_KEY, is_custom: true,
+    pinned_only: true, source_category_id: null })]);
+  const selected = await picks.PUT(json({ key: RECOMMENDED_SECTION_KEY, productIds: [B, A] }));
+  expect(selected.status).toBe(200);
+  expect(db.rpc).toEqual({ name: 'admin_set_home_section_products', args: { p_key: RECOMMENDED_SECTION_KEY, p_product_ids: [B, A] } });
+  expect((await sections.DELETE(new Request(`http://admin/api?key=${RECOMMENDED_SECTION_KEY}`))).status).toBe(400);
+  expect(db.deleted).toBeNull();
 });
 
 it('PUT saves layout, schedule and the custom flag; a custom section needs a title', async () => {

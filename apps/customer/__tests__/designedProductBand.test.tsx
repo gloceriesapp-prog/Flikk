@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { DesignedProductBand } from '../src/screens/home/content/DesignedProductBand';
 import { createSection } from '../src/screens/home/content/contracts';
 
@@ -48,4 +48,14 @@ it('renders a themed band without any placeholder image and uses the count desti
 it('shows the delivery time under the title like every band', async () => {
   const view = await render(<DesignedProductBand section={section}><Text>Products</Text></DesignedProductBand>);
   expect(view.getByLabelText('Delivered in 25 mins!')).toBeTruthy();
+});
+
+it('keeps long artwork headings in normal flow instead of clipping them to a fixed height',async()=>{
+ const longSection={...section,title:'Make it Udupi style',subtitle:'Ghee roast, sukka and fish fry masalas',imageUrl:'https://example.com/spices.png'};
+ const view=await render(<DesignedProductBand section={longSection}><Text>Products</Text></DesignedProductBand>);
+ const header=StyleSheet.flatten(view.getByTestId('band-header').props.style);
+ const heading=StyleSheet.flatten(view.getByTestId('band-heading').props.style);
+ expect(header.height).toBeUndefined();expect(header.minHeight).toBeGreaterThan(0);
+ expect(heading.position).not.toBe('absolute');expect(heading.paddingBottom).toBeGreaterThan(0);
+ expect(view.getByLabelText('Delivered in 25 mins!')).toBeTruthy();
 });

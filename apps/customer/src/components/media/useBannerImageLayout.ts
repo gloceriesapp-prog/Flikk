@@ -11,15 +11,17 @@ export function bannerImageRatio(width?: number, height?: number): number | unde
 // Width stays 100% of the available device surface. Native aspectRatio then
 // computes height = width × originalHeight / originalWidth, including rotation.
 // Read dimensions from the existing image load; no second network request.
-export function useBannerImageLayout(sourceKey: string, fallbackRatio = 2.7) {
-  const [measured, setMeasured] = useState<{ key: string; ratio: number }>();
-  const aspectRatio = (measured?.key === sourceKey ? measured.ratio : ratios.get(sourceKey)) ?? fallbackRatio;
+export function useBannerImageLayout(sourceKey: string | undefined, fallbackRatio = 2.7) {
+  const [measured, setMeasured] = useState<{ key: string | undefined; ratio: number }>();
+  const aspectRatio = (measured && measured.key === sourceKey ? measured.ratio : sourceKey ? ratios.get(sourceKey) : undefined) ?? fallbackRatio;
   const onLoad = useCallback((event: { source: { width?: number; height?: number } }) => {
     const ratio = bannerImageRatio(event.source.width, event.source.height);
     if (!ratio) return;
-    if (ratios.size >= CACHE_LIMIT && !ratios.has(sourceKey)) ratios.delete(ratios.keys().next().value!);
-    ratios.set(sourceKey, ratio);
-    setMeasured(previous => previous?.key === sourceKey && previous.ratio === ratio ? previous : { key: sourceKey, ratio });
+    if (sourceKey) {
+      if (ratios.size >= CACHE_LIMIT && !ratios.has(sourceKey)) ratios.delete(ratios.keys().next().value!);
+      ratios.set(sourceKey, ratio);
+    }
+    setMeasured(previous => previous && previous.key === sourceKey && previous.ratio === ratio ? previous : { key: sourceKey, ratio });
   }, [sourceKey]);
   return { aspectRatio, onLoad };
 }

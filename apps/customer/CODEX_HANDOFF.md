@@ -56,7 +56,7 @@ screen width. Leaving Home resolves to shopping navigation.
   their own logic.
 - `views/preorder/` owns its date/slot experience and uses existing pre-order
   product cards. Do not replace it with the normal immediate-order flow.
-- **Send is UI only at this snapshot.** Booking, rider dispatch and pricing
+- **Send supports isolated route selection and payment-method selection.** Booking, rider dispatch and pricing
   integration are not implemented merely because the page and tabs render.
 
 ## Existing cart, addresses and bento
@@ -106,7 +106,7 @@ screen width. Leaving Home resolves to shopping navigation.
 - A shopping delivery location is no longer silently treated as a parcel pickup.
   Explicit pickup/drop props and callbacks are supported. Swap requires both
   nonblank addresses and a handler. The default preview explains that booking
-  is coming soon instead of exposing inert actions. Send remains UI only.
+  is coming soon instead of exposing inert actions. The live card uses SendRoutePlanner.
 
 ## Working-tree carryovers at the start of this refresh
 
@@ -188,3 +188,82 @@ part of this documentation refresh; the four pre-existing UI edits above remain.
 - Placement correction: the Meat pixel fringe is below the category header artwork/banner, not in the pinned search row. Banner and edge have no gap; normal section spacing follows the edge.
 
 - Removed the separate “Meat delivery in …” notice from Home and category pages, including its unused component and display-specific delivery-window lookup. Shared header/cart delivery estimates and checkout rules are unchanged.
+
+### Send route selection — 2026-12-19
+- `features/send-route/store.ts` owns non-persisted pickup/drop drafts, pending selection IDs, session guards, route revision and separate payment selection. Account reset clears all draft data.
+- `SendRoutePlanner.tsx` opens the existing location sheet/map with a Send endpoint context. Confirmation returns to Home/Send; it does not change the grocery delivery/default address or require grocery store coverage. Map selection does not imply Send service coverage.
+- The route card shows semibold app-font prompts, floating Pickup location/Drop-off location labels and address text. Both distinct endpoints reveal the pink Continue to payment button inside the same card. Swap invalidates old payment selection.
+- PaymentMethod source `send` saves only to the Send draft, then goes back. Cart/profile/recovery selections remain separate. No Send quote, booking, charge or dispatch API is wired; the picker states that no payment will be taken.
+- Validated with route store/planner, location/map, card/view and cart/payment regression tests, TypeScript and ESLint.
+
+### Send delivery details and review — 2026-12-19
+- The home route-card CTA now opens `SendDeliveryDetails`, then `SendCheckout`, then the existing payment-method selector. New screens/components live under `src/screens/send/`; form defaults, validation and geographic distance live in `features/send-route/details.ts`.
+- Editable route summary, +91 pickup/drop contacts, Buy for me list/budget, regular parcel illustration/type/description, separate handover notes and optional tips are draft state. Required names/valid Indian mobile numbers and positive shopping budget are checked before review; payment selection revalidates the draft and revision.
+- Editing a map location uses SendSelection.returnTo to pop back to delivery details. Swapping locations also swaps contacts and handover notes. Draft edits clear the payment selection; account reset clears the whole draft.
+- Warm amber/white cards, Figtree semibold text, pink actions, keyboard-aware forms and a safe-area footer follow Gloceries styling. No reference-app discounts, charges, ETA or policies were fabricated. Distance is explicitly labelled approximate straight-line; quote/timing remain pending.
+- This is still a draft/review flow: no Send booking/quote/payment-creation/dispatch API exists. Payment picker returns a preference to SendCheckout; it never places a grocery order or charges money. Extra-large service limits remain unconfigured rather than asserted.
+
+### Send reference option alignment — 2026-12-19
+- Address details now includes the contact editor behind its Edit button (opens initially for incomplete contacts), measured route connector, midpoint swap and distance band. No separate contact card. Checkout shows the read-only route.
+- Buy for me is a checkbox; Package details collapses without losing draft data. Regular/disabled Extra large selector and horizontal Fragile/Electronics/Documents/Clothes/Food/Other chips follow the reference option arrangement.
+- Checkout has the offers entry (explicit no-offers state), separate instruction tabs, ₹2/₹4/₹6/custom optional tips, rider artwork, pickup/package/payment summary and legal link. Re-tapping a selected preset clears the tip.
+- Terms opens the existing admin-configured terms URL with an unavailable fallback. No reference-app coupon, ETA, max weight or cancellation fee is invented. Brand actions remain pink and text uses Figtree.
+
+### Send portrait actions and image shortcuts — 2026-12-19
+- Preserve SendHero and the always-visible pickup/drop input card at the top. Below them, SendServices renders “What do you need?” without a subtitle, two portrait gray Send/Receive cards and a four-column Documents/Food/Keys/Gifts row.
+- SendArtwork uses the six supplied images.gloceries.com/icons PNGs via AppImage, with local outline fallbacks. Icons adapt to device width and retain contain sizing.
+- Shared useSendLocationAction starts pickup for Send and drop for Receive. Item shortcuts save the package type, preserve selected addresses, and open missing-location selection or delivery details for a complete route.
+- The parcel guide, ideas and promos no longer render in SendView; source remains available. The sign-off footer is full-width light gray.
+
+- Send row sizing fix: item widths now live on measured native View columns (container width minus three 8pt gaps, divided by four). Artwork gets explicit numeric square dimensions. Keep Pressable layout styles static; callback-only layout produced the full-width Documents square visible in the device reference. Both entry cards also use static styles. Layout regressions cover 320/402/600-point rows.
+
+### Compact Send address timeline — 2026-12-19
+- SendAddressSummary now uses one connected black-marker timeline: pickup/delivery labels, recipient name/phone when present, address and per-endpoint Edit. Header type is smaller and address text uses regular Figtree.
+- Large inline pickup/drop contact forms are removed. SendAddressEditor opens a focused sheet behind each Edit action, validates +91 contacts, discards cancelled edits and waits for iOS modal dismissal before opening the location picker. Required missing contacts open this editor on review.
+- The address footer band pairs approximate straight-line distance with a ~12-minute planning pickup estimate, labelled subject to rider availability. This default is not a live assigned-rider ETA or a booking promise. The duplicate sticky pickup block was removed from delivery details.
+- Shared SendScaffold uses a white status/header area, compact heading/card spacing and medium body text. Checkout remains separate and keeps its route/payment guards.
+
+### Send address details reuse — 2026-12-20
+- Confirming a new Send map pin opens the existing AddressForm with its Send selection context. The route is not committed until the person fills required house/recipient/+91 details and chooses Use address. Editing the map returns to the same open form and keeps entered fields.
+- Explicit saved-address selections reuse the chosen recipient only if its pin still matches and recipient details are complete. Shared apartment pins never silently select another recipient; moved pins or incomplete records go through AddressForm.
+- Logged-in saves use the normal address API with make_default:false and never call the shopping location setter. Guests can complete a local-only Send draft. Grocery AddressForm behavior is unchanged.
+- Send route confirmation atomically updates only the selected endpoint, contact and handover instructions; addressId/mapAddress preserve source identity. Request/session guards reject cancelled or expired forms and late async completions.
+
+### Android collapsed header and designed-band spacing — 2026-12-20
+- Verified on connected Android CPH2381 with customer Metro on 8083 over USB. Do not use 8081 for customer while the rider server owns it.
+- HomeCompactTiles pills now stay 28pt high inside their 44pt strip and cross-fade with the large tiles. Shared animated full-tile height had left the compact labels clipped under the search row on Android.
+- DesignBand artwork headers use minHeight plus an in-flow heading with top/bottom padding. Long title/subtitle/delivery lines now grow the header instead of clipping into the product rail.
+- ProductCardView bandPriceRow reserves one line (21pt), expanding naturally only when a higher MRP wraps. This removes the blank second price line under single-price cards while preserving price/MRP and card widths.
+- Device screenshot confirmed complete pinned labels, visible band delivery text and reduced card footer space. Focused header/band regression suite: 14 tests passed; TypeScript and ESLint passed.
+
+### Cart wording refresh — 2026-12-20
+- Reworded cart headings and helpers for Gloceries: Review & pay, Your basket, Saved on your basket, Order breakdown, Item subtotal, Total due, Delivery preferences and Ready when you are / Continue with mobile.
+- Recommendations, optional rider tip and unavailable-item notice also use refreshed wording. The stock notice accurately says the unavailable lines have already been removed and returns to the basket.
+- New semantic cart locale keys avoid changing shared labels on unrelated screens. Layout, pricing, fee labels, policy content, stock removal and payment/sign-in callbacks are unchanged.
+- Validation: 22 tests across 6 focused cart suites passed; customer TypeScript, changed-component ESLint and git diff whitespace checks passed.
+
+- Follow-up: restored the guest cart footer to its original “Almost there”, “Login or sign up to place your order” and “Proceed with phone number” at the user’s request. Other cart wording changes remain.
+
+### Cart recipient summary — 2026-12-20
+- Added CartRecipientCard immediately above Your basket, matching the reference's compact white recipient row with name, mobile and Change.
+- Uses the address selected for the current delivery pin, not unrelated account/default contact details. Missing details show a setup prompt; guest Change opens existing sign-in, missing address opens address setup, existing address opens AddressForm.
+- Both recipient entry points share changeOrderRecipient. Address loading and unsaved instruction changes disable the top action to preserve pending edits. The existing delivery preferences UI remains.
+- Focused recipient tests (2), customer TypeScript and ESLint passed.
+
+### Cart bill redesign — 2026-12-20
+- Inspected the Android Instamart reference bill and tapped handling/delivery labels. Updated BillDetailsCard to a white rounded card with uppercase compact heading, muted labels, right-aligned current/original amounts, dashed section dividers and bold Total due.
+- BillFeeTooltip replaces centred fee dialogs with dark anchored speech bubbles, keeping the cart visible. Outside tap/Android Back dismiss; scrollable content and viewport clamping support long text. Explanations describe Gloceries charges without copying unverified GST claims.
+- Optional Add a tip / Change opens CartTipSheet reusing existing RiderTipCard controls; amounts remain quote-driven, with guest actions omitted. Existing tip/preferences card remains unchanged.
+- Charged fees, zero/FREE admin preferences, discounts, multi-store comparisons and payable totals retain their original logic. No fabricated reference fees or offers were added.
+- Validation: 15 bill/tooltip/preview tests passed; TypeScript, changed component ESLint and whitespace checks passed.
+- Device verification: rendered card on CPH2381 and tapped Handling fee. Dark bubble and pointer were correctly anchored, current bill stayed visible and dismissal worked. Screenshot /private/tmp/bill-tooltip-check.png.
+
+- Bill typography follow-up: normal-case 18pt bold Figtree heading matches other cart titles; medium 15pt darker labels, 15pt current prices/actions and 18pt payable amount improve readability. Fee tooltip text is 15pt/22pt. Estimate-only heading uses the same cart title sizing. Bill calculations/interactions unchanged.
+
+- Fresh banner background follow-up: headerBannerBackground resolves Fresh (by stable key or name) to TAB_HEADER_COLORS.fresh, matching its solid top header #2E7D46. Banner artwork, proportions, spacing and other category colors remain unchanged.
+
+### Android Fresh overlap fixes — 2026-12-20
+- Reproduced SelectLocation behind Home's high-z header and bottom navigation: sheet title/Close were obscured. LocationSelectionSheet and AddressDetailsSheet now use native transparent Modals above the browsing shell. Existing route, saving, cancellation and address-selection logic remains. Device verified selector heading/Close, full dimming and dismissal without address changes.
+- Fixed PromoCardView's cut-off Order now button: bounded title/subtitle/CTA sizing and a separate right-hand image area. PromoCarousel reserves a font-scale-aware minimum height for group cards, preserving image-only posters and carousel navigation. Device verified complete CTA and separate copy/art.
+- Reproduced quick-category selection highlight stuck under All while Fresh was active. Native selection surface now positions directly from the selected tab index; icon collapse/horizontal scrolling remain. Regression asserts surface position follows each selected tab. Device verified Fresh highlight and Fruits content switch.
+- Validation: focused address/location, promo, quick tabs, compact header and Send flow suites passed (39 tests); TypeScript and changed-component ESLint passed. Screenshots: /private/tmp/location-overlay-fixed.png and /private/tmp/fresh-fruits-fixed.png.

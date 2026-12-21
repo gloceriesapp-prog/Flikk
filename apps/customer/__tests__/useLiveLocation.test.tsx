@@ -7,7 +7,7 @@ const mockAcquire = jest.fn();
 const mockRemember = jest.fn();
 jest.mock('../src/location/deviceLocation', () => ({
   ...jest.requireActual('../src/location/deviceLocation'),
-  getDeviceLocationFix: () => mockAcquire(), rememberDeviceFix: (...args: unknown[]) => mockRemember(...args),
+  getDeviceLocationFix: (...args: unknown[]) => mockAcquire(...args), rememberDeviceFix: (...args: unknown[]) => mockRemember(...args),
 }));
 let watch: (value: Location.LocationObject) => void;
 const remove = jest.fn();
@@ -78,4 +78,29 @@ it('hides the dot while disabled and ignores late callbacks after unmount', asyn
   mockRemember.mockClear();
   await act(async () => emit(raw(40)));
   expect(mockRemember).not.toHaveBeenCalled();
+});
+
+it('removes a stale blue dot when the native provider stops reporting', async () => {
+  jest.useFakeTimers();
+  try {
+    const view=await renderHook(()=>useLiveLocation(true));
+    expect(view.result.current.fix).not.toBeNull();
+    await act(async()=>{jest.advanceTimersByTime(16000);});
+    expect(view.result.current.fix).toBeNull();
+    await view.unmount();
+  } finally { jest.useRealTimers(); }
+});
+
+it('uses a fresh acquisition on automatic map entry and rejects an older watch replay',async()=>{
+  jest.useFakeTimers();
+  try {
+    mockAcquire.mockImplementation(()=>new Promise(()=>{}));
+    const view=await renderHook(()=>useLiveLocation(true,true));
+    expect(mockAcquire).toHaveBeenCalledWith({fresh:true});
+    await act(async()=>emit(raw(200,1000)));
+    expect(view.result.current.fix).toBeNull();
+    await act(async()=>{jest.advanceTimersByTime(1000);emit(raw(0));});
+    expect(view.result.current.fix).toMatchObject({latitude:13.2,longitude:74.7});
+    await view.unmount();
+  } finally {jest.useRealTimers();}
 });

@@ -15,7 +15,7 @@ it.each([360,430])('shows the real ETA and server-bill savings at %s dp',async w
  expect(view.getByRole('header',{name:'Estimated delivery in 35 minutes'})).toBeTruthy();
  // The flip clock shows each digit of the upper bound on its own panel.
   for (const digit of ['3','5']) expect(view.getAllByText(digit,{includeHiddenElements:true}).length).toBeGreaterThan(0);
- expect(view.getByText('Your savings on this order!')).toBeTruthy();
+ expect(view.getByText('Saved on your basket')).toBeTruthy();
  expect(view.getByText('₹25')).toBeTruthy();
  expect(view.queryByText('22')).toBeNull();
 });
@@ -34,7 +34,7 @@ it.each(['Store closed','Pre-order · Tomorrow morning','Choose a delivery time'
 it('does not invent savings without a matched quote, or when there is no discount',async()=>{
  const view=await render(<CheckoutHeader {...props} quote={undefined}/>);
  expect(view.queryByTestId('checkout-savings')).toBeNull();
- expect(view.getByText('Review your order')).toBeTruthy();
+ expect(view.getByText('Your order at a glance')).toBeTruthy();
  await view.rerender(<CheckoutHeader {...props} quote={{bill:{...bill,originalItemTotal:80,discountAmount:0,total:106.7}}}/>);
  expect(view.queryByTestId('checkout-savings')).toBeNull();
 });
@@ -44,7 +44,7 @@ it('keeps back and wishlist actions working and omits promotional content for an
  await fireEvent.press(view.getByRole('button',{name:'Wishlist'}));
  expect(props.onBack).toHaveBeenCalledTimes(1);expect(props.onWishlist).toHaveBeenCalledTimes(1);
  await view.rerender(<CheckoutHeader {...props} hasItems={false}/>);
- expect(view.getByRole('header',{name:'Checkout'})).toBeTruthy();
+ expect(view.getByRole('header',{name:'Review & pay'})).toBeTruthy();
  expect(view.queryByTestId('checkout-savings')).toBeNull();
  expect(view.getByRole('button',{name:'Wishlist'})).toBeTruthy();
 });

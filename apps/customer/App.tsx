@@ -8,6 +8,7 @@ import { detachNotifications } from './src/features/notifications/native';
 import './global.css';
 import { accountQueryClient, configureQueryPersistence, registerAccountReset } from './src/features/account-session/accountCache';
 import { createQueryPersistence } from './src/features/account-session/queryPersistence';
+import { API_BASE_URL } from './src/api/baseUrl';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from './src/store/useAuthStore';
 import { useCartStore } from './src/store/useCartStore';
@@ -47,7 +48,7 @@ registerAccountReset(() => {
 // Public catalogue queries survive a relaunch so an offline start shows the
 // last Home under OfflineBanner. Busted per app version (cached shapes can
 // change between releases); wiped on account reset (accountCache).
-configureQueryPersistence(createQueryPersistence(AsyncStorage, APP_VERSION ?? 'unknown'));
+configureQueryPersistence(createQueryPersistence(AsyncStorage, `${APP_VERSION ?? 'unknown'}:${API_BASE_URL}`));
 
 void SplashScreen.preventAutoHideAsync();
 

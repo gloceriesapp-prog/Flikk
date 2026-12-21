@@ -28,7 +28,7 @@ jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({
   useHomeHeaderThemeStore: (select: (state: { color: string | null }) => unknown) => select({ color: null }),
 }));
 
-it('keeps one sliding selection surface during rapid selections and after scrolling', async () => {
+it('keeps one selection surface aligned with the active tab during rapid selections and scrolling', async () => {
   const select = jest.fn();
   const prepare = jest.fn();
   const scroll = { value: 0 } as SharedValue<number>;
@@ -45,6 +45,9 @@ it('keeps one sliding selection surface during rapid selections and after scroll
     await view.rerender(screen(id));
     expect(view.getByTestId('quick-tab-selection')).toBe(indicator);
     expect(view.getByRole('tab', { name: label }).props.accessibilityState.selected).toBe(true);
+    const tabs = view.getAllByRole('tab');
+    const active = tabs.findIndex(tab => tab.props.accessibilityLabel === label);
+    expect(view.getByTestId('quick-tab-selection')).toHaveStyle({ left: active * tabs[active].props.style.width });
   }
   expect(select.mock.calls.map(call => call[0])).toEqual(['fresh', 'grocery', 'all']);
   scroll.value = 200;

@@ -5,6 +5,7 @@ import { LocalizedText as Text } from '../../../features/language/LocalizedText'
 import { APP_FONT } from '../../../theme/fonts';
 import { APP_TILE, type AppTileItem } from './appTiles';
 import { APP_TILE_PALETTES } from './appTilePalettes';
+import { MeatTileWordmark } from './MeatTileWordmark';
 
 // Every destination has the same white resting face. Only the picked tile
 // takes its destination colour; the amber Send wordmark retains dark ink.
@@ -29,10 +30,10 @@ function Wordmark({ id, inverted }: { id: AppTileItem['id']; inverted: boolean }
       <Text style={[styles.glo, inverted && WHITE]}>glo</Text>
       <Text style={[styles.now, inverted && ACCENT]}>NOW</Text>
     </View>;
-    case 'meat': return <Stacked top="MEAT &" bottom="SEAFOOD" color={inverted ? '#FFFFFF' : APP_TILE_PALETTES.meat.accent} />;
-    case 'puja': return <View style={styles.center}>
-      <Text style={[styles.mallige, inverted && WHITE]}>Mallige</Text>
-      <Text style={[styles.puja, inverted && ACCENT]}>& PUJA</Text>
+    case 'meat': return <MeatTileWordmark />;
+    case 'puja': return <View style={styles.poojaMark}>
+      <Text style={styles.poojaText}>POOJA &</Text>
+      <Text style={styles.poojaText}>FLOWERS</Text>
     </View>;
     case 'preorder': return <View style={styles.center}><Text style={[styles.pre, inverted && WHITE]}>pre</Text><Text style={[styles.pre, styles.preTail, inverted && ACCENT]}>order</Text></View>;
     case 'send': return <View style={styles.center}>
@@ -42,13 +43,6 @@ function Wordmark({ id, inverted }: { id: AppTileItem['id']; inverted: boolean }
   }
 }
 
-function Stacked({ top, bottom, color }: { top: string; bottom: string; color: string }) {
-  return <View style={styles.center}>
-    <Text style={[styles.small, { color }]}>{top}</Text>
-    <Text style={[styles.big, { color }]}>{bottom}</Text>
-  </View>;
-}
-
 const styles = StyleSheet.create({
   frame: { borderRadius: APP_TILE.radius, borderCurve: 'continuous' },
   pressed: { opacity: 0.8 },
@@ -56,10 +50,8 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   glo: { fontFamily: APP_FONT.extrabold, fontSize: 24, lineHeight: 26, letterSpacing: -1, color: '#111111' },
   now: { fontFamily: APP_FONT.extrabold, fontSize: 14, lineHeight: 16, letterSpacing: 1.5, color: '#D72620' },
-  small: { fontFamily: APP_FONT.extrabold, fontSize: 13, lineHeight: 15, letterSpacing: -0.2 },
-  big: { fontFamily: APP_FONT.extrabold, fontSize: 14, lineHeight: 17, letterSpacing: 0.2 },
-  mallige: { fontFamily: APP_FONT.extrabold, fontSize: 15, lineHeight: 17, letterSpacing: -0.4, color: '#2F6B1F' },
-  puja: { fontFamily: APP_FONT.extrabold, fontSize: 13, lineHeight: 15, letterSpacing: 0.8, color: '#C2560C' },
+  poojaMark: { alignItems: 'flex-start', alignSelf: 'center' },
+  poojaText: { fontFamily: APP_FONT.extrabold, fontSize: 13, lineHeight: 17, letterSpacing: -0.3, color: '#881337', includeFontPadding: false },
   pre: { fontFamily: APP_FONT.extrabold, fontSize: 20, lineHeight: 20, letterSpacing: -0.6, color: APP_TILE_PALETTES.preorder.accent },
   preTail: { color: APP_TILE_PALETTES.preorder.accent },
   sendName: { fontFamily: APP_FONT.extrabold, fontSize: 20, lineHeight: 23, fontStyle: 'italic', letterSpacing: -0.4, color: APP_TILE_PALETTES.send.ink },
