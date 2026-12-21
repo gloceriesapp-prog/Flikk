@@ -5,6 +5,9 @@ const DEFAULT_MEAT_WINDOW = Object.freeze({ category: MEAT_CATEGORY, minMinutes:
 const species = /(^|[^a-z])(chicken|mutton|goat|lamb|beef|pork|duck|turkey|poultry)([^a-z]|$)/i;
 function isMeatProduct({ category, name }) {
   const label = typeof category === 'string' ? category.trim() : '';
+  // The combined customer category also contains fish. Poultry in its title
+  // must not give seafood the raw-meat preparation window.
+  if (/^meat,\s*poultry\s*&\s*seafood$/i.test(label)) return typeof name === 'string' && species.test(name);
   if (species.test(label) || /^meat$/i.test(label)) return true;
   const mixed = /^(?:non[\s_-]*veg(?:etarian)?|meat\s*(?:&|and)\s*(?:fish|seafood))$/i.test(label);
   return mixed && typeof name === 'string' && species.test(name);

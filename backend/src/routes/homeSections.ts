@@ -25,7 +25,7 @@ homeSectionsRouter.get('/', async (_req, res, next) => {
   try {
     const { data, error } = await supabase
       .from('home_sections')
-      .select('key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, starts_at, ends_at, display_layout, banner_image_url, source_category_id, band, band_theme, text_color')
+      .select('key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, starts_at, ends_at, display_layout, banner_image_url, source_category_id, band, band_theme, text_color, view_all_color')
       .order('sort_index', { ascending: true });
     if (error) throw error;
 
@@ -45,6 +45,7 @@ homeSectionsRouter.get('/', async (_req, res, next) => {
         band: row.band === true,
         bandTheme: row.band_theme ?? null,
         textColor: row.text_color ?? null,
+        viewAllColor: row.view_all_color ?? null,
       })),
     );
   } catch (err) {

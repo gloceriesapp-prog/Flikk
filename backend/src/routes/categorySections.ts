@@ -13,37 +13,14 @@
 // screen's section shows a title only when its own show_on_home is on, and
 // inside it only categories with show_on_home; Categories shows all.
 import { Router } from 'express';
-import { supabase } from '../db/supabase.js';
+import {groupedDirectory,pageProducts,navigationCopy} from '../customer-experience/categoryPages.js';
 
 export const categorySectionsRouter = Router();
 
 categorySectionsRouter.get('/', async (req, res, next) => {
   try {
-    const { data: sections, error: sectionsError } = await supabase
-      .from('category_sections')
-      .select('id, name, sort_order, show_on_home')
-      .order('sort_order')
-      .order('name');
-    if (sectionsError) throw sectionsError;
-
-    const { data: categories, error: categoriesError } = await supabase
-      .from('categories')
-      .select('id, name, image_url, sort_order, section_id, show_on_home')
-      .eq('is_active', true)
-      .order('sort_order')
-      .order('name');
-    if (categoriesError) throw categoriesError;
-
-    const grouped = sections.map((section) => ({
-      id: section.id,
-      name: section.name,
-      show_on_home: section.show_on_home,
-      categories: categories
-        .filter((c) => c.section_id === section.id)
-        .map((c) => ({ id: c.id, name: c.name, image_url: c.image_url, show_on_home: c.show_on_home })),
-    }));
-
-    res.json(grouped);
+    const [products,copy]=await Promise.all([pageProducts(),navigationCopy()]);
+    res.json(groupedDirectory(products,copy));
   } catch (err) {
     next(err);
   }

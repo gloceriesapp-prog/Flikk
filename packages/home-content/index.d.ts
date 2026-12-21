@@ -2,6 +2,15 @@ export type BandTheme = 'leafy' | 'cool' | 'localFav' | 'season' | 'vGreens' | '
 export interface BandPalette { top: string; bottom: string; title: string; sub: string; accent: string }
 export const BAND_THEMES: Readonly<Record<BandTheme, BandPalette>>;
 export const BAND_THEME_NAMES: Readonly<Record<BandTheme, string>>;
+export interface ResolvedSectionStyle {
+  section: HomeContentSection; style: 'plain' | 'band'; reason?: string; count?: number;
+  showViewAll: boolean; gridGroup?: string; columns?: 2;
+}
+export function sectionDesign(section: HomeContentSection): HomeContentSection;
+export function resolveSectionStyles(sections: HomeContentSection[], counts?: Record<string, number | undefined>): ResolvedSectionStyle[];
+export function orderSectionProducts<T extends { is_in_stock?: boolean; isAvailable?: boolean; stock_status?: string; stock_quantity?: number | null }>(products: T[]): T[];
+export function createPremiumSections(tab: 'fresh' | 'meat'): HomeContentSection[];
+export function addMissingPremiumSections(document: HomeContentDocument, tab: 'fresh' | 'meat'): HomeContentDocument;
 export type BuiltinHomeContentKey = 'grocery' | 'fresh' | 'regional' | 'festivals' | 'meat';
 export type HomeContentKey = BuiltinHomeContentKey | `custom-${string}`;
 export function isHomeContentKey(value: unknown): value is HomeContentKey;
@@ -43,6 +52,8 @@ export interface HomeContentSection {
   style?: 'plain' | 'band';
   bandTheme?: BandTheme;
   textColor?: string;
+  // Band "View All" button fill; white when unset.
+  viewAllColor?: string;
   freshPlacement?: FreshPlacement;
   id: string;
   kind: SectionKind;
@@ -74,6 +85,7 @@ export interface HomeContentDocument {
   sections: HomeContentSection[];
 }
 export interface HomeContentRecord {
+  sectionDesigns?: Record<string, { style?: 'plain' | 'band'; bandTheme?: BandTheme; textColor?: string; viewAllColor?: string }>;
   freshTabs?: FreshTabs;
   freshTabImages?: FreshTabImages;
   freshSectionPlacements?: Record<string, FreshPlacement>;

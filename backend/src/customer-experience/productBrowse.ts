@@ -6,6 +6,7 @@ import { PRODUCT_WITH_VARIANTS_SELECT } from '../routes/stores.js';
 import { browsePage, deliveryStores, hydrateBrowse, optionalUuid } from './browse.js';
 import { PREORDER_SLOT_SELECT } from '../lib/preorders.js';
 import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
+import {pageProducts,resolvePage,resolveGroup,groupedMatches,groupedProductPage} from './categoryPages.js';
 export const productBrowseRouter = Router();
 // Web storefront and future app clients use the same scoped catalogue DTO.
 // Keyset pagination keeps large catalogues bounded without offset drift.
@@ -15,7 +16,7 @@ productBrowseRouter.get('/catalog', async (req, res, next) => {
     const page = browsePage(req.query, ['catalog-v1', stores]);
     if (!stores.length) { res.json({ products: [], nextCursor: null }); return; }
     let query = supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
-      .in('store_id', stores).eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .in('store_id', stores).eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
       .is('quick_tab_key', null).order('id').limit(page.limit + 1);
     if (page.after) query = query.gt('id', page.after.id);
     const { data, error } = await query;
@@ -141,7 +142,7 @@ productBrowseRouter.get('/preorders', async (req, res, next) => {
   try {
     const stores = await deliveryStores(req.query);
     const [ids, slots] = await Promise.all([
-      stores.length ? supabase.from('products').select('id').in('store_id', stores).eq('approval_status', 'approved')
+      stores.length ? supabase.from('products').select('id').in('store_id', stores).eq('approval_status', 'approved').eq('customer_visible', true)
         .is('quick_tab_key', null)
         .eq('preorder_enabled', true).order('name').limit(40) : Promise.resolve({ data: [], error: null }),
       supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).eq('kind', 'preorder').order('sort_order'),
@@ -160,6 +161,17 @@ productBrowseRouter.get('/category', async (req, res, next) => {
       throw new AppError(400, 'INVALID_FILTER', 'Invalid product filter.');
     const stores = await deliveryStores(req.query);
     const veg = req.query.veg === '1'; const deals = req.query.deals === '1';
+    const groupedProducts=await pageProducts(stores);
+    const groupedCategory=category?resolvePage(category,groupedProducts):undefined;
+    const groupedSubcategory=subcategory?resolveGroup(subcategory,groupedProducts):undefined;
+    if(groupedCategory||groupedSubcategory){
+      if(groupedCategory&&groupedSubcategory&&groupedCategory.id!==groupedSubcategory.page.id)throw new AppError(400,'INVALID_CATEGORY','Choose a subcategory within this page.');
+      const target=groupedCategory??groupedSubcategory!.page;
+      const available=groupedMatches(groupedProducts,target.id,groupedSubcategory?.group.name);
+      const page=browsePage(req.query,['grouped-category-v1',target.id,groupedSubcategory?.group.id??null,type,brand,sort,veg,deals,stores]);
+      const rows=groupedProductPage(available,{type,brand,veg,deals,sort:String(sort)},page.after,page.limit+1),selected=rows.slice(0,page.limit);
+      res.json({products:applyCustomerPrices(await hydrateBrowse(selected,stores,PRODUCT_WITH_VARIANTS_SELECT)),facets:{types:[...new Set(available.map(p=>p.category))].sort(),brands:[...new Set(available.flatMap(p=>p.brand_name?[p.brand_name]:[]))].sort()},nextCursor:rows.length>page.limit?page.cursor(selected.at(-1)!):null});return;
+    }
     const page = browsePage(req.query, ['category', category, subcategory, type, brand, sort, veg, deals, stores]);
     const [{ data, error }, facets] = stores.length ? await Promise.all([
       supabase.rpc('browse_customer_product_ids', { p_stores: stores, p_category: category, p_subcategory: subcategory, p_type: type, p_brand: brand,
@@ -189,7 +201,7 @@ productBrowseRouter.get('/brand/:id', async (req, res, next) => {
       let query = supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
         .eq('brand_id', brand.id).in('store_id', stores)
         .is('quick_tab_key', null)
-        .eq('approval_status', 'approved').eq('preorder_enabled', false)
+        .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
         .order('id').limit(page.limit + 1);
       if (page.after) query = query.gt('id', page.after.id);
       const { data, error } = await query;

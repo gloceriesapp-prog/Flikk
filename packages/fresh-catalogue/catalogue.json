@@ -1,0 +1,536 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "veg-daily-essentials",
+      "placement": "everyday",
+      "title": "Daily Essentials",
+      "subtitle": "The basics for every kitchen",
+      "band": "normal",
+      "items": [
+        {
+          "name": "Onion",
+          "unit": "kg",
+          "price": 70,
+          "aliases": []
+        },
+        {
+          "name": "Tomato",
+          "unit": "kg",
+          "price": 40,
+          "aliases": []
+        },
+        {
+          "name": "Potato",
+          "unit": "kg",
+          "price": 50,
+          "aliases": []
+        },
+        {
+          "name": "Green Chilli",
+          "unit": "kg",
+          "price": 140,
+          "aliases": []
+        },
+        {
+          "name": "Coriander Leaves",
+          "unit": "kg",
+          "price": 70,
+          "aliases": []
+        },
+        {
+          "name": "Ginger",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Garlic",
+          "unit": "kg",
+          "price": 250,
+          "aliases": []
+        },
+        {
+          "name": "Lemon",
+          "unit": "piece",
+          "price": 4,
+          "aliases": []
+        },
+        {
+          "name": "Mint Leaves",
+          "unit": "bunch",
+          "price": 10,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "veg-leafy-greens",
+      "placement": "everyday",
+      "title": "Leafy Greens",
+      "subtitle": "Fresh greens for a healthy plate",
+      "band": "green",
+      "items": [
+        {
+          "name": "Palak (Spinach)",
+          "unit": "bunch",
+          "price": 10,
+          "aliases": [
+            "Palak",
+            "Spinach"
+          ]
+        },
+        {
+          "name": "Methi Leaves",
+          "unit": "bunch",
+          "price": 10,
+          "aliases": [
+            "Fenugreek Leaves",
+            "Methi"
+          ]
+        },
+        {
+          "name": "Red Amaranth Leaves",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Amaranth Leaves",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Spring Onion",
+          "unit": "bunch",
+          "price": 15,
+          "aliases": []
+        },
+        {
+          "name": "Dill Leaves",
+          "unit": "bunch",
+          "price": 10,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "veg-everyday-vegetables",
+      "placement": "everyday",
+      "title": "Everyday Vegetables",
+      "subtitle": "For daily sambar, palya and curry",
+      "band": "normal",
+      "items": [
+        {
+          "name": "Carrot",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Beans",
+          "unit": "kg",
+          "price": 80,
+          "aliases": [
+            "Green Beans",
+            "French Beans"
+          ]
+        },
+        {
+          "name": "Cabbage",
+          "unit": "kg",
+          "price": 40,
+          "aliases": []
+        },
+        {
+          "name": "Cauliflower",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Lady Finger (Okra)",
+          "unit": "kg",
+          "price": 60,
+          "aliases": [
+            "Lady Finger",
+            "Ladyfinger",
+            "Okra"
+          ]
+        },
+        {
+          "name": "Beetroot",
+          "unit": "kg",
+          "price": 50,
+          "aliases": []
+        },
+        {
+          "name": "Fresh Peeled Green Peas",
+          "unit": "kg",
+          "price": 100,
+          "aliases": [
+            "Peeled Green Peas"
+          ]
+        },
+        {
+          "name": "Green Capsicum",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Cluster Beans (Guar)",
+          "unit": "kg",
+          "price": 80,
+          "aliases": [
+            "Cluster Beans",
+            "Guar"
+          ]
+        },
+        {
+          "name": "White Radish",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Knol Khol",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Chow Chow",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "veg-cooling-gourds",
+      "placement": "everyday",
+      "title": "Cooling Gourds",
+      "subtitle": "Light, cooling and easy on the stomach",
+      "band": "aqua",
+      "items": [
+        {
+          "name": "Bottle Gourd",
+          "unit": "kg",
+          "price": 40,
+          "aliases": []
+        },
+        {
+          "name": "Ridge Gourd",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Snake Gourd",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Bitter Gourd (Karela)",
+          "unit": "kg",
+          "price": 80,
+          "aliases": [
+            "Bitter Gourd",
+            "Karela",
+            "Green Bitter Gourd"
+          ]
+        },
+        {
+          "name": "Ivy Gourd",
+          "unit": "kg",
+          "price": 120,
+          "aliases": []
+        },
+        {
+          "name": "Pointed Gourd",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Pumpkin",
+          "unit": "kg",
+          "price": 40,
+          "aliases": []
+        },
+        {
+          "name": "Green Pumpkin",
+          "unit": "kg",
+          "price": 30,
+          "aliases": []
+        },
+        {
+          "name": "Green Cucumber",
+          "unit": "kg",
+          "price": 50,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "veg-roots-salad-more",
+      "placement": "everyday",
+      "title": "Roots, Salad & More",
+      "subtitle": "Tubers, salad picks and something new",
+      "band": "normal",
+      "items": [
+        {
+          "name": "Sweet Potato",
+          "unit": "kg",
+          "price": 70,
+          "aliases": []
+        },
+        {
+          "name": "Mushroom",
+          "unit": "box",
+          "price": 70,
+          "aliases": []
+        },
+        {
+          "name": "Sweet Corn",
+          "unit": "piece",
+          "price": 30,
+          "aliases": []
+        },
+        {
+          "name": "Cherry Tomato",
+          "unit": "kg",
+          "price": 250,
+          "aliases": []
+        },
+        {
+          "name": "Red & Yellow Capsicum",
+          "unit": "kg",
+          "price": 250,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "village-specials",
+      "placement": "village",
+      "title": "Village Specials",
+      "subtitle": "Grown in our villages, the way it always was",
+      "band": "normal",
+      "items": [
+        {
+          "name": "Fresh Turmeric",
+          "unit": "kg",
+          "price": 250,
+          "aliases": []
+        },
+        {
+          "name": "Mattu Gulla (Udupi Brinjal)",
+          "unit": "kg",
+          "price": 120,
+          "aliases": [
+            "Mattu Gulla",
+            "Udupi Brinjal"
+          ]
+        },
+        {
+          "name": "Barkur Green Brinjal",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Local Homegrown Lady Finger",
+          "unit": "kg",
+          "price": 120,
+          "aliases": []
+        },
+        {
+          "name": "Local Ridge Gourd",
+          "unit": "kg",
+          "price": 80,
+          "aliases": []
+        },
+        {
+          "name": "Mangalore Cucumber",
+          "unit": "kg",
+          "price": 40,
+          "aliases": []
+        },
+        {
+          "name": "Drumstick",
+          "unit": "kg",
+          "price": 150,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "village-greens",
+      "placement": "village",
+      "title": "Village Greens",
+      "subtitle": "Leaves from home gardens and fields",
+      "band": "green",
+      "items": [
+        {
+          "name": "Local Basale Leaves",
+          "unit": "kg",
+          "price": 80,
+          "aliases": [
+            "Basale Leaves",
+            "Local Basale"
+          ]
+        },
+        {
+          "name": "Mattu Red Amaranth Leaves",
+          "unit": "bunch",
+          "price": 40,
+          "aliases": []
+        },
+        {
+          "name": "Fresh Moringa Leaves",
+          "unit": "kg",
+          "price": 160,
+          "aliases": []
+        },
+        {
+          "name": "Patra Leaves",
+          "unit": "bunch",
+          "price": 20,
+          "aliases": []
+        },
+        {
+          "name": "Betel Leaves (Paan)",
+          "unit": "bunch",
+          "price": 80,
+          "aliases": [
+            "Betel Leaves",
+            "Paan"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "village-from-the-tree",
+      "placement": "village",
+      "title": "From the Tree",
+      "subtitle": "Jackfruit, banana, mango and coconut",
+      "band": "normal",
+      "items": [
+        {
+          "name": "Tender Jackfruit (Gujje)",
+          "unit": "kg",
+          "price": 110,
+          "aliases": [
+            "Tender Jackfruit",
+            "Gujje"
+          ]
+        },
+        {
+          "name": "Raw Jackfruit",
+          "unit": "kg",
+          "price": 110,
+          "aliases": []
+        },
+        {
+          "name": "Banana Stem",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Raw Banana",
+          "unit": "piece",
+          "price": 10,
+          "aliases": []
+        },
+        {
+          "name": "Raw Mango",
+          "unit": "kg",
+          "price": 140,
+          "aliases": []
+        },
+        {
+          "name": "Coconut",
+          "unit": "piece",
+          "price": 70,
+          "aliases": []
+        },
+        {
+          "name": "Kokum",
+          "unit": "kg",
+          "price": 1000,
+          "aliases": []
+        }
+      ]
+    },
+    {
+      "id": "village-roots",
+      "placement": "village",
+      "title": "Village Roots",
+      "subtitle": "Yams and roots dug fresh this season",
+      "band": "village-roots",
+      "items": [
+        {
+          "name": "Purple Yam (Mundi Genasu)",
+          "unit": "kg",
+          "price": 120,
+          "aliases": [
+            "Purple Yam",
+            "Mundi Genasu"
+          ]
+        },
+        {
+          "name": "Lesser Yam (Tuppa Genasu)",
+          "unit": "kg",
+          "price": 80,
+          "aliases": [
+            "Lesser Yam",
+            "Tuppa Genasu"
+          ]
+        },
+        {
+          "name": "Sambrani Gadde",
+          "unit": "kg",
+          "price": 120,
+          "aliases": []
+        },
+        {
+          "name": "Elephant Foot Yam",
+          "unit": "kg",
+          "price": 60,
+          "aliases": []
+        },
+        {
+          "name": "Mango Ginger",
+          "unit": "kg",
+          "price": 140,
+          "aliases": []
+        },
+        {
+          "name": "Bamboo Shoot",
+          "unit": "kg",
+          "price": 120,
+          "aliases": []
+        }
+      ]
+    }
+  ],
+  "fruitMove": {
+    "name": "Laxmantala",
+    "unit": "kg",
+    "price": 800,
+    "aliases": [
+      "Laxmanthala"
+    ],
+    "subcategory": "Exotic Fruits"
+  },
+  "duplicates": {
+    "Green Beans": "Beans",
+    "Basale Leaves": "Local Basale Leaves",
+    "Green Bitter Gourd": "Bitter Gourd (Karela)"
+  }
+}

@@ -115,7 +115,7 @@ const CACHE_MS = 120_000;
 async function readAvailability(storeIds: string[], now: Date) {
   const [stores, products, popularMonth, popularWeek, slots, arrivals, picks, brands] = await Promise.all([
     supabase.from('stores').select('id, zone_id, is_active, open_time, close_time, availability_override, availability_override_until, lat, lng, delivery_radius_km').in('id', storeIds),
-    supabase.from('products').select(PRODUCT_FIELDS).in('store_id', storeIds).eq('approval_status', 'approved')
+    supabase.from('products').select(PRODUCT_FIELDS).in('store_id', storeIds).eq('approval_status', 'approved').eq('customer_visible', true)
       .eq('is_in_stock', true).neq('stock_status', 'out_of_stock').eq('preorder_enabled', false),
     supabase.rpc('popular_customer_product_ids', { p_stores: storeIds, p_days: 30 }),
     supabase.rpc('popular_customer_product_ids', { p_stores: storeIds, p_days: 7 }),

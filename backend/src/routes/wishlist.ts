@@ -28,7 +28,7 @@ wishlistRouter.get('/', requireAuth, requireRole('customer'), async (req: Authed
       .from('wishlist_items')
       .select(WISHLIST_PRODUCT_SELECT)
       .eq('customer_id', req.user!.id)
-      .eq('products.approval_status', 'approved');
+      .eq('products.approval_status', 'approved').eq('products.customer_visible', true);
     if (page.cursor) query = query.or(cursorFilter('created_at', page.cursor));
     const { data, error } = await query
       .order('created_at', { ascending: false })

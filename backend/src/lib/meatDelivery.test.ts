@@ -32,3 +32,8 @@ describe('meat-only delivery estimate', () => {
       { category: 'Bakery', minMinutes: 20, maxMinutes: 25, note: null }, { category: 'Meat', minMinutes: 45, maxMinutes: 45, note: null }]);
   });
 });
+it('distinguishes poultry from seafood in the combined customer category',()=>{
+ expect(isMeatProduct({category:'Meat, Poultry & Seafood',name:'Broiler Skinless Chicken'})).toBe(true);
+ expect(isMeatProduct({category:'Meat, Poultry & Seafood',name:'White Pomfret'})).toBe(false);
+ expect(isMeatProduct({category:'Meat, Poultry & Seafood',name:'Indian Prawns'})).toBe(false);
+});
