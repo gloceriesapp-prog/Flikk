@@ -57,8 +57,11 @@ it('shows only pins before dispatch, then a rider -> customer line without the s
   expect(view.getByLabelText('Gloceries')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
   expect(view.queryByLabelText('Your rider')).toBeNull();
-  // No line until the order is out for delivery.
-  expect(view.queryAllByTestId('tracking-polyline')).toHaveLength(0);
+  // Before dispatch: a dashed store -> home line, starting at the store.
+  const before = view.getAllByTestId('tracking-polyline');
+  expect(before.length).toBeGreaterThan(1);
+  expect(before.every(isDashed)).toBe(true);
+  expect(before[0]!.props.coordinates[0].latitude).toBeCloseTo(12.95, 2);
 
   // The rider (12.98, 77.6) is nowhere near the store's road: dashed line
   // from the scooter to the customer (no new route is requested).
@@ -174,7 +177,7 @@ it('snaps instead of gliding when the jump is faster than a scooter (GPS glitch)
   jest.useRealTimers();
 });
 
-it('shows the rider heading to the store before pickup with pins only, no route line', async () => {
+it('shows the rider heading to the store with a dashed store -> home line, not the road', async () => {
   const store = { lat: 12.97, lng: 77.58 };
   const roadToStore = [{ latitude: 12.98, longitude: 77.6 }, { latitude: 12.975, longitude: 77.59 }, { latitude: 12.97, longitude: 77.58 }];
   const view = await render(<RiderLiveMap outForDelivery={false} route={roadToStore} fetchedAt={Date.now()} response={{
@@ -184,6 +187,8 @@ it('shows the rider heading to the store before pickup with pins only, no route 
   expect(view.getByLabelText('Your rider')).toBeTruthy();
   expect(view.getByLabelText('Gloceries')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
-  // The route is drawn only from out for delivery, not toward the store.
-  expect(view.queryAllByTestId('tracking-polyline')).toHaveLength(0);
+  // Only the dashed store -> home path; the road is drawn from out for delivery.
+  const lines = view.getAllByTestId('tracking-polyline');
+  expect(lines.every(isDashed)).toBe(true);
+  expect(lines[0]!.props.coordinates[0].latitude).toBeCloseTo(12.97, 2);
 });
