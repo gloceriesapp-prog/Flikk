@@ -43,6 +43,7 @@ import { CartItemRow } from './components/CartItemRow';
 import { StoreClosedNotice } from './components/StoreClosedNotice';
 import { CartPaymentBar } from './components/CartPaymentBar';
 import { useCartPayment } from './payment/useCartPayment';
+import { CardFormSheet } from '../../payments/card/CardFormSheet';
 import { CartCheckoutFooter } from './components/CartCheckoutFooter';
 import { CartFooterAddress } from './components/CartFooterAddress';
 import { useCartAvailability } from './quote/useCartAvailability';
@@ -193,7 +194,7 @@ export function CartScreen({ navigation, route }: Props) {
   // independent availability/quote requests refresh. Neither can enable payment.
   const firstLoad = !locationHydrated;
   const repricing = !quote && (isGuest ? guestEstimate.isFetching : quoteQuery.isFetching);
-  const payment = useCartPayment({ navigation, selectedAddress, selectedPaymentMethod: route.params?.selectedPaymentMethod, selectedWallet: route.params?.selectedWallet, selectedNetbankingBank: route.params?.selectedNetbankingBank,
+  const payment = useCartPayment({ navigation, selectedAddress, selectedPaymentMethod: route.params?.selectedPaymentMethod, selectedWallet: route.params?.selectedWallet, selectedNetbankingBank: route.params?.selectedNetbankingBank, openAddCardRequest: route.params?.openAddCard,
     quote: isGuest ? undefined : quote, onQuoteChanged: () => { void quoteQuery.refetch(); void availabilityQuery.refetch(); } });
   function choosePayment() {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
@@ -378,6 +379,7 @@ export function CartScreen({ navigation, route }: Props) {
           />
 
           {payment.receiptEmailForm}
+          <CardFormSheet {...payment.cardSheet} />
           <AddressSelectSheet
             visible={addressSheetVisible}
             addresses={addresses ?? []}

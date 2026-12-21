@@ -22,9 +22,10 @@ describe('card payment options', () => {
       timeout: 900,
     });
   });
-  it('refuses an expired checkout or a missing account contact', () => {
+  it('refuses an expired checkout or a missing account contact; email is optional', () => {
     expect(() => cardPaymentOptions(order, card, Date.parse('2026-12-21T10:16:00Z'))).toThrow(/expired/);
-    expect(() => cardPaymentOptions({ ...order, customer: { contact: '+919876543210' } }, card, now)).toThrow(/another payment method/);
+    expect(() => cardPaymentOptions({ ...order, customer: { email: 'a@b.co' } }, card, now)).toThrow(/another payment method/);
+    expect(cardPaymentOptions({ ...order, customer: { contact: '+919876543210' } }, card, now)).not.toHaveProperty('email');
   });
   it('measures time left against the reservation expiry', () => {
     expect(secondsLeftToPay(order, now)).toBe(900);
@@ -50,7 +51,7 @@ describe('failure parsing', () => {
 
 describe('availability', () => {
   afterEach(() => { delete (NativeModules as Record<string, unknown>).RazorpayCustomui; delete (NativeModules as Record<string, unknown>).RazorpayEventEmitterCustom; });
-  it('needs the native SDK and the server-supplied contact and email', () => {
+  it('needs the native SDK and the server-supplied contact', () => {
     expect(canPayCardInApp(order)).toBe(false);
     Object.assign(NativeModules, { RazorpayCustomui: { open: jest.fn() }, RazorpayEventEmitterCustom: {} });
     expect(canPayCardInApp(order)).toBe(true);

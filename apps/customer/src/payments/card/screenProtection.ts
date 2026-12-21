@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { requireOptionalNativeModule } from 'expo-modules-core';
 
 // Card-screen protection, on while the Add card screen is open.
 // - Android: FLAG_SECURE blocks screenshots and recording and blanks the
@@ -12,6 +13,9 @@ type ScreenCapture = typeof import('expo-screen-capture');
 const KEY = 'gloceries-add-card';
 
 function load(): ScreenCapture | null {
+  // Check for the native side first: requiring the package on a build without
+  // it throws while loading, and Metro reports that as fatal even if caught.
+  if (!requireOptionalNativeModule('ExpoScreenCapture')) return null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('expo-screen-capture') as ScreenCapture;

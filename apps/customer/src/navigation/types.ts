@@ -85,7 +85,8 @@ export type AppStackParamList = {
   RegionalCategory: { categoryId: string };
   CoconutOilCollection: undefined;
   StoreDetail: { storeId: string; storeName: string };
-  Cart: { selectedWallet?: import('../payments/paymentMethod').WalletSelection; selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedPaymentMethod?: PaymentMethod } | undefined;
+  // openAddCard: a fresh value opens the Add New Card form over the cart.
+  Cart: { selectedWallet?: import('../payments/paymentMethod').WalletSelection; selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedPaymentMethod?: PaymentMethod; openAddCard?: number } | undefined;
   ApplyCoupon: { itemTotal: number };
   PaymentMethod: { selectedNetbankingBank?: import('../api/payments').NetbankingBank; selectedMethod: PaymentMethod | null; selectedAddressId?: string;
     // Current cart total (checkout only); order confirmation stays on Cart.
@@ -121,6 +122,8 @@ export type AppStackParamList = {
   // hands over to PaymentProcessing, which waits for server-confirmed payment.
   AddCard: Omit<AppStackParamList['PaymentProcessing'], 'appName' | 'upiIntent' | 'iosUpiOrder'> & {
     cardOrder: import('../api/payments').RazorpayOrder;
+    // The previous attempt's outcome (no card data): shows retry guidance.
+    failure?: import('../payments/card/AddCardForm').CardFailure;
   };
   // Shown once checkout succeeds (OrderPlacedScreen), then replaced by
   // TrackOrder. orderId is the real orders.id, or trips.id when isTrip;

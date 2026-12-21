@@ -17,6 +17,7 @@ import type { AppStackParamList } from '../../navigation/types';
 import { PaymentMethodList } from './components/PaymentMethodList';
 import type { PaymentMethod } from '../../payments/paymentMethod';
 import { usePaymentAvailability } from '../../payments/usePaymentAvailability';
+import { cardSdkAvailable } from '../../payments/card/cardPayment';
 import { useAuthStore } from '../../store/useAuthStore';
 import { AccountPageHeader } from '../../components/AccountPageHeader';
 import { IconlyArrowLeft } from '../../components/icons/iconly';
@@ -62,6 +63,8 @@ function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
       selectedPaymentMethod: method,
       selectedNetbankingBank: method === 'netbanking' ? bank : undefined,
       selectedWallet: (method === 'wallet:mobikwik' || method === 'wallet:olamoney') && contact ? { method, contact } : undefined,
+      // Add New Card goes straight to the card form over the cart.
+      ...(method === 'card' && cardSdkAvailable() ? { openAddCard: Date.now() } : {}),
     }, { merge: true });
   }
   return (

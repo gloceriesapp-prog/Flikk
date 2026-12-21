@@ -51,6 +51,28 @@ function MethodRow({ icon, title, subtitle, selected, onPress, label }: {
   );
 }
 
+// "+ Add New Card": opens our card form (Add New Card) for this checkout.
+function AddNewCardRow({ selected, onPress }: { selected: boolean; onPress: () => void }) {
+  useLanguageRender();
+  return (
+    <View>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected }}
+        accessibilityLabel={translateUI("payments.addNewCardLabel", undefined, "Add a new credit or debit card")}
+        className="flex-row items-center gap-3.5 py-4" style={{ minHeight: minTouchTarget }}>
+        <View className="h-[42px] w-[54px] items-center justify-center rounded-lg border" style={{ borderColor: '#B9D3C2', backgroundColor: '#EEF5F0' }}>
+          <Text className="text-[22px] font-semibold" style={{ color: '#1E5B33' }}>+</Text>
+        </View>
+        <View className="flex-1">
+          <Text className="text-[16px] font-semibold" style={{ color: '#1E5B33' }}>{translateUI("payments.addNewCard", undefined, "Add New Card")}</Text>
+          <Text className="mt-0.5 text-[13px] text-ink/50">{translateUI("payments.addNewCardSub", undefined, "Pay securely with your credit or debit card")}</Text>
+        </View>
+        <SelectionArrow selected={selected} />
+      </Pressable>
+      <InlinePayButton selected={selected} />
+    </View>
+  );
+}
+
 interface Props {
   method: PaymentMethod | null;
   onSelect: (method: PaymentMethod) => void;
@@ -122,10 +144,10 @@ export function PaymentMethodList({ method, onSelect, onWalletSelect, upiApps: d
           </Pressable>
           <InlinePayButton selected={method === 'cod'} />
       </PaymentGroup>}
-      {allowed.online && !upiOnly && <PaymentGroup title={translateUI("ui.b29b9b47eb254eff", undefined, "Cards & netbanking")}>
-            <MethodRow icon={CreditCardIcon} title={translateUI("ui.9868fd60dd4bce93", undefined, "Credit / Debit Card")} subtitle={translateUI("ui.aa26310bd9df797c", undefined, "Secure card payment")}
-              selected={method === 'card'} onPress={() => onSelect('card')} label={translateUI("ui.d908a8dd5b0c8e75", undefined, "Pay with credit or debit card")} />
-          <PaymentDivider />
+      {allowed.online && !upiOnly && <PaymentGroup title={translateUI("payments.cardsTitle", undefined, "Credit & Debit Cards")}>
+          <AddNewCardRow selected={method === 'card'} onPress={() => onSelect('card')} />
+      </PaymentGroup>}
+      {allowed.online && !upiOnly && <PaymentGroup title={translateUI("payments.moreOptions", undefined, "More Payment Options")}>
           <MethodRow icon={BankIcon} title={translateUI("ui.3e4515c11f958ba1", undefined, "Netbanking")} subtitle={translateUI("ui.4d3b598bbeda310c", undefined, "Choose from available banks")}
             selected={method === 'netbanking'} onPress={() => onSelect('netbanking')} label={translateUI("ui.1d35b18843faeea9", undefined, "Pay with netbanking")} />
       </PaymentGroup>}

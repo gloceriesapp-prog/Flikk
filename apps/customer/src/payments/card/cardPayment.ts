@@ -30,11 +30,11 @@ export function cardSdkAvailable(): boolean {
   return typeof native?.open === 'function' && !!NativeModules.RazorpayEventEmitterCustom;
 }
 
-// Contact and email come from the server (create-order `customer`, the
-// signed-in account). Without them Razorpay's own sheet asks, so the caller
-// falls back to it instead of sending made-up values.
+// Contact comes from the server (create-order `customer`, the signed-in
+// account). Email is optional on our Razorpay account, so it is sent only
+// when the customer has one saved; nothing is ever made up.
 export function canPayCardInApp(order: RazorpayOrder): boolean {
-  return !!order.customer?.contact && !!order.customer.email && cardSdkAvailable();
+  return !!order.customer?.contact && cardSdkAvailable();
 }
 
 // Field names from Razorpay's React Native Custom UI docs: method 'card' with
@@ -42,13 +42,13 @@ export function canPayCardInApp(order: RazorpayOrder): boolean {
 export function cardPaymentOptions(order: RazorpayOrder, card: CardFields, nowMs = Date.now()) {
   razorpayOptions(order, 'card', nowMs); // same server-order, amount, key and expiry checks
   const expiry = parseExpiry(card.expiry);
-  if (!expiry || !order.customer?.contact || !order.customer.email) throw new Error('Card details could not be prepared. Choose another payment method.');
+  if (!expiry || !order.customer?.contact) throw new Error('Card details could not be prepared. Choose another payment method.');
   return {
     key_id: order.keyId,
     order_id: order.providerOrderId,
     amount: order.amountPaise,
     currency: order.currency,
-    email: order.customer.email,
+    ...(order.customer.email ? { email: order.customer.email } : {}),
     contact: order.customer.contact,
     description: 'Groceries and essentials',
     method: 'card',
