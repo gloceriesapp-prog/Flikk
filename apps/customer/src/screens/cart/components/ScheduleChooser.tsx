@@ -1,3 +1,4 @@
+import { actionColors } from '../../../theme/tokens';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { DeliverySwitch, scheduleSlots, tomorrowDate, tomorrowSlots } from './delivery-switch';
@@ -15,13 +16,13 @@ export { scheduleChoiceValid, scheduleSlots } from './delivery-switch';
 // the side that doesn't apply greyed and a line saying why.
 type Schedule = NonNullable<CheckoutQuote['schedule']>;
 
-const BRAND = '#8E1B2E';
+const BRAND = actionColors.fill;
 
 function SlotChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }}
       className="min-h-[44px] items-center justify-center rounded-xl border px-3 py-2"
-      style={{ borderColor: selected ? BRAND : '#E5E7EB', backgroundColor: selected ? '#FCEEF0' : '#FFFFFF' }}>
+      style={{ borderColor: selected ? BRAND : '#E5E7EB', backgroundColor: selected ? '#FFF0F3' : '#FFFFFF' }}>
       <Text className="text-[13.5px] font-semibold" style={{ color: selected ? BRAND : '#1F2937' }}>{label}</Text>
     </Pressable>
   );
@@ -55,7 +56,7 @@ export function ScheduleChooser({ schedule, chosen, estimatedMinutes, onChoose, 
       ? translateUI('ui.schedule_one_shop_only', undefined, 'Scheduling works when all items are from one shop.')
       : null;
   return (
-    <View className="mt-3" testID="schedule-chooser">
+    <View style={{ marginVertical: 8 }} testID="schedule-chooser">
       <DeliverySwitch scheduled={showSlots} nowMinutes={estimatedMinutes}
         laterHint={chosenSlot?.label ?? translateUI('ui.schedule_hint_tomorrow', undefined, 'TMRW')}
         nowDisabled={mustSchedule} laterDisabled={!schedule.oneShop}

@@ -17,3 +17,8 @@ test('uses the real parent category for the standard browser, never a tile ID or
   expect(catalogueParent([])).toBeUndefined();
   expect(catalogueParent([{ id: 'r', label: 'Rice', parentId: 'pantry' }, { id: 'j', label: 'Juice', parentId: 'drinks' }])).toBeUndefined();
 });
+test('recognises saved legacy assignments behind the new sidebar IDs',()=>{
+ const grouped=[{id:'new-rice',label:'Rice',parentId:'new-page',legacyIds:['r']}];
+ expect(collectionSidebar(products,grouped,['r'])).toEqual(grouped);
+ expect(filterCollectionCategory(products,'new-rice',grouped).map(p=>p.id)).toEqual(['rice']);
+});

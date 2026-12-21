@@ -22,8 +22,8 @@ it('does not reuse proof sessions across account epochs', () => {
 it('preserves the cart button while hiding ineligible welcome advertising', async () => {
   const view=await render(<CartBarCard width={360} quantity={2} onPress={jest.fn()} />);
   expect(view.queryByText(/free deliveries/)).toBeNull();
-  expect(view.getByText('Cart')).toBeTruthy();
-  expect(view.getByText('2', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.getByText('View cart')).toBeTruthy();
+  expect(view.getByText('2 Items')).toBeTruthy();
   expect(view.getByLabelText('View cart, 2 items')).toBeTruthy();
   await view.rerender(<CartBarCard width={360} quantity={2} onPress={jest.fn()} welcomeMessage="2 free deliveries · Handling applies" />);
   expect(view.getByText('2 free deliveries · Handling applies')).toBeTruthy();

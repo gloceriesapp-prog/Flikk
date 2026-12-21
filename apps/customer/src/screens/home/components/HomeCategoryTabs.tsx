@@ -8,20 +8,16 @@ import { translateCopy, useLanguageRender } from '../../../features/language/tra
 import {
   memo,
   useCallback,
+  useContext,
   useEffect,
   useEffectEvent,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, {
-  Easing,
-  interpolateColor,
-  ReduceMotion,
   useAnimatedStyle,
-  useSharedValue,
-  withTiming,
+  useDerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
 import { useCopyImage } from '../../../api/appConfig';
@@ -29,21 +25,14 @@ import { QuickTabIcon } from '../quick-tab-icons/QuickTabIcon';
 import {
   quickTabWidth,
   quickTabScrollOffset,
-  QUICK_TAB_ICON_DP,
   QUICK_TAB_VISIBLE_COUNT,
 } from '../quick-tab-icons/policy';
 import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
 import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
-import {
-  fadeProgress,
-  useHeaderIsLight,
-  useHeaderTint,
-  useTintToWhite,
-} from '../header-theme/homeHeaderTheme';
-import { CategoryRowGradient } from '../header-theme/CategoryRowGradient';
-import { isUdupiTab } from '../mode-switch/useHomeModeStore';
-import { ActiveBurst, BURST_HEIGHT, SCROLLED_ACTIVE, ICON_CENTER, IconTile, ShowOnScroll, WAVE_HEIGHT, WAVE_JOIN_OVERLAP, WaveSegment, WaveTrack } from './CategoryTabDecor';
+import {QuickCategoryTabSurface} from './QuickCategoryTabSurface';
+import { useHeaderIsLight, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
+import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import {
   aimHomeCategoryTabs,
   categoryTabRestoreOffset,
@@ -52,16 +41,9 @@ import {
   recordCategoryTabOffset,
 } from './categoryTabScroll';
 
-// One shared selection (a scalloped glow behind the icon and a bold wave
-// under it) slides between tabs. Inactive icons sit on a soft rounded tile;
-// a thin wave runs under the whole row.
+// Once delivery details leave the screen, fold the artwork into a compact
+// label-only strip. Keep the same mounted tabs and horizontal scroll position.
 export const evenTabWidth = quickTabWidth;
-const SLIDE = {
-  duration: 200,
-  easing: Easing.out(Easing.cubic),
-  reduceMotion: ReduceMotion.System,
-};
-
 export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   activeId,
   onSelect,
@@ -74,28 +56,26 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   scrollY?: SharedValue<number>;
 }) {
   useLanguageRender();
-  // Top colour at rest (under CategoryRowGradient), white once scrolled.
-  const tint = useHeaderTint();
-  const bottomTint = useHeaderTint('bottom');
-  const light = useHeaderIsLight();
-  const restingScroll = useSharedValue(0);
-  const scroll = scrollY ?? restingScroll;
-  // Share the header's colour and scroll-to-white transition without a second band.
-  const rowStyle = useTintToWhite(scroll, tint);
-  const inactiveLabelStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(
-      fadeProgress(scroll.value),
-      [0, 1],
-      [light ? '#101C10' : '#FFFFFF', '#101C10'],
-    ),
+  const headerHeight = useContext(HomeHeaderHeightContext);
+  // Dark labels and icons on a light (pastel) header, white on a dark one.
+  const headerIsLight = useHeaderIsLight();
+  const emeraldNight = useHomeHeaderThemeStore(state => state.homeVideoVisible);
+  const light = headerIsLight || emeraldNight;
+  const labelColor = light ? '#101C10' : '#FFFFFF';
+  const collapse = useDerivedValue(() =>
+    Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
+  );
+  const iconStyle = useAnimatedStyle(() => ({
+    height: 44 * (1 - collapse.value),
+    paddingTop: 8 * (1 - collapse.value),
+    opacity: Math.max(0, 1 - collapse.value * 2),
+    transform: [{ translateY: -8 * collapse.value }],
   }));
-  // Once the row is white the picked tab reads in brand pink, like its burst.
-  const activeLabelStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(fadeProgress(scroll.value), [0, 1], [light ? '#101C10' : '#FFFFFF', SCROLLED_ACTIVE]),
+  const labelSpacing = useAnimatedStyle(() => ({
+    paddingTop: 14 * collapse.value,
+    paddingBottom: 2 * collapse.value,
   }));
-  const { data: allTabs = [] } = useHomeTabs();
-  // Udupi has its own switch at the top of Home.
-  const tabs = allTabs.filter((tab) => !isUdupiTab(tab));
+  const { data: tabs = [] } = useHomeTabs();
   const groceryImage = useCopyImage(
     'home.quickCategories.groceryImageUrl',
     GROCERY_QUICK_CATEGORY_IMAGE,
@@ -103,30 +83,22 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   // Admin App content; blank keeps the basket icon.
   const allImage = useCopyImage('home.categoryTabs.allImageUrl', '');
   const scrollRef = useRef<ScrollView>(null);
-  // Five full tabs plus a half-tab preview advertise horizontal scrolling.
+  // Five compact tabs plus a half-tab preview advertise horizontal scrolling.
   const [initialOffset] = useState(() => ({ x: position.target ?? position.offset, y: 0 }));
   const scrollOffset = useRef(initialOffset.x);
   const restorePending = useRef(true);
   const contentWidth = useRef(0);
-  const categories = buildHeaderCategories(tabs);
+  // Meat lives under the Meat & Seafood header tile, not in this row.
+  const categories = buildHeaderCategories(tabs.filter(tab => tab.contentKey !== 'meat'));
   const [rowWidth, setRowWidth] = useState(0);
   const window = useWindowDimensions();
   const viewportWidth = rowWidth || window.width;
   const tabWidth = quickTabWidth(viewportWidth, categories.length) ?? 72;
   const canScroll = categories.length > QUICK_TAB_VISIBLE_COUNT;
-  // Two waves per tab, so the bold segment always lines up with the track.
-  const wavePeriod = tabWidth / 2;
   const activeIndex = Math.max(
     0,
     categories.findIndex((category) => category.id === activeId),
   );
-  const indicatorX = useSharedValue(activeIndex * tabWidth);
-  useLayoutEffect(() => {
-    indicatorX.value = withTiming(activeIndex * tabWidth, SLIDE);
-  }, [activeIndex, tabWidth, indicatorX]);
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: indicatorX.value }],
-  }));
 
   const restorePosition = useCallback(
     (viewport: number, content: number) => {
@@ -179,19 +151,15 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   }, [activeId, categoryIds, rowWidth, tabWidth, restorePosition]);
 
   return (
-    <View testID="quick-category-wave-surface" style={{ paddingTop: 8, marginBottom: -WAVE_HEIGHT }}>
-      <Animated.View testID="quick-tab-background" pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: WAVE_HEIGHT - WAVE_JOIN_OVERLAP }, rowStyle]}>
-        <CategoryRowGradient scrollY={scroll} />
-      </Animated.View>
+    <View testID="quick-category-surface" style={{paddingTop:0,borderWidth:0,shadowOpacity:0,elevation:0}}>
       <ScrollView
         testID="quick-tab-strip"
         ref={scrollRef}
         horizontal
-        // This nested strip owns its exact wave height. iOS must not add a
-        // safe-area/content inset below the decorative bottom edge.
+        // Keep the close card spacing free of native content insets.
         contentInsetAdjustmentBehavior="never"
         automaticallyAdjustContentInsets={false}
-        style={{ flexGrow: 0 }}
+        style={{ flexGrow: 0, borderWidth: 0, shadowOpacity: 0, elevation: 0 }}
         showsHorizontalScrollIndicator={false}
         scrollEnabled={canScroll}
         snapToInterval={tabWidth}
@@ -216,20 +184,17 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
         directionalLockEnabled
         contentContainerClassName="items-end"
       >
-        <WaveTrack width={categories.length * tabWidth} period={wavePeriod} tint={bottomTint} scroll={scroll} />
+        <View pointerEvents="none" style={{position:'absolute',left:0,top:0,bottom:0,flexDirection:'row'}}>
+          {categories.map(category=><View key={category.id} style={{width:tabWidth}}><QuickCategoryTabSurface width={tabWidth} light={light}/></View>)}
+        </View>
         <Animated.View
           pointerEvents="none"
           testID="quick-tab-selection"
-          style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, width: tabWidth, zIndex: 1 }, indicatorStyle]}
+          style={{ position: 'absolute', left: activeIndex * tabWidth, top: 0, bottom: 0, width: tabWidth, zIndex: 1 }}
         >
-          <ActiveBurst width={tabWidth} light={light} scroll={scroll} />
-          <View style={{ position: 'absolute', left: 0, bottom: 0 }}>
-            <WaveSegment width={tabWidth} period={wavePeriod} color={light ? '#101C10' : '#FFFFFF'} />
-            {/* Pink on the white row (the resting wave would vanish or read as ink). */}
-            <ShowOnScroll scroll={scroll}><WaveSegment width={tabWidth} period={wavePeriod} color={SCROLLED_ACTIVE} /></ShowOnScroll>
-          </View>
+          <QuickCategoryTabSurface width={tabWidth} selected light={light}/>
         </Animated.View>
-        {categories.map((category, index) => {
+        {categories.map((category) => {
           const tab = tabs.find((item) => item.id === category.id);
           const isGrocery =
             !!tab &&
@@ -255,29 +220,26 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 if (!selected) onPrepare?.(category.id);
               }}
               onPress={() => {
-                indicatorX.value = withTiming(index * tabWidth, SLIDE);
                 revealTab(category.id, true);
                 onSelect(category.id);
               }}
               className="items-center"
-              style={{ width: tabWidth, zIndex: 2, paddingBottom: WAVE_HEIGHT + 4 }}
+              style={{ width: tabWidth, zIndex: 2, paddingBottom: 5 }}
             >
-              {!selected && <IconTile width={tabWidth} light={light} />}
-              {/* The picked icon pops up out of its glow, a touch larger. Always
-                  the same transform shape: NativeWind's style layer crashes when
-                  a transform switches between a list and undefined on tap. */}
-              <View style={{ height: BURST_HEIGHT, paddingTop: ICON_CENTER - QUICK_TAB_ICON_DP / 2, transform: [{ translateY: selected ? -4.5 : 0 }, { scale: selected ? 1.25 : 1 }] }}>
-                <QuickTabIcon uri={imageUrl} icon={category.icon} />
-              </View>
+              <Animated.View testID={`quick-tab-icon-${category.id}`} style={[{ overflow: 'hidden' }, iconStyle]}>
+                <QuickTabIcon uri={imageUrl} icon={category.icon} color={labelColor} />
+              </Animated.View>
+              <Animated.View style={labelSpacing}>
               <Animated.Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
-                className="text-[12px] leading-[16px]"
-                style={[selected ? activeLabelStyle : inactiveLabelStyle, { opacity: selected ? 1 : 0.8 }]}
+                className="text-[11px] leading-[15px]"
+                style={{color:labelColor,opacity:selected?1:0.85}}
               >
-                <Text style={{ fontWeight: selected ? '800' : '600' }}><CatalogueName entity="home_tab" id={category.id} name={category.label} /></Text>
+                <Text style={{ fontWeight: selected ? '700' : '500' }}>{translateCopy(category.label)}</Text>
               </Animated.Text>
+              </Animated.View>
             </Pressable>
           );
         })}

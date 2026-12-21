@@ -17,6 +17,12 @@ import { useAuthStore } from '../../../store/useAuthStore';
 import { fetchAvailableWallets, fetchNetbankingBanks, fetchPendingPayments, recoverPayment, createPaymentOrder, verifyPayment, fetchPaymentPreference, rememberPaymentMethod } from '../../../api/payments';
 import { popularUpiApps } from '../../../payments/popularUpiApps';
 import { openRazorpayCheckout } from '../../../payments/openRazorpayCheckout';
+import { canPayCardInApp, cardSdkAvailable, CardPaymentError, MIN_SECONDS_TO_PAY, payWithCard, secondsLeftToPay } from '../../../payments/card/cardPayment';
+import type { CardFailure } from '../../../payments/card/AddCardForm';
+import type { CardFormSheetProps } from '../../../payments/card/CardFormSheet';
+import { cardCheckoutSubtitle } from '../../../payments/card/cardCheckout';
+import type { CardFields } from '../../../payments/card/cardValidation';
+import { useIsFocused } from '@react-navigation/native';
 import { usePaymentReceiptEmail } from '../../../payments/usePaymentReceiptEmail';
 import { usesIosUpiCheckout } from '../../../payments/iosUpiCheckout';
 import { requiresUpiReceiptEmail } from '../../../payments/upiReceiptRequirement';
@@ -24,6 +30,7 @@ import { prepareUpiIntent, usesDirectUpiIntent } from '../../../payments/upiInte
 import type { UpiApp } from '../../../payments/upiApps';
 import { detectInstalledUpiApps } from '../../../payments/installedUpiApps';
 import { keepsCheckoutAttempt } from './attemptPolicy';
+import { confirmAddressMismatch } from './addressDistanceGuard';
 import { cachedPaymentMethods, rememberPaymentMethods, type PaymentMethodState } from './methodCache';
 import { selectCartStoreCount, useCartStore } from '../../../store/useCartStore';
 import { formatIstMinute, isOutsideOperatingHours } from '../../../utils/operatingHours';
@@ -40,9 +47,32 @@ interface Props {
   selectedPaymentMethod?: PaymentMethod;
   selectedWallet?: import('../../../payments/paymentMethod').WalletSelection;
   selectedNetbankingBank?: import('../../../api/payments').NetbankingBank;
+  // A fresh value (Payment options → Add New Card) opens the card form.
+  openAddCardRequest?: number;
 }
 
-export function useCartPayment({ navigation, selectedAddress, selectedPaymentMethod, selectedWallet, selectedNetbankingBank, quote, onQuoteChanged }: Props) {
+export function useCartPayment({ navigation, selectedAddress, selectedPaymentMethod, selectedWallet, selectedNetbankingBank, quote, onQuoteChanged, openAddCardRequest }: Props) {
+  // Add New Card form over the cart (Instamart-style): the card typed there is
+  // passed to handlePay as an argument only, never stored or navigated.
+  const [cardFormOpen, setCardFormOpen] = useState(false);
+  // Retain the reserved order while CardFormSheet stays open after a decline
+  // so retrying reuses the exact same order & Razorpay order without losing
+  // non-card fields (number/expiry/name).
+  const activeCardAttempt = useRef<{
+    payTarget: { orderId: string } | { tripId: string };
+    providerOrder: Awaited<ReturnType<typeof createPaymentOrder>>;
+    orderSummary: Parameters<typeof goToOrderPlaced>[0];
+    orderedItems: CartItem[];
+    deliveryAddress: string;
+    confirmedAmount: number;
+  } | null>(null);
+  const closeCardForm = () => {
+    activeCardAttempt.current = null;
+    setCardFormOpen(false);
+  };
+  const focused = useIsFocused();
+  useEffect(() => navigation.addListener('blur', () => { activeCardAttempt.current = null; setCardFormOpen(false); }), [navigation]);
+
   const receiptEmail = usePaymentReceiptEmail();
   const items = useCartStore((state) => state.items);
   const orderingHours = useOrderingHours();
@@ -109,18 +139,23 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     });
   }
 
-  async function handlePay() {
+  async function handlePay(card?: CardFields): Promise<CardFailure | void> {
     if (!stillOwner() || !paymentMethod || placingOrder.current || !methodsReady || !quote) return;
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     if (isOutsideOperatingHours(orderingHours)) {
-      Alert.alert('We’re closed right now', `Orders reopen at ${formatIstMinute(orderingHours.opensMinute)} IST. Your cart is saved.`);
+      const msg = `Orders reopen at ${formatIstMinute(orderingHours.opensMinute)} IST. Your cart is saved.`;
+      if (card) return { reason: null, cancelled: false, detail: msg };
+      Alert.alert('We’re closed right now', msg);
       return;
     }
     if (items.length === 0) {
-      Alert.alert('Your cart is empty', 'Add something to your cart before checking out.');
+      const msg = 'Add something to your cart before checking out.';
+      if (card) return { reason: null, cancelled: false, detail: msg };
+      Alert.alert('Your cart is empty', msg);
       return;
     }
     if (!selectedAddress) {
+      if (card) { closeCardForm(); }
       Alert.alert('Add a delivery address', 'Pick where this order should go before checking out.');
       navigation.navigate('AddressList');
       return;
@@ -129,6 +164,54 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     setIsPlacingOrder(true);
     const endCheckoutFlow = beginCheckoutFlow();
     try {
+      // Retry directly on the already-reserved Razorpay order when the card
+      // sheet stayed open after a bank decline or cancel.
+      const existingCard = card ? activeCardAttempt.current : null;
+      if (card && existingCard) {
+        if (secondsLeftToPay(existingCard.providerOrder) < MIN_SECONDS_TO_PAY) {
+          closeCardForm();
+          navigation.navigate('AddCard', {
+            target: existingCard.payTarget, paymentMethod: 'card', amount: existingCard.confirmedAmount,
+            order: existingCard.orderSummary, items: existingCard.orderedItems, deliveryAddress: existingCard.deliveryAddress,
+            isTrip: isMultiStore, expiresAt: existingCard.providerOrder.expiresAt, cardOrder: existingCard.providerOrder,
+          });
+          return;
+        }
+        try {
+          const result = await payWithCard(existingCard.providerOrder, card);
+          if (!stillOwner()) return;
+          const verified = await verifyPayment(existingCard.payTarget, result).catch(() => ({ ok: false }));
+          if (!stillOwner()) return;
+          activeCardAttempt.current = null;
+          if (verified.ok) await goToOrderPlaced(existingCard.orderSummary, 'Online payment', 'card');
+          else navigation.navigate('PaymentProcessing', {
+            target: existingCard.payTarget, paymentMethod: 'card', amount: existingCard.confirmedAmount,
+            order: existingCard.orderSummary, items: existingCard.orderedItems, deliveryAddress: existingCard.deliveryAddress,
+            isTrip: isMultiStore, expiresAt: existingCard.providerOrder.expiresAt, appName: 'your card',
+          });
+        } catch (error) {
+          if (!stillOwner()) return;
+          if (error instanceof CardPaymentError) {
+            return { reason: error.reason, cancelled: error.cancelled, detail: error.detail };
+          }
+          activeCardAttempt.current = null;
+          navigation.navigate('PaymentProcessing', {
+            target: existingCard.payTarget, paymentMethod: 'card', amount: existingCard.confirmedAmount,
+            order: existingCard.orderSummary, items: existingCard.orderedItems, deliveryAddress: existingCard.deliveryAddress,
+            isTrip: isMultiStore, expiresAt: existingCard.providerOrder.expiresAt, appName: 'your card',
+          });
+        }
+        return;
+      }
+      // Guard against ordering to the wrong saved address when live GPS says
+      // the customer is >300m away. Skipped on retry of an already-reserved order.
+      const addressChoice = await confirmAddressMismatch(selectedAddress);
+      if (!stillOwner()) return;
+      if (addressChoice === 'change') {
+        if (card) closeCardForm();
+        navigation.navigate('AddressList');
+        return;
+      }
       if (paymentMethod.startsWith('wallet:')) {
         if (selectedWallet?.method === paymentMethod && !/^\+91[6-9]\d{9}$/.test(selectedWallet.contact)) {
           throw new Error('Enter a valid wallet mobile number in payment methods.');
@@ -289,6 +372,43 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
         });
         return;
       }
+      // Card: our own form, then Razorpay and the bank do the rest (OTP page,
+      // authorisation). Keep CardFormSheet open on decline/cancel so non-card
+      // fields stay intact and retry reuses the exact same reserved order.
+      if (paymentMethod === 'card' && card && !canPayCardInApp(providerOrder)) {
+        return { reason: null, cancelled: false, detail: 'Add your mobile number in Profile to pay by card, or choose another payment method.' };
+      }
+      if (paymentMethod === 'card' && canPayCardInApp(providerOrder)) {
+        const processing = { target: payTarget, paymentMethod, amount: confirmedAmount, order: orderSummary, items: orderedItems,
+          deliveryAddress, isTrip: isMultiStore, expiresAt: providerOrder.expiresAt };
+        if (!card || secondsLeftToPay(providerOrder) < MIN_SECONDS_TO_PAY) {
+          // No typed card yet (or too little time): the reserved order's own form decides.
+          closeCardForm();
+          navigation.navigate('AddCard', { ...processing, cardOrder: providerOrder });
+          return;
+        }
+        try {
+          const result = await payWithCard(providerOrder, card);
+          if (!stillOwner()) return;
+          const verified = await verifyPayment(payTarget, result).catch(() => ({ ok: false }));
+          if (!stillOwner()) return;
+          activeCardAttempt.current = null;
+          if (verified.ok) await goToOrderPlaced(orderSummary, 'Online payment', paymentMethod);
+          else navigation.navigate('PaymentProcessing', { ...processing, appName: 'your card' });
+        } catch (error) {
+          if (!stillOwner()) return;
+          // Declined or cancelled at the bank: keep the sheet open and retry
+          // on the SAME reserved order (preserving number/expiry/name on
+          // non-card failures). Any unclear outcome checks payment status.
+          if (error instanceof CardPaymentError) {
+            activeCardAttempt.current = { payTarget, providerOrder, orderSummary, orderedItems, deliveryAddress, confirmedAmount };
+            return { reason: error.reason, cancelled: error.cancelled, detail: error.detail };
+          }
+          activeCardAttempt.current = null;
+          navigation.navigate('PaymentProcessing', { ...processing, appName: 'your card' });
+        }
+        return;
+      }
       // Customers can change methods inside secure checkout, so the receipt
       // must not falsely claim that a preferred UPI app/card actually charged.
       const label = 'Online payment';
@@ -329,7 +449,9 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
         }
       } catch { /* Retain the attempt for the next authenticated retry. */ }
       onQuoteChanged();
-      Alert.alert('Could not place order', err instanceof Error ? err.message : 'Please try again.');
+      const message = err instanceof Error ? err.message : 'Please try again.';
+      if (card) return { reason: null, cancelled: false, detail: message };
+      Alert.alert('Could not place order', message);
     } finally {
       endCheckoutFlow();
       placingOrder.current = false;
@@ -337,5 +459,23 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     }
   }
 
-  return { receiptEmailForm: receiptEmail.emailForm, paymentMethod, upiApps, grandTotal, isPlacingOrder, methodsReady, choosePayment, placeOrder: handlePay };
+  // Card selected: Place order opens the Add New Card form; its Proceed
+  // places the order and pays. No email step: it is off on our Razorpay account.
+  function openCardForm() {
+    if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
+    setCardFormOpen(true);
+  }
+  const placeOrder = () => (paymentMethod === 'card' && cardSdkAvailable() ? openCardForm() : handlePay());
+  // Payment options → Add New Card: only a new request opens the form.
+  const [seenAddCardRequest, setSeenAddCardRequest] = useState(openAddCardRequest);
+  if (openAddCardRequest !== seenAddCardRequest) {
+    setSeenAddCardRequest(openAddCardRequest);
+    if (openAddCardRequest && accessToken && cardSdkAvailable()) setCardFormOpen(true);
+  }
+  const cardSheet: CardFormSheetProps = {
+    visible: cardFormOpen && focused, subtitle: cardCheckoutSubtitle(items.length, grandTotal ?? 0), amount: grandTotal ?? 0,
+    onClose: closeCardForm,
+    onProceed: handlePay,
+  };
+  return { receiptEmailForm: receiptEmail.emailForm, cardSheet, paymentMethod, upiApps, grandTotal, isPlacingOrder, methodsReady, choosePayment, placeOrder };
 }

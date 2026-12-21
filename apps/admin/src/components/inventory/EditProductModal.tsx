@@ -165,7 +165,7 @@ export function EditProductModal({
         // toProductRow, which the API route recomputes server-side anyway.
         price: sellingPrice(defaultVariant.price, defaultVariant.originalPrice),
         originalPrice: defaultVariant.originalPrice,
-        unit: formatVariantUnit(defaultVariant),
+        unit: formatVariantUnit(defaultVariant, draft.unit),
         // Sent as null when cleared, so the API removes the brand.
         brandId: draft.brandId ?? null,
       }, homeChoice.changedKeys);
@@ -350,10 +350,10 @@ export function EditProductModal({
             className={FIELD_CLASS}
             aria-label="Product badge"
           >
-            <option value="">No product badge</option>
-            {FRESHNESS_TAG_PRESETS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
+            <option value="">None</option>
+            {FRESHNESS_TAG_PRESETS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>

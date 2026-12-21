@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 export async function GET() {
   const { denied } = await requireAdmin();
   if (denied) return denied;
-  const { data, error } = await supabaseAdmin.from('category_sections').select('id, name').order('sort_order');
+  const { data, error } = await supabaseAdmin.from('category_sections').select('id, name, categories!inner(id)').eq('categories.is_active',true).order('sort_order');
   if (error) return NextResponse.json({ error: 'Could not load category section headings.' }, { status: 503 });
   return NextResponse.json(data ?? [], { headers: { 'Cache-Control': 'no-store' } });
 }

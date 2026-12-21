@@ -1,3 +1,5 @@
+import { headerBannerBackground } from '../header-theme/homeHeaderPalette';
+import { quickCategoryBannerImage } from '../../../../../../packages/home-content/quickCategoryBanners.js';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { BrowseLoadingText, BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
@@ -13,7 +15,7 @@ import { useHomeBrowseScroll } from './useHomeBrowseScroll';
 import { FloatingBackButton } from './components/FloatingBackButton';
 import { HomeCategoryBanner } from './components/HomeCategoryBanner';
 import { storageUrl } from '../../../utils/storageUrl';
-import { useCopyImage } from '../../../api/appConfig';
+import { useAppConfig, useCopyImage } from '../../../api/appConfig';
 import type { ComponentProps } from 'react';
 
 const GROCERY_HEADER_IMAGE_URI =
@@ -22,14 +24,17 @@ const CATEGORY_BANNERS: Partial<Record<string, Pick<ComponentProps<typeof HomeCa
   festival: { imageAsset: require('../../../../assets/illustrations/diwali-section.webp'), bottomEdge: 'festival' },
   regional: { imageAsset: require('../../../../assets/illustrations/Village-section.webp'), bottomEdge: 'regional' },
   meat: { imageAsset: require('../../../../assets/illustrations/meat-section-banner.webp'), bottomEdge: 'straight' },
-  fresh: { bottomEdge: 'straight' },
+  fresh: { imageAsset: require('../../../../assets/illustrations/Village-section.webp'), bottomEdge: 'straight' },
 };
 
 export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps<AppStackParamList, 'HomeCategory'>) {
   useLanguageRender();
   const isFocused = useIsFocused();
   const tabs = useHomeTabs();
-  const tab = (tabs.data ?? []).find((item) => item.id === route.params.tabId);
+  const sourceTab = (tabs.data ?? []).find((item) => item.id === route.params.tabId);
+  const { copy } = useAppConfig();
+  const override = sourceTab ? quickCategoryBannerImage(copy, sourceTab) : undefined;
+  const tab = sourceTab && override ? { ...sourceTab, headerImageUrl: override } : sourceTab;
   const categoryKind = tab ? homeCategoryKind(tab) : undefined;
   const isFestival = categoryKind === 'festival';
   const isMeat = categoryKind === 'meat' || categoryKind === 'meat-fish';
@@ -46,11 +51,11 @@ export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps
       {isFocused && <StatusBar style="dark" />}
       <Animated.ScrollView className="flex-1" contentContainerClassName="pb-28" contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} onScroll={scrollHandler} scrollEventThrottle={16} bounces={false} overScrollMode="never">
         <HomeCategoryBanner
-          imageAsset={banner?.imageAsset}
+          imageAsset={banner?.imageAsset ?? require('../../../../assets/illustrations/diwali-section.webp')}
           bottomEdge={hasStraightHeader ? 'straight' : banner?.bottomEdge}
           imageUri={tab?.headerImageUrl || (isFestival ? tab?.festival?.headerImageUri ?? undefined : categoryKind === 'groceries' ? groceryHeaderImage : undefined)}
           fallbackImageUri={categoryKind === 'groceries' ? groceryHeaderImage : undefined}
-          backgroundColor={isFestival ? tab?.festival?.headerColor : undefined}
+          backgroundColor={tab ? headerBannerBackground(tab) : undefined}
           imageFit={isFestival ? 'contain' : 'cover'}
           seamless={isFestival}
         />

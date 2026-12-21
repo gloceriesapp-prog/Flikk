@@ -1,4 +1,4 @@
-import { shadowColumns, slotDeliveryColumn } from './quickTabScope';
+import { customerVisibilityColumn, shadowColumns, slotDeliveryColumn } from './quickTabScope';
 // Maps between the real public.products (+ product_variants, + joined store
 // name/district) and this dashboard's own Product type (lib/types.ts), plus
 // the two client-side reads Inventory needs (fetchProducts,
@@ -24,6 +24,7 @@ interface ProductVariantRow {
 }
 
 export interface ProductRow {
+  customer_visible?: boolean;
   id: string;
   store_id: string;
   name: string;
@@ -79,7 +80,8 @@ const SHADOW_COLUMNS = ', image_has_alpha, shadow_enabled, original_image_url';
 export function productColumns(scoped: boolean) {
   const withSlot = slotDeliveryColumn ? PRODUCT_SELECT : PRODUCT_SELECT.replace(' slot_delivery,', '');
   const columns = shadowColumns ? withSlot : withSlot.replace(SHADOW_COLUMNS, '');
-  return scoped ? columns : columns.replace(', quick_tab_key', '');
+  const visibleColumns = customerVisibilityColumn ? `${columns}, customer_visible` : columns;
+  return scoped ? visibleColumns : visibleColumns.replace(', quick_tab_key', '');
 }
 
 function mapVariants(rows: ProductVariantRow[], product: ProductRow): ProductVariant[] {
@@ -150,6 +152,7 @@ export function mapRowToProduct(row: ProductRow): Product {
   const variants = mapVariants(row.product_variants ?? [], row);
 
   return {
+    customerVisible: row.customer_visible,
     id: row.id,
     name: row.name,
     category: row.category,

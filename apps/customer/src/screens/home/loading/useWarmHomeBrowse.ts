@@ -37,7 +37,7 @@ export function useWarmHomeBrowse(enabled: boolean) {
     return () => { state.active = false; clearTimeout(imageTimer.current); imageWarmQueue.release(owner); };
   }, [client, warmState]);
   const storesKey = JSON.stringify(nearby.data.slice(0, 2).map(store => store.id));
-  const tabsKey = JSON.stringify(content.data?.filter(row => row.content.enabled && !row.tabKey.startsWith('custom-')).slice(0, 2).map(row => row.tabKey) ?? []);
+  const tabsKey = JSON.stringify(content.data?.filter(row => row.content.enabled && !row.tabKey.startsWith('custom-')).slice(0, 4).map(row => row.tabKey) ?? []);
   const hasContent = Boolean(content.data);
   useEffect(() => {
     if (!enabled || !foreground || !speculative || latitude === undefined || longitude === undefined || !hasContent) return;

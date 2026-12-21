@@ -1,3 +1,4 @@
+import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
 import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
@@ -36,7 +37,9 @@ export function JalebiJunctionSection() {
           fill="none"
         />
       </Svg>
-      <View className="mb-5 px-4" style={{ paddingRight: 70 }}>
+      <View className="mb-5 px-4">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"
           className="text-[27px] font-bold leading-[33px] text-white"
@@ -51,6 +54,9 @@ export function JalebiJunctionSection() {
         <Text className="mt-2 text-[14px] font-semibold leading-[19px] text-[#38220F]">
           {translateCopy('Crisp, golden, dripping syrup')}
         </Text>
+      </View>
+          <SectionHeadingAction />
+        </View>
       </View>
       <ScrollView
         horizontal

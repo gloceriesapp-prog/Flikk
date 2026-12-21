@@ -37,7 +37,6 @@ interface Props { product: Product; visible: boolean; onClose: () => void }
 const HERO_MARGIN = 12;
 
 export function ProductDetailSheet(props: Props) {
-  useLanguageRender();
   if (!props.visible) return null;
   return <ProductDetailContent key={props.product.id} {...props} />;
 }

@@ -1,3 +1,4 @@
+import { packLabel } from '../../../../packages/product-options/pack-label.cjs';
 // Deliberate copy of backend/src/lib/products.ts's validation + row-mapping
 // logic (variant → product_row denormalization, originalPrice-only-if-
 // actually-a-discount, unit-label formatting) — NOT a second, independently-
@@ -33,6 +34,7 @@ export interface VariantInput {
 }
 
 export interface ProductWriteInput {
+  unit?: string;
   imageStyle?: 'none' | 'standard';
   storeId: string;
   name: string;
@@ -309,10 +311,8 @@ export function toServingOptions(input: Pick<ProductWriteInput, 'servingOptions'
   return { serving_options: SERVING_VALUES.filter((v) => input.servingOptions!.includes(v)) };
 }
 
-export function formatVariantUnit(variant: VariantInput): string {
-  const qty = Number.isInteger(variant.quantity) ? variant.quantity : variant.quantity.toFixed(2).replace(/\.?0+$/, '');
-  const unitLabel: Record<UnitType, string> = { g: 'g', kg: 'kg', ml: 'ml', l: 'L', pc: 'pc' };
-  return `${qty} ${unitLabel[variant.unitType]}`;
+export function formatVariantUnit(variant: VariantInput, retailLabel?: string): string {
+  return packLabel(variant.unitType, variant.quantity, retailLabel);
 }
 
 // A blank numeric store-price input is represented by 0. Resolve it before
@@ -362,7 +362,7 @@ export function toProductRow(input: ProductWriteInput): ProductRow {
   return {
     store_id: input.storeId,
     name: input.name.trim(),
-    unit: formatVariantUnit(defaultVariant),
+    unit: formatVariantUnit(defaultVariant, input.unit),
     price: sellingPrice(defaultVariant.price, defaultVariant.originalPrice),
     original_price: resolveOriginalPrice(defaultVariant.price, defaultVariant.originalPrice),
     category: input.category.trim(),

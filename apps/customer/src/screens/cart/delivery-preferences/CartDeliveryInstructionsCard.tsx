@@ -45,7 +45,7 @@ export function CartDeliveryInstructionsCard({address,onChangeRecipient,onPendin
  }
  const noBell=parsed.selected.includes('no_bell');
  return <View style={styles.card}>
-  <Text accessibilityRole="header" style={styles.title}>{translateCopy('Delivery Instructions')}</Text>
+  <Text accessibilityRole="header" style={styles.title}>{translateCopy('Delivery preferences')}</Text>
   <View style={styles.options}>
    <Pressable accessibilityRole="checkbox" accessibilityLabel={translateCopy('Do not ring the bell')} accessibilityState={{checked:noBell,disabled:saving}} disabled={saving}
     onPress={()=>{const next=composeDeliveryInstructions(parsed.custom,toggleDeliveryInstruction(parsed.selected,'no_bell'));if(next.length<=300)setInstructions(next);else setError('Keep all delivery instructions within 300 characters.');}}
@@ -66,7 +66,7 @@ export function CartDeliveryInstructionsCard({address,onChangeRecipient,onPendin
   {!!error&&!editing&&<Text style={styles.error}>{translateCopy(error)}</Text>}
   <View style={styles.receiver}>
    <AppIcon icon={Call02Icon} size={18} color="#252A34"/>
-   <View style={styles.recipient}><Text style={styles.receiverLabel}>{translateCopy('Received by:')} <Text className="font-semibold">{address.recipient_name}</Text></Text>
+   <View style={styles.recipient}><Text style={styles.receiverLabel}>{translateCopy('Deliver to:')} <Text className="font-semibold">{address.recipient_name}</Text></Text>
     {!!address.recipient_phone&&<Text style={styles.phone}>{address.recipient_phone}</Text>}</View>
    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Change delivery recipient')} onPress={onChangeRecipient} disabled={saving||dirty} style={styles.change}><Text style={styles.link}>{translateCopy('Change')}</Text></Pressable>
   </View>

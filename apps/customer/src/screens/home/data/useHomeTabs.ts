@@ -8,6 +8,7 @@
 // badge/heading/subheading text — per an explicit ask to drop the text
 // entirely.
 
+import { withUdupiQuickCategory } from './udupiTab';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../../api/client';
@@ -88,7 +89,7 @@ export function useHomeTabs() {
   // Preserve tab objects during selection renders. Rebuilding these objects
   // invalidates the deferred browse boundary and remounts unchanged shelves.
   const data = useMemo(() => withFestivalHomeTab(
-    mergeManagedTabs(query.data ?? [], content.data),
+    withUdupiQuickCategory(mergeManagedTabs(query.data ?? [], content.data), content.data),
     greeting.data?.tab ?? DISABLED_FESTIVAL_TAB,
     content.data?.find(row => row.tabKey === 'festivals')?.content.enabled ?? true,
   ), [query.data, content.data, greeting.data?.tab]);

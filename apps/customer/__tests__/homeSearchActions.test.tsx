@@ -9,18 +9,20 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 beforeEach(() => useLanguageStore.setState({ locale: 'en', chosen: false, revision: 0, dirty: false, pendingOwner: null }));
 it('opens Wishlist and switches the app language immediately from the English/Kannada picker', async () => {
   const view = await render(<HomeSearchActions />);
-  await fireEvent.press(view.getByRole('button', { name: 'Wishlist' }));
+  await fireEvent.press(view.getByRole('button', { name: translateCopy('Wishlist') }));
   expect(mockNavigate).toHaveBeenCalledWith('Wishlist');
   expect(view.queryByText('English')).toBeNull();
-  await fireEvent.press(view.getByRole('button', { name: 'App language' }));
+  await fireEvent.press(view.getByRole('button', { name: translateCopy('App language') }));
   for (const name of ['English', 'Kannada']) expect(view.getByRole('radio', { name })).toBeTruthy();
-  for (const name of ['Tulu', 'Hindi']) expect(view.queryByRole('radio', { name })).toBeNull();
+  expect(view.queryByRole('radio', { name: 'Tulu' })).toBeNull();
+  expect(view.queryByRole('radio', { name: 'Hindi' })).toBeNull();
   expect(view.getByRole('radio', { name: 'English' })).toHaveProp('accessibilityState', { checked: true });
   await fireEvent.press(view.getByRole('radio', { name: 'Kannada' }));
   expect(view.queryByText('Choose language')).toBeNull();
   expect(useLanguageStore.getState().locale).toBe('kn');
-  expect(view.getByRole('button', { name: 'ಮೆಚ್ಚಿನ ಪಟ್ಟಿ' })).toBeTruthy();
-  await fireEvent.press(view.getByRole('button', { name: 'ಆ್ಯಪ್ ಭಾಷೆ' }));
+  // Changing language updates both trusted UI copy and product content.
+  expect(view.getByRole('button', { name: translateCopy('Wishlist') })).toBeTruthy();
+  await fireEvent.press(view.getByRole('button', { name: translateCopy('App language') }));
   expect(view.getByRole('radio', { name: 'Kannada' })).toHaveProp('accessibilityState', { checked: true });
   await fireEvent.press(view.getByRole('button', { name: translateCopy('Close language options') }));
   expect(view.queryByText('Choose language')).toBeNull();

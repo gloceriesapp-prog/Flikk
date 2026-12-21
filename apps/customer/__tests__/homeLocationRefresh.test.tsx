@@ -11,8 +11,10 @@ jest.mock('../src/location/geocoding', () => ({ reverseGeocode: (...args: unknow
 jest.mock('../src/api/addresses', () => ({ fetchAddresses: () => mockAddresses() }));
 jest.mock('../src/store/useAuthStore', () => ({ useAuthStore: { getState: () => ({ accessToken: 'test' }) } }));
 jest.mock('../src/features/account-session/accountCache', () => ({ accountQueryClient: () => ({ resetQueries: jest.fn(async () => {}) }) }));
-jest.mock('expo-location', () => ({ getForegroundPermissionsAsync: jest.fn(), hasServicesEnabledAsync: jest.fn() }));
+jest.mock('expo-location', () => ({ Accuracy:{High:4},watchPositionAsync:jest.fn(),getForegroundPermissionsAsync: jest.fn(), hasServicesEnabledAsync: jest.fn() }));
 const old: DeliveryLocation = { latitude: 13.2, longitude: 74.7, addressLabel: 'Previous area', city: 'Kaup', source: 'device' };
+let onPosition: (position: Location.LocationObject) => void;
+const removeWatch=jest.fn();
 let changeState: (state: AppStateStatus) => void;
 function emit(state: AppStateStatus) {
   Object.defineProperty(AppState, 'currentState', { value: state, configurable: true });
@@ -20,6 +22,7 @@ function emit(state: AppStateStatus) {
 }
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(Location.watchPositionAsync).mockImplementation(async (_options,callback)=>{onPosition=callback;return {remove:removeWatch};});
   Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => { changeState = listener; return { remove: jest.fn() }; });
   useLocationStore.setState({ location: { ...old }, isHydrated: true });
@@ -95,4 +98,19 @@ it('does no location work outside Home or before hydration', async () => {
   await act(async () => { useLocationStore.setState({ isHydrated: false }); });
   await hook.rerender({ enabled: true });
   expect(mockFix).not.toHaveBeenCalled();
+});
+
+it('updates the header coordinates and address together during foreground movement',async()=>{
+ await renderHook(()=>useHomeLocationRefresh(true));
+ await waitFor(()=>expect(useLocationStore.getState().location?.latitude).toBe(13.21));
+ mockReverse.mockResolvedValue({addressLabel:'Next neighbourhood',city:'Kaup',resolved:true});
+ await act(async()=>{onPosition({timestamp:Date.now(),coords:{latitude:13.22,longitude:74.72,accuracy:10,speed:3,altitude:null,altitudeAccuracy:null,heading:0}});});
+ await waitFor(()=>expect(useLocationStore.getState().location).toMatchObject({latitude:13.22,longitude:74.72,addressLabel:'Next neighbourhood',source:'device'}));
+ expect(mockFix).toHaveBeenCalledTimes(1);
+});
+it('stops the movement watch in the background',async()=>{
+ await renderHook(()=>useHomeLocationRefresh(true));
+ await waitFor(()=>expect(Location.watchPositionAsync).toHaveBeenCalled());
+ await act(async()=>{emit('background');});
+ expect(removeWatch).toHaveBeenCalledTimes(1);
 });

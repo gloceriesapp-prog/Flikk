@@ -40,7 +40,7 @@ it('caches artwork and recovers from failed uploads when Admin changes the URL',
       transition: 0,
       resizeMode: 'contain',
       contentPosition: 'bottom center',
-      style: { width: 44, height: 44 },
+      style: { width: 34, height: 34 },
     }),
   );
   await fireEvent(view.getByTestId('tab-artwork'), 'error', { error: '404' });
@@ -57,7 +57,7 @@ it('caches artwork and recovers from failed uploads when Admin changes the URL',
 
 it.each([360, 430])('clamps half-slot end scrolling on a %s dp screen without blank trailing space', width => {
   const slot = quickTabWidth(width, 7)!;
-  expect(slot * 4.5).toBeCloseTo(width);
+  expect(slot * 5.5).toBeCloseTo(width);
   expect(quickTabScrollOffset(1e6, width, 7)).toBeCloseTo(7 * slot - width);
   expect(quickTabScrollOffset(-100, width, 7)).toBe(0);
   expect(quickTabScrollOffset(slot * 1.2, width, 7)).toBeCloseTo(slot);

@@ -22,4 +22,4 @@ When content is ready, the cover fades away and scrolling is enabled. Header con
 
 Only readiness metadata is retained, capped at 24 screens and 30 minutes of inactivity; inactive feeds remain unmounted. Query eviction, account/session changes or an actual address move require a new readiness check. No new backend endpoint, periodic polling or persisted duplicate catalogue is introduced.
 
-The animated Iconly row is reserved for the initial app-opening Home feed. Unloaded tab destinations and the deferred switching placeholder use `HomeTabSkeleton` on white. Returning to a ready cached destination still skips both loaders. Completing or leaving the opening feed ends startup loading for that mounted Home screen.
+Home never shows the animated Iconly row. Every Home loading state (app opening, the serviceability check, the first feed, unloaded tab destinations and the switching placeholder) uses `HomeTabSkeleton`: the Home-shaped `ScreenSkeleton` layout on white. Returning to a ready cached destination still skips both loaders. Completing or leaving the opening feed ends startup loading for that mounted Home screen.

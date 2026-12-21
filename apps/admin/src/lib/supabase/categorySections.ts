@@ -22,7 +22,7 @@ export function mapRowToCategorySection(row: CategorySectionRow): CategorySectio
 }
 
 export async function fetchCategorySections(): Promise<CategorySection[]> {
-  const { data, error } = await supabase.from('category_sections').select(CATEGORY_SECTION_SELECT).order('sort_order').order('name');
+  const { data, error } = await supabase.from('category_sections').select('id,name,sort_order,show_on_home,categories!inner(id)').eq('categories.is_active',true).order('sort_order').order('name');
   if (error) throw error;
   return (data as CategorySectionRow[]).map(mapRowToCategorySection);
 }

@@ -1,0 +1,22 @@
+import {renderHook,waitFor} from '@testing-library/react-native';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import type {ReactNode} from 'react';
+import type {ApiProduct} from '../src/api/products';
+import {useCollectionCategories} from '../src/screens/home/content/useCollectionCategories';
+import {catalogueParent} from '../src/screens/home/content/collectionSidebar';
+const mockRequest=jest.fn();
+jest.mock('../src/api/client',()=>({apiRequest:(path:string)=>mockRequest(path)}));
+jest.mock('../src/store/useLocationStore',()=>({useLocationStore:(select:(s:unknown)=>unknown)=>select({location:{latitude:13.2,longitude:74.7}})}));
+it('resolves a legacy Home tile into its grouped page and sidebar',async()=>{
+ const parent='80000000-0000-4000-8000-000000000001',group='81000000-0000-4000-8000-000000000101';
+ mockRequest.mockImplementation(async(path:string)=>path==='/categories'?[{id:parent,name:'Fruits & Veg',source_categories:['Fruits & Vegetables']}]:[{id:group,name:'Daily Needs',legacy_ids:['old-daily'],image_url:'https://images.test/onion.webp'}]);
+ const client=new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}});
+ const wrapper=({children}:{children:ReactNode})=><QueryClientProvider client={client}>{children}</QueryClientProvider>;
+ const products=[{id:'onion',name:'Onion',category:'Fruits & Vegetables',sub_category_id:'old-daily'}] as ApiProduct[];
+ const hook=await renderHook(()=>useCollectionCategories(products,['old-daily']),{wrapper});
+ await waitFor(()=>expect(hook.result.current.isSuccess).toBe(true));
+ expect(hook.result.current.data?.map(row=>row.label)).toEqual(['Daily Needs']);
+ expect(catalogueParent(hook.result.current.data??[])).toBe(parent);
+ expect(mockRequest).toHaveBeenCalledWith(`/categories/${parent}/subcategories`);
+ hook.unmount();client.clear();
+});

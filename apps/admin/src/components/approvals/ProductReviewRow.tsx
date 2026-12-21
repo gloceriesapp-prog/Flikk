@@ -147,7 +147,7 @@ export function ProductReviewRow({
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-amber-100 bg-amber-50/40 p-4 sm:flex-row sm:items-center">
       {mode === 'image' ? (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-col items-center gap-1">
             <Img src={product.imageUrl} className="h-16 w-16 rounded-xl object-cover" />
             <span className="text-[10px] font-medium text-muted">Current</span>
@@ -157,6 +157,12 @@ export function ProductReviewRow({
             <Img src={product.pendingImageUrl ?? undefined} className="h-16 w-16 rounded-xl object-cover ring-2 ring-lime" />
             <span className="text-[10px] font-medium text-muted">Pending</span>
           </div>
+          {product.pendingExtraImageUrls?.map((url) => (
+            <div key={url} className="flex flex-col items-center gap-1">
+              <Img src={url} className="h-16 w-16 rounded-xl object-cover ring-2 ring-lime/50" />
+              <span className="text-[10px] font-medium text-muted">Extra</span>
+            </div>
+          ))}
         </div>
       ) : mode === 'changes' ? (
         <Img src={product.imageUrl} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
@@ -165,6 +171,7 @@ export function ProductReviewRow({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{product.name || 'Unnamed product'}</p>
         <p className="truncate text-xs text-muted">{product.storeName}</p>
+        {product.submittedBy && <p className="truncate text-xs text-muted">Added by {product.submittedBy}</p>}
         {mode === 'changes' && <ChangeSummary product={product} />}
         {mode === 'new' && (
           <div className="mt-2 space-y-2">

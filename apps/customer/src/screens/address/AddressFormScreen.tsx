@@ -1,343 +1,122 @@
-import { LocalizedText as Text } from "../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../features/language/translate";
-import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
-import { locationFromAddress } from '../../features/delivery-address/mapAddress';
-import { useLocationStore } from '../../store/useLocationStore';
-import { useAuthStore } from '../../store/useAuthStore';
-// Real saved-address form — reached only via LocationSearchScreen's own
-// intent='address-book' branch (a real map pin already picked by the
-// time this screen shows). Collects everything a real quick-commerce app
-// asks for once, per this session's own explicit field list:
-//
-// Required: house/building, map-filled area, landmark, recipient name and phone.
-// The area follows the selected pin; only building and landmark are typed.
-// Recipient phone is prefilled from the verified account number and can
-// be changed for another recipient. Existing instructions are preserved on edit.
-//
-// A "Confirm your address" sheet (ConfirmAddressSheet) stands between
-// tapping Save and the real POST /addresses call — catching a typo before
-// it becomes the address every future order silently reuses is worth one
-// extra tap. Saves via POST /addresses (backend/src/routes/addresses.ts) —
-// a first address becomes the account's default automatically (that
-// route's own note), so from here on every checkout just reuses it.
-// After saving, it pops back past the LocationSearch/AddressForm steps to
-// whichever screen started the flow (Cart, AddressList, Profile...).
-// With route.params.address it edits that saved address (PATCH) instead.
-
+import { savedSendContact, sendSelectionCurrent } from '../../features/send-route/addressSelection';
+import { useSendRouteStore } from '../../features/send-route/store';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
-import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { colors } from '../../theme/tokens';
-import { createAddress, updateAddress } from '../../api/addresses';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { LocalizedText as Text } from '../../features/language/LocalizedText';
+import { translateCopy } from '../../features/language/translate';
+import { createAddress, updateAddress, type ApiAddress } from '../../api/addresses';
 import { fetchAccountInfo } from '../../api/auth';
 import { ApiError } from '../../api/client';
+import { useAuthStore } from '../../store/useAuthStore';
+import { useLocationStore } from '../../store/useLocationStore';
+import { locationFromAddress } from '../../features/delivery-address/mapAddress';
 import type { AppStackParamList } from '../../navigation/types';
+import { APP_FONT } from '../../theme/fonts';
 import { addressDetailsReady } from './addressDetailsValidation';
-import { buildingFromSavedAddress } from './addressFormDetails';
-import {
-  composeDeliveryInstructions,
-  parseDeliveryInstructions,
-  type DeliveryInstructionId,
-} from './deliveryInstructions';
-import { DeliveryInstructionsCard } from './components/DeliveryInstructionsCard';
-import { AddressTypePicker } from './components/AddressTypePicker';
-import { ConfirmAddressSheet } from './components/ConfirmAddressSheet';
-import { LocationDetailsCard } from './components/LocationDetailsCard';
-import { OrderingForToggle, type OrderingFor } from './components/OrderingForToggle';
-import { ReceiverDetailsCard } from './components/ReceiverDetailsCard';
-import { IconlyArrowLeft } from '../../components/icons/iconly';
+import { composeDeliveryInstructions, parseDeliveryInstructions } from './deliveryInstructions';
+import { DeliveryPinArtwork } from '../location/components/LiveLocationPin';
+import { AddressDetailsField } from './details/AddressDetailsField';
+import { AddressDetailsTypes } from './details/AddressDetailsTypes';
+import { AddressDetailsSheet } from './details/AddressDetailsSheet';
+import { addressDetailsInitial, addressFlowReturnCount, indianPhoneDigits, savedAddressLabel } from './details/addressDetailsModel';
 
-type Props = NativeStackScreenProps<AppStackParamList, 'AddressForm'>;
-
-const ACCENT = '#1447E6';
-
-export function AddressFormScreen({ route, navigation }: Props) {
-  useLanguageRender();
-  const customerId = useAuthStore((state) => state.customerId);
-  const { latitude, longitude, addressLabel, city, address: editing } = route.params;
-  const editingPreset = editing && ['Home', 'Work'].includes(editing.label);
-  const insets = useSafeAreaInsets();
-  const queryClient = useQueryClient();
-
-  // Area follows the selected pin, including a changed pin passed to this
-  // existing screen. It is never an unrelated manually entered locality.
-  const street = addressLabel?.trim() || editing?.map_address?.trim() || '';
-  const [building, setBuilding] = useState(() => buildingFromSavedAddress(editing?.line1 ?? '', street));
-  const [landmark, setLandmark] = useState(editing?.landmark ?? '');
-  // Editing shows the saved receiver fields directly so they're visible and editable.
-  const [orderingFor, setOrderingFor] = useState<OrderingFor>(editing ? 'someone_else' : 'myself');
-  const [recipientName, setRecipientName] = useState(editing?.recipient_name ?? '');
-  const [recipientPhone, setRecipientPhone] = useState(editing?.recipient_phone ?? '');
-  const [accountName, setAccountName] = useState<string | null>(null);
-  const [accountPhone, setAccountPhone] = useState<string | null>(null);
-  const [label, setLabel] = useState(editing ? (editingPreset ? editing.label : 'Other') : 'Home');
-  const [customName, setCustomName] = useState(editing && !editingPreset ? editing.label : '');
-  const [instructions] = useState(
-    () => parseDeliveryInstructions(editing?.delivery_instructions).custom,
-  );
-  const [deliveryOptions, setDeliveryOptions] = useState<DeliveryInstructionId[]>(
-    () => parseDeliveryInstructions(editing?.delivery_instructions).selected,
-  );
-  const deliveryInstructions = composeDeliveryInstructions(instructions, deliveryOptions);
-  const [confirmVisible, setConfirmVisible] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Best-effort only — a failed fetch just leaves "Myself" behaving like
-    // "Someone else" (real fields to fill in, nothing to auto-fill), same
-    // tolerance as every other background read in this app; it never
-    // blocks the form.
-    fetchAccountInfo()
-      .then(({ phone, name }) => {
-        setAccountPhone(phone);
-        setAccountName(name);
-        if (editing) return; // keep the saved receiver
-        setRecipientPhone(phone);
-        if (name) setRecipientName(name);
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
-  }, []);
-
-  // "Myself" pulls straight from the account (phone always known from
-  // login OTP; name only if the profile actually has one set — if not,
-  // the name field still shows so a required field never silently stays
-  // empty). "Someone else" clears both — reusing the account holder's own
-  // details for a delivery explicitly meant for someone else would be the
-  // wrong default, not a convenience.
-  function handleChangeOrderingFor(next: OrderingFor) {
-    setOrderingFor(next);
-    if (next === 'myself') {
-      setRecipientPhone(accountPhone ?? '');
-      setRecipientName(accountName ?? '');
-    } else {
-      setRecipientPhone('');
-      setRecipientName('');
-    }
-  }
-
-  const line1 = [building.trim(), street.trim()].filter(Boolean).join(', ');
-  const savedLabel = label === 'Other' ? customName.trim() || 'Other' : label;
-  const canReview =
-    addressDetailsReady({
-      building,
-      street,
-      landmark,
-      instructions: deliveryInstructions,
-      recipientName,
-      recipientPhone,
-      label: savedLabel,
-    }) &&
-    (label !== 'Other' || customName.trim().length > 0);
-  const savingRef = useRef(false);
-
-  async function handleConfirmSave() {
-    if (!canReview || savingRef.current) return;
-    savingRef.current = true;
-    setError(null);
-    setSaving(true);
-    try {
-      const fields = {
-        label: savedLabel,
-        line1,
-        landmark: landmark.trim(),
-        recipient_name: recipientName.trim(),
-        recipient_phone: recipientPhone.trim(),
-        delivery_instructions: deliveryInstructions,
-        latitude,
-        longitude,
-        // Full address the map resolved for this pin — kept whole alongside
-        // the typed building/street (line1). Re-picking on the map refreshes
-        // addressLabel; editing other fields without re-picking keeps the
-        // address's existing map_address.
-        map_address: addressLabel?.trim() || editing?.map_address || undefined,
-      };
-      // A new address becomes the default in the same server transaction
-      // (make_default) — picking a new location from Checkout's "Change"
-      // means "deliver here", and one call means a retry can't leave a
-      // duplicate behind a failed follow-up "set default".
-      if (editing) await updateAddress(editing.id, fields);
-      else await createAddress({ ...fields, make_default: true });
-      if (!editing || editing.is_default) {
-        const selectedPin = await locationFromAddress({ ...fields, map_address: fields.map_address ?? null });
-        if (selectedPin) await useLocationStore
-          .getState()
-          .setLocation(selectedPin)
-          .catch(() => {
-            console.warn('[AddressForm] Could not persist the selected delivery pin.');
-          });
-      }
-      // Real invalidation, not left to chance — Checkout's own useQuery
-      // (['addresses']) is a still-mounted screen underneath this one
-      // (popTo('Cart') below brings it back into focus rather than
-      // remounting it), so it would otherwise keep serving its stale
-      // cached list and never see this new address at all.
-      await queryClient.invalidateQueries({ queryKey: ['addresses', customerId] });
-      // Modal is a native overlay, not scoped to this screen's place in
-      // the stack — navigating away without closing it first left it
-      // floating on top of Cart (popTo('Cart') brings an
-      // already-mounted screen back into focus, it doesn't remount this
-      // one and tear the Modal down with it).
-      setConfirmVisible(false);
-      // Pop the LocationSearch/AddressForm steps; land on whoever started the flow.
-      const routes = navigation.getState().routes;
-      let origin = routes.length - 1;
-      while (origin > 0 && ['AddressForm', 'LocationSearch'].includes(routes[origin]!.name))
-        origin--;
-      navigation.pop(Math.max(routes.length - 1 - origin, 1));
-    } catch (err) {
-      setConfirmVisible(false);
-      setError(
-        err instanceof ApiError ? err.message : 'Could not save this address. Please try again.',
-      );
-    } finally {
-      savingRef.current = false;
-      setSaving(false);
-    }
-  }
-
-  return (
-    <View className="flex-1 bg-[#F2F2F7]">
-      <View className="flex-row items-center gap-3 bg-white px-5 pb-3 pt-safe-offset-3">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")}
-          onPress={() => navigation.goBack()}
-          hitSlop={12}
-          className="h-11 w-11 items-center justify-center rounded-full border border-[#E6E8EC] bg-white active:opacity-70"
-        >
-          <IconlyArrowLeft size={21} color={colors.ink} />
-        </Pressable>
-        <View className="flex-1">
-          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} leading-6 text-ink`} numberOfLines={1}>
-            {city}
-          </Text>
-          <Text className={`${Platform.OS === 'ios' ? 'text-[14px]' : 'text-[13px]'} leading-5 text-ink/65`} numberOfLines={1}>
-            {addressLabel}
-          </Text>
-        </View>
-      </View>
-
-      {/* KeyboardAwareScrollView, not a plain ScrollView + KeyboardAvoidingView
-            — a fixed 'padding' shift only resizes the whole screen for the
-            keyboard, it never scrolls a specific focused field into view.
-            The bottom fields here (landmark, rider instructions) sat lower
-            than that shift could reach, so they ended up rendered right
-            behind the keyboard the moment they were focused — this
-            auto-scrolls whichever input is focused above the keyboard
-            instead. bottomOffset reserves room for the fixed "Confirm
-            address" footer below this scroll view, which the keyboard sits
-            on top of but isn't part of the scrollable content. */}
-      <KeyboardAwareScrollView
-        className="flex-1"
-        contentContainerClassName="gap-2 px-4 pb-3 pt-2"
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        bottomOffset={110}
-      >
-        <View className="gap-3 rounded-2xl bg-white p-4">
-          <Text accessibilityRole="header" className="text-[16px] font-semibold text-black">
-            {translateUI("ui.7140ae8da7654109", undefined, "Who are you ordering for?")}</Text>
-          <OrderingForToggle value={orderingFor} onChange={handleChangeOrderingFor} />
-          {orderingFor === 'myself' && accountName ? (
-            <Text className="text-[13px] text-ink/45">
-              {translateUI("ui.a95f37b25931cf01", undefined, "Delivered to ")}<Text className="font-semibold text-ink/70">{accountName}</Text> ·{' '}
-              {accountPhone}
-            </Text>
-          ) : null}
-        </View>
-
-        {orderingFor === 'someone_else' ? (
-          <ReceiverDetailsCard
-            name={recipientName}
-            phone={recipientPhone}
-            onChangeName={setRecipientName}
-            onChangePhone={setRecipientPhone}
-          />
-        ) : !accountName ? (
-          // Myself, but no name on the account yet — still a required
-          // field, so it stays visible instead of pretending it's filled.
-          <ReceiverDetailsCard
-            name={recipientName}
-            phone={recipientPhone}
-            onChangeName={setRecipientName}
-            onChangePhone={setRecipientPhone}
-          />
-        ) : null}
-
-        <View className="gap-3 rounded-2xl bg-white p-4">
-          <Text accessibilityRole="header" className="text-[16px] font-semibold text-black">
-            {translateUI("ui.6c13b05a889d7e18", undefined, "What should we call this place?")}</Text>
-          <AddressTypePicker
-            label={label}
-            customName={customName}
-            onSelectPreset={setLabel}
-            onChangeCustomName={setCustomName}
-          />
-        </View>
-
-        <LocationDetailsCard
-          building={building}
-          area={street}
-          landmark={landmark}
-          onChangeBuilding={setBuilding}
-          onChangeLandmark={setLandmark}
-          // ponytail: editing keeps the saved pin; moving it means adding a new address
-          // until LocationSearch can carry an address id through to this form.
-          onChangePin={
-            editing
-              ? undefined
-              : () => navigation.navigate('LocationSearch', { intent: 'address-book' })
-          }
-        />
-
-        <DeliveryInstructionsCard
-          selected={deliveryOptions}
-          custom={instructions}
-          onChange={setDeliveryOptions}
-        />
-
-        {error && <Text className="text-[13px] font-medium text-danger">{error}</Text>}
-      </KeyboardAwareScrollView>
-
-      {/* pb-safe-offset-4's bottom padding exists to clear the home
-            indicator/nav-bar when the keyboard is closed — with it open,
-            the keyboard itself already sits there, so that same padding
-            just reads as dead space between this button and the keys.
-            offset.opened pushes the view DOWN by that same inset (positive
-            = toward the keyboard for this component) to cancel it out the
-            moment the keyboard's up; offset.closed stays 0 so the resting
-            state is untouched. (Was -insets.bottom — verified live that
-            direction was backwards, it widened the gap instead of closing it.) */}
-      <KeyboardStickyView
-        offset={{ closed: 0, opened: insets.bottom }}
-        className="bg-white px-5 pb-safe-offset-4 pt-3 shadow-sm shadow-black/5"
-      >
-        <Pressable
-          onPress={() => setConfirmVisible(true)}
-          disabled={!canReview}
-          className="flex-row items-center justify-center gap-2 rounded-2xl py-4"
-          style={{ backgroundColor: canReview ? ACCENT : `${ACCENT}55` }}
-        >
-          <Text className="text-lg font-medium text-white">{translateUI("ui.a779f807f3fe0356", undefined, "Confirm address")}</Text>
-        </Pressable>
-      </KeyboardStickyView>
-
-      <ConfirmAddressSheet
-        visible={confirmVisible}
-        label={savedLabel}
-        fullAddress={`${line1}\nLandmark: ${landmark.trim()}`}
-        recipientName={recipientName.trim()}
-        recipientPhone={recipientPhone.trim()}
-        instructions={deliveryInstructions}
-        saving={saving}
-        onEdit={() => setConfirmVisible(false)}
-        onConfirm={handleConfirmSave}
-      />
-    </View>
-  );
+type Props=NativeStackScreenProps<AppStackParamList,'AddressForm'>;
+export function AddressFormScreen({route,navigation}:Props){
+ const {latitude,longitude,addressLabel,city,address:editing,sendSelection}=route.params;
+ const customerId=useAuthStore(state=>state.customerId);
+ const queryClient=useQueryClient();
+ const area=addressLabel?.trim()||editing?.map_address?.trim()||'';
+ const [initial]=useState(()=>addressDetailsInitial(editing,area));
+ const [apartment,setApartment]=useState(initial.apartment),[building,setBuilding]=useState(initial.building);
+ const [landmark,setLandmark]=useState(editing?.landmark??'');
+ const [directions,setDirections]=useState(()=>parseDeliveryInstructions(editing?.delivery_instructions).custom);
+ const [label,setLabel]=useState(initial.label),[nickname,setNickname]=useState(initial.nickname);
+ const [firstName,setFirstName]=useState(initial.firstName),[lastName,setLastName]=useState(initial.lastName),[phone,setPhone]=useState(initial.phone);
+ const [saving,setSaving]=useState(false),[error,setError]=useState('');
+ const touched=useRef({name:false,phone:false}),savingRef=useRef(false),created=useRef<ApiAddress|null>(null);
+ useEffect(()=>{
+  if(editing||!customerId)return;
+  let active=true;
+  fetchAccountInfo().then(account=>{
+   if(!active||useAuthStore.getState().customerId!==customerId||(sendSelection&&!sendSelectionCurrent(sendSelection,useAuthStore.getState().sessionEpoch)))return;
+   if(!touched.current.name&&account.name){const [first,...rest]=account.name.trim().split(/\s+/);setFirstName(first);setLastName(rest.join(' '));}
+   if(!touched.current.phone)setPhone(indianPhoneDigits(account.phone??''));
+  }).catch(()=>{});
+  return()=>{active=false;};
+ },[editing,customerId,sendSelection]);
+ const house=[apartment.trim(),building.trim()].filter(Boolean).join(', ');
+ const line1=[house,area].filter(Boolean).join(', ');
+ const recipientName=[firstName.trim(),lastName.trim()].filter(Boolean).join(' ');
+ const instructions=composeDeliveryInstructions(directions,parseDeliveryInstructions(editing?.delivery_instructions).selected);
+ const addressLabelToSave=savedAddressLabel(label,nickname);
+ const validPin=Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180;
+ const canSave=(!!customerId||!!sendSelection)&&validPin&&!!firstName.trim()&&addressDetailsReady({building:house,street:area,landmark,instructions,recipientName,recipientPhone:`+91${phone}`,label:addressLabelToSave});
+ async function save(){
+  if(!canSave||savingRef.current||useAuthStore.getState().customerId!==customerId)return;
+  if(sendSelection&&!sendSelectionCurrent(sendSelection,useAuthStore.getState().sessionEpoch)){setError('This location selection has expired. Go back and choose the location again.');return;}
+  savingRef.current=true;setSaving(true);setError('');
+  try{
+   const fields={label:addressLabelToSave,line1,landmark:landmark.trim(),recipient_name:recipientName,recipient_phone:`+91${phone}`,delivery_instructions:instructions,latitude,longitude,map_address:area};
+   if(sendSelection&&!customerId){
+    const accepted=useSendRouteStore.getState().confirm(sendSelection,{latitude,longitude,addressLabel:line1,city,mapAddress:area},useAuthStore.getState().sessionEpoch,{name:recipientName,phone},instructions);
+    if(accepted)navigation.popTo(sendSelection.returnTo??'Home');
+    return;
+   }
+   const saved=editing?await updateAddress(editing.id,fields):created.current?await updateAddress(created.current.id,fields):await createAddress({...fields,make_default:!sendSelection});
+   if(useAuthStore.getState().customerId!==customerId)return;
+   if(sendSelection&&!sendSelectionCurrent(sendSelection,useAuthStore.getState().sessionEpoch))return;
+   if(!editing)created.current=saved;
+   queryClient.setQueryData<ApiAddress[]>(['addresses',customerId],rows=>{
+    const next=(rows??[]).filter(row=>row.id!==saved.id).map(row=>saved.is_default?{...row,is_default:false}:row);
+    return [...next,saved];
+   });
+   if(sendSelection){
+    const accepted=useSendRouteStore.getState().confirm(sendSelection,{latitude:saved.latitude??latitude,longitude:saved.longitude??longitude,addressLabel:saved.line1,city,mapAddress:saved.map_address||area,addressId:saved.id},useAuthStore.getState().sessionEpoch,savedSendContact(saved)??{name:recipientName,phone},saved.delivery_instructions??'');
+    if(accepted){void queryClient.invalidateQueries({queryKey:['addresses',customerId]});navigation.popTo(sendSelection.returnTo??'Home');}
+    return;
+   }
+   if(!editing||editing.is_default){
+    const pin=await locationFromAddress(saved);
+    if(pin)await useLocationStore.getState().setLocation(pin);
+   }
+   await queryClient.invalidateQueries({queryKey:['addresses',customerId]});
+   if(useAuthStore.getState().customerId!==customerId)return;
+   navigation.pop(addressFlowReturnCount(navigation.getState().routes.map(item=>item.name)));
+  }catch(err){setError(err instanceof ApiError?err.message:'Could not save this address. Please try again.');}
+  finally{savingRef.current=false;setSaving(false);}
+ }
+ function editPin(){
+  navigation.navigate('LocationSearch',{latitude,longitude,addressLabel:area,city,...(sendSelection?{sendSelection}:{intent:'address-book' as const}),returnToAddressForm:true,editingAddress:editing});
+ }
+ return <AddressDetailsSheet saveLabel={sendSelection?'Use address':undefined} canSave={canSave} saving={saving} onSave={()=>void save()} onBack={()=>navigation.goBack()}>
+  <View style={styles.location}>
+   <DeliveryPinArtwork size={38}/>
+   <View style={styles.place}><Text style={styles.placeTitle} numberOfLines={1}>{city||area.split(',')[0]||translateCopy('Selected location')}</Text><Text style={styles.placeAddress} numberOfLines={2}>{area}</Text></View>
+   <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Edit map location')} disabled={saving} onPress={editPin} style={styles.edit}><Text style={styles.editText}>{translateCopy('Edit')}</Text></Pressable>
+  </View>
+  <View style={styles.group}>
+   <AddressDetailsTypes value={label} onChange={setLabel} disabled={saving}/>
+   <AddressDetailsField label="Apt. & Floor No. / Villa No." value={apartment} onChange={setApartment} disabled={saving}/>
+   <AddressDetailsField label="Building / Cluster name" value={building} onChange={setBuilding} disabled={saving}/>
+   <AddressDetailsField label="Street name / Landmark (Optional)" value={landmark} onChange={setLandmark} maxLength={200} disabled={saving}/>
+   <AddressDetailsField label="Directions to reach (Optional)" value={directions} onChange={setDirections} maxLength={300} disabled={saving}/>
+   <AddressDetailsField label="Address nickname (Optional)" value={nickname} onChange={setNickname} maxLength={40} disabled={saving}/>
+  </View>
+  <View style={styles.group}>
+   <Text accessibilityRole="header" style={styles.receiverTitle}>{translateCopy(sendSelection?'Contact details for this address':'Receiver details for this address')}</Text>
+   <View style={styles.names}>
+    <AddressDetailsField label="First name" value={firstName} onChange={value=>{touched.current.name=true;setFirstName(value);}} maxLength={100} disabled={saving}/>
+    <AddressDetailsField label="Last name (Optional)" value={lastName} onChange={value=>{touched.current.name=true;setLastName(value);}} maxLength={100} disabled={saving}/>
+   </View>
+   <AddressDetailsField label="Phone number" value={phone} onChange={value=>{touched.current.phone=true;setPhone(indianPhoneDigits(value));}} phone disabled={saving}/>
+  </View>
+  {!!error&&<Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+ </AddressDetailsSheet>;
 }
+const styles=StyleSheet.create({
+ location:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:22,backgroundColor:'#FFFFFF',minHeight:78},place:{flex:1,minWidth:0},placeTitle:{fontFamily:APP_FONT.semibold,fontSize:15,lineHeight:21,color:'#171C2E'},placeAddress:{fontFamily:APP_FONT.medium,fontSize:13,lineHeight:19,color:'#424C65',marginTop:4},
+ edit:{minWidth:48,minHeight:44,backgroundColor:'#F8F8FB',borderRadius:12,alignItems:'center',justifyContent:'center'},editText:{fontFamily:APP_FONT.semibold,fontSize:14,color:'#141923'},
+ group:{backgroundColor:'#FFFFFF',borderRadius:22,padding:12,gap:10},receiverTitle:{fontFamily:APP_FONT.semibold,fontSize:15,lineHeight:21,color:'#242B3F',marginBottom:1},names:{flexDirection:'row',gap:9},error:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:'#B42318'},
+});

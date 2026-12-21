@@ -18,5 +18,5 @@ export function LocationSelectionActions({onAdd,onShare,onRequest}:{onAdd:()=>vo
 }
 const styles=StyleSheet.create({
  row:{flexDirection:'row',gap:10},tile:{flex:1,minWidth:0,minHeight:102,justifyContent:'space-between',gap:20,backgroundColor:'#FFFFFF',borderRadius:20,padding:12},
- plus:{width:26,height:26,borderRadius:8,backgroundColor:actionColors.fill,alignItems:'center',justifyContent:'center'},label:{fontFamily:APP_FONT.semibold,fontSize:15,lineHeight:21,color:'#242B3F'},
+ plus:{width:26,height:26,borderRadius:8,backgroundColor:actionColors.fill,alignItems:'center',justifyContent:'center'},label:{fontFamily:APP_FONT.semibold,fontSize:14,lineHeight:20,color:'#242B3F'},
 });

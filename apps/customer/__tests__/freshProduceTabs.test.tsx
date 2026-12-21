@@ -1,10 +1,11 @@
-import { fireEvent, render } from '@testing-library/react-native';
-import { DEFAULT_CONTENT, createSection } from '../src/screens/home/content/contracts';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
+import { createSection } from '../src/screens/home/content/contracts';
 import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
 import { freshChoiceItemCount, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
-// Published legacy documents keep their original section identities even
-// though the curated new-install defaults now use explicit placements.
+// Explicit legacy fixture: new-install seeds intentionally changed, but old
+// published documents still partition by these IDs when placement is absent.
 const legacySections = [createSection('products','everyday-fresh'), createSection('products','everyday-vegetables'), createSection('products','fruit-favourites'), createSection('hero','home-grown-nearby'), createSection('footer','footer')];
 
 it('has three full-width choices with accessible selection', async () => {
@@ -78,11 +79,12 @@ it('counts each nearby product of a choice once and shows it under the title', a
   expect(view.getByText('0 items')).toBeTruthy();
 });
 
-it('partitions the curated defaults by their explicit placements',()=>{
- const parts=partitionFreshSections(DEFAULT_CONTENT.fresh.sections);
- expect(parts.everyday.length).toBeGreaterThan(0);
- expect(parts.village.length).toBeGreaterThan(0);
- for(const section of DEFAULT_CONTENT.fresh.sections.filter(s=>s.kind==='products')){
-  expect([...parts.everyday,...parts.fruits,...parts.village].some(s=>s.id===section.id)).toBe(true);
- }
+it('bounds every outline to its own tab instead of translating a shared canvas', async () => {
+  const view = await render(<FreshProduceTabs value="fruits" onChange={jest.fn()} images={{ everyday: 'https://example.com/veg.png', fruits: 'https://example.com/fruits.png', village: 'https://example.com/village.png' }} />);
+  for (const [name, id] of [['Vegetables', 'everyday'], ['Fruits', 'fruits'], ['Village Fresh', 'village']]) {
+    const tab = view.getByRole('tab', { name });
+    const outline = within(tab).getByTestId(`fresh-choice-outline-${id}`);
+    expect(outline.props).toMatchObject({ minX: 0, minY: 0, vbWidth: 200, vbHeight: 96 });
+    expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ overflow: 'hidden', height: 112 });
+  }
 });

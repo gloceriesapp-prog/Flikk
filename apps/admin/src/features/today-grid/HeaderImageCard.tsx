@@ -2,7 +2,7 @@
 
 // Header artwork across the top of the Home grid block. Stored as the App
 // content image key home.todayGrid.headerImageUrl (same store and appsui
-// upload folder as other Home artwork); blank = the built-in artwork.
+// upload folder as other Home artwork); blank hides the curated header.
 import { useEffect, useState } from 'react';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { toast } from '@/components/ui/Toast';
@@ -29,7 +29,7 @@ export function HeaderImageCard() {
       const res = await fetch('/api/app-content', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...latest, copy }) });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? 'Save failed.');
-      setContent(body); toast.success(url ? 'Header image saved. Live on Home now.' : 'Back to the built-in header image.');
+      setContent(body); toast.success(url ? 'Header image saved. Live on Home now.' : 'Home bento header image removed.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed.');
     } finally { setSaving(false); }
@@ -38,22 +38,22 @@ export function HeaderImageCard() {
   return (
     <div className="card flex flex-wrap items-start gap-4 p-4">
       <div className="min-w-[220px] flex-1">
-        <p className="text-sm font-semibold text-ink">Header image</p>
-        <p className="mt-0.5 text-xs text-muted">Across the full width at the top of the grid on Home; its height follows the image&apos;s own shape (e.g. 1200×400 px). PNG/WebP under 5 MB. Saves straight to the app (not part of the draft).</p>
+        <p className="text-sm font-semibold text-ink">Home bento header image</p>
+        <p className="mt-0.5 text-xs text-muted">Optional artwork above the Home bento cards. Recommended: 1200 × 300 px, PNG/WebP under 5 MB; transparent artwork blends with the light blue and ivory background. Fits the phone width without cropping, up to 140 px tall. Remove it to show only the cards. Saves straight to the app (not part of the draft).</p>
         <div className="mt-3 flex items-center gap-2">
-          {content ? <ProductImageUpload key={current} imageUrl={current || undefined} bucket="appsui" onChange={(url) => save(url)} small /> : <span className="text-xs text-muted">Loading…</span>}
-          {current && <button type="button" disabled={saving} onClick={() => void save('')} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-40">Use built-in image</button>}
+          {content ? <div className={saving ? 'pointer-events-none opacity-50' : undefined} aria-busy={saving}><ProductImageUpload key={current} imageUrl={current || undefined} bucket="appsui" onChange={(url) => save(url)} small /></div> : <span className="text-xs text-muted">Loading…</span>}
+          {current && <button type="button" disabled={saving} onClick={() => void save('')} className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink disabled:opacity-40">Remove header image</button>}
         </div>
       </div>
-      <div className="flex flex-col gap-2">
+      {current && <div className="flex flex-col gap-2">
         {[360, 430].map((w) => (
           <div key={w}>
             <p className="text-[10px] text-muted">{w} px phone</p>
             {/* eslint-disable-next-line @next/next/no-img-element -- R2 artwork URL, preview only */}
-            <img src={current || DEFAULT_HEADER_IMAGE} alt="" style={{ width: w * 0.6, borderRadius: 12, background: '#D4E0FB' }} />
+            <img src={current} alt="Bento header preview" style={{ width: w * 0.6, maxHeight: 140 * 0.6, objectFit: 'contain', borderRadius: 12, background: '#F2F8FF' }} />
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

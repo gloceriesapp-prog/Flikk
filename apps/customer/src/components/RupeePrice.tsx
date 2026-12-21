@@ -1,6 +1,4 @@
-import { View, type TextProps } from 'react-native';
-import { HugeiconsIcon } from '@hugeicons/react-native';
-import { RupeeIcon } from '@hugeicons/core-free-icons';
+import { type TextProps } from 'react-native';
 import { PriceText } from './PriceText';
 import { colors } from '../theme/tokens';
 
@@ -21,12 +19,6 @@ export function RupeePrice({
   style,
   ...rest
 }: Props) {
-  const iconSize = Math.round(size * 0.82);
-
-  // Move the rupee icon slightly upward so it aligns
-  // visually with the price numerals.
-  const iconOffset = -Math.max(1, Math.round(size * 0.06));
-
   const textStyle = {
     fontSize: size,
     lineHeight: Math.ceil(size * 1.15),
@@ -35,58 +27,15 @@ export function RupeePrice({
     flexShrink: 0,
   };
 
+  // The font supplies the currency glyph, so its size, weight and baseline
+  // follow the amount on both platforms and with accessibility text scaling.
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        flexWrap: 'nowrap',
-        flexShrink: 0,
-      }}
+    <PriceText
+      {...rest}
+      numberOfLines={1}
+      style={[textStyle, strike && { textDecorationLine: 'line-through' }, style]}
     >
-      {prefix ? (
-        <PriceText
-          numberOfLines={1}
-          style={[textStyle, style]}
-        >
-          {prefix}
-        </PriceText>
-      ) : null}
-
-      <View
-        style={{
-          transform: [{ translateY: iconOffset }],
-          flexShrink: 0,
-        }}
-      >
-        <HugeiconsIcon
-          icon={RupeeIcon}
-          size={iconSize}
-          color={color}
-          strokeWidth={3}
-        />
-      </View>
-
-      <PriceText
-        {...rest}
-        numberOfLines={1}
-        style={[
-          textStyle,
-
-          // Keeps the amount very close to the ₹ icon.
-          {
-            marginLeft: -1,
-          },
-
-          strike && {
-            textDecorationLine: 'line-through',
-          },
-
-          style,
-        ]}
-      >
-        {amount}
-      </PriceText>
-    </View>
+      {prefix}₹{amount}
+    </PriceText>
   );
 }

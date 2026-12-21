@@ -5,6 +5,7 @@ export interface CustomerOnboardingState {
   step: 'name' | 'age' | 'complete';
   name: string | null;
   age: number | null;
+  email?: string | null;
   // An authenticated legacy backend has no name/age setup capability yet.
   // This is compatibility state only; it never writes a completion record.
   supported?: boolean;
@@ -13,8 +14,9 @@ export const onboardingKey = (customerId: string | null) => ['customer-onboardin
 export function parseCustomerOnboarding(value: unknown): CustomerOnboardingState {
   const row = value as Partial<CustomerOnboardingState> | null;
   const validName = row?.name === null || typeof row?.name === 'string' && !!row.name.trim() && row.name.length <= 100;
+  const validEmail = row?.email === undefined || row.email === null || typeof row.email === 'string';
   const validAge = row?.age === null || typeof row?.age === 'number' && Number.isInteger(row.age) && row.age >= 1 && row.age <= 120;
-  if (!row || typeof row.required !== 'boolean' || !validName || !validAge
+  if (!row || typeof row.required !== 'boolean' || !validName || !validAge || !validEmail
     || (row.required ? !['name', 'age'].includes(row.step ?? '') : row.step !== 'complete')
     || (row.step === 'age' && !row.name?.trim())) {
     throw new ApiError(502, 'INVALID_ONBOARDING_RESPONSE', 'Could not load your account setup. Please retry.');
@@ -36,6 +38,6 @@ export async function fetchCustomerOnboarding(signal?: AbortSignal) {
     return { required: false, step: 'complete', name: account.name, age: null, supported: false } as CustomerOnboardingState;
   }
 }
-export async function saveCustomerOnboarding(patch: { name: string } | { age: number }) {
+export async function saveCustomerOnboarding(patch: { name: string; email?: string | null }) {
   return parseCustomerOnboarding(await apiRequest<unknown>('/auth/customer-onboarding', { method: 'PATCH', body: patch }));
 }

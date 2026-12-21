@@ -29,8 +29,8 @@ it('scrolls the large badge away, exposes one compact header and restores it at 
  expect(view.getByRole('header',{name:'Estimated delivery in 45–60 minutes'})).toBeTruthy();
  await fireEvent.scroll(view.getByTestId('checkout-scroll'),{nativeEvent:{contentOffset:{x:0,y:80}}});
  expect(view.getAllByRole('header')).toHaveLength(1);
- expect(view.getByText('Checkout')).toBeTruthy();
- expect(view.getByText('45–60 minutes delivery')).toBeTruthy();
+ expect(view.getByText('Review & pay')).toBeTruthy();
+ expect(view.getByText('Est. arrival: 45–60 mins')).toBeTruthy();
  expect(view.queryByTestId('checkout-eta-badge')).toBeNull();
  await fireEvent.press(view.getByRole('button',{name:'Go back'}));
  expect(props.onBack).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ it('keeps closed and scheduled statuses accurate in the compact layout',async()=
  const view=await render(<CheckoutScrollLayout header={{...props,statusLabel:'Store closed'}}><Text>Cart products</Text></CheckoutScrollLayout>);
  await fireEvent.scroll(view.getByTestId('checkout-scroll'),{nativeEvent:{contentOffset:{x:0,y:120}}});
  expect(view.getByText('Store closed')).toBeTruthy();
- expect(view.queryByText('45–60 minutes delivery')).toBeNull();
+ expect(view.queryByText('Est. arrival: 45–60 mins')).toBeNull();
  await view.rerender(<CheckoutScrollLayout header={{...props,statusLabel:'Pre-order · Tomorrow morning'}}><Text>Cart products</Text></CheckoutScrollLayout>);
  expect(view.getByText('Pre-order · Tomorrow morning')).toBeTruthy();
 });

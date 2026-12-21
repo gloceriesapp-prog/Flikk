@@ -37,6 +37,7 @@ interface Props {
   showImage?: boolean;
   compact?: boolean;
   cartPreview?: boolean;
+  imageAction?: 'plus' | 'add';
   onDark?: boolean;
   // Perf (issue #22): a parent section can compute the shared delivery
   // estimate + this product's availability ONCE (one browse-clock /
@@ -61,6 +62,7 @@ const ProductCardShell = memo(function ProductCardShell({
   showImage,
   compact,
   cartPreview,
+  imageAction,
   onDark,
   estimatedMinutes,
   categoryWindows,
@@ -73,6 +75,7 @@ const ProductCardShell = memo(function ProductCardShell({
   showImage?: boolean;
   compact?: boolean;
   cartPreview?: boolean;
+  imageAction?: 'plus' | 'add';
   onDark?: boolean;
   estimatedMinutes?: number;
   categoryWindows?: CategoryDeliveryWindow[];
@@ -108,6 +111,7 @@ const ProductCardShell = memo(function ProductCardShell({
         showDiscountBadge={showDiscountBadge}
         showImage={showImage}
         cartPreview={cartPreview}
+        imageAction={imageAction}
         compact={compact}
         onDark={onDark}
         onPress={onPress}
@@ -126,7 +130,7 @@ const ProductCardShell = memo(function ProductCardShell({
 // Self-subscribing variant: one clock + delivery-settings subscription PER
 // card. Used wherever a section didn't lift them (hook rules forbid calling
 // these conditionally inside ProductCard, hence the separate component).
-function SelfSubscribedProductCard({ product, widthClassName, showDiscountBadge, showImage, compact, cartPreview, onDark }: Props) {
+function SelfSubscribedProductCard({ product, widthClassName, showDiscountBadge, showImage, compact, cartPreview, imageAction, onDark }: Props) {
   const availability = useProductAvailability(product);
   const estimatedMinutes = useDeliveryEstimateMinutes();
   const categoryWindows = useCategoryWindows();
@@ -137,6 +141,7 @@ function SelfSubscribedProductCard({ product, widthClassName, showDiscountBadge,
       showDiscountBadge={showDiscountBadge}
       showImage={showImage}
       cartPreview={cartPreview}
+        imageAction={imageAction}
       compact={compact}
       onDark={onDark}
       estimatedMinutes={estimatedMinutes}
@@ -159,6 +164,7 @@ export function ProductCard(props: Props) {
         showDiscountBadge={props.showDiscountBadge}
         showImage={props.showImage}
         cartPreview={props.cartPreview}
+        imageAction={props.imageAction}
         compact={props.compact}
         onDark={props.onDark}
         estimatedMinutes={props.estimatedMinutes}

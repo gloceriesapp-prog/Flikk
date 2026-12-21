@@ -1,5 +1,5 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Tick01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
@@ -25,14 +25,36 @@ export function SelectedTick({ selected }: { selected: boolean }) {
   );
 }
 
-// Lines up under the option name (48px logo + 12px gap).
+// Lines up under the option name (54px logo tile + 14px gap).
 export function InlinePayButton({ selected }: { selected: boolean }) {
   const confirm = usePaymentConfirm();
   if (!selected || !confirm) return null;
   return (
     <Pressable onPress={confirm.onConfirm} accessibilityRole="button" accessibilityLabel={confirm.label}
-      className="ml-[60px] mt-3 min-h-[52px] items-center justify-center rounded-2xl px-4 active:opacity-85" style={{ backgroundColor: BRAND }}>
+      className="mb-4 ml-[68px] min-h-[52px] items-center justify-center rounded-2xl px-4 active:opacity-85" style={{ backgroundColor: BRAND }}>
       <Text numberOfLines={1} className="text-[16px] font-semibold text-white">{confirm.label}</Text>
     </Pressable>
+  );
+}
+
+// Grouped payment card: bold title inside a white rounded card, rows split by
+// hairlines, each method's logo in a small bordered tile.
+export function PaymentGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="rounded-[20px] bg-white px-4 pt-5 pb-1">
+      <Text accessibilityRole="header" className="mb-1 text-[17px] font-bold text-ink">{title}</Text>
+      {children}
+    </View>
+  );
+}
+export function PaymentDivider() {
+  return <View className="h-px bg-[#ECEEF1]" />;
+}
+export const LOGO_TILE_WIDTH = 54;
+export function LogoTile({ children }: { children: ReactNode }) {
+  return (
+    <View className="items-center justify-center overflow-hidden rounded-md border border-[#E3E5E8] bg-white" style={{ width: LOGO_TILE_WIDTH, height: 38 }}>
+      {children}
+    </View>
   );
 }

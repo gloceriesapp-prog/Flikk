@@ -1,5 +1,6 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { actionColors } from '../../../theme/tokens';
 import { Modal, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import { SORT_OPTIONS, DEFAULT_FILTERS, type BrandOption, type FilterPanel, type ProductFilters } from './productFilters';
 
@@ -18,9 +19,9 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
   useLanguageRender();
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} className="min-h-12 flex-row items-center justify-between gap-3 px-5 py-3">
-      <Text className={`flex-1 text-[15px] ${selected ? 'font-semibold text-[#155DFC]' : 'text-ink'}`}>{label}</Text>
-      <View className={`h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-[#155DFC]' : 'border-gray-300'}`}>
-        {selected && <View className="h-2.5 w-2.5 rounded-full bg-[#155DFC]" />}
+      <Text className={`flex-1 text-[15px] ${selected ? 'font-semibold text-[#F81947]' : 'text-ink'}`}>{label}</Text>
+      <View className={`h-5 w-5 items-center justify-center rounded-full border ${selected ? 'border-[#F81947]' : 'border-gray-300'}`}>
+        {selected && <View className="h-2.5 w-2.5 rounded-full bg-[#F81947]" />}
       </View>
     </Pressable>
   );
@@ -37,7 +38,7 @@ export function CategoryFilterSheet({ panel, filters, types, brands, onChange, o
         <View accessibilityViewIsModal className="rounded-t-[28px] bg-white pb-safe" style={{ maxHeight: height * 0.8 }}>
           <View className="flex-row items-center justify-between gap-3 px-5 py-4">
             <Text accessibilityRole="header" className="text-[18px] font-bold text-ink">{panel ? TITLES[panel] : translateUI("ui.fab64e184d0f812b", undefined, "Product filters")}</Text>
-            <Pressable accessibilityRole="button" onPress={() => onChange({ ...DEFAULT_FILTERS })} className="min-h-11 justify-center px-2"><Text className="text-[14px] font-semibold text-[#155DFC]">{translateUI("ui.daee7606b339f3c3", undefined, "Reset")}</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => onChange({ ...DEFAULT_FILTERS })} className="min-h-11 justify-center px-2"><Text className="text-[14px] font-semibold text-[#F81947]">{translateUI("ui.daee7606b339f3c3", undefined, "Reset")}</Text></Pressable>
           </View>
           <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
             {show('sort') && <View className="pb-3">
@@ -57,11 +58,11 @@ export function CategoryFilterSheet({ panel, filters, types, brands, onChange, o
               {brands.length === 0 && <Text className="px-5 pb-3 text-[13px] leading-5 text-ink/55">{translateUI("ui.2074e3ba07d2bd99", undefined, "Brand details aren’t available for these products yet.")}</Text>}
             </View>}
             {panel === 'all' && <View className="gap-2 px-5 pb-3">
-              <View className="min-h-12 flex-row items-center justify-between"><Text className="text-[15px] text-ink">{translateUI("ui.9717ec5cb51c0088", undefined, "Vegetarian only")}</Text><Switch accessibilityLabel={translateUI("ui.9717ec5cb51c0088", undefined, "Vegetarian only")} value={filters.vegOnly} onValueChange={(vegOnly) => onChange({ ...filters, vegOnly })} trackColor={{ true: '#155DFC' }} /></View>
-              <View className="min-h-12 flex-row items-center justify-between"><Text className="text-[15px] text-ink">{translateUI("ui.1a41929b625d8702", undefined, "Offers only")}</Text><Switch accessibilityLabel={translateUI("ui.1a41929b625d8702", undefined, "Offers only")} value={filters.dealsOnly} onValueChange={(dealsOnly) => onChange({ ...filters, dealsOnly })} trackColor={{ true: '#155DFC' }} /></View>
+              <View className="min-h-12 flex-row items-center justify-between"><Text className="text-[15px] text-ink">{translateUI("ui.9717ec5cb51c0088", undefined, "Vegetarian only")}</Text><Switch accessibilityLabel={translateUI("ui.9717ec5cb51c0088", undefined, "Vegetarian only")} value={filters.vegOnly} onValueChange={(vegOnly) => onChange({ ...filters, vegOnly })} trackColor={{ true: '#F81947' }} /></View>
+              <View className="min-h-12 flex-row items-center justify-between"><Text className="text-[15px] text-ink">{translateUI("ui.1a41929b625d8702", undefined, "Offers only")}</Text><Switch accessibilityLabel={translateUI("ui.1a41929b625d8702", undefined, "Offers only")} value={filters.dealsOnly} onValueChange={(dealsOnly) => onChange({ ...filters, dealsOnly })} trackColor={{ true: '#F81947' }} /></View>
             </View>}
           </ScrollView>
-          <Pressable accessibilityRole="button" onPress={onClose} className="mx-5 mb-4 mt-3 min-h-12 items-center justify-center rounded-2xl bg-primary px-4"><Text className="text-[15px] font-semibold text-white">{translateUI("ui.3b8144a01dea484e", undefined, "Show products")}</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={onClose} style={{ backgroundColor: actionColors.fill }} className="mx-5 mb-4 mt-3 min-h-12 items-center justify-center rounded-2xl px-4"><Text className="text-[15px] font-semibold text-white">{translateUI("ui.3b8144a01dea484e", undefined, "Show products")}</Text></Pressable>
         </View>
       </View>
     </Modal>

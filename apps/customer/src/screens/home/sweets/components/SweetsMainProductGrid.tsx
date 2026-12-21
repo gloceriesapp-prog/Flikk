@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { useContext } from 'react';
 import { SweetsCatalogueContext } from '../catalogue/SweetsCatalogue';
 import { ProductCard } from '../../products/ProductCard';
@@ -23,7 +24,7 @@ export function SweetsMainProductGrid({
   const ids = new Set(products.map(product => product.id));
   const samples = catalogue.filter(product => ids.has(product.id));
   return (
-    <ProductCardWidthContext.Provider value={cardWidth}>
+    <ProductTitleLayout products={samples} cardWidth={cardWidth}><ProductCardWidthContext.Provider value={cardWidth}>
       <View
         testID={testID}
         style={{
@@ -44,6 +45,6 @@ export function SweetsMainProductGrid({
           </View>
         ))}
       </View>
-    </ProductCardWidthContext.Provider>
+    </ProductCardWidthContext.Provider></ProductTitleLayout>
   );
 }

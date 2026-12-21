@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* Black background, neutral greys, white for the primary action.
+   Figtree = the customer app's font (apps/customer/assets/fonts, OFL). */
+@theme {
+  --color-bg: #000000;
+  --color-surface: #0f0f0f;
+  --color-raised: #1c1c1c;
+  --color-line: #262626;
+  --color-line-strong: #3a3a3a;
+  --color-fg: #f5f5f5;
+  --color-muted: #8f8f8f;
+  --color-danger: #f87171;
+  --color-warn: #fbbf24;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html, body { background: var(--color-bg); color: var(--color-fg); color-scheme: dark; }
+body { -webkit-tap-highlight-color: transparent; }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+input, select, button, textarea { font: inherit; }
+/* 16px fields stop iOS Safari zooming in on focus. */
+input, select { font-size: 16px; }

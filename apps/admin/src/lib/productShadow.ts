@@ -48,10 +48,10 @@ export function showProductShadow(globalEnabled: boolean | undefined, product: {
 }
 
 // The app's real image boxes (dp = CSS px here), from the customer app:
-// a product card tile on a 390-wide phone (horizontalProductCardWidth, 1:1.3)
+// a product card tile on a 390-wide phone (horizontalProductCardWidth, 4:5)
 // and the detail screen's square photo box (full width less 12 each side).
 export const APP_IMAGE_SIZES = {
-  card: { width: 104, height: 135 },
+  card: { width: 105, height: 131.25 },
   detail: { width: 366, height: 366 },
 } as const;
 // Backgrounds the photo sits on in the app: the page, and the card tile.

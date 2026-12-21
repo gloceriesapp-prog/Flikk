@@ -19,12 +19,17 @@ export function partitionFreshSections(sections: HomeContentSection[]) {
 
 // Products a choice offers nearby: every product its product shelves match,
 // each counted once even when two shelves show it.
-export function freshChoiceItemCount(sections: HomeContentSection[], products: Parameters<typeof selectContentProducts>[0]) {
-  const ids = new Set<string>();
+// The nearby products a Fresh choice shows, once each, in section order.
+export function freshChoiceProducts<T extends Parameters<typeof selectContentProducts>[0][number]>(sections: HomeContentSection[], products: T[]): T[] {
+  const seen = new Map<string, T>();
   for (const section of sections)
     if (section.kind === 'products' || section.kind === 'hero')
-      for (const product of selectContentProducts(products, section.selection)) ids.add(product.id);
-  return ids.size;
+      for (const product of selectContentProducts(products, section.selection)) if (!seen.has(product.id)) seen.set(product.id, product);
+  return [...seen.values()];
+}
+
+export function freshChoiceItemCount(sections: HomeContentSection[], products: Parameters<typeof selectContentProducts>[0]) {
+  return freshChoiceProducts(sections, products).length;
 }
 
 export const FRESH_EMPTY_COPY: Record<FreshProduceMode, string> = {

@@ -19,11 +19,10 @@ it('does not count duplicates or reordering as extra products', () => {
  expect(hasMoreItems([{id:'one'},{id:'two'}],[{id:'two'},{id:'one'},{id:'one'}])).toBe(false);
  expect(hasMoreItems([{id:'one'}],[{id:'one'},{id:'two'}])).toBe(true);
 });
-it('keeps one grey footer action and opens the full unique collection in preview order', async () => {
+it('keeps one heading action and opens the full unique collection in preview order', async () => {
  const preview=parivarProducts.slice(0,6);
  const view=await render(<SectionHeadingScope scope="all" id="picks"><SectionTitle>Picks</SectionTitle><HomeProductCollectionButton label="See all" title="Picks" products={[...parivarProducts,parivarProducts[0]]} preview={preview}/></SectionHeadingScope>);
  expect(view.getAllByRole('button', {name:'See all'})).toHaveLength(1);
- expect(view.getByRole('button').props.className).toContain('bg-[#F3F4F6]');
  await fireEvent.press(view.getByRole('button', {name:'See all'}));
  expect(mockNavigate).toHaveBeenCalledWith('HomeSectionCollection', expect.objectContaining({products:parivarProducts}));
 });

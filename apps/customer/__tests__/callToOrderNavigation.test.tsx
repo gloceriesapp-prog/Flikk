@@ -7,9 +7,8 @@ jest.mock('../src/utils/openLink', () => ({ openLink: jest.fn() }));
 jest.mock('../src/features/language/translate', () => ({ translateCopy: (text: string) => text, useLanguageRender: () => undefined }));
 jest.mock('../src/features/language/LocalizedText', () => ({ LocalizedText: jest.requireActual('react-native').Text }));
 
-it('replaces Buy again with the Pre-order shopping tab', () => {
-  expect(BOTTOM_NAV_TABS.map(tab => tab.id)).toEqual(['home', 'categories', 'pre-order']);
-  expect(BOTTOM_NAV_TABS[2].label).toBe('Pre-order');
+it('keeps the shopping bar to Home and Categories (Pre order is its own tile mode)', () => {
+  expect(BOTTOM_NAV_TABS.map(tab => tab.id)).toEqual(['home', 'categories', 'deal-zone']);
 });
 it('opens the requested phone number from the call button', async () => {
   const view = await render(<CallToOrderNavButton height={66} />);

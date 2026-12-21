@@ -4,20 +4,20 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { SUB_CATEGORY_SELECT, mapRowToSubCategory, type SubCategoryRow } from '@/lib/supabase/subcategories';
+import { toSubCategoryPatch } from '@/lib/subcategoryValidation';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
 export async function PATCH(request: Request, ctx: RouteContext<'/api/subcategories/[id]'>) {
   const { denied } = await requireAdmin();
   if (denied) return denied;
   const { id } = await ctx.params;
-  const body: { name?: string; imageUrl?: string | null } = await request.json();
 
   try {
-    if (!body.name || !body.name.trim()) throw new Error('Sub-category name is required.');
+    const patch = toSubCategoryPatch(await request.json());
 
     const { data, error } = await supabaseAdmin
       .from('sub_categories')
-      .update({ name: body.name.trim(), image_url: body.imageUrl?.trim() || null })
+      .update(patch)
       .eq('id', id)
       .select(SUB_CATEGORY_SELECT)
       .single();
@@ -25,7 +25,8 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/subcategor
 
     return NextResponse.json(mapRowToSubCategory(data as unknown as SubCategoryRow));
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not save changes.';
+    const duplicate = err && typeof err === 'object' && 'code' in err && err.code === '23505';
+    const message = duplicate ? 'That sub-category already exists under this category.' : err instanceof Error ? err.message : 'Could not save changes.';
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

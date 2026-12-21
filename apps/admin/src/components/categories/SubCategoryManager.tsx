@@ -1,165 +1,85 @@
 'use client';
 
-// Sub-category list for one category — EditCategoryModal's own section.
-// Self-contained (fetches, adds, updates, deletes on its own via
-// app/api/subcategories/*) so EditCategoryModal doesn't need to own this
-// state; only meaningful once a category actually has an id (a brand-new
-// category from AddCategoryModal has to be created first, then edited,
-// before it can carry sub-categories).
-//
-// Small photo cards, not name-only chips — a sub-category needs a real
-// image for CategoryDetailScreen's own sidebar tiles on the customer app
-// (SubCategorySidebarItem.tsx), same "add photo for this too" ask that
-// drove categories' own image field. Reuses ProductImageUpload with
-// bucket="category-images" (same bucket a top-level category's own photo
-// uses — a sub-category icon is the same kind of asset, not different
-// enough to warrant its own bucket).
-
-import { useCallback, useEffect, useState } from 'react';
-import { Image as ImageIcon, Plus, X } from '@/components/icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchSubCategories, type SubCategory } from '@/lib/supabase/subcategories';
-import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
+import { SubCategoryEditorRow } from './SubCategoryEditorRow';
 
-export function SubCategoryManager({ categoryId }: { categoryId: string }) {
-  const [subCategories, setSubCategories] = useState<SubCategory[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [newName, setNewName] = useState('');
+interface Props {
+  categoryId: string;
+  categoryName?: string;
+  subCategories?: SubCategory[];
+  onChange?: (rows: SubCategory[]) => void;
+}
+
+export function SubCategoryManager({ categoryId, categoryName, subCategories: supplied, onChange }: Props) {
+  const [localRows, setLocalRows] = useState<SubCategory[]>([]);
+  const [loading, setLoading] = useState(supplied === undefined);
   const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-
+  const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
+  const rows = (supplied ?? localRows).filter(row=>row.name!==categoryName);
   const load = useCallback(async () => {
-    try {
-      setSubCategories(await fetchSubCategories(categoryId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load sub-categories.');
-    } finally {
-      setLoading(false);
-    }
+    setLoading(true);
+    setError(null);
+    try { setLocalRows(await fetchSubCategories(categoryId)); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not load sub-categories.'); }
+    finally { setLoading(false); }
   }, [categoryId]);
 
   useEffect(() => {
-    Promise.resolve().then(load);
-  }, [load]);
+    if (supplied === undefined) void Promise.resolve().then(load);
+  }, [load, supplied]);
 
-  async function handleAdd() {
-    const trimmed = newName.trim();
-    if (!trimmed) return;
-
-    setAdding(true);
+  // Use the server response after saving, keeping existing IDs/product assignments.
+  async function mutate(id: string | null, method: 'POST' | 'PATCH' | 'DELETE', body?: object) {
+    if (mutationLock.current) return false;
+    mutationLock.current = true;
+    setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/subcategories', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ categoryId, name: trimmed, sortOrder: subCategories.length }),
+      const response = await fetch(`/api/subcategories${id ? `/${id}` : ''}`, {
+        method, headers: { 'Content-Type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {}),
       });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? 'Add failed.');
-      }
-      setNewName('');
-      await load();
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? 'Could not save sub-category.');
+      const next = method === 'DELETE' ? rows.filter((row) => row.id !== id)
+        : method === 'POST' ? [...rows, result as SubCategory]
+        : rows.map((row) => row.id === id ? result as SubCategory : row);
+      next.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+      setLocalRows(next);
+      onChange?.(next);
+      return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add sub-category — try again.');
+      setError(err instanceof Error ? err.message : 'Could not save sub-category.');
+      return false;
     } finally {
-      setAdding(false);
-    }
-  }
-
-  async function handleImageChange(sub: SubCategory, imageUrl: string) {
-    setBusyId(sub.id);
-    setError(null);
-    try {
-      const res = await fetch(`/api/subcategories/${sub.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: sub.name, imageUrl }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? 'Could not save photo.');
-      }
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save photo — try again.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleDelete(id: string) {
-    setBusyId(id);
-    setError(null);
-    try {
-      const res = await fetch(`/api/subcategories/${id}`, { method: 'DELETE' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? 'Delete failed.');
-      }
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete sub-category — try again.');
-    } finally {
-      setBusyId(null);
+      mutationLock.current = false;
+      setBusy(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">Sub-categories</p>
-
-      {!loading && subCategories.length === 0 && <p className="text-xs text-muted">No sub-categories yet.</p>}
-
-      <div className="flex flex-wrap gap-3">
-        {subCategories.map((sub) => (
-          <div key={sub.id} className="relative w-20">
-            <button
-              type="button"
-              onClick={() => handleDelete(sub.id)}
-              disabled={busyId === sub.id}
-              aria-label={`Remove ${sub.name}`}
-              className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-muted hover:text-danger disabled:opacity-40"
-            >
-              <X size={11} />
-            </button>
-
-            <ProductImageUpload imageUrl={sub.imageUrl} onChange={(imageUrl) => handleImageChange(sub, imageUrl)} bucket="category-images" />
-            <p className="mt-1 truncate text-center text-[11px] font-medium text-ink" title={sub.name}>
-              {sub.name}
-            </p>
-            {busyId === sub.id && <ImageIcon className="pointer-events-none absolute inset-0 m-auto animate-pulse text-muted" size={16} />}
-          </div>
-        ))}
+    <section className="flex flex-col gap-3" aria-label="Sub-categories">
+      <div>
+        <h3 className="text-sm font-semibold text-ink">Sub-categories <span className="text-muted">({rows.length})</span></h3>
+        <p className="mt-1 text-xs text-muted">Product filing groups for inventory. Manage the app’s eight category pages and their sidebar images from Categories.</p>
       </div>
-
-      <div className="flex gap-2">
-        <input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              handleAdd();
-            }
-          }}
-          placeholder="e.g. Fresh Vegetables"
-          aria-label="New sub-category name"
-          className="flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-        />
-        <button
-          type="button"
-          onClick={handleAdd}
-          disabled={!newName.trim() || adding}
-          className="flex items-center gap-1 rounded-xl border border-border px-3 py-2 text-sm font-medium text-ink-soft hover:bg-accent disabled:opacity-40"
-        >
-          <Plus size={14} />
-          Add
-        </button>
-      </div>
-      <p className="text-[11px] text-muted">Add the sub-category by name first, then tap its photo box above to upload an image.</p>
-
-      {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
-    </div>
+      {loading ? <p role="status" className="text-xs text-muted">Loading sub-categories…</p> : <>
+        {rows.length === 0 && <p className="text-xs text-muted">No sub-categories yet.</p>}
+        {rows.map((row) => <SubCategoryEditorRow key={`${row.id}:${row.name}:${row.imageUrl ?? ''}`}
+          subCategory={row} disabled={busy}
+          onSave={(name, imageUrl) => mutate(row.id, 'PATCH', { name, imageUrl: imageUrl || null })}
+          onDelete={() => { if (window.confirm(`Remove ${row.name}? Products must be moved first.`)) void mutate(row.id, 'DELETE'); }} />)}
+        <SubCategoryEditorRow disabled={busy} onSave={(name, imageUrl) => mutate(null, 'POST', {
+          categoryId, name, imageUrl: imageUrl || null,
+          sortOrder: rows.length ? Math.max(...rows.map((row) => row.sortOrder)) + 1 : 0,
+        })} />
+      </>}
+      {busy && <p role="status" className="text-xs text-muted">Saving…</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">
+        {error} {supplied === undefined && <button type="button" onClick={load} className="underline">Reload</button>}
+      </p>}
+    </section>
   );
 }

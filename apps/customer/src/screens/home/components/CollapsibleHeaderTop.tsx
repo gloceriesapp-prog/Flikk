@@ -61,9 +61,13 @@ interface Props {
   // dark text/icons on it (top-header/AppTopHeader.tsx's own note).
   light?: boolean;
   showWishlist?: boolean;
+  // Fold away on scroll (fixed measured height). Home passes false: its
+  // whole header already slides off, so the row just fits its content (a
+  // stale measurement, e.g. from the heading's intro wrap, left a gap).
+  collapse?: boolean;
 }
 
-export function CollapsibleHeaderTop({ scrollY, onChangeLocation, isClosed = false, light = false, showWishlist = true }: Props) {
+export function CollapsibleHeaderTop({ scrollY, onChangeLocation, isClosed = false, light = false, showWishlist = true, collapse = true }: Props) {
   const [contentHeight, setContentHeight] = useState(MAX_HEIGHT);
   const animatedStyle = useAnimatedStyle(() => {
     const progress = interpolate(scrollY.value, [0, COLLAPSE_DISTANCE], [0, 1], Extrapolation.CLAMP);
@@ -75,7 +79,7 @@ export function CollapsibleHeaderTop({ scrollY, onChangeLocation, isClosed = fal
   });
 
   return (
-    <Animated.View style={animatedStyle} className="gap-1 overflow-hidden">
+    <Animated.View style={collapse ? animatedStyle : { paddingTop: MAX_TOP_PADDING }} className="gap-1 overflow-hidden">
       {/* <EtaBadge minutes={PLACEHOLDER_ETA_MINUTES} /> */}
       <View className="flex-row items-center justify-between" onLayout={event => {
         const height = Math.max(MAX_HEIGHT, Math.ceil(event.nativeEvent.layout.height + MAX_TOP_PADDING));

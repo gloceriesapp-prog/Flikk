@@ -35,7 +35,7 @@ interface ApiCategorySection {
 
 export function useCategorySections() {
   return useQuery({
-    queryKey: ['category-sections'],
+    queryKey: ['category-sections','eight-pages-v1'],
     queryFn: async () => {
       const rows = await apiRequest<ApiCategorySection[]>('/category-sections', { auth: false });
       return rows.map(

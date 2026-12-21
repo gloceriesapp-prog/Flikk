@@ -1,12 +1,16 @@
+import { FlashList } from '@shopify/flash-list';
+import { headerBannerBackground } from '../header-theme/homeHeaderPalette';
+import { quickCategoryBannerImage } from '../../../../../../packages/home-content/quickCategoryBanners.js';
+import { useAppConfig } from '../../../api/appConfig';
+import { QuickCategoryHeaderBanner } from '../quick-category-banner/QuickCategoryHeaderBanner';
 import { homeReadinessScope } from '../loading/homeReadinessCache';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { HomeFeedReadiness } from '../loading/HomeFeedReadiness';
 import { useLocationStore } from '../../../store/useLocationStore';
-import { memo, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactElement } from 'react';
+import { memo, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactElement, type RefObject } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
-import { CategoryDeliveryNote, MEAT_CATEGORIES } from '../category-page/components/CategoryDeliveryNote';
 import { useManagedHomeSectionItems } from '../content/ManagedHomeTab';
 import { CHRISTMAS_CARDS_ID } from '../content/contracts';
 import type { HomeContentKey } from '../content/contracts';
@@ -23,14 +27,21 @@ import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import { useImageLookahead } from '../../../components/media/useImageLookahead';
 import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { HomeBrowseItem } from './homeBrowseTypes';
+import { TileViewContent } from '../app-tiles/views/TileViewContent';
+import type { TileView } from '../app-tiles/appTiles';
 
-interface ListProps { startupLoading?: boolean; onReady?: () => void; readinessKey: string; switching?: boolean; header: ReactElement; onScroll: ScrollHandlerProcessed; onResetScroll: () => void }
+const AnimatedFlashList = Animated.createAnimatedComponent(FlashList<HomeBrowseItem>);
+
+// Home keeps a handle on whichever list is showing (Back to top).
+export type HomeListHandle = { scrollToOffset: (params: { offset: number; animated?: boolean }) => void };
+interface ListProps { listRef?: RefObject<HomeListHandle | null>; useFlash?: boolean; startupLoading?: boolean; onReady?: () => void; readinessKey: string; switching?: boolean; header: ReactElement; onScroll: ScrollHandlerProcessed; onResetScroll: () => void }
 interface FeedProps extends ListProps {
   onSelectCategory: (id: string) => void;
   activeTab?: RemoteHomeTab;
   sweets: boolean;
   udupi: boolean;
   udupiTab?: RemoteHomeTab;
+  tileView?: TileView;
 }
 const sectionKey = (item: HomeBrowseItem) => item.key;
 const sectionImages = (item: HomeBrowseItem) => item.getImageUrls?.() ?? [];
@@ -50,7 +61,7 @@ function HomeBrowseList({ items, readinessKey, startupLoading, onReady, ...props
     {(ready, onLayout) => <HomeBrowseListContent {...props} readinessKey={readinessKey} items={items} ready={ready} onReadyLayout={onLayout} onHeaderLayout={onHeaderLayout} />}
   </HomeFeedReadiness>;
 }
-function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switching = false, ready, onReadyLayout, onHeaderLayout }: ListProps & {
+function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switching = false, useFlash = false, ready, onReadyLayout, onHeaderLayout, listRef }: ListProps & {
   items: HomeBrowseItem[]; ready: boolean; onReadyLayout: () => void; onHeaderLayout: (event: LayoutChangeEvent) => void;
 }) {
   const headerHeight = useContext(HomeHeaderHeightContext);
@@ -60,15 +71,21 @@ function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switchi
   const renderSection = useCallback(({ item, index }: { item: HomeBrowseItem; index: number }) => (
     <View accessibilityElementsHidden={!ready && index > 0} importantForAccessibility={!ready && index > 0 ? 'no-hide-descendants' : 'auto'}><ImageRequestPriorityBoundary priority={parentPriority === 'low' || !visibleIndices.has(index) ? 'low' : 'high'}>{item.node}</ImageRequestPriorityBoundary></View>
   ), [visibleIndices, parentPriority, ready]);
-  const tint = useHeaderTint();
+  // The header's bottom colour, so no lighter seam shows under it.
+  const tint = useHeaderTint('bottom');
   const spacerStyle = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
   const spacer = useMemo(() => <Animated.View style={[{ height: headerHeight }, spacerStyle]} />, [headerHeight, spacerStyle]);
-  return <Animated.FlatList style={{ flex: 1,backgroundColor:'#FFFFFF' }} data={rows} keyExtractor={sectionKey} renderItem={renderSection}
-    onLayout={onReadyLayout} scrollEnabled={ready}
-    onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={viewabilityConfig}
-    initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50}
-    removeClippedSubviews={false} ListFooterComponent={FOOTER} ListHeaderComponent={spacer}
-    stickyHeaderIndices={[1]} onScroll={onScroll} scrollEventThrottle={16} bounces={false} overScrollMode="never" />;
+  const common = {
+    style: { flex: 1, backgroundColor: '#FFFFFF' }, data: rows, keyExtractor: sectionKey, renderItem: renderSection,
+    onLayout: onReadyLayout, scrollEnabled: ready, onViewableItemsChanged, viewabilityConfig,
+    ListFooterComponent: FOOTER, ListHeaderComponent: spacer, onScroll,
+    scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' as const,
+  };
+  // Pin the category row (rows[0]). FlatList counts ListHeaderComponent as
+  // index 0, so it needs [1]; FlashList counts data rows only, so [0].
+  // The animated wrappers' ref types differ per list; both expose scrollToOffset.
+  return useFlash ? <AnimatedFlashList ref={listRef as never} {...common} getItemType={sectionKey} stickyHeaderIndices={[0]} drawDistance={250} maintainVisibleContentPosition={{ disabled: true }} />
+    : <Animated.FlatList ref={listRef as never} {...common} stickyHeaderIndices={[1]} initialNumToRender={2} windowSize={2} maxToRenderPerBatch={1} updateCellsBatchingPeriod={30} removeClippedSubviews={false} />;
 }
 
 // These observers exist only while All is visible; hidden modes do not keep
@@ -79,23 +96,25 @@ function AllFeed({ onSelectCategory, ...list }: ListProps & { onSelectCategory: 
 }
 
 function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: HomeContentKey; tab?: RemoteHomeTab; udupi: boolean }) {
-  const sections = useManagedHomeSectionItems(tabKey);
+  // Fresh shows its admin posters inside its card carousel, not stacked.
+  const sections = useManagedHomeSectionItems(tabKey, tabKey === 'fresh' ? tab?.banners : undefined);
   const items = useMemo(() => {
     const rows: HomeBrowseItem[] = [];
+    if (tab && !udupi && (tabKey !== 'festivals' || !tab.festival?.enabled)) rows.push({ key: 'quick-category-header-banner', getImageUrls: () => tab.headerImageUrl ? [tab.headerImageUrl] : [], node: <QuickCategoryHeaderBanner tab={tab} /> });
     if (udupi) rows.push({ key: 'udupi-welcome', getImageUrls: () => [tab?.headerImageUrl || UDUPI_WELCOME_IMAGE], node: <UdupiWelcomeBanner imageUrl={tab?.headerImageUrl} /> });
-    if (tabKey === 'meat') rows.push({ key: 'delivery-note', node: <CategoryDeliveryNote categories={MEAT_CATEGORIES} /> });
     if (tabKey === 'festivals' && tab?.festival?.enabled) {
       const festival = tab.festival;
-      if (festival.bannerImageUri) rows.push({ key: 'festival-welcome', getImageUrls: () => [festival.bannerImageUri!], node: <FestivalBanner uri={festival.bannerImageUri} label={festival.title} backgroundColor={festival.backgroundColor} /> });
+      if (tab.headerImageUrl || festival.bannerImageUri) rows.push({ key: 'festival-welcome', getImageUrls: () => [tab.headerImageUrl || festival.bannerImageUri!], node: <FestivalBanner uri={tab.headerImageUrl || festival.bannerImageUri!} label={festival.title} backgroundColor={headerBannerBackground(tab)} /> });
+      else rows.push({ key: 'quick-category-header-banner', node: <QuickCategoryHeaderBanner tab={tab} /> });
       rows.push(...sections.filter(section => section.key === CHRISTMAS_CARDS_ID));
       rows.push({ key: 'festival-greeting', node: <View style={{ backgroundColor: festival.backgroundColor }}><FestivalGreetingPanel festival={festival} /></View> });
     }
-    if (tab && tabKey !== 'festivals' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', getImageUrls: () => tab.banners.map(banner => banner.imageUrl), node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
+    if (tab && tabKey !== 'festivals' && tabKey !== 'fresh' && !tabKey.startsWith('custom-')) rows.push({ key: 'tab-extras', getImageUrls: () => tab.banners.map(banner => banner.imageUrl), node: <HomeTabExtras tab={tab} showCategoryTiles={false} categoryStyle={tabKey === 'meat' ? 'meat' : 'default'} /> });
     rows.push(...sections.filter(section => tabKey !== 'festivals' || !tab?.festival?.enabled || section.key !== CHRISTMAS_CARDS_ID));
     if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
     return rows;
   }, [sections, tab, tabKey, udupi]);
-  return <HomeBrowseList {...list} items={items} />;
+  return <HomeBrowseList {...list} items={items} useFlash={tabKey !== 'festivals'} />;
 }
 
 function SweetsFeed({ tab, ...list }: ListProps & { tab?: RemoteHomeTab }) {
@@ -105,10 +124,18 @@ function SweetsFeed({ tab, ...list }: ListProps & { tab?: RemoteHomeTab }) {
 
 const SWITCHING_ITEMS: HomeBrowseItem[] = [{ key: 'tab-switching', node: <HomeTabSkeleton testID="home-tab-switching" /> }];
 
-export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, udupi, udupiTab, onSelectCategory, ...list }: FeedProps) {
-  const tab = udupi ? udupiTab : activeTab;
+export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, udupi, udupiTab, tileView, onSelectCategory, ...list }: FeedProps) {
+  const { copy } = useAppConfig();
+  const tileItems = useMemo(() => tileView ? [{ key: `tile-${tileView}`, node: <TileViewContent view={tileView} /> }] : [], [tileView]);
+  const sourceTab = udupi ? udupiTab : activeTab;
+  const banner = quickCategoryBannerImage(copy, sourceTab ?? { id: 'builtin-sweets', name: 'Sweets' });
+  const tab = useMemo(() => sourceTab && banner ? { ...sourceTab, headerImageUrl: banner } : sourceTab, [sourceTab, banner]);
   const kind = tab ? homeCategoryKind(tab) : undefined;
-  if (kind === 'sweets' || (!tab && sweets)) return <SweetsFeed key={tab?.id ?? 'sweets'} {...list} tab={tab} />;
+  // Release the old shelves before preparing a different destination. Otherwise
+  // their query/context updates can block the selected tile's first paint.
+  if (list.switching) return <HomeBrowseList key="switching" {...list} items={SWITCHING_ITEMS} />;
+  if (tileView) return <HomeBrowseList key={`tile:${tileView}`} {...list} items={tileItems} />;
+  if (kind === 'sweets' || (!tab && sweets)) return <SweetsFeed key={tab?.id ?? 'sweets'} {...list} tab={tab ?? (banner ? { id: 'builtin-sweets', name: 'Sweets', headerImageUrl: banner, tiles: [], banners: [] } : undefined)} />;
   const tabKey: HomeContentKey | undefined = tab?.contentKey?.startsWith('custom-')
     ? tab.contentKey as HomeContentKey
     : udupi && (!tab || kind === 'regional') ? 'regional'
@@ -117,6 +144,7 @@ export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, 
     : kind === 'festival' || kind === 'festivals' ? 'festivals' : undefined;
   if (tabKey) return <ManagedFeed key={`${udupi ? 'udupi' : 'category'}:${tab?.id ?? tabKey}`} {...list} tabKey={tabKey} tab={tab} udupi={udupi} />;
   if (tab) return <HomeBrowseList key={tab.id} {...list} items={[
+    ...(!udupi ? [{ key: 'quick-category-header-banner', getImageUrls: () => tab.headerImageUrl ? [tab.headerImageUrl] : [], node: <QuickCategoryHeaderBanner tab={tab} /> }] : []),
     ...(udupi ? [{ key: 'udupi-welcome', getImageUrls: () => [tab.headerImageUrl || UDUPI_WELCOME_IMAGE], node: <UdupiWelcomeBanner imageUrl={tab.headerImageUrl} /> }] : []),
     { key: tab.id, getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeCategoryContent tab={tab} /> },
   ]} />;

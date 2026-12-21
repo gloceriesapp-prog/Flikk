@@ -1,5 +1,6 @@
+import { useSendRouteStore } from '../../features/send-route/store';
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../features/language/translate";
+import { translateCopy, translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { NetbankingBankPicker } from './components/NetbankingBankPicker';
 import type { NetbankingBank } from '../../api/payments';
@@ -17,6 +18,7 @@ import type { AppStackParamList } from '../../navigation/types';
 import { PaymentMethodList } from './components/PaymentMethodList';
 import type { PaymentMethod } from '../../payments/paymentMethod';
 import { usePaymentAvailability } from '../../payments/usePaymentAvailability';
+import { cardSdkAvailable } from '../../payments/card/cardPayment';
 import { useAuthStore } from '../../store/useAuthStore';
 import { AccountPageHeader } from '../../components/AccountPageHeader';
 import { IconlyArrowLeft } from '../../components/icons/iconly';
@@ -27,6 +29,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'PaymentMethod'>;
 function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
   useLanguageRender();
   const fromProfile = route.params.source === 'profile';
+  const fromSend = route.params.source === 'send';
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [bankPickerVisible, setBankPickerVisible] = useState(false);
@@ -56,12 +59,24 @@ function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
     }
     setError('');
     if (!(method === 'cod' ? allowed.cod : allowed.online)) return;
+    if (fromSend) {
+      const accepted = route.params.sendRevision !== undefined && useSendRouteStore.getState().choosePayment(route.params.sendRevision, {
+        method, bank: method === 'netbanking' ? bank : undefined,
+        wallet: (method === 'wallet:mobikwik' || method === 'wallet:olamoney') && contact ? { method, contact } : undefined,
+      });
+      if (!accepted) { setError('Your delivery details changed. Go back and review them.'); return; }
+      selectionSent.current = true;
+      navigation.goBack();
+      return;
+    }
     selectionSent.current = true;
     // Selection only: Cart shows the chosen method and owns Place order.
     navigation.popTo('Cart', {
       selectedPaymentMethod: method,
       selectedNetbankingBank: method === 'netbanking' ? bank : undefined,
       selectedWallet: (method === 'wallet:mobikwik' || method === 'wallet:olamoney') && contact ? { method, contact } : undefined,
+      // Add New Card goes straight to the card form over the cart.
+      ...(method === 'card' && cardSdkAvailable() ? { openAddCard: Date.now() } : {}),
     }, { merge: true });
   }
   return (
@@ -71,9 +86,9 @@ function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
           <AccountPageHeader title={translateUI("ui.16d26116c2f4536e", undefined, "Payment methods")} backLabel="Back to profile" onBack={() => navigation.goBack()} />
         </View>
       ) : (
-        <View className="bg-white px-4 pb-3 pt-safe-offset-2">
+        <View className="px-4 pb-2 pt-safe-offset-2">
           <View className="flex-row items-center gap-3">
-            <Pressable onPress={() => navigation.goBack()} accessibilityLabel={translateUI("ui.3f1098bd0f498a60", undefined, "Back to cart")} accessibilityRole="button"
+            <Pressable onPress={() => navigation.goBack()} accessibilityLabel={fromSend ? translateCopy("Back to delivery review") : translateUI("ui.3f1098bd0f498a60", undefined, "Back to cart")} accessibilityRole="button"
               className="h-11 w-11 items-center justify-center rounded-full bg-white">
               <IconlyChevronLeft size={24} color="#111111" />
             </Pressable>
@@ -83,8 +98,9 @@ function CartOrProfilePaymentMethodScreen({ route, navigation }: Props) {
           </View>
         </View>
       )}
-      <KeyboardAwareScrollView className="flex-1" contentContainerClassName="gap-3 px-5 pb-8 pt-4" bottomOffset={40}>
+      <KeyboardAwareScrollView className="flex-1" contentContainerClassName="gap-3 px-4 pb-8 pt-2" bottomOffset={40}>
         {!fromProfile && Platform.OS === 'android' && paymentAvailabilityLoaded && !directUpiAvailable && allowed.online && <Text className="text-sm text-ink/60">{translateUI("ui.46cdcb2a33fa1d31", undefined, "UPI app payments are unavailable in this test environment. Choose another payment method.")}</Text>}
+        {fromSend && <Text className="text-sm font-semibold text-ink/60">{translateCopy("Send payments are coming soon. No payment will be taken.")}</Text>}
         {!!error && <Text className="text-red-600">{error}</Text>}
         {saving && <Text className="text-ink/60">{translateUI("ui.36bd69acb2dff3f2", undefined, "Saving your preference…")}</Text>}
         <View pointerEvents={saving ? "none" : "auto"}>

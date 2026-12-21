@@ -66,3 +66,13 @@ it('switches the outlined cart plus to white quantity text on its filled selecte
  expect(view.getByRole('button',{name:'Increase quantity of Milk'})).toBeTruthy();
  expect(view.getByRole('button',{name:'Decrease quantity of Milk'})).toBeTruthy();
 });
+
+it('uses the outlined ADD treatment for category cards while retaining the guarded cart action', async () => {
+ const onAdd = jest.fn();
+ const view = await render(<ProductCardCartControl name="Milk" compact outlined quantity={0} chooseOptions={false} onAdd={onAdd} onIncrement={jest.fn()} onDecrement={jest.fn()} />);
+ expect(view.getByText('ADD')).toHaveStyle({ color: '#F81947' });
+ await fireEvent.press(view.getByRole('button', { name: 'Add Milk to cart' }), { stopPropagation: jest.fn() });
+ expect(onAdd).toHaveBeenCalledTimes(1);
+ await view.rerender(<ProductCardCartControl name="Milk" compact outlined disabled quantity={0} chooseOptions={false} onAdd={onAdd} onIncrement={jest.fn()} onDecrement={jest.fn()} />);
+ expect(view.getByRole('button', { name: 'Add Milk to cart' })).toBeDisabled();
+});

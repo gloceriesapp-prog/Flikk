@@ -18,3 +18,6 @@ export const APP_FONT_FILES = {
   [APP_FONT.bold]: require('../../assets/fonts/Figtree-Bold.ttf'),
   [APP_FONT.extrabold]: require('../../assets/fonts/Figtree-ExtraBold.ttf'),
 } as const;
+
+// Managed shelves share the released Figtree families with the rest of the app.
+export const MANAGED_FONT = APP_FONT;

@@ -42,6 +42,8 @@ export async function pollOrderPaid(target: PaymentTarget, deadlineMs = paymentC
         if (signal?.aborted) return false;
         if (recovery.state === 'paid') return true;
         if (recovery.state === 'cancelled' || recovery.state === 'expired') return false;
+        // The attempt failed at the bank: stop waiting and let the customer retry.
+        if (recovery.state === 'unpaid' && recovery.lastAttemptFailed) return false;
       } catch {
         // Temporary connection errors keep the saved order and retry within
         // this same budget; restart recovery still comes from backend state.

@@ -1,14 +1,18 @@
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import {
   translateCopy,
-  translateUI,
   useLanguageRender,
 } from '../../../features/language/translate';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { createContext, useContext, useState } from 'react';
+import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppImage } from '../../../components/AppImage';
+import { SectionViewAll } from './SectionViewAll';
 import { useSectionHeading } from '../section-heading/SectionHeadingScope';
+
+// Inside a Home designed band the band draws the heading on its colour, so
+// the section's own title steps aside.
+export const BandHeadingContext = createContext(false);
 
 export const SECTION_TITLE_TEXT_CLASS =
   'text-[20px] leading-[24px] font-bold tracking-tight text-black';
@@ -20,11 +24,15 @@ export function SectionTitle({
   subtitle,
   imageUrl,
   onSeeAll,
+  textColor,
+  showAction = true,
 }: {
   children: React.ReactNode;
   subtitle?: string | null;
   imageUrl?: string;
   onSeeAll?: () => void;
+  textColor?: string;
+  showAction?: boolean;
 }) {
   useLanguageRender();
   const { settings, action } = useSectionHeading();
@@ -34,7 +42,9 @@ export function SectionTitle({
   const sub = rawSub ? translateCopy(rawSub) : undefined;
   const image = settings?.imageUrl || imageUrl;
   const [failed, setFailed] = useState<string>();
-  const open = settings?.showSeeAll === false ? undefined : (onSeeAll ?? action);
+  const inBand = useContext(BandHeadingContext);
+  const open = !showAction || settings?.showSeeAll === false ? undefined : (onSeeAll ?? action);
+  if (inBand) return null;
   return (
     <View className="mb-5 flex-row items-center gap-2 px-4">
       {image && failed !== image ? (
@@ -54,37 +64,20 @@ export function SectionTitle({
         </LinearGradient>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" numberOfLines={2} className={SECTION_TITLE_TEXT_CLASS}>
+        <Text accessibilityRole="header" numberOfLines={2} className={SECTION_TITLE_TEXT_CLASS} style={textColor ? { color: textColor } : undefined}>
           {title}
         </Text>
         {sub ? (
           <Text
             numberOfLines={2}
+            style={textColor ? { color: textColor } : undefined}
             className="mt-1 text-[13.5px] leading-[18px] font-medium text-[#6E7178]"
           >
             {sub}
           </Text>
         ) : null}
       </View>
-      {open ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={translateUI('home.section.seeAll', undefined, 'See all')}
-          onPress={open}
-          hitSlop={4}
-          style={{
-            minHeight: 44,
-            minWidth: 52,
-            maxWidth: '30%',
-            justifyContent: 'center',
-            alignItems: 'flex-end',
-          }}
-        >
-          <Text className="text-[16px] font-semibold text-[#174EA6]">
-            {translateUI('home.section.seeAll', undefined, 'See all')}
-          </Text>
-        </Pressable>
-      ) : null}
+      {open ? <SectionViewAll onPress={open} /> : null}
     </View>
   );
 }

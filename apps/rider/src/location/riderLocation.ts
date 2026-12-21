@@ -44,7 +44,11 @@ export async function hasLocationPermission(): Promise<boolean> {
 export async function getCurrentCoordinates(): Promise<Coordinates | null> {
   const granted = await hasLocationPermission();
   if (!granted) return null;
-  const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  // Customers watch this point on Track Order: a fresh precise cached fix if
+  // there is one, otherwise a High-accuracy read (Balanced was ~100 m and
+  // made the rider jump around the map).
+  const last = await Location.getLastKnownPositionAsync({ maxAge: 15_000, requiredAccuracy: 50 }).catch(() => null);
+  const position = last ?? await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
   return { latitude: position.coords.latitude, longitude: position.coords.longitude };
 }
 

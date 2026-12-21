@@ -1,3 +1,4 @@
+import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
 import { CatalogueSweetImage, CatalogueSweetButton, useSweetsShelf } from '../catalogue/SweetsCatalogue';
 import { useState } from 'react';
@@ -87,6 +88,8 @@ export function CrunchCornerSection() {
       style={{ backgroundColor: '#EAD5AB', paddingTop: 24, marginBottom: 28 }}
     >
       <View className="mb-5 px-4">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"
           className="text-[27px] font-bold leading-[33px] text-[#3D260F]"
@@ -96,6 +99,9 @@ export function CrunchCornerSection() {
         <Text className="mt-2 text-[14px] font-medium leading-[19px] text-[#705034]">
           {translateCopy('Because sweet needs salty')}
         </Text>
+      </View>
+          <SectionHeadingAction />
+        </View>
       </View>
       <ScrollView
         horizontal

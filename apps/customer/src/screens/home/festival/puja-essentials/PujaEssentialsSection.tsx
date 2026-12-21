@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { View } from 'react-native';
@@ -20,7 +21,7 @@ export function PujaEssentialsSection({ title = 'Puja essentials' }: Props) {
   const { products, previewOnly, hasMore, hasLocation, isLoading, isError, retry } = usePujaEssentials();
 
   return (
-    <View className="pt-8">
+    <ProductTitleLayout products={products}><View className="pt-8">
       <SectionTitle>{title}</SectionTitle>
       {products.length > 0 ? (
         <View className="px-3">
@@ -47,6 +48,6 @@ export function PujaEssentialsSection({ title = 'Puja essentials' }: Props) {
           emptyMessage="Not listed nearby yet."
         />
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

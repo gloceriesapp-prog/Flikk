@@ -44,8 +44,8 @@ export function RiderTipCard(){
  const custom=tip>0&&!OPTIONS.some(option=>option.amount===tip);
  return <View style={styles.card}>
   <View style={styles.heading}>
-   <View style={styles.copy}><Text accessibilityRole="header" style={styles.title}>{translateCopy('Tip your delivery partner')}</Text>
-    <Text style={styles.subtitle}>{translateCopy('Your kindness means a lot! 100% of your tip goes directly to your delivery partner.')}</Text></View>
+   <View style={styles.copy}><Text accessibilityRole="header" style={styles.title}>{translateCopy('A thank-you for your rider')}</Text>
+    <Text style={styles.subtitle}>{translateCopy('Tips are optional. Your delivery partner receives 100% of the amount.')}</Text></View>
    <DeliveryPartnerArtwork/>
   </View>
   <View style={styles.options}>

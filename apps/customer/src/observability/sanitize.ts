@@ -1,7 +1,25 @@
-// Avoid transmitting phone numbers, emails, bearer credentials or query strings
-// from error messages. Request bodies, user identities and breadcrumbs are dropped.
+// Luhn checksum over a digit string (card numbers pass it; most other ids don't).
+export function passesLuhn(digits: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return digits.length > 0 && sum % 10 === 0;
+}
+
+// A 12–19 digit run (spaces or dashes allowed between digits) that passes Luhn
+// looks like a card number: never send it anywhere, whatever field it is in.
+export function scrubCardNumbers(value: string): string {
+  return value.replace(/\d(?:[ -]?\d){11,18}/g, (run) => (passesLuhn(run.replace(/\D/g, '')) ? '[card]' : run));
+}
+
+// Avoid transmitting card numbers, phone numbers, emails, bearer credentials or
+// query strings from error messages. Request bodies, user identities and
+// breadcrumbs are dropped.
 export function sanitizeErrorText(value: string): string {
-  return value.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+  return scrubCardNumbers(value).replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[token]')
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')
     .replace(/\+?\d[\d ()-]{8,}\d/g, '[phone]')

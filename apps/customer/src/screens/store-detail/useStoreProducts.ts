@@ -54,6 +54,7 @@ export function useStoreProducts(storeId: string, filters: StoreProductFilters) 
     enabled: !!storeId && filters.category !== 'all', staleTime: 60_000,
   });
   const products = useMemo(() => storeCatalogueProducts(query.data?.pages ?? [], storeId), [query.data?.pages, storeId]);
+
   return { ...query, products,
     categories: [{ id: 'all', label: 'All' }, ...(categoriesQuery.data ?? [])],
     subcategories: subcategoriesQuery.data ?? [], categoriesQuery, subcategoriesQuery };

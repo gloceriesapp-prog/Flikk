@@ -85,7 +85,7 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
 
         <View className="flex-1 bg-white">
           <ScrollView contentContainerClassName="px-5 pb-10 pt-5">
-            <Text className="mb-4 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{translateUI("ui.9cc88a845ccc9ea5", undefined, "You might also need")}</Text>
+            <Text className="mb-4 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{translateUI("cart.recommendations.heading", undefined, "More picks for your basket")}</Text>
 
             <View className="flex-row flex-wrap gap-x-2.5 gap-y-5">
               {candidates.map((product) => (

@@ -358,10 +358,10 @@ export function AddProductModal({
             className={FIELD_CLASS}
             aria-label="Product badge"
           >
-            <option value="">No product badge</option>
-            {FRESHNESS_TAG_PRESETS.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
+            <option value="">None</option>
+            {FRESHNESS_TAG_PRESETS.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>

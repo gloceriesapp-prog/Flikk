@@ -69,6 +69,7 @@ jobs:
               - 'apps/admin/**'
               - 'apps/partner-dashboard/**'
               - 'apps/landing/**'
+              - 'apps/catalogue/**'
 
   backend:
     needs: changes
@@ -272,7 +273,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        app: [admin, partner-dashboard, landing]
+        app: [admin, partner-dashboard, landing, catalogue]
     defaults:
       run:
         working-directory: apps/${{ matrix.app }}
@@ -301,6 +302,9 @@ jobs:
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npx eslint src
+      - name: Test catalogue review rules
+        if: matrix.app == 'catalogue'
+        run: npm test
       # Full build — CI must prove a deployable bundle, not just types/lint.
       # Use each app's own `build` script (admin needs `next build --webpack` for
       # its raw backend/src/*.ts `.js`->`.ts` imports; others are plain next build).

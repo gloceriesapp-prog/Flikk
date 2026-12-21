@@ -34,9 +34,17 @@ export async function fetchSubCategories(categoryId: string): Promise<SubCategor
   const { data, error } = await supabase
     .from('sub_categories')
     .select(SUB_CATEGORY_SELECT)
-    .eq('category_id', categoryId)
+    .eq('category_id', categoryId).eq('is_active',true)
     .order('sort_order')
     .order('name');
+  if (error) throw error;
+  return (data as SubCategoryRow[]).map(mapRowToSubCategory);
+}
+
+// One read for the Categories page, rather than one request per parent card.
+export async function fetchAllSubCategories(): Promise<SubCategory[]> {
+  const { data, error } = await supabase.from('sub_categories')
+    .select('id,category_id,name,image_url,sort_order,categories!inner(is_active)').eq('is_active',true).eq('categories.is_active',true).order('sort_order').order('name');
   if (error) throw error;
   return (data as SubCategoryRow[]).map(mapRowToSubCategory);
 }
@@ -82,6 +90,7 @@ export async function fetchCatalogueTree(): Promise<CatalogueTreeCategory[]> {
   const { data, error } = await supabase
     .from('categories')
     .select('id, name, sub_categories(id, name, sort_order)')
+    .eq('is_active',true).eq('sub_categories.is_active',true)
     .order('sort_order')
     .order('name');
   if (error) throw error;

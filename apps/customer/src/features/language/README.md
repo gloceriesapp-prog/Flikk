@@ -1,8 +1,13 @@
 # Customer localization
 
-English is the source language. Supported codes: `en`, `kn`, `tcy`, `hi`.
-Tulu uses Kannada script. Language selection is local/offline first; signed-in
-preferences synchronize to the account without changing product/cart identity.
+The customer app offers **English and Kannada only** (`CUSTOMER_LOCALES` in
+`store.ts`; a saved/remote `tcy` maps to `kn`, `hi` to `en`). Choosing Kannada
+changes **product titles only** (`ContentText`/`useContentText`, entity
+`product`, field `name`). All app copy, categories, Home sections and
+descriptions stay English, and text keeps the caller's size and line height:
+`LocalizedText` swaps only the font family, and only for strings that contain
+Kannada script. Selection is local/offline first; signed-in preferences sync to
+the account. The shared package/backend/admin still model all four codes.
 
 Structure:
 - `packages/localization`: pure shared contracts, bundled UI JSON and formatting.

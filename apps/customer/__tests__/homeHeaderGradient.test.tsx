@@ -1,5 +1,6 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
+import { HOME_TAB_PALETTES } from '../src/screens/home/header-theme/homeHeaderPalette';
 import { HomeHeaderGradient } from '../src/screens/home/header-theme/HomeHeaderGradient';
 import { CategoryRowGradient } from '../src/screens/home/header-theme/CategoryRowGradient';
 import { HOME_HEADER_COLOR, useHomeHeaderThemeStore } from '../src/screens/home/header-theme/homeHeaderTheme';
@@ -31,8 +32,8 @@ beforeEach(() => { useHomeHeaderThemeStore.setState({ color: HOME_HEADER_COLOR }
 
 it('paints one native surface using the shared header tint', async () => {
   const view = await render(<HomeHeaderGradient />);
-  expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#65BCE3');
-  expect(view.getByTestId('home-header-sky').props.colors).toEqual(['#65BCE3', '#9DD9EF']);
+  expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#6BB353');
+  expect(view.getByTestId('home-header-sky').props).toMatchObject({ colors: ['#6BB353', '#288237', '#288237'], locations: [0, 0.42, 1], start: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } });
   expect(view.queryByTestId('home-header-gradient-previous')).toBeNull();
   await act(() => useHomeHeaderThemeStore.getState().setColor('#F07AAE'));
   expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#F07AAE');
@@ -43,6 +44,13 @@ it('keeps the category gradient below the solid top header', async () => {
   expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#72C150');
   const row = await render(<CategoryRowGradient scrollY={{ value: 0 } as never} />);
   expect(row.getByTestId('category-row-gradient').props).toMatchObject({ colors: ['#72C150', '#A6DA87', '#E5FAD6'], locations: [0, 0.45, 1] });
-  await act(() => useHomeHeaderThemeStore.getState().setColor('#FF5200'));
+  await act(() => useHomeHeaderThemeStore.getState().setColor('#FDEE00'));
   expect(row.queryByTestId('category-row-gradient')).toBeNull();
+});
+
+it('paints the Meat header gradient except on Android, which keeps a solid background', async () => {
+  useHomeHeaderThemeStore.getState().setColor(HOME_TAB_PALETTES.meat.header);
+  const view = await render(<HomeHeaderGradient />);
+  if (Platform.OS === 'android') expect(view.queryByTestId('home-header-sky')).toBeNull();
+  else expect(view.getByTestId('home-header-sky').props).toMatchObject({ colors: ['#A8152C', '#C32235', '#D83841'], locations: [0, 0.5, 1] });
 });

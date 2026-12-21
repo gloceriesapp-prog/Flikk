@@ -5,6 +5,7 @@ import { translateUI , useLanguageRender} from "../../../features/language/trans
 import { memo, useLayoutEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { APP_FONT } from '../../../theme/fonts';
+import { tapHaptic } from '../../../utils/haptics';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { CART_CONTROL_DURATION } from './image-area/notchedCardGeometry';
 
@@ -15,8 +16,12 @@ interface Props {
   compact: boolean;
   disabled?: boolean;
   iconOnly?: boolean;
+  outlined?: boolean;
   /** Corner radius of the square icon-only box (defaults to ADD_BOX_RADII). */
   iconRadius?: number;
+  iconColor?: string;
+  accentColor?: string;
+  surfaceColor?: string;
   addWidth?: number;
   pillWidth?: number;
   animatedWidth?: SharedValue<number>;
@@ -41,7 +46,7 @@ export const COMPACT_ADD_HEIGHT = 34;
 // every corner reads as the same clean curve.
 export const ADD_BOX_RADII = { borderRadius: 12, overflow: 'hidden' } as const;
 
-export const ProductCardCartControl = memo(function ProductCardCartControl({ name, quantity, chooseOptions, compact, iconOnly = false, iconRadius, disabled = false, addWidth: suppliedAddWidth, pillWidth: suppliedPillWidth, animatedWidth: sharedWidth, optionsLabel, onAdd, onIncrement, onDecrement }: Props) {
+export const ProductCardCartControl = memo(function ProductCardCartControl({ name, quantity, chooseOptions, compact, iconOnly = false, outlined = false, iconRadius, iconColor, accentColor = BRAND, surfaceColor = '#FFFFFF', disabled = false, addWidth: suppliedAddWidth, pillWidth: suppliedPillWidth, animatedWidth: sharedWidth, optionsLabel, onAdd, onIncrement, onDecrement }: Props) {
   useLanguageRender();
   const expanded = !disabled && quantity > 0 && !chooseOptions;
   const strip = !disabled && !expanded && optionsLabel ? OPTIONS_STRIP : 0;
@@ -60,29 +65,29 @@ export const ProductCardCartControl = memo(function ProductCardCartControl({ nam
   // 44 pt touch target around the shorter box.
   const hitSlop = { top: Math.max(0, (44 - height) / 2), bottom: Math.max(0, (44 - height) / 2), left: 4, right: 4 };
 
-  return <Animated.View style={[{ height }, styles.lift, ADD_BOX_RADII, iconRadius != null && { borderRadius: iconRadius }, animatedStyle]}>
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: disabled ? '#F1F2F4' : iconOnly && !expanded ? '#FFFFFF' : BRAND }]} />
+  return <Animated.View style={[{ height }, styles.lift, { backgroundColor: surfaceColor }, ADD_BOX_RADII, iconRadius != null && { borderRadius: iconRadius }, animatedStyle]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: disabled ? '#F1F2F4' : (iconOnly || outlined) && !expanded ? surfaceColor : accentColor }]} />
     {expanded ? <View style={[styles.row, { paddingHorizontal: 3 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: name}, "Decrease quantity of {value1}")}
-        onPress={event => { event.stopPropagation(); onDecrement(); }} hitSlop={hitSlop}
+        onPress={event => { event.stopPropagation(); tapHaptic(); onDecrement(); }} hitSlop={hitSlop}
         style={styles.step} onPressIn={onPressIn} onPressOut={onPressOut}>
         <QuantityGlyph minus size={15} />
       </Pressable>
       <Text accessibilityLiveRegion="polite" style={styles.quantity}>{quantity}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: name}, "Increase quantity of {value1}")}
-        onPress={event => { event.stopPropagation(); onIncrement(); }} hitSlop={hitSlop}
+        onPress={event => { event.stopPropagation(); tapHaptic(); onIncrement(); }} hitSlop={hitSlop}
         style={styles.step} onPressIn={onPressIn} onPressOut={onPressOut}>
         <QuantityGlyph size={15} />
       </Pressable>
     </View> : <Pressable disabled={disabled} accessibilityState={{ disabled }} accessibilityRole="button" accessibilityLabel={translateUI("ui.909a6fd7305d3d1f", {value1: name}, "Add {value1} to cart")}
-      onPress={event => { event.stopPropagation(); if (!disabled) onAdd(); }} style={styles.add} hitSlop={hitSlop}
+      onPress={event => { event.stopPropagation(); if (!disabled) { tapHaptic(); onAdd(); } }} style={styles.add} hitSlop={hitSlop}
       onPressIn={disabled ? undefined : onPressIn} onPressOut={disabled ? undefined : onPressOut}>
-      <View style={styles.addMain}>{iconOnly ? <QuantityGlyph size={19} color={disabled ? '#9297A0' : BRAND} /> : <Text style={[styles.addLabel, disabled && styles.disabledLabel]} numberOfLines={1}>{translateUI('ui.product_card_add', undefined, 'ADD')}</Text>}</View>
+      <View style={styles.addMain}>{iconOnly ? <QuantityGlyph size={19} color={disabled ? '#9297A0' : iconColor ?? accentColor} /> : <Text style={[styles.addLabel, outlined && { color: accentColor }, disabled && styles.disabledLabel]} numberOfLines={1}>{translateUI('ui.product_card_add', undefined, 'ADD')}</Text>}</View>
       {strip > 0 && <View style={[styles.optionsStrip, { height: strip }]}>
         <Text style={styles.optionsLabel} numberOfLines={1}>{optionsLabel}</Text>
       </View>}
     </Pressable>}
-    {!expanded && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.outline, { borderColor: disabled ? '#D9DBE0' : BRAND }, iconRadius != null && { borderRadius: iconRadius }]} />}
+    {!expanded && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.outline, { borderColor: disabled ? '#D9DBE0' : accentColor }, iconRadius != null && { borderRadius: iconRadius }]} />}
   </Animated.View>;
 });
 

@@ -23,6 +23,14 @@ export function reuseHomeScreen(scope: string, cache: QueryCache): boolean {
   screens.set(scope, { ...entry, usedAt: Date.now() });
   return true;
 }
+/** Non-mutating check used by HomeScreen to skip the skeleton teardown/remount
+ * cycle when navigating back to an already-loaded destination. */
+export function hasWarmHomeScreen(scope: string, cache: QueryCache): boolean {
+  const entry = screens.get(scope);
+  if (!entry || entry.hashes.length === 0) return false;
+  if (Date.now() - entry.usedAt > MAX_AGE_MS) return false;
+  return entry.hashes.every(hash => cache.get(hash)?.state.data !== undefined);
+}
 export function rememberHomeScreen(scope: string, cache: QueryCache) {
   const queries = cache.getAll().filter(isHomeQuery);
   if (queries.some(query => query.state.data === undefined && query.state.status === 'error')) return;

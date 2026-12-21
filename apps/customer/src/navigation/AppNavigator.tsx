@@ -28,6 +28,7 @@ import { AllBrandsScreen } from '../screens/categories/AllBrandsScreen';
 import { BrandProductsScreen } from '../screens/categories/BrandProductsScreen';
 import { CategoriesScreen } from '../screens/categories/CategoriesScreen';
 import { CategoryDetailScreen } from '../screens/category-detail/CategoryDetailScreen';
+import { MeatGroupScreen } from '../screens/home/meat/MeatGroupScreen';
 import { BreakfastEssentialsScreen } from '../screens/home/groceries/breakfast-essentials/BreakfastEssentialsScreen';
 import { KitchenEssentialsScreen } from '../screens/home/groceries/kitchen-essentials/KitchenEssentialsScreen';
 import { FestivalCollectionScreen } from '../screens/home/festival/collections/FestivalCollectionScreen';
@@ -39,6 +40,8 @@ import { FruitFavouritesScreen } from '../screens/home/fresh/fruit-favourites/Fr
 import { HomeGrownProduceScreen } from '../screens/home/fresh/home-grown-nearby/HomeGrownProduceScreen';
 import { RegionalCategoryScreen } from '../screens/home/regional/shop-by-category/RegionalCategoryScreen';
 import { CoconutOilScreen } from '../screens/home/regional/coconut-oil/CoconutOilScreen';
+import { SendDeliveryDetailsScreen } from '../screens/send/SendDeliveryDetailsScreen';
+import { SendCheckoutScreen } from '../screens/send/SendCheckoutScreen';
 import { PaymentMethodScreen } from '../screens/payment-method/PaymentMethodScreen';
 import { HomeScreen } from '../screens/home/HomeScreen';
 import { HomeCategoryScreen } from '../screens/home/category-page/HomeCategoryScreen';
@@ -49,6 +52,7 @@ import { LocationPermissionScreen } from '../screens/location/LocationPermission
 import { LocationSearchScreen } from '../screens/location/LocationSearchScreen';
 import { SelectLocationScreen } from '../screens/location/SelectLocationScreen';
 import { PaymentProcessingScreen } from '../screens/payment-processing/PaymentProcessingScreen';
+import { AddCardScreen } from '../screens/add-card/AddCardScreen';
 import { PaymentStatusScreen } from '../screens/payment-status/PaymentStatusScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { PurchaseScreen } from '../screens/purchase/PurchaseScreen';
@@ -68,6 +72,7 @@ import { HomeNavigationShell } from './home/HomeNavigationShell';
 import { OrderRatingScreen } from '../features/order-rating/screens/OrderRatingScreen';
 import { PaymentProcessingPreviewScreen } from '../screens/payment-processing/PaymentProcessingPreviewScreen';
 import { TrackOrderPreviewScreen } from '../screens/track-order/TrackOrderPreviewScreen';
+import { addressSheetUnderlayIndex } from './home/addressSheetUnderlay';
 import { screenBoundary } from '../components/ErrorBoundary';
 
 // Dev only, while Track Order is being redesigned: open the app on its
@@ -85,7 +90,7 @@ export function AppNavigator() {
     <Stack.Navigator
       screenOptions={{ headerShown: false }}
       layout={({ children, state, descriptors }) => {
-        const route = state.routes[state.index];
+        const route = state.routes[addressSheetUnderlayIndex(state.routes, state.index)];
         return <HomeNavigationShell route={route} navigation={descriptors[route.key].navigation}>{children}</HomeNavigationShell>;
       }}
       // One boundary per screen: a render error swaps only that screen for
@@ -101,8 +106,10 @@ export function AppNavigator() {
       <Stack.Screen name="LocationPermission" component={LocationPermissionScreen} />
       <Stack.Screen name="HomeContentCollection" component={HomeContentCollectionScreen} />
       <Stack.Screen name="HomeSectionCollection" component={HomeSectionCollectionScreen} />
+      <Stack.Screen name="SendDeliveryDetails" component={SendDeliveryDetailsScreen} />
+      <Stack.Screen name="SendCheckout" component={SendCheckoutScreen} />
       <Stack.Screen name="SelectLocation" component={SelectLocationScreen} options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
-      <Stack.Screen name="LocationSearch" component={LocationSearchScreen} options={{ animation: 'none', contentStyle: { backgroundColor: '#F4F5F7' } }} />
+      <Stack.Screen name="LocationSearch" component={LocationSearchScreen} options={{ presentation: 'fullScreenModal', animation: 'none', headerShown: false, contentStyle: { backgroundColor: '#F4F5F7', borderRadius: 0 } }} />
       {/* animation: 'none' on these four — they're the bottom nav's own tabs
           (Home/Purchase/Categories/Store), each rendering its own
           <BottomNavBar/> at the identical screen position/style. Left on
@@ -130,6 +137,7 @@ export function AppNavigator() {
       {__DEV__ && <Stack.Screen name="PaymentProcessingPreview" component={PaymentProcessingPreviewScreen} options={{ gestureEnabled: false }} />}
       {__DEV__ && <Stack.Screen name="TrackOrderPreview" component={TrackOrderPreviewScreen} />}
       <Stack.Screen name="CategoryDetail" component={CategoryDetailScreen} />
+      <Stack.Screen name="MeatGroup" component={MeatGroupScreen} />
       <Stack.Screen name="BreakfastEssentials" component={BreakfastEssentialsScreen} />
       <Stack.Screen name="KitchenEssentials" component={KitchenEssentialsScreen} />
       <Stack.Screen name="FestivalCollection" component={FestivalCollectionScreen} />
@@ -146,11 +154,12 @@ export function AppNavigator() {
       <Stack.Screen name="ApplyCoupon" component={ApplyCouponScreen} />
       <Stack.Screen name="PaymentMethod" component={PaymentMethodScreen} />
       <Stack.Screen name="AddressList" component={AddressListScreen} />
-      <Stack.Screen name="AddressForm" component={AddressFormScreen} />
+      <Stack.Screen name="AddressForm" component={AddressFormScreen} options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
       <Stack.Screen name="CheckoutAttemptRecovery" component={CheckoutAttemptRecoveryScreen} />
       <Stack.Screen name="PaymentRecovery" component={PaymentRecoveryScreen} />
       <Stack.Screen name="PaymentStatus" component={PaymentStatusScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="PaymentProcessing" component={PaymentProcessingScreen} options={{ gestureEnabled: false }} />
+      <Stack.Screen name="AddCard" component={AddCardScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="OrderPlaced" component={OrderPlacedScreen} options={{ animation: 'fade', gestureEnabled: false }} />
       <Stack.Screen name="TrackOrder" component={TrackOrderScreen} />
       <Stack.Screen name="OrderSummary" component={OrderSummaryScreen} />

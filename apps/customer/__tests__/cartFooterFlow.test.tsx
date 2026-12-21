@@ -1,10 +1,12 @@
+jest.mock('../src/api/appConfig',()=>({useCopy:()=>'Select payment method'}));
 import { render, fireEvent } from '@testing-library/react-native';
 import { CartPaymentBar } from '../src/screens/cart/components/CartPaymentBar';
 import { CartFooterAddress } from '../src/screens/cart/components/CartFooterAddress';
 import type { ApiAddress } from '../src/api/addresses';
 jest.mock('../src/components/AppIcon',()=>({AppIcon:()=>null}));
 jest.mock('../src/components/AppImage',()=>({AppImage:jest.requireActual('react-native').Image}));
-jest.mock('../src/api/appConfig',()=>({useCopy:()=>'Select payment method'}));
+jest.mock('../src/screens/location/selection/useAddressDistanceFix',()=>({useAddressDistanceFix:()=>null}));
+jest.mock('../src/location/deviceLocation',()=>({getLiveDeviceFix:()=>null}));
 it('shows only Select payment method first, then a method switcher and explicit total confirmation',async()=>{
  const onProceed=jest.fn(),onChangeMethod=jest.fn();
  const props={total:145.7,busy:false,disabled:false,onProceed,onChangeMethod};

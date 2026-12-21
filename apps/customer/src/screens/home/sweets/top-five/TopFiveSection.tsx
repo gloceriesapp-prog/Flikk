@@ -1,3 +1,4 @@
+import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
 import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
@@ -19,6 +20,8 @@ export function TopFiveSection() {
       style={{ backgroundColor: '#FFFFFF', marginBottom: 24, paddingTop: 18 }}
     >
       <View className="mb-4 px-4">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"
           className="text-[24px] font-bold leading-[29px] text-[#6D1423]"
@@ -28,6 +31,9 @@ export function TopFiveSection() {
         <Text className="mt-1 text-[14px] font-medium leading-[19px] text-[#7D6B58]">
           {translateCopy('The shop’s own must-tries')}
         </Text>
+      </View>
+          <SectionHeadingAction />
+        </View>
       </View>
       <ScrollView
         horizontal

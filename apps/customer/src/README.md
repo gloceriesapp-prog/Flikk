@@ -1,53 +1,68 @@
-# `src/` structure
+# Customer app source
 
+Read [the current Codex handoff](../CODEX_HANDOFF.md) for recent design decisions
+and unfinished work. It was refreshed against the repository on 2026-12-18.
+Verify current files and Git status before edits; older chat designs are not all
+still active.
+
+## Source map
+
+| Directory | Responsibility |
+| --- | --- |
+| `api/` | Backend resource clients and shared request handling |
+| `components/` | Shared UI, product detail sheets, cart bar and bottom navigation |
+| `features/` | Account/session, onboarding, language, tracking and recovery flows |
+| `location/` | Native GPS acquisition/filtering and geocoding helpers |
+| `navigation/` | Typed routes, navigators and the shared Home shell |
+| `screens/` | Browse, location/address, cart/payment, orders and account screens |
+| `store/` | Zustand client state for cart, auth and selected delivery location |
+| `theme/` | Application colours, fonts and other design tokens |
+
+## Current Home and navigation
+
+`screens/home/app-tiles/` defines Glo Now, Meat & Seafood, Mallige & Puja,
+Pre order and Send. Glo Now uses the shopping feed; Meat selects the meat tab;
+the other three tiles have dedicated in-place Home views. Send is currently a
+UI implementation, not a completed delivery-booking service.
+
+`screens/home/HomeScreen.tsx` coordinates tile/category selection and feed
+content. `header-theme/` owns header palettes, `top-header/` owns shared header
+presentation, and `browse/` owns virtualised feed rendering. Quick-category
+icons fold into a compact label row during scrolling.
+
+`components/BottomNavBar/navMode.ts` centralises shopping, schedule and Send
+navigation, compact bar sizing, cart visibility and Call to order visibility.
+Scheduling is offered through Pre order mode; ordinary shopping can direct
+customers there when a slot is required.
+
+The scheduled home bento entry is `screens/home/today-grid/TodayGridSection.tsx`.
+Admin/server content takes precedence over the local schedule fallback.
+
+## Existing commerce and location flows
+
+Cart, checkout, payments, saved addresses and order flows are implemented;
+they are not placeholders. Check the relevant code before changing behaviour:
+
+- [Cart and payment flow](screens/cart/README.md)
+- [Location, GPS and map configuration](screens/location/README.md)
+- [Address flow](screens/address/README.md)
+- [Category browsing](screens/categories/README.md)
+- [Order summary](screens/order-summary/README.md)
+
+`api/client.ts` centralises backend connectivity. `store/useAuthStore.ts`
+owns account/session state; `navigation/types.ts` defines route parameters.
+`useLocationStore` holds the selected delivery location, which must remain
+distinct from live device GPS. Complete address-book entries are saved through
+the backend address API.
+
+## Checks
+
+Run customer checks from `apps/customer`, not the monorepo root:
+
+```sh
+npx tsc --noEmit
+npx jest --runInBand --watchman=false <focused-test-paths>
 ```
-src/
-  api/          fetch wrapper + one file per backend resource (auth.ts, later: stores.ts, orders.ts...)
-  components/   shared UI primitives used by more than one screen (buttons, inputs)
-    BottomNavBar/ floating pill nav (Home/Order Again/Categories/Store) — Home, Categories, and Store are wired to real screens
-  location/     geocoding helpers (expo-location wrapper) — used only by screens/location/
-  navigation/   route param types + one Navigator per app section (Auth, App) + RootNavigator
-  screens/      one file per screen, named after what it shows, not its PRD code
-    location/   the permission → search → map-confirm flow, see its own README
-    categories/ grouped category grid, reached from the bottom nav — see its own README
-    search/     search screen (top stores + most-searched grid), reached by tapping the Home search bar — see its own README
-    store-list/ vertical store list, reached from the bottom nav's Store tab, reuses Home's header — see its own README
-    home/       Home screen + its header components, see its own README
-      products/ shared product-card UI (ProductCard, ProductSection) — used by fish/ and sections/, see its own README
-      fish/     Fresh Fish product grid, shown when that category tab is selected — see its own README
-      deals/    ads/deals promo card — see its own README
-      sections/ "All" tab content (deals + Today's Steal Deals), only shown when 'all' is selected — see its own README
-      nearby-stores/ "Shops near you" static row on the All tab — see its own file
-      everyday-essentials/ horizontal "Everyday essentials" row on the All tab
-      coastal-kitchen-picks/ horizontal "Coastal Kitchen picks" row on the All tab
-      category-tab/ shared sub-category-grid + promo-banner + teaser-row components — used by groceries/, bakery/, essentials/, see its own README
-      groceries/ "Groceries" tab content — see its own README
-      bakery/    "Bakery" tab content — see its own README
-      essentials/ "Essentials" tab content — see its own README
-  store/        Zustand stores — one file per slice of client state
-  theme/        design tokens (colors, spacing, type) — see specs/00-foundation/design-system.md
-```
 
-## Where things live, and why
-
-- **`api/client.ts`** is the only place that knows the base URL and attaches the auth header. Every other `api/*.ts` file calls through it — never `fetch` directly from a screen or component.
-- **`store/useAuthStore.ts`** is the single source of truth for "is the user logged in." `navigation/RootNavigator.tsx` reads it to decide whether to render `AuthNavigator` or `AppNavigator` — no screen should independently decide navigation based on auth state.
-- **`store/useLocationStore.ts`** is the single source of truth for "has a delivery location been picked." `navigation/AppNavigator.tsx` reads it to decide whether to open on the location flow or straight to Home. Local/on-device only for now — see `screens/location/README.md` for the backend gap.
-- **`navigation/types.ts`** lists every route and its params in one place — check here first when adding a screen, not by grepping `navigate()` calls.
-- **`screens/home/components/CollapsibleHeaderTop.tsx`** collapses the ETA/location text on scroll (height + opacity, driven by a `scrollY` shared value from `HomeScreen.tsx`'s `Animated.ScrollView`) — everything else in the header (avatar, search, category tabs) stays fixed via `stickyHeaderIndices`.
-- **`theme/tokens.ts`** is copied (not npm-linked) into `apps/partner` and `apps/rider` too. If you change it here, copy the same change there — see `specs/00-foundation/repo-structure.md` for why there's no shared package yet.
-
-## Current screens
-
-| Screen | File | Spec |
-|---|---|---|
-| Login (phone) | `screens/LoginScreen.tsx` | `specs/00-foundation/auth-and-roles.md` |
-| OTP verification | `screens/OtpVerificationScreen.tsx` | `specs/00-foundation/auth-and-roles.md` |
-| Location permission | `screens/location/LocationPermissionScreen.tsx` | See `screens/location/README.md` |
-| Location search + map pin confirm | `screens/location/LocationSearchScreen.tsx` | See `screens/location/README.md` |
-| Home | `screens/home/HomeScreen.tsx` | PRD C3 — header is real, body is a placeholder. See `screens/home/README.md` |
-| Categories | `screens/categories/CategoriesScreen.tsx` | See `screens/categories/README.md` |
-| Search | `screens/search/SearchScreen.tsx` | See `screens/search/README.md` |
-| Store list | `screens/store-list/StoreListScreen.tsx` | See `screens/store-list/README.md` |
-
-Everything past Home (C4–C11: browse, cart, checkout, tracking, profile) is still to be built — see `specs/01-customer-app/screens.md`.
+Choose tests for the changed flow. A passing unit test is not evidence of a
+successful live payment, deployed backend or physical-device visual review.

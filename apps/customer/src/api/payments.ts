@@ -99,6 +99,9 @@ export function verifyPayment(target: PaymentTarget, result?: RazorpayPaymentRes
 export interface PaymentRecovery {
   target: PaymentTarget;
   canResumeUpiIntent?: boolean;
+  // Unpaid because the newest attempt failed (bank decline, wrong OTP,
+  // cancel). Retry is allowed straight away.
+  lastAttemptFailed?: boolean;
   state: 'paid' | 'unpaid' | 'pending' | 'reconciling' | 'expired' | 'cancelled';
   record: { id: string; total: number; status: string; provider_payment_id: string | null };
 }

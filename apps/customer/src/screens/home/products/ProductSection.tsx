@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from './ProductTitleLayout';
 import { useCallback } from 'react';
 import { withOnionBadgePreview } from './merchandisingBadge';
 import { View, useWindowDimensions } from 'react-native';
@@ -42,7 +43,7 @@ export function ProductSection({ title, subtitle, products, layout = 'grid', sho
   const horizontal = layout === 'horizontal';
 
   return (
-    <View className={title ? 'mb-4 pt-6' : undefined}>
+    <ProductTitleLayout products={products}><View className={title ? 'mb-4 pt-6' : undefined}>
       {title && <SectionTitle subtitle={subtitle}>{title}</SectionTitle>}
       {horizontal ? (
         <HorizontalProductRail products={products} cardWidth={cardWidth} renderProduct={renderProduct} />
@@ -51,6 +52,6 @@ export function ProductSection({ title, subtitle, products, layout = 'grid', sho
           <View className="-mx-[5px] flex-row flex-wrap items-start gap-y-5">{products.map(product => <View key={product.id} className="px-[5px]" style={{ width: '33.333333%' }}>{renderProduct(product)}</View>)}</View>
         </View>
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

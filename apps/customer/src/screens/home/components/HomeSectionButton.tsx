@@ -19,9 +19,10 @@ interface Props {
   onPress: () => void;
   plain?: boolean;
   hasMore?: boolean;
+  accessibilityLabel?: string;
 }
 
-export function HomeSectionButton({ label, items = [], onPress, plain = false, hasMore = true }: Props) {
+export function HomeSectionButton({ label, items = [], onPress, plain = false, hasMore = true, accessibilityLabel = label }: Props) {
   useLanguageRender();
   const inHeading = useActionInSectionHeading(hasMore ? onPress : undefined);
   if (!hasMore || inHeading) return null;
@@ -29,16 +30,17 @@ export function HomeSectionButton({ label, items = [], onPress, plain = false, h
     <View className={plain ? "px-3 pt-3" : "px-4 pb-3 pt-5"}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel}
         onPress={onPress}
-        className="h-[50px] flex-row items-center justify-center rounded-2xl border border-[#D9E2F5] bg-[#F3F4F6] px-4 active:opacity-85"
+        className="min-h-[56px] flex-row items-center justify-center rounded-2xl border border-[#E6E8EC] bg-[#F5F6F8] px-4 py-2 active:bg-[#ECEEF2]"
       >
         {!plain && items.length > 0 && (
-          <View className="mr-2.5 flex-row items-center">
+          <View className="mr-3 flex-row items-center" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             {items.slice(0, 3).map((item, index) => (
               <View
                 key={item.id}
-                className={`h-[30px] w-[30px] overflow-hidden rounded-full border border-white bg-[#F8FAFD] ${index > 0 ? '-ml-2' : ''}`}
+                className="h-[34px] w-[34px] overflow-hidden rounded-full border-2 border-white bg-white"
+                style={{ marginLeft: index === 0 ? 0 : -11, zIndex: index + 1 }}
               >
                 <AppImage
                   source={{ uri: item.imageUrl || PLACEHOLDER_IMAGE_URI }}
@@ -49,10 +51,14 @@ export function HomeSectionButton({ label, items = [], onPress, plain = false, h
             ))}
           </View>
         )}
-        <Text numberOfLines={1} className={plain ? "shrink text-[16px] font-bold text-ink" : "shrink text-[14px] font-bold tracking-[-0.15px] text-[#2F3F83]"}>{label}</Text>
-        <View className="ml-1">
-          <AppIcon icon={ArrowRight02Icon} size={15} color={plain ? '#111827' : '#2F3F83'} strokeWidth={2.4} />
-        </View>
+        <Text numberOfLines={1} className={plain ? "shrink text-[16px] font-bold text-ink" : "shrink text-[16px] font-semibold text-[#4352A1]"}>{label}</Text>
+        {plain ? (
+          <View className="ml-1">
+            <AppIcon icon={ArrowRight02Icon} size={15} color="#111827" strokeWidth={2.4} />
+          </View>
+        ) : (
+          <View style={{ marginLeft: 8, width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 6, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: '#4352A1' }} />
+        )}
       </Pressable>
     </View>
   );
@@ -94,6 +100,9 @@ export function HomeCategoryButton({ title, categoryId, preview, products }: {
 }) {
   useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  return <HomeSectionButton hasMore={hasMoreItems(preview, products)} label={translateUI("ui.bc9f6e64fddd13f2", {value1: title}, "See all {value1}")} items={preview}
+  // The category page holds the whole category, so there is always more to
+  // see than the rail's picks; only an empty rail has no button.
+  return <HomeSectionButton hasMore={preview.length > 0 || products.length > 0} label={translateUI("home.section.seeAllProducts", undefined, "See all products")}
+    accessibilityLabel={translateUI("ui.bc9f6e64fddd13f2", {value1: title}, "See all {value1}")} items={preview.length ? preview : products}
     onPress={() => navigation.navigate('CategoryDetail', { categoryId, label: title })} />;
 }

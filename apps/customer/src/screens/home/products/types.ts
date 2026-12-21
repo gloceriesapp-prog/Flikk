@@ -80,7 +80,7 @@ export interface Product {
   // cards then show no veg/non-veg mark at all.
   isVeg?: boolean;
   // Admin product badge saved in products.freshness_tag. Freshness presets
-  // retain their wording; merchandising presets use the blue card ribbon.
+  // retain their wording; configured tags appear as compact coloured pills.
   freshnessTag?: string;
   // ProductDetailSheet-only fields — all optional, the sheet hides the
   // rows that need them (breadcrumb link, description paragraph, seller

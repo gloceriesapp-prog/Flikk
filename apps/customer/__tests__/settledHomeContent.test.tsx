@@ -7,18 +7,18 @@ const deferred = jest.mocked(useDeferredValue);
 beforeEach(() => { deferred.mockReturnValue('previous'); });
 
 it('prepares cold destinations at deferred priority', async () => {
-  const { result } = await renderHook(() => useSettledHomeContent('next', true, false));
+  const { result } = await renderHook(() => useSettledHomeContent('next', true));
   expect(result.current).toBe('previous');
 });
-it('shows a cached destination immediately without the switching placeholder', async () => {
-  const { result, rerender } = await renderHook<string, { tab: string }>(({ tab }) => useSettledHomeContent(tab, true, true), { initialProps: { tab: 'grocery' } });
-  expect(result.current).toBe('grocery');
+it('keeps shelf rendering deferred when revisiting destinations', async () => {
+  const { result, rerender } = await renderHook<string, { tab: string }>(({ tab }) => useSettledHomeContent(tab, true), { initialProps: { tab: 'grocery' } });
+  expect(result.current).toBe('previous');
   await rerender({ tab: 'fresh' });
-  expect(result.current).toBe('fresh');
+  expect(result.current).toBe('previous');
   await rerender({ tab: 'grocery' });
-  expect(result.current).toBe('grocery');
+  expect(result.current).toBe('previous');
 });
 it('does not change the hidden Home destination for a cached selection', async () => {
-  const { result } = await renderHook(() => useSettledHomeContent('next', false, true));
+  const { result } = await renderHook(() => useSettledHomeContent('next', false));
   expect(result.current).toBe('previous');
 });

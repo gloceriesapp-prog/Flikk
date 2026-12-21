@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { filterFix, isUsableLocationFix, type FilteredFix, type RawFix } from './locationFilter';
 import { getDeviceLocationFix, getRecentDeviceFix, isUsableDeviceFix, rememberDeviceFix } from './deviceLocation';
 
-export function useLiveLocation(enabled: boolean) {
+export function useLiveLocation(enabled: boolean, freshOnStart = false) {
   const [fix, setFix] = useState<FilteredFix | null>(null);
   const filtered = useRef<FilteredFix | null>(null);
   const latestNative = useRef<RawFix | null>(null);
@@ -40,11 +40,13 @@ export function useLiveLocation(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    const startedAt = Date.now();
+    if (freshOnStart) filtered.current = null;
     let subscription: Location.LocationSubscription | null = null;
     if (filtered.current && Date.now() - filtered.current.timestamp > 15_000) filtered.current = null;
 
     function acceptFix(raw: RawFix) {
-      if (!active || !isUsableLocationFix(raw)) return;
+      if (!active || !isUsableLocationFix(raw) || (freshOnStart && raw.timestamp < startedAt)) return;
       if (!latestNative.current || raw.timestamp > latestNative.current.timestamp) latestNative.current = raw;
       // The device cache must hold native coordinates, never a stationary
       // display anchor whose timestamp has been advanced by the filter.
@@ -52,9 +54,18 @@ export function useLiveLocation(enabled: boolean) {
       publish(filterFix(filtered.current, raw));
     }
 
+    // A silent provider or disabled GPS must not leave an old point labelled
+    // as live. The next usable callback starts from a fresh display anchor.
+    const expiry = setInterval(() => {
+      if (filtered.current && Date.now() - filtered.current.timestamp > 15_000) {
+        filtered.current = null; published.current = null;
+        if (active) setFix(null);
+      }
+    }, 5000);
     const recent = getRecentDeviceFix();
-    if (recent) acceptFix(recent);
-    void getDeviceLocationFix().then(acceptFix, () => undefined);
+    if (recent && !freshOnStart) acceptFix(recent);
+    const acquisition = freshOnStart ? getDeviceLocationFix({ fresh: true }) : getDeviceLocationFix();
+    void acquisition.then(acceptFix, () => undefined);
     // Start the watch independently of Android's optional accuracy prompt.
     if (Platform.OS === 'android') void Location.enableNetworkProviderAsync().catch(() => undefined);
     (async () => {
@@ -68,13 +79,14 @@ export function useLiveLocation(enabled: boolean) {
 
     return () => {
       active = false;
+      clearInterval(expiry);
       subscription?.remove();
       // Hide the previous dot on blur, while retaining its filter anchor for
       // a brief focus change. A stale point must not masquerade as live GPS.
       published.current = null;
       setFix(null);
     };
-  }, [enabled, publish]);
+  }, [enabled, freshOnStart, publish]);
 
   return { fix: enabled ? fix : null, adoptDeviceFix };
 }

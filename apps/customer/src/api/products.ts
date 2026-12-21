@@ -1,3 +1,4 @@
+import { packLabel } from '../../../../packages/product-options/pack-label.cjs';
 // Shared mapping from the backend's real product+variant+store rows
 // (routes/stores.ts: /stores/products/deals, /stores/products/catalog,
 // /stores/products/similar — same products.product_variants rows a founder
@@ -89,10 +90,8 @@ export interface ApiProduct {
   } | null;
 }
 
-const UNIT_LABEL: Record<ApiVariant['unit_type'], string> = { g: 'g', kg: 'kg', ml: 'ml', l: 'L', pc: 'pc' };
-
-function formatVariant(variant: ApiVariant): string {
-  return `${variant.quantity} ${UNIT_LABEL[variant.unit_type]}`;
+function formatVariant(variant: ApiVariant, retailLabel?: string): string {
+  return packLabel(variant.unit_type, Number(variant.quantity), retailLabel);
 }
 
 // Unconfirmed legacy inventory is different from confirmed depletion.
@@ -129,7 +128,7 @@ export function mapApiProduct(row: ApiProduct): Product {
     id: row.id,
     name: row.name,
     localName: row.local_name ?? '',
-    weight: defaultVariant ? formatVariant(defaultVariant) : (row.unit ?? ''),
+    weight: defaultVariant ? formatVariant(defaultVariant, row.unit) : (row.unit ?? ''),
     price: defaultVariant?.price ?? row.price,
     originalPrice: (defaultVariant ? defaultVariant.original_price : row.original_price) ?? undefined,
     defaultVariantId: defaultVariant?.id,
@@ -160,14 +159,14 @@ export function mapApiProduct(row: ApiProduct): Product {
     bulkMinKg: row.cut_options_enabled && row.bulk_min_kg != null && Number(row.bulk_min_kg) > 0 ? Number(row.bulk_min_kg) : undefined,
     isVeg: row.is_veg ?? undefined,
     freshnessTag: row.freshness_tag ?? undefined,
-    sizeOptions: variants.length > 0 ? variants.map(formatVariant) : undefined,
+    sizeOptions: variants.length > 0 ? variants.map(variant => formatVariant(variant, row.unit)) : undefined,
     // Only set when there's genuinely more than one real size to choose
     // between — ProductVariantOptions.tsx's own guard also checks this,
     // but not setting it here at all keeps a single-variant product's
     // Product object identical to how it looked before this field existed.
     variants:
       variants.length > 1
-        ? variants.map((v) => ({ availableQuantity: v.stock_quantity ?? (row.stock_tracking_enabled ? row.stock_quantity ?? undefined : undefined), isAvailable: inventoryIssue(row, v) === undefined, unavailableReason: inventoryIssue(row, v), id: v.id, label: formatVariant(v), price: v.price, originalPrice: v.original_price ?? undefined, unitPriceLabel: unitPrice(v) }))
+        ? variants.map((v) => ({ availableQuantity: v.stock_quantity ?? (row.stock_tracking_enabled ? row.stock_quantity ?? undefined : undefined), isAvailable: inventoryIssue(row, v) === undefined, unavailableReason: inventoryIssue(row, v), id: v.id, label: formatVariant(v, row.unit), price: v.price, originalPrice: v.original_price ?? undefined, unitPriceLabel: unitPrice(v) }))
         : undefined,
     description: row.description ?? undefined,
     categoryLabel: row.category,
