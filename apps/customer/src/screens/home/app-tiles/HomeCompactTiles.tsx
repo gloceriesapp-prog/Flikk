@@ -8,7 +8,9 @@ import { APP_TILE, type AppTileId, type AppTileItem } from './appTiles';
 import { APP_TILE_PALETTES } from './appTilePalettes';
 import { useAppTileRow } from './HomeAppTiles';
 import { useAppTileStore } from './useAppTileStore';
+import { useVerticalConfig } from './useVerticals';
 import { useTileCollapseContext, useTilesCollapsed } from './useTileCollapse';
+import { selectionHaptic } from '../../../utils/haptics';
 
 const SHORT: Record<AppTileId, string> = {
   'glo-now': 'glo NOW', meat: 'Meat & Seafood', puja: 'POOJA & FLOWERS', preorder: 'preorder', send: 'SEND',
@@ -30,22 +32,27 @@ export function HomeCompactTiles({ top }: { top: number }) {
   const strip = useAnimatedStyle(() => ({ opacity: collapse?.progress.value ?? 0, backgroundColor: emeraldNight ? 'transparent' : tint.value }));
   // The compact strip cross-fades with the large tiles. Its own pills must
   // always fit inside the pinned 44pt window, including Android Fabric remounts.
+  const pick = (id: AppTileId) => {
+    if (id !== selected) selectionHaptic();
+    select(id);
+  };
   return <Animated.View testID="home-compact-tiles" pointerEvents={shown ? 'box-none' : 'none'}
     accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
     style={[styles.strip, { top }, strip]}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={styles.row}>
-      {items.map(item => <Pill key={item.id} item={item} width={size} picked={item.id === selected} onPress={select} />)}
+      {items.map(item => <Pill key={item.id} item={item} width={size} picked={item.id === selected} onPress={pick} />)}
     </ScrollView>
   </Animated.View>;
 }
 
 function Pill({ item, width, picked, onPress }: { item: AppTileItem; width: number; picked: boolean; onPress: (id: AppTileId) => void }) {
-  const palette = APP_TILE_PALETTES[item.id];
-  const ink = item.id === 'puja' ? '#881337' : item.id === 'meat' ? '#000000' : item.id === 'send' ? palette.ink : picked ? '#FFFFFF' : palette.accent;
+  const vertical = useVerticalConfig(item.id);
+  const palette = vertical.palette ?? APP_TILE_PALETTES[item.id];
+  const ink = palette.pillInk ?? (picked ? '#FFFFFF' : palette.accent);
   return <Pressable testID={`compact-tile-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: picked }}
     accessibilityLabel={item.label} onPress={() => onPress(item.id)} style={({ pressed }) => pressed && styles.pressed}>
     <Animated.View testID={`compact-pill-${item.id}`} style={[styles.pill, { width, backgroundColor: picked ? palette.selected[1] : '#FFFFFF' }]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: ink }]}>{SHORT[item.id]}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: ink }]}>{vertical.shortLabel ?? SHORT[item.id]}</Text>
     </Animated.View>
   </Pressable>;
 }

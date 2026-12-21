@@ -7,7 +7,9 @@ import { TopHeaderScrollContext } from '../top-header/topHeaderScroll';
 import { AppTile } from './AppTile';
 import { APP_TILE, appTileItems, appTileSize, type AppTileItem } from './appTiles';
 import { useAppTileStore } from './useAppTileStore';
+import { useVerticalsStore } from './useVerticals';
 import { useTileCollapseContext } from './useTileCollapse';
+import { selectionHaptic } from '../../../utils/haptics';
 
 const ROW_PAD = { top: 10, bottom: 12 };
 
@@ -15,7 +17,8 @@ const ROW_PAD = { top: 10, bottom: 12 };
 // and the pill strip use the same numbers to line up with it.
 export function useAppTileRow() {
   const tabs = useHomeTabs();
-  const items = useMemo(() => appTileItems(tabs.data), [tabs.data]);
+  const verticals = useVerticalsStore(state => state.verticals);
+  const items = useMemo(() => appTileItems(tabs.data, verticals), [tabs.data, verticals]);
   const { width } = useWindowDimensions();
   const size = appTileSize(width, items.length);
   return { items, size, height: size + ROW_PAD.top + ROW_PAD.bottom, padTop: ROW_PAD.top };
@@ -27,7 +30,10 @@ export function HomeAppTiles() {
   const { items, size } = useAppTileRow();
   const selected = useAppTileStore(state => state.selected);
   const select = useAppTileStore(state => state.select);
-  const pick = useCallback((item: AppTileItem) => select(item.id), [select]);
+  const pick = useCallback((item: AppTileItem) => {
+    if (useAppTileStore.getState().selected !== item.id) selectionHaptic();
+    select(item.id);
+  }, [select]);
   const scroll = useContext(TopHeaderScrollContext);
   const collapse = useTileCollapseContext();
   const tint = useHeaderTint();

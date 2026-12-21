@@ -26,6 +26,11 @@ function TitleProbe({ product, report }: { product: Product; report: (id: string
     onTextLayout={(event) => report(product.id, event.nativeEvent.lines.length)}>{name}</Text>;
 }
 
+// Cap off-screen text probes so large grids (e.g. 40-60 items) never trigger
+// dozens of hidden native text layouts and setState commits; they simply
+// reserve a consistent 2-line title slot instead.
+export const TITLE_PROBE_LIMIT = 12;
+
 function MeasuredTitles({ products, cardWidth, children }: PropsWithChildren<{ products: Product[]; cardWidth?: number }>) {
   const [width, setWidth] = useState(cardWidth ?? 0);
   const { fontScale } = useWindowDimensions();
@@ -34,11 +39,23 @@ function MeasuredTitles({ products, cardWidth, children }: PropsWithChildren<{ p
   const reportCardWidth = useCallback((next: number) => {
     if (Number.isFinite(next) && next > 4) setWidth(previous => Math.abs(previous - next) < 0.5 ? previous : next);
   }, []);
+  const shouldProbe = products.length > 0 && products.length <= TITLE_PROBE_LIMIT;
+  const fixedLayout = useMemo(() => ({ lines: 2 as const, reportCardWidth }), [reportCardWidth]);
   const actualWidth = cardWidth ?? width;
-  const names = products.map(searchProductDisplay);
+  const names = useMemo(() => (shouldProbe ? products.map(searchProductDisplay) : []), [shouldProbe, products]);
   // Changing products, card width, language or accessibility text size starts a
   // fresh measurement. Reserve two lines until every name has been measured.
-  const measurementKey = JSON.stringify([actualWidth, fontScale, locale, surface, names.map(p => [p.id, p.name])]);
+  const measurementKey = useMemo(
+    () => (shouldProbe ? `${actualWidth}|${fontScale}|${locale}|${surface ?? ''}|${names.map(p => `${p.id}:${p.name}`).join('|')}` : ''),
+    [shouldProbe, actualWidth, fontScale, locale, surface, names],
+  );
+  if (!shouldProbe) {
+    return (
+      <ProductTitleLayoutContext.Provider value={fixedLayout}>
+        {children}
+      </ProductTitleLayoutContext.Provider>
+    );
+  }
   return <TitleMeasurements generation={measurementKey} products={names} width={actualWidth} reportCardWidth={reportCardWidth}>
     {children}
   </TitleMeasurements>;

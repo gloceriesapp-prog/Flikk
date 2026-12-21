@@ -28,7 +28,6 @@ interface Props {
 
 /** Mounted only by a card's Add action. Product-body navigation stays separate. */
 export function FlavourPickerSheet(props: Props) {
-  useLanguageRender();
   if (!props.visible) return null;
   return <FlavourPickerContent key={props.product.id} {...props} />;
 }

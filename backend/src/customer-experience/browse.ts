@@ -30,7 +30,25 @@ export async function hydrateBrowse(ids: { id: string }[], stores: string[], fie
   const { data, error } = await supabase.from('products').select(fields).in('id', ids.map(r => r.id)).in('store_id', stores)
     .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', preorder);
   if (error) throw error;
-  return ids.flatMap(id => (data ?? []).filter(row => (row as unknown as { id: string }).id === id.id));
+  const byId = new Map<string, Record<string, unknown>[]>();
+  for (const row of (data ?? []) as unknown as Record<string, unknown>[]) {
+    const key = String(row.id);
+    const list = byId.get(key);
+    if (list) list.push(row);
+    else byId.set(key, [row]);
+  }
+  return ids.flatMap(entry => byId.get(entry.id) ?? []);
+}
+// Bound each PostgREST .in(...) URL length while fetching multiple chunks in parallel.
+export async function hydrateBrowseInChunks(ids: { id: string }[], stores: string[], fields: string, preorder = false, chunkSize = 100) {
+  if (!ids.length || !stores.length) return [];
+  if (ids.length <= chunkSize) return hydrateBrowse(ids, stores, fields, preorder);
+  const chunks: { id: string }[][] = [];
+  for (let offset = 0; offset < ids.length; offset += chunkSize) {
+    chunks.push(ids.slice(offset, offset + chunkSize));
+  }
+  const results = await Promise.all(chunks.map(chunk => hydrateBrowse(chunk, stores, fields, preorder)));
+  return results.flat();
 }
 export function optionalUuid(value: unknown, kind: 'category' | 'brand' = 'category'): string | null {
   if (value === undefined || value === null) return null;

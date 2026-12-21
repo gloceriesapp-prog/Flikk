@@ -3,17 +3,19 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../../../features/language/LocalizedText';
 import { translateCopy } from '../../../../../features/language/translate';
 import { TILE_TYPE } from '../shared/tileType';
+import { useVerticalConfig } from '../../useVerticals';
 import { SCHEDULE, SCHEDULE_INSET } from './scheduleTheme';
 
 // Top of the pre-order page: teal fading to mist, a two-line promise and a
 // drawn tear-off calendar page with the amber pin.
 export function ScheduleHero() {
-  return <LinearGradient colors={[SCHEDULE.tealSoft, SCHEDULE.mist]} locations={[0, 0.95]} style={styles.hero}>
+  const { hero, palette } = useVerticalConfig('preorder');
+  return <LinearGradient colors={[palette.header, palette.card]} locations={[0, 0.95]} style={styles.hero}>
     <View style={styles.copy}>
-      <Text style={styles.kicker}>{translateCopy('PLAN AHEAD')}</Text>
-      <Text style={styles.title}>{translateCopy('Order today,')}</Text>
-      <Text style={[styles.title, styles.accent]}>{translateCopy('get it on your day.')}</Text>
-      <Text style={styles.body}>{translateCopy('For festivals, functions and the weekly basics.')}</Text>
+      <Text style={[styles.kicker, { color: SCHEDULE.tealDeep }]}>{translateCopy(hero.kicker ?? 'PLAN AHEAD')}</Text>
+      <Text style={[styles.title, { color: palette.ink }]}>{translateCopy(hero.title ?? 'Order today,')}</Text>
+      <Text style={[styles.title, { color: palette.accent }]}>{translateCopy(hero.accentTitle ?? 'get it on your day.')}</Text>
+      <Text style={styles.body}>{translateCopy(hero.body ?? 'For festivals, functions and the weekly basics.')}</Text>
     </View>
     <View style={styles.calendar} accessible={false}>
       <View style={styles.rings}>{[0, 1].map(i => <View key={i} style={styles.ring} />)}</View>

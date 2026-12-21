@@ -1,5 +1,6 @@
 // Shared shopper hierarchy; database reads remain server-only.
 import {supabase} from '../db/supabase.js';
+import { onInventoryCacheInvalidate } from '../middleware/shortCache.js';
 import {pageForProduct,type PageProduct} from '../../../packages/category-navigation/pages.cjs';
 export * from '../../../packages/category-navigation/pages.cjs';
 let settingsCache:{expires:number;promise:Promise<Record<string,unknown>>}|undefined;
@@ -12,6 +13,8 @@ export function navigationCopy():Promise<Record<string,unknown>>{
 // Cache metadata only, never cart/inventory/customer data. The final hydration
 // still verifies publication and delivery stores for each requested page.
 const cache=new Map<string,{expires:number;promise:Promise<PageProduct[]>}>();
+export function invalidatePageProductsCache(){cache.clear();}
+onInventoryCacheInvalidate(invalidatePageProductsCache);
 export function pageProducts(stores?:string[]):Promise<PageProduct[]> {
  const key=stores?[...stores].sort().join(','):'directory';const hit=cache.get(key);if(hit&&hit.expires>Date.now())return hit.promise;
  const promise=(async()=>{
@@ -29,5 +32,6 @@ export function pageProducts(stores?:string[]):Promise<PageProduct[]> {
   return rows.filter(p=>pageForProduct(p));
  })();
  if(cache.size>=100)cache.delete(cache.keys().next().value!);
- cache.set(key,{expires:Date.now()+15_000,promise});promise.catch(()=>{if(cache.get(key)?.promise===promise)cache.delete(key);});return promise;
+ // Invalidated directly by invalidateInventoryCache; 30s cuts repeated full scans.
+ cache.set(key,{expires:Date.now()+30_000,promise});promise.catch(()=>{if(cache.get(key)?.promise===promise)cache.delete(key);});return promise;
 }

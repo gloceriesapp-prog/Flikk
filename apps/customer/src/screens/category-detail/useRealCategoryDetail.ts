@@ -1,4 +1,4 @@
-import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../api/client';
 import { mapApiProduct, type ApiProduct } from '../../api/products';
 import { useLocationStore } from '../../store/useLocationStore';
@@ -22,6 +22,7 @@ function useProducts(categoryId: string | undefined, subcategoryId: string | und
     queryKey: ['category-detail', 'products', categoryId, subcategoryId, filters, location?.latitude, location?.longitude, 'grouped-sidebar-v1'],
     enabled: Boolean(location && (isRealCategoryId(categoryId ?? '') || isRealCategoryId(subcategoryId ?? ''))),
     staleTime: 60_000, gcTime: 30 * 60_000,
+    placeholderData: keepPreviousData,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({ sort: filters.sort, type: filters.type, brand: filters.brand,

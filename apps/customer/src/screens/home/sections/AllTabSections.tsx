@@ -42,6 +42,7 @@ import { WelcomeGiftsSection } from '../welcome-gifts/WelcomeGiftsSection';
 import { CategoryCardRow } from '../category-cards/CategoryCardRow';
 import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
 import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
+import { BuyAgainSection } from '../buy-again/BuyAgainSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -337,7 +338,9 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       // Category cards always follow the curated recommendations.
       { key: 'category-cards', node: <CategoryCardRow /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
-      { key: 'area-bestsellers', node: <AreaBestsellersSection /> });
+      { key: 'area-bestsellers', node: <AreaBestsellersSection /> },
+      // Returning signed-in customers see repeat buys; hidden when empty/guest.
+      { key: 'buy-again', node: <BuyAgainSection /> });
     if (welcomeOn) items.push({
       key: 'welcome-banner',
       getImageUrls: () => [welcomeImage],

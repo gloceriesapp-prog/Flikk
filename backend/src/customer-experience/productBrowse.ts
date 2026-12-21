@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from '../routes/stores.js';
-import { browsePage, deliveryStores, hydrateBrowse, optionalUuid } from './browse.js';
+import { browsePage, deliveryStores, hydrateBrowse, hydrateBrowseInChunks, optionalUuid } from './browse.js';
 import { PREORDER_SLOT_SELECT } from '../lib/preorders.js';
 import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
 import {pageProducts,resolvePage,resolveGroup,groupedMatches,groupedProductPage} from './categoryPages.js';
@@ -91,11 +91,8 @@ productBrowseRouter.get('/home-picks', async (req, res, next) => {
     if (error) throw error;
     const pins = (data ?? []) as { section_key: string; id: string }[];
     const ids = [...new Set(pins.map(pin => pin.id))].map(id => ({ id }));
-    // Bound the PostgREST URL when many shelves have their own previews.
-    const products = [];
-    for (let offset = 0; offset < ids.length; offset += 100) {
-      products.push(...await hydrateBrowse(ids.slice(offset, offset + 100), stores, PRODUCT_WITH_VARIANTS_SELECT));
-    }
+    // Fetch bounded 100-ID PostgREST chunks concurrently instead of serially.
+    const products = await hydrateBrowseInChunks(ids, stores, PRODUCT_WITH_VARIANTS_SELECT);
     const byId = new Map(products.map(row => [
       (row as unknown as { id: string }).id, supportsCategories ? applyCustomerPrices(row) : row,
     ]));
@@ -130,8 +127,7 @@ productBrowseRouter.get('/area-bestsellers', async (req, res, next) => {
     const rows = (tabs ?? []) as AreaTab[];
     const ids = [...new Set(rows.flatMap(tab => tab.area_shelf_products.map(pin => pin.product_id)))].map(id => ({ id }));
     if (!shelf?.enabled || !stores.length || !ids.length) { res.json({ title: shelf?.title ?? '', tabs: [] }); return; }
-    const products = [];
-    for (let offset = 0; offset < ids.length; offset += 100) products.push(...await hydrateBrowse(ids.slice(offset, offset + 100), stores, PRODUCT_WITH_VARIANTS_SELECT));
+    const products = await hydrateBrowseInChunks(ids, stores, PRODUCT_WITH_VARIANTS_SELECT);
     const byId = new Map(products.map(row => [(row as unknown as { id: string }).id, applyCustomerPrices(row)]));
     res.json(areaShelfPayload(shelf.title, rows, byId));
   } catch (error) { next(error); }

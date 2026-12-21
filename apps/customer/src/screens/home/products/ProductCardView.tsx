@@ -5,7 +5,7 @@ import { ProductTagStrip } from './badges/ProductTagStrip';
 import { useContentText } from "../../../features/language/content/ContentText";
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
-import { memo, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { memo, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { MANAGED_FONT, APP_FONT } from '../../../theme/fonts';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
@@ -127,10 +127,24 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const optionCount = chooseOptions ? Math.max(additionalSizeCount + 1, product.options?.length ?? 0) : 0;
   const optionsLabel = optionCount > 1 ? translateUI('ui.product_card_options', { value1: optionCount }, '{value1} options') : undefined;
   const mrp = originalPrice != null && originalPrice > price ? originalPrice : undefined;
-  const buttonWidth = useSharedValue(expanded ? stepperWidth : addWidth);
+  const targetWidth = expanded ? stepperWidth : addWidth;
+  const buttonWidth = useSharedValue(targetWidth);
+  const lastProductId = useRef(id);
+  const lastExpanded = useRef(expanded);
   useLayoutEffect(() => {
-    buttonWidth.value = withTiming(expanded ? stepperWidth : addWidth, { duration: CART_CONTROL_DURATION, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
-  }, [expanded, stepperWidth, addWidth, buttonWidth]);
+    // Snap synchronously on mount, cell recycle, or width changes; animate
+    // only when the customer expands/collapses the same product's stepper.
+    if (lastProductId.current !== id) {
+      lastProductId.current = id;
+      lastExpanded.current = expanded;
+      buttonWidth.value = targetWidth;
+    } else if (lastExpanded.current !== expanded) {
+      lastExpanded.current = expanded;
+      buttonWidth.value = withTiming(targetWidth, { duration: CART_CONTROL_DURATION, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System });
+    } else {
+      buttonWidth.value = targetWidth;
+    }
+  }, [id, expanded, targetWidth, buttonWidth]);
 
   const cartControl = (
     <ProductCardCartControl iconOnly={cartPreview && imageAction === 'plus'} outlined={imageAction === 'add'} iconRadius={cartPreview && imageAction === 'plus' ? tile.addRadius : undefined} disabled={!isAvailable} name={displayName} quantity={quantity} chooseOptions={chooseOptions} compact={compact} addWidth={addWidth} pillWidth={stepperWidth} animatedWidth={buttonWidth} optionsLabel={cartPreview && imageAction === 'plus' ? undefined : optionsLabel}
@@ -166,7 +180,7 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             if (width == null || !Number.isFinite(width) || width <= 0) return;
             setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
           }}>
-          {imageWidth > 0 && <NotchedProductGallery key={`${id}:${photos.join('|')}:${imageWidth}`}
+          {imageWidth > 0 && <NotchedProductGallery
             images={photos} width={imageWidth} height={cartPreview ? tile.height : metrics.height}
             diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} showShadow={showShadow && photos[0] === imageUrl} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
           {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}

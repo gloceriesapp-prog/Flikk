@@ -5,6 +5,7 @@ import { translateUI , useLanguageRender} from "../../../features/language/trans
 import { memo, useLayoutEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { APP_FONT } from '../../../theme/fonts';
+import { tapHaptic } from '../../../utils/haptics';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { CART_CONTROL_DURATION } from './image-area/notchedCardGeometry';
 
@@ -68,18 +69,18 @@ export const ProductCardCartControl = memo(function ProductCardCartControl({ nam
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: disabled ? '#F1F2F4' : (iconOnly || outlined) && !expanded ? surfaceColor : accentColor }]} />
     {expanded ? <View style={[styles.row, { paddingHorizontal: 3 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.2fc7ef3c221af709", {value1: name}, "Decrease quantity of {value1}")}
-        onPress={event => { event.stopPropagation(); onDecrement(); }} hitSlop={hitSlop}
+        onPress={event => { event.stopPropagation(); tapHaptic(); onDecrement(); }} hitSlop={hitSlop}
         style={styles.step} onPressIn={onPressIn} onPressOut={onPressOut}>
         <QuantityGlyph minus size={15} />
       </Pressable>
       <Text accessibilityLiveRegion="polite" style={styles.quantity}>{quantity}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.d6f5c9781a8d4d07", {value1: name}, "Increase quantity of {value1}")}
-        onPress={event => { event.stopPropagation(); onIncrement(); }} hitSlop={hitSlop}
+        onPress={event => { event.stopPropagation(); tapHaptic(); onIncrement(); }} hitSlop={hitSlop}
         style={styles.step} onPressIn={onPressIn} onPressOut={onPressOut}>
         <QuantityGlyph size={15} />
       </Pressable>
     </View> : <Pressable disabled={disabled} accessibilityState={{ disabled }} accessibilityRole="button" accessibilityLabel={translateUI("ui.909a6fd7305d3d1f", {value1: name}, "Add {value1} to cart")}
-      onPress={event => { event.stopPropagation(); if (!disabled) onAdd(); }} style={styles.add} hitSlop={hitSlop}
+      onPress={event => { event.stopPropagation(); if (!disabled) { tapHaptic(); onAdd(); } }} style={styles.add} hitSlop={hitSlop}
       onPressIn={disabled ? undefined : onPressIn} onPressOut={disabled ? undefined : onPressOut}>
       <View style={styles.addMain}>{iconOnly ? <QuantityGlyph size={19} color={disabled ? '#9297A0' : iconColor ?? accentColor} /> : <Text style={[styles.addLabel, outlined && { color: accentColor }, disabled && styles.disabledLabel]} numberOfLines={1}>{translateUI('ui.product_card_add', undefined, 'ADD')}</Text>}</View>
       {strip > 0 && <View style={[styles.optionsStrip, { height: strip }]}>

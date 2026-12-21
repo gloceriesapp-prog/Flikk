@@ -61,7 +61,7 @@ export function CategoryProductPane({
           onViewableItemsChanged={loading.onViewableItemsChanged}
           viewabilityConfig={loading.viewabilityConfig}
           onEndReached={onLoadMore}
-          onEndReachedThreshold={0.4}
+          onEndReachedThreshold={0.8}
           ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color="#F81947" /> : loadMoreError && onRetryMore ? <Pressable accessibilityRole="button" accessibilityLabel="Retry loading more products" onPress={onRetryMore} className="min-h-11 items-center justify-center px-3 py-3"><Text className="text-[13px] font-semibold text-[#F81947]">{translateUI('category.retryMore', undefined, 'Retry loading more')}</Text></Pressable> : null}
           keyExtractor={(product) => product.id}
           contentContainerStyle={{ paddingTop: 4, paddingLeft: 6, paddingRight: 6, paddingBottom: bottomPadding }}

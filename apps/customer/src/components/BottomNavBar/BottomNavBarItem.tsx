@@ -1,6 +1,7 @@
 import { translateCopy,useLanguageRender } from '../../features/language/translate';
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { Platform, Pressable, View } from 'react-native';
+import { AppIcon } from '../AppIcon';
 import { IconlyHome, IconlyStore, IconlyTimer, type IconlyIconProps } from '../icons/iconly';
 import { IconlyDiscount } from '../icons/IconlyDiscount';
 import { NavCategoryIcon } from '../icons/NavCategoryIcon';
@@ -33,7 +34,9 @@ export const ACTIVE_ICON_COLOR = '#F81947';
 
 export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
   useLanguageRender();
-  const Icon = ICON_BY_TAB[tab.id] ?? IconlyHome;
+  const CustomIcon = ICON_BY_TAB[tab.id];
+  const color = isActive ? ACTIVE_ICON_COLOR : '#101C1099';
+  const size = ICON_SIZE[tab.id] ?? 22;
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: isActive }} className="min-w-0 flex-1 items-center px-0">
       {/* A soft active surface keeps selection clear without changing size. */}
@@ -44,7 +47,13 @@ export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
             : 'bg-transparent'
           }`}
       >
-        <Icon size={ICON_SIZE[tab.id] ?? 22} color={isActive ? ACTIVE_ICON_COLOR : '#101C1099'} active={isActive} />
+        {CustomIcon ? (
+          <CustomIcon size={size} color={color} active={isActive} />
+        ) : tab.icon ? (
+          <AppIcon icon={tab.icon} size={size} color={color} strokeWidth={isActive ? 2.2 : 1.8} />
+        ) : (
+          <IconlyHome size={size} color={color} active={isActive} />
+        )}
 
         <Text
           numberOfLines={1}

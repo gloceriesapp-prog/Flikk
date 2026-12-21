@@ -48,6 +48,20 @@ AppState.addEventListener('memoryWarning', () => { void ExpoImage.clearMemoryCac
 // was ended at 1.3 GB). Going to the background drops the decoded copies too.
 AppState.addEventListener('change', (state) => { if (state === 'background') void ExpoImage.clearMemoryCache(); });
 
+let lastMemoryTrimAt = 0;
+/**
+ * Throttled trim of decoded in-memory bitmaps while preserving the warm disk
+ * cache. Called on Android destination switches so multi-tab browsing does not
+ * accumulate hundreds of MB of Native Heap / SwapPss.
+ */
+export function trimImageMemoryCache(minIntervalMs = 20_000): void {
+  if (Platform.OS !== 'android') return;
+  const now = Date.now();
+  if (now - lastMemoryTrimAt < minIntervalMs) return;
+  lastMemoryTrimAt = now;
+  void ExpoImage.clearMemoryCache();
+}
+
 const RESIZE_MODE_TO_CONTENT_FIT = {
   cover: 'cover',
   contain: 'contain',

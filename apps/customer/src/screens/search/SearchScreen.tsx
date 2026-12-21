@@ -3,7 +3,7 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 // Item-only search: live products and their admin-added flavours, with
 // product suggestions while typing and a paged results grid on submission.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useProductListLoading } from '../../components/media/useProductListLoading';
 import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-native';
@@ -16,6 +16,7 @@ import { useCategoryWindows, useDeliveryEstimateMinutes } from '../../api/delive
 import { productAvailability } from '../../utils/productAvailability';
 import { searchProductDisplay } from '../../components/ProductDetailSheet/flavourSelection';
 import { useProductSearch } from './useProductSearch';
+import { SearchChips, clearStoredRecentSearches, loadRecentSearches, mergeRecentSearches, persistRecentSearches } from './components/SearchChips';
 import { SearchHeader } from './components/SearchHeader';
 import { SearchSuggestions } from './components/SearchSuggestions';
 import { SearchTypeahead } from './components/SearchTypeahead';
@@ -34,6 +35,7 @@ export function SearchScreen({ navigation, route }: Props) {
   const listBottomPadding = useCollectionBottomPadding(40);
   const storeId = route.params?.storeId;
   const [query, setQueryValue] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   // Typing shows text suggestions (SearchTypeahead); the keyboard search key
   // or a picked suggestion submits and shows the full results. Editing the
   // text again goes back to suggestions.
@@ -41,7 +43,29 @@ export function SearchScreen({ navigation, route }: Props) {
   const setQuery = (text: string) => { setQueryValue(text); setSubmitted(false); };
   const trimmedQuery = query.trim();
   const isSearching = trimmedQuery.length >= MIN_QUERY_LENGTH;
-  const submit = () => { if (isSearching) { setSubmitted(true); Keyboard.dismiss(); } };
+  useEffect(() => {
+    if (storeId) return;
+    let active = true;
+    void loadRecentSearches().then((terms) => { if (active) setRecentSearches(terms); });
+    return () => { active = false; };
+  }, [storeId]);
+  const rememberTerm = (term: string) => {
+    if (storeId) return;
+    setRecentSearches((prev) => {
+      const next = mergeRecentSearches(prev, term);
+      if (next.length !== prev.length || next.some((item, i) => item !== prev[i])) {
+        void persistRecentSearches(next);
+      }
+      return next;
+    });
+  };
+  const submit = () => {
+    if (isSearching) {
+      rememberTerm(trimmedQuery);
+      setSubmitted(true);
+      Keyboard.dismiss();
+    }
+  };
 
   const search = useProductSearch(query, storeId);
   const { data: matchingProducts = [], isLoading: isLoadingProducts } = search;
@@ -54,8 +78,19 @@ export function SearchScreen({ navigation, route }: Props) {
   );
   const pickSuggestion = (s: TypeaheadSuggestion) => {
     Keyboard.dismiss();
+    rememberTerm(s.label);
     setQueryValue(s.label);
     setSubmitted(true);
+  };
+  const pickChip = (term: string) => {
+    Keyboard.dismiss();
+    rememberTerm(term);
+    setQueryValue(term);
+    setSubmitted(true);
+  };
+  const clearRecent = () => {
+    setRecentSearches([]);
+    void clearStoredRecentSearches();
   };
 
   // Delivery estimate + browse clock lifted ONCE for the whole grid (issue #22,
@@ -115,7 +150,12 @@ export function SearchScreen({ navigation, route }: Props) {
               // Cancel the grid's 15px side padding: suggestions own their
               // gutter and their rows bleed to the screen edge.
               <View style={{ marginHorizontal: -15 }}>
-                <>{storeId ? <Text className="px-5 py-8 text-sm text-ink/60">{translateUI("ui.ec2678f86d68bfeb", undefined, "Search products in this store.")}</Text> : <SearchSuggestions />}</>
+                <>{storeId ? <Text className="px-5 py-8 text-sm text-ink/60">{translateUI("ui.ec2678f86d68bfeb", undefined, "Search products in this store.")}</Text> : (
+                  <>
+                    <SearchChips recentSearches={recentSearches} onPickTerm={pickChip} onClearRecent={clearRecent} />
+                    <SearchSuggestions />
+                  </>
+                )}</>
               </View>
             ) : search.isError ? (
               <View className="items-center gap-3 px-6 py-12">

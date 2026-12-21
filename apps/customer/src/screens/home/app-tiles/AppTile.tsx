@@ -6,12 +6,13 @@ import { APP_FONT } from '../../../theme/fonts';
 import { APP_TILE, type AppTileItem } from './appTiles';
 import { APP_TILE_PALETTES } from './appTilePalettes';
 import { MeatTileWordmark } from './MeatTileWordmark';
+import { useVerticalConfig } from './useVerticals';
 
 // Every destination has the same white resting face. Only the picked tile
 // takes its destination colour; the amber Send wordmark retains dark ink.
 export const AppTile = memo(function AppTile({ item, picked, onPress, size = APP_TILE.size }: { item: AppTileItem; picked: boolean; onPress: (item: AppTileItem) => void; size?: number }) {
   const special = item.id === 'send';
-  const palette = APP_TILE_PALETTES[item.id];
+  const palette = useVerticalConfig(item.id).palette;
   return <Pressable testID={`app-tile-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: picked }} accessibilityLabel={item.label} onPress={() => onPress(item)}
     style={({ pressed }) => [styles.frame, pressed && styles.pressed]}>
     <LinearGradient colors={picked ? palette.selected : APP_TILE.face} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}

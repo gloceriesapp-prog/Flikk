@@ -84,8 +84,8 @@ function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switchi
   // Pin the category row (rows[0]). FlatList counts ListHeaderComponent as
   // index 0, so it needs [1]; FlashList counts data rows only, so [0].
   // The animated wrappers' ref types differ per list; both expose scrollToOffset.
-  return useFlash ? <AnimatedFlashList ref={listRef as never} {...common} stickyHeaderIndices={[0]} drawDistance={600} maintainVisibleContentPosition={{ disabled: true }} />
-    : <Animated.FlatList ref={listRef as never} {...common} stickyHeaderIndices={[1]} initialNumToRender={2} windowSize={3} maxToRenderPerBatch={1} updateCellsBatchingPeriod={50} removeClippedSubviews={false} />;
+  return useFlash ? <AnimatedFlashList ref={listRef as never} {...common} getItemType={sectionKey} stickyHeaderIndices={[0]} drawDistance={250} maintainVisibleContentPosition={{ disabled: true }} />
+    : <Animated.FlatList ref={listRef as never} {...common} stickyHeaderIndices={[1]} initialNumToRender={2} windowSize={2} maxToRenderPerBatch={1} updateCellsBatchingPeriod={30} removeClippedSubviews={false} />;
 }
 
 // These observers exist only while All is visible; hidden modes do not keep
@@ -114,7 +114,7 @@ function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: Home
     if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
     return rows;
   }, [sections, tab, tabKey, udupi]);
-  return <HomeBrowseList {...list} items={items} useFlash={tabKey === 'fresh' || tabKey === 'meat'} />;
+  return <HomeBrowseList {...list} items={items} useFlash={tabKey !== 'festivals'} />;
 }
 
 function SweetsFeed({ tab, ...list }: ListProps & { tab?: RemoteHomeTab }) {

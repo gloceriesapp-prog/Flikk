@@ -1,4 +1,5 @@
 import type { RemoteHomeTab } from '../data/useHomeTabs';
+import { DEFAULT_VERTICALS, type VerticalConfig } from '../../../../../../packages/home-content/verticals.js';
 import { APP_TILE_PALETTES } from './appTilePalettes';
 
 // The tiles across the top of the Home header. Each one changes what Home
@@ -37,15 +38,21 @@ export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, str
 
 export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id === 'preorder' || id === 'send';
 
-// Meat & Seafood appears only while the Meat tab exists (it shows that tab).
-export function appTileItems(tabs: RemoteHomeTab[]): AppTileItem[] {
-  const meat = tabs.find(item => item.contentKey === 'meat');
-  const items: (AppTileItem | null)[] = [
-    { id: 'glo-now', label: 'Glo Now' },
-    meat ? { id: 'meat', label: 'Meat, Seafood and Poultry', tabId: meat.id } : null,
-    { id: 'puja', label: 'Pooja & Flowers' },
-    { id: 'preorder', label: 'Pre order' },
-    { id: 'send', label: 'Send, pick and drop' },
-  ];
-  return items.filter((item): item is AppTileItem => item !== null);
+// Driven by the unified vertical config (backend GET /home/verticals with
+// bundled DEFAULT_VERTICALS for instant cold start). A vertical linked to a
+// Home tab (e.g. Meat & Seafood -> 'meat') appears only while that tab exists.
+export function appTileItems(tabs: RemoteHomeTab[], verticals: readonly VerticalConfig[] = DEFAULT_VERTICALS): AppTileItem[] {
+  const items: AppTileItem[] = [];
+  for (const vertical of verticals) {
+    if (!vertical.enabled) continue;
+    const key = vertical.categories.linkedContentKey;
+    if (key) {
+      const matched = tabs.find(item => item.contentKey === key);
+      if (!matched) continue;
+      items.push({ id: vertical.id, label: vertical.label, tabId: matched.id });
+    } else {
+      items.push({ id: vertical.id, label: vertical.label });
+    }
+  }
+  return items;
 }

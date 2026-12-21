@@ -1,6 +1,7 @@
 // Home's header colour follows the picked quick category: red for All, each
 // category's own rich colour (homeHeaderPalette TAB_HEADER_COLORS), white text
 // throughout. Scrolling and selection share one UI-thread colour controller.
+import { Platform } from 'react-native';
 import {
   createContext,
   createElement,
@@ -170,6 +171,17 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
       if (requested === next) return;
       requested = next;
       const nextColors = headerColors(next);
+      // Android Reanimated string withTiming from a JS store subscriber can lag
+      // or retain the previous header background across heavy tab/tile mounts
+      // (leaving e.g. burgundy over Pooja's sage search bar). Snap atomically
+      // on Android so status bar, header, search and tabs move in lockstep.
+      if (Platform.OS === 'android') {
+        tint.set(nextColors.tint);
+        bottom.set(nextColors.bottom);
+        deep.set(nextColors.deep);
+        accent.set(nextColors.accent);
+        return;
+      }
       const config = {
         duration: HEADER_SWITCH_MS,
         easing: Easing.out(Easing.cubic),

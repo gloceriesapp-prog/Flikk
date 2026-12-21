@@ -9,7 +9,7 @@ import { LocalizedText as Text } from '../../../features/language/LocalizedText'
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 
 export const HOME_DATA_WAIT_MS = 10_000;
-export const HOME_IMAGE_WAIT_MS = 2_000;
+export const HOME_IMAGE_WAIT_MS = 450;
 /** Mount the feed beneath its loading cover so requests and native images can
  * finish. Never wait for offscreen pages, prefetches or cached background refresh.
  */
@@ -78,9 +78,8 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
       const timer = setTimeout(finish, remaining);
       return () => clearTimeout(timer);
     }
-    let second: number | undefined;
-    const first = requestAnimationFrame(() => { second = requestAnimationFrame(finish); });
-    return () => { cancelAnimationFrame(first); if (second !== undefined) cancelAnimationFrame(second); };
+    const frame = requestAnimationFrame(finish);
+    return () => cancelAnimationFrame(frame);
   }, [ready, laidOut, pendingQueries, pendingImages, finish]);
 
   const retry = () => {
@@ -92,7 +91,7 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
   return <ScreenImageReadinessContext.Provider value={register}>
     <View style={styles.root}>
       {children(ready, onLayout)}
-      {!ready && <Animated.View exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)} testID="home-readiness-cover" style={[styles.cover, { top }]}>
+      {!ready && <Animated.View exiting={FadeOut.duration(90).reduceMotion(ReduceMotion.System)} testID="home-readiness-cover" style={[styles.cover, { top }]}>
         {timedOut ? <View style={styles.retry}>
           <Text className="text-center text-[18px] font-semibold text-ink">{translateCopy('Taking longer than usual')}</Text>
           <Text className="text-center text-[14px] text-ink/60">{translateCopy('Check your connection and try again.')}</Text>

@@ -10,6 +10,8 @@ export function useProductSearch(query: string, storeId?: string) {
   const result = useInfiniteQuery({
     queryKey: ['search', 'products-localized-v3', debouncedQuery, storeId, location?.latitude, location?.longitude],
     enabled: (!!location || !!storeId) && debouncedQuery.length >= 2,
+    staleTime: 30_000,
+    gcTime: 10 * 60_000,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const page = await apiRequest<{ products: ApiProduct[]; nextCursor: string | null }>(

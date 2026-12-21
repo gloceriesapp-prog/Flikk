@@ -15,8 +15,9 @@ import { BOTTOM_NAV_HORIZONTAL_INSET } from './layout';
 import { BottomNavBarItem } from './BottomNavBarItem';
 import { CALL_TO_ORDER_WIDTH, CallToOrderNavButton } from './CallToOrderNavButton';
 import { BOTTOM_NAV_TABS } from './data';
-import { NAV_MODES, compactPillFrame, navModeFor } from './navMode';
+import { compactPillFrame, navConfigForVertical } from './navMode';
 import { useAppTileStore } from '../../screens/home/app-tiles/useAppTileStore';
+import { useVerticalsStore } from '../../screens/home/app-tiles/useVerticals';
 import type { AppStackParamList } from '../../navigation/types';
 import { shoppingTabAction, type ShoppingTabRoute } from '../../navigation/home/shoppingTabAction';
 
@@ -76,8 +77,10 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const route = useRoute();
-  // Pre order and Send tiles on Home switch the bar to their own tabs.
-  const config = NAV_MODES[navModeFor(useAppTileStore(state => state.selected), route.name)];
+  // Pre order, Send, or any backend-configured vertical switches the bar on Home.
+  const selectedTile = useAppTileStore(state => state.selected);
+  const verticals = useVerticalsStore(state => state.verticals);
+  const config = navConfigForVertical(selectedTile, route.name, verticals);
   const tabs = config.tabs;
   const activeId = config.homeTab ?? ROUTE_TO_TAB_ID[route.name] ?? BOTTOM_NAV_TABS[0]?.id ?? 'home';
   const { width: screenWidth } = useWindowDimensions();

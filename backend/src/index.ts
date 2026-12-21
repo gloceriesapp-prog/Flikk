@@ -33,6 +33,7 @@ import { homeTabsRouter } from './routes/homeTabs.js';
 import { homeFestivalSectionRouter } from './routes/homeFestivalSection.js';
 import { homeFestivalGreetingRouter } from './routes/homeFestivalGreeting.js';
 import { homeSectionsRouter } from './routes/homeSections.js';
+import { homeVerticalsRouter } from './routes/homeVerticals.js';
 import { nammaBrandsRouter } from './routes/nammaBrands.js';
 import { todayGridRouter } from './today-grid/route.js';
 import { homeContentRouter } from './routes/homeContent.js';
@@ -205,6 +206,7 @@ app.use('/home-tabs', shortCache(), homeTabsRouter);
 app.use('/home/festival-section', shortCache(), homeFestivalSectionRouter);
 app.use('/home/festival-greeting', shortCache(), homeFestivalGreetingRouter);
 app.use('/home/sections', shortCache(), homeSectionsRouter);
+app.use('/home/verticals', shortCache(60_000), homeVerticalsRouter);
 app.use('/home/namma-brands', shortCache(), nammaBrandsRouter);
 // Personalised (Usuals/Offers): no shared response cache; availability is
 // cached per store set inside today-grid/availability.ts.
