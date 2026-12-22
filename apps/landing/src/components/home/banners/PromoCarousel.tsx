@@ -70,7 +70,7 @@ export function PromoCarousel() {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
-      <div ref={track} className="home-banner-track" data-lenis-prevent>
+      <div ref={track} className="home-banner-track">
         {PROMO_BANNERS.map((banner, i) => (
           <BannerCard key={banner.id} banner={banner} priority={i < 3} />
         ))}

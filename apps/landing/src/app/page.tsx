@@ -1,5 +1,4 @@
 import Navbar from '@/components/navbar/Navbar';
-import AppDownloadBanner from '@/components/download/AppDownloadBanner';
 import { Suspense } from 'react';
 import AreaStripFromQuery from '@/components/location/AreaStripFromQuery';
 import Footer from '@/components/footer/Footer';
@@ -20,7 +19,6 @@ export default function Home() {
           <AreaStripFromQuery />
         </Suspense>
         <HomeFeed />
-        <AppDownloadBanner />
       </main>
       <Footer />
     </div>

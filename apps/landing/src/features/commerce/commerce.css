@@ -1,8 +1,9 @@
 /* Scoped commerce components. Marketing layouts retain their existing styles. */
 .web-commerce {
-  max-width: 1440px;
+  /* Same 1000px column as the header and the home page. */
+  max-width: 1000px;
   margin: auto;
-  padding: 32px 24px 128px;
+  padding: 24px 16px 64px;
   color: #172334;
   min-height: 75vh;
 }
