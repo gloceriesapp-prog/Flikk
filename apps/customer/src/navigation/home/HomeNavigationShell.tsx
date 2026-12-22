@@ -41,7 +41,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
   const [activeOrderHeight, setActiveOrderHeight] = useState(0);
   const [navigationBarHeight, setNavigationBarHeight] = useState(Platform.OS === 'android' ? 74 : 66);
   const { isServiceable } = useNearestStore();
-  const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'PreOrder');
+  const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'PreOrder' || route.name === 'Purchase' || route.name === 'DealZone');
   // Home and Store share one header instance, so a tab switch keeps it.
   const showHomeHeader = isServiceable && (route.name === 'Home' || route.name === 'Store');
   const [homeHeaderHeight, setHomeHeaderHeight] = useState(0);
@@ -93,7 +93,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
               {/* Floats just above the nav bar: live order card, then the
                   rate-delivery card once delivered. Only mounted where the
                   bar shows so its background poll doesn't run off-surface. */}
-              {showBar && <OrderDock navigationBarHeight={navigationBarHeight} onHeightChange={setActiveOrderHeight} />}
+              {showBar && route.name !== 'Purchase' && <OrderDock navigationBarHeight={navigationBarHeight} onHeightChange={setActiveOrderHeight} />}
             </NavigationRouteContext.Provider>
           </NavigationContext.Provider>
         </View>

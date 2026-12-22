@@ -41,7 +41,7 @@ export type AppStackParamList = {
   LocationSearch:
     // fromGps: the coordinates are the device's own GPS position, so the
     // pin keeps following the live blue dot as the fix sharpens.
-    | { latitude?: number; longitude?: number; addressLabel?: string; city?: string; intent?: 'address-book'; fromGps?: boolean; returnToAddressForm?: boolean; editingAddress?: ApiAddress; selectedAddressId?: string; sendSelection?: import('../features/send-route/store').SendSelection }
+    | { latitude?: number; longitude?: number; addressLabel?: string; city?: string; intent?: 'address-book'; fromGps?: boolean; skipPermissionPrompt?: boolean; returnToAddressForm?: boolean; editingAddress?: ApiAddress; selectedAddressId?: string; sendSelection?: import('../features/send-route/store').SendSelection }
     | undefined;
   // Real map pin + reverse-geocoded starting text for a new saved address
   // — reached only via LocationSearch's own intent='address-book' branch,
@@ -69,6 +69,7 @@ export type AppStackParamList = {
   Purchase: undefined;
   Reorder: undefined;
   PreOrder: undefined;
+  DealZone: undefined;
   RefundPolicy: undefined;
   Profile: undefined;
   AllBrands: undefined;

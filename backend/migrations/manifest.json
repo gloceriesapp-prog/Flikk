@@ -1060,6 +1060,10 @@
     {
       "file": "20261222090000_store_accept_reminder.sql",
       "sha256": "0e972926f309f68faac73a3e7ee449ae3357f2f51c59dbebd9682860312eb2b7"
+    },
+    {
+      "file": "20261222123000_deal_zone.sql",
+      "sha256": "dd499003e6fefa60583b260bc11a6a6281bfae90b2e5bcd4e9af3da5d8960699"
     }
   ]
 }

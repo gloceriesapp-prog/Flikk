@@ -63,6 +63,8 @@ const ROUTE_TO_TAB_ID: Record<string, string> = {
   Home: 'home',
   PreOrder: 'pre-order',
   Categories: 'categories',
+  Purchase: 'orders',
+  DealZone: 'deal-zone',
   Store: 'store',
 };
 
@@ -114,12 +116,12 @@ export function BottomNavBar({ hidden, cartBottomOffset = 0, onBarHeightChange }
   }));
 
   function handlePress(tabId: string) {
-    // Button only for now; no Deal Zone screen or navigation destination yet.
-    if (tabId === 'deal-zone') return;
+    if (tabId === 'deal-zone') openTab('DealZone');
     if (tabId === 'account') navigation.navigate('Profile');
     // 'bookings' (scheduled orders) and 'my-sends' (Send's orders) are added
     // with their booking flows; the mode's home tab is the page already shown.
     if (tabId === 'categories') openTab('Categories');
+    if (tabId === 'orders') openTab('Purchase');
     if (tabId === 'home') openTab('Home');
     if (tabId === 'store') openTab('Store');
     if (tabId === 'pre-order') openTab('PreOrder');

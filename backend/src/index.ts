@@ -36,6 +36,7 @@ import { homeSectionsRouter } from './routes/homeSections.js';
 import { homeVerticalsRouter } from './routes/homeVerticals.js';
 import { nammaBrandsRouter } from './routes/nammaBrands.js';
 import { todayGridRouter } from './today-grid/route.js';
+import { dealZoneRouter } from './deal-zone/route.js';
 import { homeContentRouter } from './routes/homeContent.js';
 import { homeSeasonalSectionRouter } from './routes/homeSeasonalSection.js';
 import { storesRouter } from './routes/stores.js';
@@ -211,6 +212,7 @@ app.use('/home/namma-brands', shortCache(), nammaBrandsRouter);
 // Personalised (Usuals/Offers): no shared response cache; availability is
 // cached per store set inside today-grid/availability.ts.
 app.use('/home/today-grid', todayGridRouter);
+app.use('/deal-zone', shortCache(30_000), dealZoneRouter);
 // The full content list (not the /events SSE stream) is cached; any
 // home_content change invalidates it before clients are told to refetch.
 const homeContentCache = shortCache();
