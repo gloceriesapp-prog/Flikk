@@ -2,7 +2,6 @@ import Image from "next/image";
 import { AREAS } from "@/lib/seo/areas";
 import { POLICIES, POLICY_ORDER, policyHref } from "@/lib/legal/policies";
 import { COMPANY as LEGAL_ENTITY } from "@/lib/legal/company";
-import { APP_DOWNLOAD_HREF } from "@/lib/links";
 import { FooterAppBadges } from "./FooterAppBadges";
 import { FooterSocialLinks } from "./FooterSocialLinks";
 
@@ -10,15 +9,18 @@ type FooterLink = { label: string; href: string };
 
 // Each link lives in exactly one column: browsing → Categories, policies → Legal,
 // people/company → Support & Services.
+// The app's live home categories (GET /category-sections), each opening the
+// web shop filtered to it.
 const CATEGORIES: FooterLink[] = [
-  "Fruits & Vegetables",
-  "Milk, Bread & Eggs",
-  "Atta, Rice & Dals",
-  "Snacks & Munchies",
-  "Cold Drinks & Juices",
-  "Personal Care",
-  "Cleaning Essentials",
-].map((label) => ({ label, href: APP_DOWNLOAD_HREF }));
+  ["Fruits & Veg", "80000000-0000-4000-8000-000000000001"],
+  ["Meat & Fish", "80000000-0000-4000-8000-000000000002"],
+  ["Dairy & Eggs", "80000000-0000-4000-8000-000000000003"],
+  ["Rice, Atta & Dal", "80000000-0000-4000-8000-000000000004"],
+  ["Oil & Masala", "80000000-0000-4000-8000-000000000005"],
+  ["Cooking Needs", "80000000-0000-4000-8000-000000000006"],
+  ["Breakfast", "80000000-0000-4000-8000-000000000007"],
+  ["Tea & Coffee", "80000000-0000-4000-8000-000000000008"],
+].map(([label, id]) => ({ label, href: `/shop?category=${id}` }));
 const SUPPORT: FooterLink[] = [
   { label: "About Gloceries", href: "/about" },
   { label: "Contact Us", href: policyHref("contact") },

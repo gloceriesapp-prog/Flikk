@@ -2,9 +2,9 @@
 
 /* All font utilities resolve to the same locally hosted family. */
 @theme inline {
-  --font-sans: var(--font-inter-tight), sans-serif;
-  --font-serif: var(--font-inter-tight), sans-serif;
-  --font-mono: var(--font-inter-tight), sans-serif;
+  --font-sans: var(--font-app), sans-serif;
+  --font-serif: var(--font-app), sans-serif;
+  --font-mono: var(--font-app), sans-serif;
 }
 
 @utility font-regular {
@@ -18,7 +18,7 @@
 
   html,
   body {
-    font-family: var(--font-inter-tight), sans-serif;
+    font-family: var(--font-app), sans-serif;
     font-synthesis: none;
     font-optical-sizing: auto;
     background-color: #ffffff !important;

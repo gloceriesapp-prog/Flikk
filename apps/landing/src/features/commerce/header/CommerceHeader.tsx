@@ -32,6 +32,12 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
     [accountError, setAccountError] = useState('');
   const accountRef = useRef<HTMLDivElement>(null),
     accountButton = useRef<HTMLButtonElement>(null);
+  // Page sections (e.g. the home "set your location" prompt) open the same picker.
+  useEffect(() => {
+    const open = () => setPicker(true);
+    window.addEventListener('gloceries:open-location', open);
+    return () => window.removeEventListener('gloceries:open-location', open);
+  }, []);
   useEffect(() => {
     const restore = () => {
       try {

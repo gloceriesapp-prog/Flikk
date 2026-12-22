@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { interTight } from "./fonts";
+import { appFont } from "./fonts";
 import "./globals.css";
 import { CommerceProvider } from "@/features/commerce/CommerceProvider";
 import "@/features/commerce/commerce.css";
@@ -77,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={interTight.variable}>
+    <html lang="en" className={appFont.variable}>
       <body className="font-sans antialiased bg-white text-slate-900">
         <JsonLd data={organizationSchema()} />
         <JsonLd data={websiteSchema()} />

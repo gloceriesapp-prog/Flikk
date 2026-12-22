@@ -14,7 +14,7 @@ const PHONE_TILES = [
 export default function AppDownloadBanner() {
   return (
     <section className="bg-white pt-16" aria-labelledby="app-banner-heading">
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
         <div className="relative isolate flex flex-col gap-6 rounded-t-[28px] bg-[linear-gradient(110deg,#E8F0FF_0%,#DCE8FF_55%,#C9DBFF_100%)] p-6 sm:p-8 lg:flex-row lg:items-center lg:gap-10 lg:py-7">
           <div className="pointer-events-none absolute -left-10 -top-16 -z-10 h-56 w-56 rounded-full bg-white/60 blur-3xl" aria-hidden="true" />
 

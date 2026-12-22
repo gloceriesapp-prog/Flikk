@@ -1,10 +1,10 @@
-import { Inter_Tight } from "next/font/google";
+import { Figtree } from "next/font/google";
 
-// One variable family for all landing routes. Next.js self-hosts the font;
-// weights 100–900 and real italics are available without browser CSS imports.
-export const interTight = Inter_Tight({
+// Figtree (SIL OFL), the same family the Gloceries apps use. Next.js
+// self-hosts it; weights 300–900 and real italics, no browser CSS imports.
+export const appFont = Figtree({
   subsets: ["latin"],
   style: ["normal", "italic"],
-  variable: "--font-inter-tight",
+  variable: "--font-app",
   display: "swap",
 });
