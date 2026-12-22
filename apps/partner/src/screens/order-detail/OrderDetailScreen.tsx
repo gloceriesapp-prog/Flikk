@@ -14,6 +14,7 @@ import { ApiError } from '../../api/client';
 import { useQuery } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 import { fetchOrderDetail } from '../../api/orders';
+import { markOutOfStock, STOCK_MARK_FAILED } from '../../api/catalog';
 import { mapApiOrder } from '../orders/data';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useOrdersStore } from '../../store/useOrdersStore';
@@ -146,11 +147,15 @@ export function OrderDetailScreen({ route, navigation }: Props) {
         {isPlaced && rejecting ? (
           <RejectReasonList
             busy={rejectBusy}
+            items={order.items}
             onBack={() => setRejecting(false)}
-            onPick={(code) => {
+            onPick={(code, outOfStock) => {
               setRejectBusy(true);
               rejectOrder(order.id, code)
-                .then(() => navigation.goBack())
+                .then(async () => {
+                  navigation.goBack();
+                  if (!(await markOutOfStock(outOfStock))) Alert.alert('Update Inventory', STOCK_MARK_FAILED);
+                })
                 .catch((err) => {
                   setRejectBusy(false);
                   Alert.alert('Could not reject order', err instanceof ApiError ? err.message : 'Please try again.');

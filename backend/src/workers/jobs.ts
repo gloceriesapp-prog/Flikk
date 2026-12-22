@@ -1,5 +1,5 @@
 import { runPaymentReconciliation } from '../payments/ledgerReconciliation.js';
-import { enqueueSlotReminders, runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
+import { enqueueAcceptReminders, enqueueSlotReminders, runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
 import { runStorePayoutPush } from '../notifications/storePayouts.js';
 import { syncStoreAvailability } from '../stores/availability.js';
 import { runPromotions } from '../promotions/worker.js';
@@ -53,6 +53,8 @@ export const queues: Record<string, (shouldStop: () => boolean) => Promise<unkno
   merchantOrderReceipts: runMerchantOrderReceipts,
   // "Pack it" alerts for accepted scheduled orders (migration 20261208140000).
   slotReminders: enqueueSlotReminders,
+  // "Order still waiting" with 5 minutes left to accept (migration 20261222090000).
+  acceptReminders: enqueueAcceptReminders,
   // "Payout sent" to store owners/staff (migration 20261205130000).
   storePayoutPush: runStorePayoutPush,
   customerNotifications: runCustomerNotifications,

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const rpc = vi.hoisted(() => vi.fn());
 const ringRows = vi.hoisted(() => vi.fn());
 vi.mock('../db/supabase.js', () => ({ supabase: { rpc, from: () => ({ select: () => ({ in: () => ({ eq: ringRows }) }) }) } }));
-import { merchantAlert, merchantMessage, runMerchantOrderNotifications, runMerchantOrderReceipts } from './merchantOrders.js';
+import { enqueueAcceptReminders, merchantAlert, merchantMessage, runMerchantOrderNotifications, runMerchantOrderReceipts } from './merchantOrders.js';
 const job = { id: 'event-1', order_id: 'order-1', user_id: 'owner-1', lease_token: 'lease-1', attempts: 1, ticket_id: null, token: 'ExpoPushToken[owner]', amount: 14.5 };
 function result(data: unknown) { return { data, error: null }; }
 beforeEach(() => { vi.restoreAllMocks(); rpc.mockReset(); ringRows.mockReset().mockResolvedValue({ data: [], error: null }); });
@@ -52,6 +52,22 @@ describe('merchant alert outbox', () => {
     expect(sent.find(m => m.data.notificationId === 'event-1').data.type).toBe('order_ring');
     expect(sent.find(m => m.data.notificationId === 'event-2')).toMatchObject({ title: 'New order received', data: { type: 'new_order' } });
   });
+  it('reminds the store about an unanswered order before it lapses, ringing on ring builds', async () => {
+    expect(merchantAlert({ kind: 'accept_reminder', store_open: true })).toMatchObject({ title: 'Order still waiting', channelId: 'orders', sound: 'default' });
+    expect(merchantMessage({ ...job, kind: 'accept_reminder', store_open: true }, false)).toMatchObject({ title: 'Order still waiting', data: { type: 'new_order' } });
+    expect(merchantMessage({ ...job, kind: 'accept_reminder', store_open: true }, true).data.type).toBe('order_ring');
+  });
+
+  it('enqueues accept reminders, and skips quietly before the migration exists', async () => {
+    rpc.mockResolvedValueOnce(result(3));
+    await expect(enqueueAcceptReminders()).resolves.toEqual({ more: false });
+    expect(rpc).toHaveBeenLastCalledWith('enqueue_accept_reminders', { p_limit: 100 });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: 'PGRST202', message: 'missing' } });
+    await expect(enqueueAcceptReminders()).resolves.toEqual({ more: false });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: '57014', message: 'timeout' } });
+    await expect(enqueueAcceptReminders()).rejects.toMatchObject({ code: '57014' });
+  });
+
   it('falls back to normal alerts when the ring flag cannot be read', async () => {
     rpc.mockResolvedValueOnce(result([job])).mockResolvedValue(result(true));
     ringRows.mockResolvedValue({ data: null, error: { code: '42703' } });

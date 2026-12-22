@@ -3,6 +3,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
+import { Alert } from 'react-native';
+import { markOutOfStock, STOCK_MARK_FAILED } from '../../api/catalog';
 import { useOrdersStore } from '../../store/useOrdersStore';
 import { useStoreProfileStore } from '../../store/useStoreProfileStore';
 import { navigationRef } from '../../navigation/navigationRef';
@@ -141,6 +143,9 @@ export function useIncomingOrderAlert(): UseIncomingOrderAlertResult {
     } finally { actionLock.current = false; setBusy(false); }
   }
   const onAccept = () => act(acknowledgeOrder);
-  const onDecline = (reason: string) => act(id => rejectOrder(id, reason));
+  const onDecline = (reason: string, outOfStockProductIds: string[] = []) => act(async id => {
+    await rejectOrder(id, reason);
+    if (!(await markOutOfStock(outOfStockProductIds))) Alert.alert('Update Inventory', STOCK_MARK_FAILED);
+  });
   return { activeOrder, secondsLeft, onAccept, onDecline, busy, error };
 }

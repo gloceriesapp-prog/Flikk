@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../components/AppIcon';
 import { colors } from '../../theme/tokens';
 import { RejectReasonList } from '../../components/RejectReasonList';
+import type { PartnerOrder } from '../../screens/orders/data';
 import { useIncomingOrderAlert } from './useIncomingOrderAlert';
 import { useOrderPolling } from './useOrderPolling';
 import { AutoRejectChip } from './components/AutoRejectChip';
@@ -59,7 +60,7 @@ export function IncomingOrderAlert() {
 
               <View className="gap-2">
                 {error && <Text accessibilityLiveRegion="polite" className="text-center text-[13px] text-danger">{error}</Text>}
-                <OrderAlertActions key={activeOrder.id} onAccept={onAccept} onDecline={onDecline} busy={busy} />
+                <OrderAlertActions key={activeOrder.id} items={activeOrder.items} onAccept={onAccept} onDecline={onDecline} busy={busy} />
               </View>
             </ScrollView>
           </View>
@@ -70,20 +71,21 @@ export function IncomingOrderAlert() {
 }
 
 interface OrderAlertActionsProps {
+  items: PartnerOrder['items'];
   onAccept: () => Promise<void>;
-  onDecline: (reason: string) => Promise<void>;
+  onDecline: (reason: string, outOfStockProductIds: string[]) => Promise<void>;
   busy: boolean;
 }
 
 // Pulled out only so the "just tapped Accept" micro-state (a brief label
 // swap confirming the tap registered before the modal closes) doesn't
 // clutter the parent's already-long return.
-function OrderAlertActions({ onAccept, onDecline, busy }: OrderAlertActionsProps) {
+function OrderAlertActions({ items, onAccept, onDecline, busy }: OrderAlertActionsProps) {
   // Reject asks why first (RejectReasonList).
   const [choosingReason, setChoosingReason] = useState(false);
 
   if (choosingReason) {
-    return <RejectReasonList busy={busy} onPick={(code) => void onDecline(code)} onBack={() => setChoosingReason(false)} />;
+    return <RejectReasonList busy={busy} items={items} onPick={(code, outOfStock) => void onDecline(code, outOfStock)} onBack={() => setChoosingReason(false)} />;
   }
 
   return (

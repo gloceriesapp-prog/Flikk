@@ -10,41 +10,40 @@
    same gotcha documented in apps/customer's own global.css). */
 @layer base {
   * {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
 }
 
 /* Tailwind's font-weight utilities (font-bold, font-semibold, etc.) only
-   set numeric fontWeight, which RN can't use to pick a different Gilroy
-   file — each weight is its own separate font file, not one variable font.
-   Gilroy ships 5 static weights, so the 9-step Tailwind scale collapses
-   onto them: everything at or below `normal` uses Regular (Gilroy has no
-   lighter face), and extrabold/black share ExtraBold. Keep in sync with
-   src/theme/fonts.ts's AEONIK map. */
+   set numeric fontWeight, which RN can't use to pick a different Figtree
+   file — each weight is its own separate static font file. Five faces are
+   bundled, so the 9-step Tailwind scale collapses onto them: everything at
+   or below `normal` uses Regular, and extrabold/black share ExtraBold.
+   Keep in sync with src/theme/fonts.ts's AEONIK map. */
 @layer utilities {
   .font-thin {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
   .font-extralight {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
   .font-light {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
   .font-normal {
-    font-family: 'Gilroy-Regular';
+    font-family: 'Figtree-Regular';
   }
   .font-medium {
-    font-family: 'Gilroy-Medium';
+    font-family: 'Figtree-Medium';
   }
   .font-semibold {
-    font-family: 'Gilroy-SemiBold';
+    font-family: 'Figtree-SemiBold';
   }
   .font-bold {
-    font-family: 'Gilroy-Bold';
+    font-family: 'Figtree-Bold';
   }
   .font-extrabold,
   .font-black {
-    font-family: 'Gilroy-ExtraBold';
+    font-family: 'Figtree-ExtraBold';
   }
 }

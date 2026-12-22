@@ -11,7 +11,7 @@ const order = {
  products: { name: 'Renamed milk', unit: '1 L', image_url: 'https://images.gloceries.com/products/new.webp' } }],
 } satisfies ApiOrder;
 it('renders immutable purchased name, pack, image and line price', () => {
- expect(mapApiOrder(order, [order]).items[0]).toEqual({ name: 'Purchased milk', unit: '500 ml', quantity: 2, price: 29, imageUrl: 'https://images.gloceries.com/products/old.webp' });
+ expect(mapApiOrder(order, [order]).items[0]).toEqual({ productId: 'product', name: 'Purchased milk', unit: '500 ml', quantity: 2, price: 29, imageUrl: 'https://images.gloceries.com/products/old.webp' });
 });
 it('renders order times in India even when the process timezone is UTC', () => {
  const original = process.env.TZ;

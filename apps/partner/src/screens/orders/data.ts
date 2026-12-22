@@ -12,6 +12,7 @@ const SERVING_LABEL = { chilled: 'Chilled', room_temperature: 'Room temperature'
 export type PartnerOrderStatus = 'placed' | 'packed' | 'out_for_delivery' | 'delivered' | 'failed' | 'cancelled';
 
 export interface OrderLineItem {
+  productId: string;
   name: string;
   quantity: number;
   unit: string;
@@ -139,6 +140,7 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
     deliverFromTimestamp: order.deliver_from ? Date.parse(order.deliver_from) : undefined,
     customerName: order.users?.name?.trim() || order.users?.phone || 'Customer',
     items: order.order_items.map((item) => ({
+      productId: item.product_id,
       name: item.product_name_at_order ?? item.products?.name ?? 'Item',
       quantity: item.quantity,
       // The cut and the flavour are part of what to prepare, so they ride on

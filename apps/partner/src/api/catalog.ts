@@ -24,6 +24,16 @@ export async function updateProductApi(productId: string, body: UpdateProductBod
   return apiRequest(`/partner/products/${productId}`, { method: 'PATCH', body });
 }
 
+// After an "out of stock" reject: switch the missing products off so the next
+// customer can't order them. The reject already went through, so this never
+// throws; false means at least one product still needs fixing in Inventory.
+export async function markOutOfStock(productIds: readonly string[]): Promise<boolean> {
+  const results = await Promise.allSettled(productIds.map(productId => updateProductApi(productId, { stockStatus: 'out_of_stock' })));
+  return results.every(result => result.status === 'fulfilled');
+}
+
+export const STOCK_MARK_FAILED = "The order was rejected, but some items couldn't be marked out of stock. Please update them in Inventory.";
+
 export async function deleteProductApi(productId: string): Promise<void> {
   await apiRequest(`/partner/products/${productId}`, { method: 'DELETE' });
 }

@@ -1052,6 +1052,14 @@
     {
       "file": "20261221120000_customer_name_email_onboarding.sql",
       "sha256": "ce63816e81ddc3898bb598732643f97281b40e1c477c6a7c669aa6e63aceb10f"
+    },
+    {
+      "file": "20261221220000_grouped_category_browse_draft.sql",
+      "sha256": "ed11ad1bf66cd6a1955e477e3a8fe807deb5e509cc73e56b074e145a283a0647"
+    },
+    {
+      "file": "20261222090000_store_accept_reminder.sql",
+      "sha256": "0e972926f309f68faac73a3e7ee449ae3357f2f51c59dbebd9682860312eb2b7"
     }
   ]
 }

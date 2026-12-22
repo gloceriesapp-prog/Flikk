@@ -84,11 +84,11 @@ onSessionReset(() => { void queryClient.cancelQueries(); queryClient.clear(); })
 
 function AppContent() {
   // Loading the weights here registers them with the OS by font-family
-  // name (e.g. "Gilroy-Regular") — the actual app-wide default is
+  // name (e.g. "Figtree-Regular") — the actual app-wide default is
   // applied via global.css's `@layer base { * { font-family: ... } }` and
   // its font-weight-utility mapping, not from this hook or any React
   // defaultProps mechanism. Same split as apps/customer/App.tsx's own
-  // Gilroy setup — see that file's own note on why defaultProps doesn't
+  // Figtree setup — see that file's own note on why defaultProps doesn't
   // work with NativeWind's cssInterop-wrapped Text.
   //
   // #28: we deliberately DON'T block the first paint on this. useFonts
