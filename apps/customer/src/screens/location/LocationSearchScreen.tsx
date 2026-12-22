@@ -109,7 +109,7 @@ const USES_GOOGLE_MAPS = usesGoogleMaps();
 
 export function LocationSearchScreen({ navigation, route }: Props) {
   useLanguageRender();
-  const { intent, sendSelection, ...startingPoint } = route.params ?? {};
+  const { intent, sendSelection, skipPermissionPrompt = false, ...startingPoint } = route.params ?? {};
   const startsAtDevice = startingPoint.latitude == null || startingPoint.fromGps === true;
   const isAddressBookIntent = intent === 'address-book' && !sendSelection;
 
@@ -174,7 +174,9 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   const [city, setCity] = useState(startsAtDevice ? '' : startingPoint.city ?? '');
   const [resolving, setResolving] = useState(startsAtDevice || !startingPoint.addressLabel);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    skipPermissionPrompt && startsAtDevice ? 'Location access is off. Enable it or search for your address.' : null,
+  );
   // react-native-maps' Android native view doesn't reliably resize when
   // its RN parent is a flex:1 box that's itself nested inside another
   // flex:1 box (exactly this screen's map-area/sheet split) — the map
@@ -237,7 +239,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // Opening on the person's position: cover the map until the pin is on a
   // precise fix, so it never shows the default area and then flies away.
   const [located, setLocated] = useState(!startsAtDevice);
-  const [permissionChecked, setPermissionChecked] = useState(false);
+  const [permissionChecked, setPermissionChecked] = useState(skipPermissionPrompt);
   const [locateTimedOut, setLocateTimedOut] = useState(false);
   useEffect(() => {
     if (located) return;
@@ -275,8 +277,14 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     if (geocodeTimer.current) clearTimeout(geocodeTimer.current);
   }, []);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const savedLocation = useLocationStore((s) => s.location);
   const setLocation = useLocationStore((s) => s.setLocation);
   const addRecentSearch = useRecentSearchesStore((s) => s.add);
+  const canSkipOnboarding = !isAddressBookIntent && !sendSelection && !savedLocation;
+
+  function handleSkipOnboarding() {
+    navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+  }
 
   // Best-effort, once: location permission powers the blue dot, the
   // "Xkm away" warning and the pin following the person's real position.
@@ -284,6 +292,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // requestLocationPermission (geocoding.ts) waits out the post-dialog
   // settle window before any location call (its own note on the crash).
   useEffect(() => {
+    if (skipPermissionPrompt) return;
     let active = true;
     requestLocationPermission()
       .then(granted => {
@@ -294,7 +303,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
       .catch(() => { if (active) setHasLocationPermission(false); })
       .finally(() => { if (active) setPermissionChecked(true); });
     return () => { active = false; };
-  }, [startsAtDevice]);
+  }, [startsAtDevice, skipPermissionPrompt]);
 
   // Debounced (300ms) — firing a request on every keystroke would spam
   // the backend/Mappls for no benefit; a short pause after the user stops
@@ -862,6 +871,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
             disabled={resolving || !hasSelectedPin || coverage !== 'available' || checkingSavedAddresses || (savedAtPin.length > 0 && !selectedSavedAddress)} busy={confirming} addressFailed={addressFailed || (checkSavedAddresses && savedAddressesQuery.isError)} addressBook={isAddressBookIntent} selectionKind={sendSelection?.field}
             checkingSavedAddresses={checkingSavedAddresses}
             onConfirm={handleConfirm} onSearch={() => searchInputRef.current?.focus()}
+            onSkip={canSkipOnboarding ? handleSkipOnboarding : undefined}
             onRetry={() => { if (checkSavedAddresses && savedAddressesQuery.isError) void savedAddressesQuery.refetch(); else if (addressFailed) queueAddress(selectedCenter.current, true); else void coverageQuery.refetch(); }} /></View>
         </View>
       </View>

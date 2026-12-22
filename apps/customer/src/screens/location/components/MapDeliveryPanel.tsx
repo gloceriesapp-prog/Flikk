@@ -18,9 +18,10 @@ interface Props {
   onConfirm: () => void;
   onSearch: () => void;
   onRetry: () => void;
+  onSkip?: () => void;
   checkingSavedAddresses?: boolean;
 }
-export function MapDeliveryPanel({coverage,title,address,distance,disabled,busy,addressFailed,selectionKind,onConfirm,onSearch,onRetry,checkingSavedAddresses=false}: Props) {
+export function MapDeliveryPanel({coverage,title,address,distance,disabled,busy,addressFailed,selectionKind,onConfirm,onSearch,onRetry,onSkip,checkingSavedAddresses=false}: Props) {
   const outside = coverage === 'unavailable';
   const failed = addressFailed || coverage === 'error';
   const heading = outside ? 'Sorry, we’re not here yet' : failed ? 'Could not check this location' : title || (selectionKind === 'pickup' ? 'Select your pickup location' : selectionKind === 'drop' ? 'Select your drop-off location' : 'Select your delivery location');
@@ -43,6 +44,12 @@ export function MapDeliveryPanel({coverage,title,address,distance,disabled,busy,
       style={[styles.button, (busy || (!outside && !failed && disabled)) && styles.disabled]}>
       {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.buttonText}>{translateCopy(action)}</Text>}
     </Pressable>
+    {onSkip && (
+      <Pressable testID="map-skip-action" accessibilityRole="button" accessibilityLabel={translateCopy('Skip')}
+        hitSlop={8} onPress={onSkip} style={styles.skipButton}>
+        <Text style={styles.skipText}>{translateCopy('Skip')}</Text>
+      </Pressable>
+    )}
   </View>;
 }
 const styles = StyleSheet.create({
@@ -58,4 +65,6 @@ const styles = StyleSheet.create({
   button: { minHeight: 54, borderRadius: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 12, backgroundColor: '#155DFC' },
   disabled: { opacity: 0.5 },
   buttonText: { fontFamily: APP_FONT.semibold, fontSize: 18, lineHeight: 23, textAlign: 'center', color: '#FFFFFF' },
+  skipButton: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 12 },
+  skipText: { fontFamily: APP_FONT.medium, fontSize: 14, lineHeight: 18, color: '#626B80', textDecorationLine: 'underline' },
 });

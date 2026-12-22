@@ -29,15 +29,11 @@ interface AuthState {
   refreshToken: string | null;
   hydrationError: string | null;
   isHydrated: boolean; // true once we've checked SecureStore on cold start
-  // Browse-without-login (LoginScreen.tsx's own Skip button). In-memory
-  // only, not persisted to SecureStore — there's no real identity behind
-  // it, so it deliberately doesn't survive a cold start; a relaunched app
-  // lands back on Login, same as never having skipped. RootNavigator
-  // mounts the real app shell for accessToken OR isGuest, but every
-  // authenticated backend call still requires a real token — a guest can
-  // browse, not check out, add reviews, etc.; screens that need a real
-  // session check accessToken themselves (ProfileScreen.tsx's own guest
-  // branch is the first of these).
+  // Browse-without-login (also entered automatically on cold start when no
+  // session token exists, matching Noon's browse-first entry flow).
+  // In-memory only: RootNavigator mounts the real app shell for accessToken OR
+  // isGuest, while every authenticated backend call still requires a real
+  // token. Screens that need a session call exitGuestMode() to open Login.
   isGuest: boolean;
   hydrate: () => Promise<void>;
   setSession: (token: string, refreshToken: string) => Promise<void>;
@@ -78,12 +74,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (session !== null) {
         const saved = parseSavedSession(session);
         if (!saved) {
-          // A corrupt record can never succeed on retry — discard it and show
-          // Login instead of looping on "Retry startup".
+          // A corrupt record can never succeed on retry — discard it and open
+          // guest browsing instead of looping on "Retry startup".
           await persistSession(null, null).catch(() => {});
           if (get().sessionEpoch !== epoch) return;
           clearAccountCache();
-          set({ customerId: null, accessToken: null, refreshToken: null, isHydrated: true });
+          set({ customerId: null, accessToken: null, refreshToken: null, isGuest: true, isHydrated: true });
           return;
         }
         token = saved.accessToken; refreshToken = saved.refreshToken;
@@ -95,7 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (get().sessionEpoch !== epoch) return;
       const customerId = customerIdFromToken(token);
       clearAccountCache();
-      set({ customerId, accessToken: customerId ? token : null, refreshToken: customerId ? refreshToken : null, isHydrated: true });
+      set({ customerId, accessToken: customerId ? token : null, refreshToken: customerId ? refreshToken : null, isGuest: !customerId, isHydrated: true });
     } catch {
       if (get().sessionEpoch !== epoch) return;
       set({ customerId: null, accessToken: null, refreshToken: null, isHydrated: true,

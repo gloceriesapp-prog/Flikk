@@ -40,6 +40,7 @@ import { AppIcon } from '../../../components/AppIcon';
 import { useReopenLabel } from '../../../utils/useOperatingHours';
 import { useLocationStore } from '../../../store/useLocationStore';
 import { displayAddressLabel } from '../../../location/geocoding';
+import { LocationDistancePill } from './LocationDistancePill';
 
 interface Props {
   onPress: () => void;
@@ -76,29 +77,32 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
   const closedTitle = isClosed || verticalClosed;
 
   return (
-    <Pressable onPress={onPress} className="w-full">
-      {closedTitle ? <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
-        {verticalClosed ? translateUI("home.vertical.closedTitle", { value1: activeVertical.shortLabel }, "{value1} closed") : translateUI("home.closed.title", undefined, "Store closed")}
-      </Text> : scheduled ? <ScheduleHeading light={light} /> : badgeSla ? <View className="flex-row items-center gap-2">
-        <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
-          {translateUI("home.vertical.slaLabel", undefined, badgeSla.label ?? activeVertical.shortLabel)}
-        </Text>
-        <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: light ? '#101C10' : 'rgba(255,255,255,0.22)' }}>
-          <Text className="text-[11px] font-bold text-white">{translateUI("home.vertical.slaStatus", undefined, badgeSla.statusText!)}</Text>
+    <View className="w-full">
+      <Pressable onPress={onPress} className="w-full">
+        {closedTitle ? <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
+          {verticalClosed ? translateUI("home.vertical.closedTitle", { value1: activeVertical.shortLabel }, "{value1} closed") : translateUI("home.closed.title", undefined, "Store closed")}
+        </Text> : scheduled ? <ScheduleHeading light={light} /> : badgeSla ? <View className="flex-row items-center gap-2">
+          <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
+            {translateUI("home.vertical.slaLabel", undefined, badgeSla.label ?? activeVertical.shortLabel)}
+          </Text>
+          <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: light ? '#101C10' : 'rgba(255,255,255,0.22)' }}>
+            <Text className="text-[11px] font-bold text-white">{translateUI("home.vertical.slaStatus", undefined, badgeSla.statusText!)}</Text>
+          </View>
+        </View> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
+        <View className="flex-row items-center gap-0.5">
+          <Text className={closedTitle
+            ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`
+            : `shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
+            {verticalClosed && activeVertical.hours
+              ? translateUI("home.vertical.opensAt", { time: formatIstMinute(activeVertical.hours.opensMinute) }, "Opens at {time}")
+              : isClosed ? (reopen.day === 'today'
+                ? translateUI("home.closed.opensToday", { time: reopen.time }, "Opens today at {time}")
+                : translateUI("home.closed.opensTomorrow", { time: reopen.time }, "Opens tomorrow at {time}")) : label}
+          </Text>
+          {!closedTitle && <AppIcon icon={ChevronDownIcon} size={16} color={iconColor} strokeWidth={2.2} />}
         </View>
-      </View> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
-      <View className="flex-row items-center gap-0.5">
-        <Text className={closedTitle
-          ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`
-          : `shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
-          {verticalClosed && activeVertical.hours
-            ? translateUI("home.vertical.opensAt", { time: formatIstMinute(activeVertical.hours.opensMinute) }, "Opens at {time}")
-            : isClosed ? (reopen.day === 'today'
-              ? translateUI("home.closed.opensToday", { time: reopen.time }, "Opens today at {time}")
-              : translateUI("home.closed.opensTomorrow", { time: reopen.time }, "Opens tomorrow at {time}")) : label}
-        </Text>
-        {!closedTitle && <AppIcon icon={ChevronDownIcon} size={16} color={iconColor} strokeWidth={2.2} />}
-      </View>
-    </Pressable>
+      </Pressable>
+      {onHome && !closedTitle && !scheduled && <LocationDistancePill onPress={onPress} light={light} />}
+    </View>
   );
 }
