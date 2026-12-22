@@ -1,0 +1,15 @@
+appId: com.gloceries.customer
+name: Login with OTP
+tags: [smoke, auth]
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- takeScreenshot: qa/01-login-screen
+- runFlow: ../subflows/login.yaml
+- runFlow: ../subflows/set-location.yaml
+- assertVisible:
+    text: "(?i).*(delivering to|mins).*"
+- takeScreenshot: qa/01-home-after-login
+# Restart without clearing data: session must survive.
+- stopApp
+- launchApp
+- assertNotVisible: "Log in or sign up"

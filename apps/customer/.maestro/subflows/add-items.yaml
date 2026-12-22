@@ -1,0 +1,13 @@
+# Adds the first ITEMS (default 4) ADD buttons on Home to the cart.
+appId: com.gloceries.customer
+---
+- repeat:
+    times: ${ITEMS || 4}
+    commands:
+      - scrollUntilVisible:
+          element: "ADD"
+          direction: DOWN
+          timeout: 15000
+      - tapOn: "ADD"
+      - waitForAnimationToEnd
+- assertVisible: "View cart.*"

@@ -1,0 +1,14 @@
+# Picks current location if the app asks. Safe to run when already set.
+appId: com.gloceries.customer
+---
+- runFlow:
+    when:
+      visible: "(?i).*(choose location|use current location|confirm location).*"
+    commands:
+      - tapOn:
+          text: "(?i).*(use current location|confirm location|confirm & continue|continue).*"
+          optional: true
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "(?i).*(confirm|save|continue).*"
+          optional: true

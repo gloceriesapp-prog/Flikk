@@ -1,0 +1,17 @@
+appId: com.gloceries.customer
+name: Offline and back online
+tags: [network]
+---
+- launchApp
+- waitForAnimationToEnd
+- setAirplaneMode: enabled
+- swipe: { direction: UP }
+- extendedWaitUntil:
+    visible: "(?i).*(offline|no internet|connection).*"
+    timeout: 15000
+- takeScreenshot: qa/11-offline
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: "(?i).*(you.re offline|no internet).*"
+    timeout: 30000
+- takeScreenshot: qa/11-back-online

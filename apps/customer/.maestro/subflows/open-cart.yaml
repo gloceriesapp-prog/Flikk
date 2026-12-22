@@ -1,0 +1,6 @@
+appId: com.gloceries.customer
+---
+- tapOn: "View cart.*"
+- extendedWaitUntil:
+    visible: "(?i).*(bill details|checkout|total).*"
+    timeout: 15000

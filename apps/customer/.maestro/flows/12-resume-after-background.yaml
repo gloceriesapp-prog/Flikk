@@ -1,0 +1,16 @@
+appId: com.gloceries.customer
+name: Resume from background keeps cart
+tags: [state]
+---
+- launchApp
+- runFlow:
+    file: ../subflows/add-items.yaml
+    env: { ITEMS: 2 }
+- pressKey: Home
+# Wait ~60 s in background (Maestro has no sleep; this never matches).
+- extendedWaitUntil:
+    visible: "__never_shown__"
+    timeout: 60000
+    optional: true
+- launchApp
+- assertVisible: "View cart.*"

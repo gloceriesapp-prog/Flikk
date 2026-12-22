@@ -1,0 +1,15 @@
+appId: com.gloceries.customer
+name: Cancel a new order
+tags: [order, negative]
+---
+- runFlow: 06-checkout-cod.yaml
+- tapOn: "Order placed. Open order tracking"
+- extendedWaitUntil: { visible: "Cancel order", timeout: 20000 }
+- tapOn: "Cancel order"
+- assertVisible: "Cancel this order?"
+- tapOn: "Never mind, keep this order"
+- assertNotVisible: "Cancel this order?"
+- tapOn: "Cancel order"
+- tapOn: { text: "(?i)^(yes|cancel order|confirm).*", index: 1 }
+- extendedWaitUntil: { visible: "(?i).*cancel.*", timeout: 20000 }
+- takeScreenshot: qa/10-cancelled

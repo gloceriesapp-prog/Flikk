@@ -1,0 +1,23 @@
+# Razorpay TEST mode: choose "Failure". Expect no order, clear retry.
+appId: com.gloceries.customer
+name: Online payment fails safely
+tags: [payment, negative]
+---
+- launchApp
+- runFlow: ../subflows/add-items.yaml
+- runFlow: ../subflows/open-cart.yaml
+- tapOn: "(?i).*(checkout|proceed|place order).*"
+- extendedWaitUntil: { visible: "Choose how to pay", timeout: 20000 }
+- tapOn: "(?i).*(netbanking|net banking|choose your bank).*"
+- tapOn: { text: "(?i).*(sbi|hdfc|icici|axis).*", index: 0 }
+- tapOn: { text: "Pay now", optional: true }
+- extendedWaitUntil: { visible: "(?i).*(success|failure).*", timeout: 40000 }
+- tapOn: "(?i)failure"
+- extendedWaitUntil:
+    visible: "(?i).*(payment not confirmed|retry payment|payment failed).*"
+    timeout: 40000
+- assertNotVisible: "Order placed. Open order tracking"
+- takeScreenshot: qa/08-payment-failed
+# Cart must still be there.
+- tapOn: { text: "Back to Cart", optional: true }
+- assertVisible: "(?i).*(bill details|view cart).*"

@@ -1,0 +1,20 @@
+# Razorpay TEST mode only. Uses netbanking test bank → "Success".
+appId: com.gloceries.customer
+name: Online payment succeeds
+tags: [order, payment]
+---
+- launchApp
+- runFlow: ../subflows/add-items.yaml
+- runFlow: ../subflows/open-cart.yaml
+- tapOn: "(?i).*(checkout|proceed|place order).*"
+- extendedWaitUntil: { visible: "Choose how to pay", timeout: 20000 }
+- tapOn: "(?i).*(netbanking|net banking|choose your bank).*"
+- tapOn: { text: "(?i).*(sbi|hdfc|icici|axis).*", index: 0 }
+- tapOn: { text: "Pay now", optional: true }
+- extendedWaitUntil: { visible: "(?i).*(success|failure).*", timeout: 40000 }
+- takeScreenshot: qa/07-razorpay-test-page
+- tapOn: "(?i)success"
+- extendedWaitUntil:
+    visible: "Order placed. Open order tracking"
+    timeout: 40000
+- takeScreenshot: qa/07-order-placed-online

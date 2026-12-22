@@ -1,0 +1,28 @@
+# Run with scripts/perf.sh to capture frame timing around this flow.
+appId: com.gloceries.customer
+name: Home loads and scrolls smoothly
+tags: [smoke, perf]
+---
+- launchApp
+- extendedWaitUntil:
+    notVisible: { id: "home-loading-skeleton" }
+    timeout: 20000
+- takeScreenshot: qa/03-home-top
+- repeat:
+    times: 5
+    commands:
+      - swipe: { direction: UP, duration: 250 }
+      - swipe: { direction: UP, duration: 250 }
+      - swipe: { direction: UP, duration: 250 }
+      - swipe: { direction: DOWN, duration: 250 }
+      - swipe: { direction: DOWN, duration: 250 }
+      - swipe: { direction: DOWN, duration: 250 }
+- takeScreenshot: qa/03-home-after-scroll
+# Quick categories tabs
+- tapOn: { text: "Grocery", optional: true }
+- waitForAnimationToEnd
+- tapOn: { text: "Fresh", optional: true }
+- waitForAnimationToEnd
+- tapOn: { text: "All", optional: true }
+- assertNotVisible: "(?i).*99% OFF.*"
+- assertNotVisible: "₹1"
