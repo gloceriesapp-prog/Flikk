@@ -1,0 +1,14 @@
+{
+  "buildId": "01598253-79ea-4dce-92b5-8164bfccec40",
+  "sourceCommit": "af7ed29a1625332a2bb7e668dab227229e0993e4",
+  "platform": "ios",
+  "profile": "demo",
+  "bundleIdentifier": "com.gloceries.customer.demo",
+  "version": "1.0.5",
+  "buildNumber": "1",
+  "runtimeVersion": "1.0.4-ios-native-5-demo-1",
+  "channel": "demo",
+  "backend": "https://api.gloceries.com",
+  "artifactSha256": "8c5dde818848d9531d53a35dab593908f84e665577c504280f3fe3144b7a2458",
+  "buildUrl": "https://expo.dev/accounts/nishal777/projects/customer/builds/01598253-79ea-4dce-92b5-8164bfccec40"
+}

@@ -97,6 +97,10 @@ export function toStoreOrder<T extends object>(row: T): T {
   const storeTotal = store_item_total == null ? order.item_total : Number(store_item_total);
   return {
     ...rest,
+    // Stores fulfil items; Gloceries handles customer delivery/contact. Keep
+    // legacy clients safe even when an older internal projection included PII.
+    users: null,
+    addresses: null,
     ...(order.item_total !== undefined ? { item_total: storeTotal } : {}),
     ...(order.total !== undefined ? { total: storeTotal } : {}),
     ...(order.order_items ? {

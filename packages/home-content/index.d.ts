@@ -1,3 +1,7 @@
+export type BandTheme = 'leafy' | 'cool' | 'localFav' | 'season' | 'vGreens' | 'vRoots' | 'nati' | 'catch' | 'eggs';
+export interface BandPalette { top: string; bottom: string; title: string; sub: string; accent: string }
+export const BAND_THEMES: Readonly<Record<BandTheme, BandPalette>>;
+export const BAND_THEME_NAMES: Readonly<Record<BandTheme, string>>;
 export type BuiltinHomeContentKey = 'grocery' | 'fresh' | 'regional' | 'festivals' | 'meat';
 export type HomeContentKey = BuiltinHomeContentKey | `custom-${string}`;
 export function isHomeContentKey(value: unknown): value is HomeContentKey;
@@ -30,11 +34,15 @@ export type FreshPlacement = 'intro' | 'everyday' | 'fruits' | 'village' | 'both
 export type FreshChoice = 'everyday' | 'fruits' | 'village';
 // fruits is optional: titles saved before the third choice existed lack it.
 export interface FreshTabs { everyday: string; fruits?: string; village: string }
+export type FreshTabImages = Partial<Record<FreshChoice, string>>;
 export const FRESH_CHOICES: readonly FreshChoice[];
 export const DEFAULT_FRESH_TABS: Required<FreshTabs>;
 export function freshTabTitle(tabs: FreshTabs | undefined, choice: FreshChoice): string;
 export function freshSectionPlacement(section: HomeContentSection, sections: HomeContentSection[]): FreshPlacement;
 export interface HomeContentSection {
+  style?: 'plain' | 'band';
+  bandTheme?: BandTheme;
+  textColor?: string;
   freshPlacement?: FreshPlacement;
   id: string;
   kind: SectionKind;
@@ -58,6 +66,7 @@ export interface HomeContentSection {
 }
 export interface HomeContentDocument {
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   schemaVersion: 1;
   tabTitle: string;
   headerImageUrl?: string;
@@ -66,6 +75,7 @@ export interface HomeContentDocument {
 }
 export interface HomeContentRecord {
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   freshSectionPlacements?: Record<string, FreshPlacement>;
   productImagesHiddenSectionIds?: string[];
   categoryCardStyles?: Record<string, CategoryCardStyle>;
@@ -106,3 +116,7 @@ export function createFestivalSections(): HomeContentSection[];
 export function addMissingFestivalSections(content: HomeContentDocument): HomeContentDocument;
 
 export function hasContentSelection(rule: ContentSelection): boolean;
+
+export const CHRISTMAS_CARDS_ID: 'christmas-featured-cards';
+export function createChristmasCardsSection(): HomeContentSection;
+export function withChristmasCards(sections: HomeContentSection[]): HomeContentSection[];

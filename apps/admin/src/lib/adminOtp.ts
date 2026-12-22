@@ -12,8 +12,15 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { adminEmail } from '@/lib/adminIdentity';
 export { maskEmail } from './emailMask';
 
+import { nextChallenge, OTP_LOCKOUT_MINUTES, OTP_MAX_ATTEMPTS } from './otpWindow';
+export { OTP_LOCKOUT_MINUTES, OTP_MAX_ATTEMPTS };
+
 export const OTP_TTL_MINUTES = 10;
-export const OTP_MAX_ATTEMPTS = 5;
+
+// Thrown instead of sending a code while the wrong-guess budget is spent.
+export class OtpLockedError extends Error {
+  constructor(readonly retryAfterSeconds: number) { super('Admin sign-in is locked after too many wrong codes.'); }
+}
 
 function hashCode(userId: string, code: string): string {
   const secret = process.env.ADMIN_2FA_SECRET;
@@ -40,11 +47,19 @@ export function otpRecipient(): string {
 }
 
 // Replaces any earlier open code for this user, then emails the new one.
+// Wrong guesses carry over from the earlier code (otpWindow.ts): created_at
+// holds the start of the guess window and `attempts` the wrong guesses in it.
 export async function issueOtp(userId: string, recipient: string): Promise<void> {
+  const { data: prior, error: readError } = await supabaseAdmin
+    .from('admin_otp_challenges').select('attempts, created_at').eq('user_id', userId).maybeSingle();
+  if (readError) throw new Error('Could not create a sign-in code.');
+  const next = nextChallenge(prior as { attempts: number; created_at: string } | null);
+  if (next.locked) throw new OtpLockedError(next.retryAfterSeconds);
+
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
   const { error } = await supabaseAdmin.from('admin_otp_challenges').upsert({
-    user_id: userId, code_hash: hashCode(userId, code), expires_at: expiresAt.toISOString(), attempts: 0, created_at: new Date().toISOString(),
+    user_id: userId, code_hash: hashCode(userId, code), expires_at: expiresAt.toISOString(), attempts: next.attempts, created_at: next.windowStart,
   });
   if (error) throw new Error('Could not create a sign-in code.');
 

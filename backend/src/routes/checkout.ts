@@ -1,22 +1,25 @@
+import { readWelcomeStatus } from '../welcome-delivery/service.js';
 import { supabase } from '../db/supabase.js';
 import { randomUUID } from 'node:crypto';
 import { findCheckoutAttempt, checkoutAttemptIdentity } from '../lib/checkoutAttempts.js';
 import { loadCheckoutAvailability } from '../lib/checkoutEligibilityService.js';
 import { Router } from 'express';
-import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
+import { requireAuth, requireReadAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { AppError } from '../lib/errors.js';
 import { createCheckoutQuote, createGuestEstimate } from '../lib/checkoutQuoteService.js';
 import { parseTip } from '../lib/checkoutQuote.js';
 
 export const checkoutRouter = Router();
-checkoutRouter.post('/quote', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+// Price checks only read (the GET welcome-delivery route below runs the same
+// welcome status read on cached auth). Placing the order keeps full re-checks.
+checkoutRouter.post('/quote', requireReadAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
     const tip = parseTip(req.body);
     if (req.body.promo_code != null && typeof req.body.promo_code !== 'string') {
       throw new AppError(400, 'INVALID_PROMO', 'Choose a valid promo code.');
     }
     res.setHeader('Cache-Control', 'no-store');
-    res.json(await createCheckoutQuote(req.body.items, req.user!.id, req.body.promo_code, req.body.address_id, tip));
+    res.json(await createCheckoutQuote(req.body.items, req.user!.id, req.body.promo_code, req.body.address_id, tip, ...(req.get?.('X-Welcome-Device') ? [req.get('X-Welcome-Device')!] as [string] : [])));
   } catch (error) { next(error); }
 });
 
@@ -32,11 +35,11 @@ checkoutRouter.post('/estimate', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-checkoutRouter.post('/availability', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+checkoutRouter.post('/availability', requireReadAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
-    const { eligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
+    const { eligible, scheduledEligible, issues, lines } = await loadCheckoutAvailability(req.body.items, req.user!.id, req.body.address_id);
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ eligible, issues, lines });
+    res.json({ eligible, scheduledEligible, issues, lines });
   } catch (error) { next(error); }
 });
 
@@ -62,4 +65,8 @@ checkoutRouter.post('/attempts/:id/close', requireAuth, requireRole('customer'),
     if (error) throw error;
     res.setHeader('Cache-Control', 'no-store'); res.json(data);
   } catch (error) { next(error); }
+});
+
+checkoutRouter.get('/welcome-delivery', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try { res.setHeader('Cache-Control','no-store'); res.json(await readWelcomeStatus(req.user!.id, req.get?.('X-Welcome-Device'))); } catch (error) { next(error); }
 });

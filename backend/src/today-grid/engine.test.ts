@@ -19,7 +19,7 @@ describe('slots and hero', () => {
     ['23:00', 'late-night', 'fresh-by-7', ['tomorrow-by-7', 'late-night-snacks', 'daily-needs', 'your-usuals']],
   ])('%s IST -> %s', (time, slot, hero, cards) => {
     const grid = build(ist(TUESDAY, time));
-    expect([grid.slot, grid.hero.id, ids(grid)]).toEqual([slot, hero, cards]);
+    expect([grid.slot, grid.hero.id, ids(grid).slice(0, 4)]).toEqual([slot, hero, cards]);
   });
   it.each([['05:59', 'late-night'], ['06:00', 'morning'], ['11:59', 'late-morning'], ['12:00', 'afternoon'], ['15:59', 'afternoon'], ['16:00', 'evening'], ['21:59', 'night'], ['22:00', 'late-night']])(
     'IST boundary %s is %s', (time, slot) => expect(build(ist(TUESDAY, time)).slot).toBe(slot));
@@ -78,7 +78,7 @@ describe('modifiers (config order, later wins)', () => {
   });
   it('combined: 3rd Thursday 18:00, raining, festival — rain wins position 3, party wins 4', () => {
     const rain = withConfig(c => { c.modifiers.rain.on = true; });
-    expect(ids(build(ist('2026-12-03', '18:00'), { config: rain, festival: { active: true, name: 'Onam' } }))).toEqual(['snack-time', 'cold-drinks', 'rainy-day', 'party-orders']);
+    expect(ids(build(ist('2026-12-03', '18:00'), { config: rain, festival: { active: true, name: 'Onam' } }))).toEqual(['snack-time', 'cold-drinks', 'rainy-day', 'party-orders', 'daily-essentials']);
   });
   it('new-user threshold swaps Your Usuals for Popular Near You', () => {
     expect(ids(build(ist(TUESDAY, '07:30'), { user: NEW_USER }))).toContain('popular-near-you');
@@ -89,14 +89,14 @@ describe('modifiers (config order, later wins)', () => {
     const cards = ids(build(ist(TUESDAY, '10:00'), { user: GUEST }));
     expect(cards).not.toContain('your-usuals');
     expect(cards).not.toContain('offers-for-you');
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(5);
   });
 });
 
 describe('data checks, backups and trace', () => {
   it('replaces a failing card with the first passing backup and records both', () => {
     const grid = build(ist(TUESDAY, '14:00'), { a: availability({ bulk: stat(0) }) });
-    expect(ids(grid)).toEqual(['daily-essentials', 'offers-for-you', 'namma-brands', 'home-cleaning']);
+    expect(ids(grid)).toEqual(['daily-essentials', 'offers-for-you', 'namma-brands', 'home-cleaning', 'snack-time']);
     expect(status(grid, 'glo-bulk')).toBe('replaced');
     expect(status(grid, 'daily-essentials')).toBe('backup');
     expect(status(grid, 'ice-cream')).toBe('not-in-slot');
@@ -110,7 +110,7 @@ describe('data checks, backups and trace', () => {
   });
   it('a disabled card is skipped everywhere and the engine moves to the next backup', () => {
     const grid = build(ist(TUESDAY, '07:30'), { config: withConfig(c => { c.items['tea-coffee'].enabled = false; }) });
-    expect(ids(grid)).toEqual(['milk-breakfast', 'your-usuals', 'breakfast-ready', 'daily-essentials']);
+    expect(ids(grid)).toEqual(['milk-breakfast', 'your-usuals', 'breakfast-ready', 'daily-essentials', 'offers-for-you']);
     expect(status(grid, 'tea-coffee')).toBe('replaced');
   });
   it('Namma Brands needs 3+ local brands in stock without substituting their logos', () => {
@@ -175,4 +175,29 @@ describe('refreshAt', () => {
     expect(nextChangeAt(ist(TUESDAY, '07:30'), DEFAULT_CONFIG).toISOString()).toBe(ist(TUESDAY, '09:00').toISOString());
     expect(nextChangeAt(ist(TUESDAY, '23:00'), DEFAULT_CONFIG).toISOString()).toBe(ist('2026-12-16', '06:00').toISOString());
   });
+});
+
+ it('fills the sixth box from the first eligible backup without altering scheduled order', () => {
+  const grid = build(ist(TUESDAY, '07:30'));
+  expect(ids(grid)).toEqual(['milk-breakfast', 'your-usuals', 'breakfast-ready', 'tea-coffee', 'daily-essentials']);
+  expect(grid.trace.find(row => row.id === 'daily-essentials')).toMatchObject({ status: 'backup', position: 5 });
+ });
+ it('skips disabled backups while filling the sixth box', () => {
+  const grid = build(ist(TUESDAY, '07:30'), { config: withConfig(c => { c.items['daily-essentials'].enabled = false; }) });
+  expect(ids(grid)[4]).toBe('offers-for-you');
+  expect(new Set(ids(grid)).size).toBe(5);
+ });
+
+it('refreshes at a configured modifier start within a slot', () => {
+ const config=withConfig(c=>{c.modifiers.weekendParty.fromMinute=17*60;});
+ expect(nextChangeAt(ist('2026-12-17','16:30'),config)).toEqual(ist('2026-12-17','17:00'));
+});
+it('refreshes when rain expires and when a month-start modifier ends at midnight', () => {
+ const config=withConfig(c=>{c.modifiers.rain.on=true;c.modifiers.rain.until=ist(TUESDAY,'18:15').toISOString();});
+ expect(nextChangeAt(ist(TUESDAY,'18:00'),config)).toEqual(ist(TUESDAY,'18:15'));
+ expect(nextChangeAt(ist('2026-12-05','23:00'),DEFAULT_CONFIG)).toEqual(ist('2026-12-06','00:00'));
+});
+it('honours custom Admin slot edges rather than hard-coded default hours', () => {
+ const config=withConfig(c=>{c.slots[0]!.to=8*60+20;c.slots[1]!.from=8*60+20;});
+ expect(nextChangeAt(ist(TUESDAY,'08:19'),config)).toEqual(ist(TUESDAY,'08:20'));
 });

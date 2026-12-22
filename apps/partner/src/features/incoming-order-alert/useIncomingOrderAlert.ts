@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { useOrdersStore } from '../../store/useOrdersStore';
+import { useStoreProfileStore } from '../../store/useStoreProfileStore';
 import { navigationRef } from '../../navigation/navigationRef';
 import type { PartnerOrder } from '../../screens/orders/data';
 import { playOrderAlertSound } from './playOrderAlertSound';
@@ -28,6 +29,7 @@ export function useIncomingOrderAlert(): UseIncomingOrderAlertResult {
   const clearNewlyArrived = useOrdersStore((state) => state.clearNewlyArrived);
 
   const acknowledgedOrderIds = useOrdersStore((state) => state.acknowledgedOrderIds);
+  const storeOpen = useStoreProfileStore((state) => state.profile.isOpen && !state.profile.adminSuspended);
   const [activeOrder, setActiveOrder] = useState<PartnerOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +65,10 @@ export function useIncomingOrderAlert(): UseIncomingOrderAlertResult {
     const next = orders.find(
       (order) =>
         order.status === 'placed' && order.paymentMode !== 'awaiting_payment' && !order.acceptedAtTimestamp &&
-        newlyArrivedOrderIds.has(order.id) &&
+        // Scheduled orders ring only while the shop is open, including ones
+        // that arrived overnight (rung once the shop opens); quick orders
+        // ring when they newly arrive.
+        (order.scheduled ? storeOpen : newlyArrivedOrderIds.has(order.id)) &&
         !dismissedOrderIdsRef.current.has(order.id) &&
         !acknowledgedOrderIds.has(order.id)
     );
@@ -78,7 +83,7 @@ export function useIncomingOrderAlert(): UseIncomingOrderAlertResult {
     // alert flow (the haptic above already fired), and `void` alone
     // doesn't catch a rejection, just discards the return value.
     playOrderAlertSound().catch(() => {});
-  }, [orders, activeOrder, acknowledgedOrderIds, newlyArrivedOrderIds]);
+  }, [orders, activeOrder, acknowledgedOrderIds, newlyArrivedOrderIds, storeOpen]);
 
   // The 50-second attention window is measured from presentation. At zero,
   // hand off to the normal queue; only the server can expire an order.

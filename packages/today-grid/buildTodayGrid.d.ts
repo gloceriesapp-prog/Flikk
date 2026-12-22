@@ -1,6 +1,6 @@
 import { type IstClock } from './istClock.js';
 import { type Availability, type CardId, type FestivalInput, type ItemConfig, type ItemId, type ProductPeek, type SlotRule, type Stat, type TodayGrid, type TodayGridConfig, type UserSummary } from './types.js';
-export declare const MAX_CARDS = 4;
+export declare const MAX_CARDS = 5;
 export declare const HERO_PRODUCTS: number;
 export interface BuildInput {
     now: Date;

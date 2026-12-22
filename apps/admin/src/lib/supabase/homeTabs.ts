@@ -1,7 +1,8 @@
 // Maps between the real public.home_tabs/home_tab_tiles rows and this
 // dashboard's HomeTab/HomeTabTile types (lib/types.ts), plus the two
-// client-side reads the Home Categories page needs — covered by the public
-// home_tabs_read_active/home_tab_tiles_read_active RLS policies. Writes
+// reads the Home Categories page needs. The tab list uses an authenticated
+// Admin endpoint so disabled entries remain editable; tile reads retain
+// their existing public RLS policy. Writes
 // live in app/api/home-tabs/* and app/api/home-tab-tiles/* instead, same
 // rationale as lib/supabase/categories.ts's own note.
 
@@ -53,9 +54,10 @@ export function mapRowToHomeTabTile(row: HomeTabTileRow): HomeTabTile {
 }
 
 export async function fetchHomeTabs(): Promise<HomeTab[]> {
-  const { data, error } = await supabase.from('home_tabs').select(HOME_TAB_SELECT).order('sort_order').order('name');
-  if (error) throw error;
-  return (data as HomeTabRow[]).map(mapRowToHomeTab);
+  const response = await fetch('/api/home-tabs', { cache: 'no-store' });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error ?? 'Could not load Quick categories.');
+  return data as HomeTab[];
 }
 
 export async function fetchHomeTabTiles(homeTabId: string): Promise<HomeTabTile[]> {

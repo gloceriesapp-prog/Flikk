@@ -1,64 +1,52 @@
-// Cart recommendations keep their existing cards and Explore more picks
-// action, with a fixed three-product preview.
+import { recommendationInStock } from './recommendationInStock';
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
-import { AppImage as Image } from '../../../components/AppImage';
-import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { translateCopy } from '../../../features/language/translate';
 import { ProductCard } from '../../home/products/ProductCard';
-import { useEverydayEssentials } from '../../home/everyday-essentials/useEverydayEssentials';
+import { useCartRecommendationProducts } from './useCartRecommendationProducts';
 import { ForgotToAddModal } from './ForgotToAddModal';
+import { IconlyChevronRight } from '../../../components/icons/iconly';
+import { APP_FONT } from '../../../theme/fonts';
 
-const GRID_SIZE = 3;
-const AVATAR_COUNT = 3;
-
-interface Props {
-  cartItemIds: string[];
-}
-
+const PREVIEW_SIZE = 6;
+interface Props { cartItemIds: string[] }
 export function ForgotToAddSection({ cartItemIds }: Props) {
-  const { data: catalog = [] } = useEverydayEssentials();
-  const allCandidates = catalog.filter((product) => !cartItemIds.includes(product.id));
-  const gridCandidates = allCandidates.slice(0, GRID_SIZE);
-  // Prefer real products the grid above doesn't already show; only reuse
-  // the grid's own first few if the candidate pool is too short for
-  // distinct ones (still real photos, never a fabricated placeholder set).
-  const avatarCandidates =
-    allCandidates.length >= GRID_SIZE + AVATAR_COUNT
-      ? allCandidates.slice(GRID_SIZE, GRID_SIZE + AVATAR_COUNT)
-      : gridCandidates.slice(0, AVATAR_COUNT);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  if (gridCandidates.length < GRID_SIZE) return null;
-
-  return (
-    <View className="overflow-hidden rounded-3xl bg-white shadow-sm shadow-black/5">
-      <Text className="px-5 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>You might also need</Text>
-
-      <View className="flex-row items-start justify-between px-5 pb-5 pt-3">
-        {gridCandidates.map((product) => (
-          <ProductCard key={product.id} product={product} widthClassName="w-[31%]" showDiscountBadge />
-        ))}
-      </View>
-
-      <Pressable
-        onPress={() => setIsModalOpen(true)}
-        className="mx-5 mb-5 flex-row items-center justify-center gap-2.5 rounded-2xl border border-[#C9DAFE] bg-[#EAF1FF] py-2.5 active:bg-[#D9E6FF]"
-      >
-        <View className="flex-row">
-          {avatarCandidates.map((product, index) => (
-            <Image
-              key={product.id}
-              source={{ uri: product.imageUrl || PLACEHOLDER_IMAGE_URI }}
-              className="h-8 w-8 rounded-full border border-gray-200 bg-mist"
-              style={index === 0 ? undefined : { marginLeft: -10 }}
-              resizeMode="cover"
-            />
-          ))}
-        </View>
-        <Text className="text-[14.5px] font-semibold text-[#155DFC]">Explore more picks</Text>
-      </Pressable>
-
-      <ForgotToAddModal visible={isModalOpen} cartItemIds={cartItemIds} onClose={() => setIsModalOpen(false)} />
+  const { data: catalog = [] } = useCartRecommendationProducts();
+  const [page, setPage] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  // Keep a tapped card mounted so its quantity control can expand in place.
+  const [excludedIds, setExcludedIds] = useState(() => new Set(cartItemIds));
+  const candidates = [...new Map(catalog.filter(product => recommendationInStock(product) && !excludedIds.has(product.id)).map(product => [product.id, product])).values()];
+  if (!candidates.length) return null;
+  const start = (page * PREVIEW_SIZE) % candidates.length;
+  const products = [...candidates.slice(start), ...candidates.slice(0, start)].slice(0, PREVIEW_SIZE);
+  return <View style={styles.card}>
+    <View style={styles.heading}>
+      <Text accessibilityRole="header" style={styles.title}>{translateCopy('You may also like…')}</Text>
+      {candidates.length > PREVIEW_SIZE && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Refresh Items')}
+        onPress={() => { setExcludedIds(new Set(cartItemIds)); setPage(value => value + 1); }} style={styles.refresh}>
+        <Text style={styles.refreshText}>{translateCopy('Refresh Items')}</Text>
+      </Pressable>}
     </View>
-  );
+    <View style={styles.grid}>
+      {products.map(product => <ProductCard key={product.id} product={product} widthClassName="w-[31%]" cartPreview />)}
+    </View>
+    {candidates.length > PREVIEW_SIZE && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('See all')}
+      onPress={() => setShowAll(true)} style={styles.seeAll}>
+      <Text style={styles.seeAllText}>{translateCopy('See all')}</Text>
+      <IconlyChevronRight size={17} color="#242936" />
+    </Pressable>}
+    {showAll && <ForgotToAddModal visible cartItemIds={cartItemIds} onClose={() => setShowAll(false)} />}
+  </View>;
 }
+const styles = StyleSheet.create({
+  card: { borderRadius: 24, borderWidth: 1, borderColor: '#E3E4E9', backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingBottom: 18 },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  title: { flex: 1, fontFamily: APP_FONT.bold, fontSize: 18, lineHeight: 24, color: '#1B2027' },
+  refresh: { minHeight: 44, justifyContent: 'center' },
+  refreshText: { fontFamily: APP_FONT.semibold, fontSize: 13, color: '#242936', textDecorationLine: 'underline', textDecorationStyle: 'dashed' },
+  seeAll: { minHeight: 44, marginTop: 18, borderRadius: 12, backgroundColor: '#F0F0F5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  seeAllText: { fontFamily: APP_FONT.semibold, fontSize: 15, color: '#242936' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 18 },
+});

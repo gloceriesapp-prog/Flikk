@@ -53,3 +53,12 @@ it('invalidates newly published section picks together with layout without touch
   expect(predicate?.({ queryKey: ['home', 'picks', 13.2, 74.7] } as never)).toBe(true);
   expect(predicate?.({ queryKey: ['my-orders', 'customer'] } as never)).toBe(false);
 });
+
+it('refreshes published bento cards and their destination pages on a content event', async () => {
+  const cache = client();
+  await invalidatePublicContent(cache);
+  const predicate = vi.mocked(cache.invalidateQueries).mock.calls[0][0]?.predicate;
+  expect(predicate?.({ queryKey: ['home', 'today-grid', 13.3, 74.7, 'guest'] } as never)).toBe(true);
+  expect(predicate?.({ queryKey: ['home', 'today-grid', 'card-page', 'tea-coffee'] } as never)).toBe(true);
+  expect(predicate?.({ queryKey: ['my-orders'] } as never)).toBe(false);
+});

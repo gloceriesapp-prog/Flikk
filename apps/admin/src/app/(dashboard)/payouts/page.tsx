@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Download, FileImage } from '@/components/icons';
 import clsx from 'clsx';
 import { MarkPaidModal } from '@/components/payouts/MarkPaidModal';
+import { RevealAccountNumber } from '@/components/payouts/RevealAccountNumber';
 import { formatDateTime, formatRupees, sumRupees } from '@/lib/format';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
 import type { AdminPayoutRow } from '@/lib/types';
@@ -238,7 +239,7 @@ export default function PayoutsPage() {
                         {r.accountHolderName ? ` · ${r.accountHolderName}` : ''}
                       </span>
                       <span>
-                        A/c <CopyButton value={r.accountNumber} label="account number" />
+                        A/c <RevealAccountNumber kind={r.kind} payeeId={r.payeeId} masked={r.accountNumber} />
                       </span>
                       <span>
                         IFSC <CopyButton value={r.ifsc} label="IFSC" />

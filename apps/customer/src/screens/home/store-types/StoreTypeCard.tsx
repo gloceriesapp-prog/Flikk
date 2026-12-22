@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 // One store-type chip — icon (not a photo, there's no per-category image)
 // + label side by side in a single rounded pill, not the old icon-circle-
 // with-label-wrapping-below layout. One line always (numberOfLines={1}, no
@@ -7,7 +8,7 @@
 // doesn't compete with the coral "Your Favorites" chip next to it.
 // Presentational only; StoreTypesSection owns navigation.
 
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 import { iconForStoreCategory } from './storeTypeIcons';

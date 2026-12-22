@@ -1,4 +1,4 @@
-import { freshSectionPlacement, type HomeContentSection } from '../content/contracts';
+import { freshSectionPlacement, selectContentProducts, type HomeContentSection } from '../content/contracts';
 // The Fresh choices: Vegetables (key 'everyday'), Fruits, Village Fresh.
 export type FreshProduceMode = 'everyday' | 'fruits' | 'village';
 
@@ -15,6 +15,16 @@ export function partitionFreshSections(sections: HomeContentSection[]) {
     village: under('village'),
     footer: sections.filter(section => section.enabled && section.kind === 'footer'),
   };
+}
+
+// Products a choice offers nearby: every product its product shelves match,
+// each counted once even when two shelves show it.
+export function freshChoiceItemCount(sections: HomeContentSection[], products: Parameters<typeof selectContentProducts>[0]) {
+  const ids = new Set<string>();
+  for (const section of sections)
+    if (section.kind === 'products' || section.kind === 'hero')
+      for (const product of selectContentProducts(products, section.selection)) ids.add(product.id);
+  return ids.size;
 }
 
 export const FRESH_EMPTY_COPY: Record<FreshProduceMode, string> = {

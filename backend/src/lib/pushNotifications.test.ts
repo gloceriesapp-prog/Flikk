@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deadTokens, embeddedPushToken, riderAssignmentPush, riderOfferPush, sendPushNotification, sendPushNotifications } from './pushNotifications.js';
+import { deadTokens, embeddedPushToken, riderAssignmentPush, riderOfferPush, sendPushNotification, sendPushNotifications, ticketErrors } from './pushNotifications.js';
 
 // Only the batch chunking has real logic worth guarding: Expo caps a
 // /push/send request at 100 messages, so N messages must become ceil(N/100)
@@ -84,5 +84,18 @@ describe('rider push options', () => {
     expect(riderOfferPush('o1')).toEqual({ channelId: 'offers', priority: 'high', data: { type: 'dispatch_offer', orderId: 'o1' } });
     expect(riderAssignmentPush('o2')).toEqual({ channelId: 'offers', priority: 'high', data: { type: 'assignment', orderId: 'o2' } });
     expect(riderAssignmentPush(null).data).toEqual({ type: 'assignment', orderId: null });
+  });
+});
+
+describe('ticketErrors', () => {
+  it('counts rejected tickets by Expo error code, ignoring accepted ones', () => {
+    expect(ticketErrors([
+      { status: 'ok' },
+      { status: 'error', details: { error: 'InvalidCredentials' } },
+      { status: 'error', details: { error: 'InvalidCredentials' } },
+      { status: 'error', details: { error: 'DeviceNotRegistered' } },
+      { status: 'error' },
+    ])).toEqual({ InvalidCredentials: 2, DeviceNotRegistered: 1, Unknown: 1 });
+    expect(ticketErrors([])).toEqual({});
   });
 });

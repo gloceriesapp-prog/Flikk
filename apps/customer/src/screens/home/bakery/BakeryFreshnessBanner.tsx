@@ -1,3 +1,4 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 // Hero strip at the top of the Bakery tab — sets the trust cue this
 // category actually sells on (freshness/bake-time), same idea as
 // RegionalTab's own hero setting "local pride" before its first product
@@ -9,7 +10,7 @@
 // Regional's terracotta local-pride banner or Seasonal's festive purple,
 // same "each tab gets its own identity" idea those already established.
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useCopy } from '../../../api/appConfig';
 
 export function BakeryFreshnessBanner() {

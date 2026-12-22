@@ -8,6 +8,7 @@
 // badge/heading/subheading text — per an explicit ask to drop the text
 // entirely.
 
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '../../../api/client';
 import { useHomeContent } from '../content/useHomeContent';
@@ -84,11 +85,16 @@ export function useHomeTabs() {
       );
     },
   });
+  // Preserve tab objects during selection renders. Rebuilding these objects
+  // invalidates the deferred browse boundary and remounts unchanged shelves.
+  const data = useMemo(() => withFestivalHomeTab(
+    mergeManagedTabs(query.data ?? [], content.data),
+    greeting.data?.tab ?? DISABLED_FESTIVAL_TAB,
+    content.data?.find(row => row.tabKey === 'festivals')?.content.enabled ?? true,
+  ), [query.data, content.data, greeting.data?.tab]);
   return {
     ...query,
-    // The admin festival tab (or none) is applied here, so the header, Home
-    // body and category routes all resolve the same tab list.
-    data: withFestivalHomeTab(mergeManagedTabs(query.data ?? [], content.data), greeting.data?.tab ?? DISABLED_FESTIVAL_TAB, content.data?.find(row => row.tabKey === 'festivals')?.content.enabled ?? true),
+    data,
     // Dedicated category routes resolve IDs against both sources. A missing
     // managed tab is not "removed" while its content config is still loading.
     isResolvingTabs: query.isPending || content.isPending || greeting.isPending,

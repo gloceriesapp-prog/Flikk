@@ -1,6 +1,7 @@
 // Store scope is part of every request and cache key. Category IDs come only
 // from this store's approved catalogue; filters run before keyset pagination.
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { apiRequest } from '../../api/client';
 import { mapApiProduct, type ApiProduct } from '../../api/products';
 import type { StorePriceRange } from './components/StorePriceRangeSheet';
@@ -52,7 +53,8 @@ export function useStoreProducts(storeId: string, filters: StoreProductFilters) 
     queryFn: ({ signal }) => apiRequest<StoreCategory[]>(`/stores/${encodeURIComponent(storeId)}/catalogue-subcategories?categoryId=${encodeURIComponent(filters.category)}`, { auth: false, signal }),
     enabled: !!storeId && filters.category !== 'all', staleTime: 60_000,
   });
-  return { ...query, products: storeCatalogueProducts(query.data?.pages ?? [], storeId),
+  const products = useMemo(() => storeCatalogueProducts(query.data?.pages ?? [], storeId), [query.data?.pages, storeId]);
+  return { ...query, products,
     categories: [{ id: 'all', label: 'All' }, ...(categoriesQuery.data ?? [])],
     subcategories: subcategoriesQuery.data ?? [], categoriesQuery, subcategoriesQuery };
 }

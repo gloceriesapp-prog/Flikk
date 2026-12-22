@@ -28,6 +28,9 @@ test('Udupi defaults to a horizontal photo row and supports the standard style o
   await view.rerender(<ContentTiles tabKey="regional" section={{ ...section, categoryCardStyle: 'standard' }} products={[]} onOpen={onOpen} freshCategories />);
   expect(view.getByTestId('quick-category-artwork').props.resizeMode).toBe('contain');
 
-  await view.rerender(<ContentTiles tabKey="grocery" section={{ ...section, categoryCardStyle: 'photo' }} products={[]} onOpen={onOpen} featuredCategories />);
-  expect(view.getByTestId('quick-category-artwork').props.resizeMode).toBe('cover');
+  for (const columns of [2, 3, 4] as const) {
+    await view.rerender(<ContentTiles tabKey="grocery" section={{ ...section, columns, layout: 'horizontal', categoryCardStyle: 'photo' }} products={[]} onOpen={onOpen} featuredCategories />);
+    expect(view.getByTestId('quick-category-artwork').props.resizeMode).toBe('contain');
+    expect(view.getByTestId('grocery-category-card').props.style).toMatchObject({ width: 124, borderRadius: 26 });
+  }
 });

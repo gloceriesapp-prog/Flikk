@@ -1,21 +1,30 @@
+import { hasMoreItems } from './hasMoreItems';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { AppImage } from '../../../components/AppImage';
 import type { AppStackParamList } from '../../../navigation/types';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import type { Product } from '../products/types';
 
+import { useActionInSectionHeading } from '../section-heading/SectionHeadingScope';
+
 interface Props {
   label: string;
   items?: { id: string; imageUrl?: string }[];
   onPress: () => void;
   plain?: boolean;
+  hasMore?: boolean;
 }
 
-export function HomeSectionButton({ label, items = [], onPress, plain = false }: Props) {
+export function HomeSectionButton({ label, items = [], onPress, plain = false, hasMore = true }: Props) {
+  useLanguageRender();
+  const inHeading = useActionInSectionHeading(hasMore ? onPress : undefined);
+  if (!hasMore || inHeading) return null;
   return (
     <View className={plain ? "px-3 pt-3" : "px-4 pb-3 pt-5"}>
       <Pressable
@@ -59,8 +68,9 @@ export function HomeProductCollectionButton({
   showDiscountBadge?: boolean;
   plain?: boolean;
 }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  if (!products.length) return null;
+  if (!hasMoreItems(preview, products)) return null;
 
   function openCollection() {
     // Keep the same products the customer saw first, then add the rest of the feed.
@@ -76,12 +86,14 @@ export function HomeProductCollectionButton({
   return <HomeSectionButton label={label} items={preview} onPress={openCollection} plain={plain} />;
 }
 
-export function HomeCategoryButton({ title, categoryId, preview }: {
+export function HomeCategoryButton({ title, categoryId, preview, products }: {
   title: string;
   categoryId: string;
   preview: Product[];
+  products: Product[];
 }) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  return <HomeSectionButton label={`See all ${title}`} items={preview}
+  return <HomeSectionButton hasMore={hasMoreItems(preview, products)} label={translateUI("ui.bc9f6e64fddd13f2", {value1: title}, "See all {value1}")} items={preview}
     onPress={() => navigation.navigate('CategoryDetail', { categoryId, label: title })} />;
 }

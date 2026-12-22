@@ -58,3 +58,4 @@ credentials.json
 
 # Python env for workers/image-cutout
 .venv-images/
+.token-savior-cache.json

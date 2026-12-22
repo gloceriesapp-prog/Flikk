@@ -10,6 +10,7 @@ vi.mock('../../../node_modules/expo-notifications', () => ({
   getExpoPushTokenAsync: mocks.expo, addPushTokenListener: (listener: typeof mocks.listeners[number]) => { mocks.listeners.push(listener); return { remove: () => { mocks.listeners = mocks.listeners.filter(item => item !== listener); } }; },
 }));
 vi.mock('../../../apps/partner/src/api/auth', () => ({ savePushToken: mocks.save }));
+vi.mock('../../../apps/partner/src/features/order-ring/orderRing', () => ({ orderRingSupported: true }));
 vi.mock('../../../apps/partner/src/api/client', () => ({ apiRequest: mocks.remove }));
 vi.mock('../../../apps/partner/src/store/useAuthStore', () => ({ useAuthStore: { getState: () => mocks.auth } }));
 vi.mock('../../../apps/partner/src/store/useNotificationStatusStore', () => ({ useNotificationStatusStore: { getState: () => ({ setStatus: mocks.status }) } }));
@@ -97,5 +98,5 @@ it('fences late token completion and obsolete rotation listeners after account c
   expect(mocks.save).not.toHaveBeenCalled(); expect(mocks.status).not.toHaveBeenCalled();
   for (const listener of mocks.listeners) listener(native);
   expect(mocks.expo).toHaveBeenCalledTimes(1);
-  await registerPushToken(); expect(mocks.save).toHaveBeenCalledWith('expo:native-a');
+  await registerPushToken(); expect(mocks.save).toHaveBeenCalledWith('expo:native-a', true);
 });

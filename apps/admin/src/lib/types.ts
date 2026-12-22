@@ -367,6 +367,8 @@ export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 // inventory sync with store POS is explicitly out of scope until MVP
 // validates). stockStatus is store-reported, not live-polled.
 export interface Product {
+  /** Write-only image style intent from Edit product; not a stored column. */
+  imageStyle?: 'none' | 'standard';
   quickTabKey?: string;
   id: string;
   name: string;
@@ -399,6 +401,10 @@ export interface Product {
   // Can be booked into the early morning slot (products.morning_slot):
   // milk, bread, fish. Not for pre-order-only products.
   morningSlot?: boolean;
+  // Fish delivery type (products.slot_delivery): 'none' quick delivery only,
+  // 'optional' now or at a time the customer picks, 'required' pre-order
+  // only (delivered at a picked time). Not for bulk pre-order products.
+  slotDelivery?: 'none' | 'optional' | 'required';
   // Drinks: sold chilled, at room temperature, or both (customer picks)
   // (products.serving_options). Empty = no choice shown.
   servingOptions?: Serving[];
@@ -462,6 +468,12 @@ export interface Product {
   // Add/EditProductModal; always present on anything read back via
   // mapRowToProduct.
   approvalStatus?: 'pending' | 'approved' | 'rejected';
+  // Contact shadow in the customer app (migration 20261212090000): the cover
+  // photo is a real cut-out, the product's own toggle, and the photo from
+  // before background removal (to switch back).
+  imageHasAlpha?: boolean;
+  shadowEnabled?: boolean;
+  originalImageUrl?: string;
   // A partner-submitted photo awaiting founder review (products.pending_image_url).
   // The product keeps showing its live imageUrl until admin approves this on
   // the Approvals screen's Products tab (app/api/products/[id]/image-review).

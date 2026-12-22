@@ -2,7 +2,11 @@ import { supabase } from '../db/supabase.js';
 import { ORDER_PUSH } from '../lib/pushNotifications.js';
 import { formatDeliveryWindow } from '../lib/preorders.js';
 
-type Job = { id: string; order_id: string; user_id: string; lease_token: string; attempts: number; ticket_id: string | null; token: string | null; amount: number };
+type AlertKind = 'new' | 'store_open' | 'slot_reminder';
+// kind/store_open/deliver_* come from claim_merchant_order_push (migration
+// 20261208140000); absent on an older database, the alert rings as before.
+type Job = { id: string; order_id: string; user_id: string; lease_token: string; attempts: number; ticket_id: string | null; token: string | null; amount: number;
+  kind?: AlertKind; store_open?: boolean; deliver_from?: string | null; deliver_until?: string | null };
 type Receipt = { status?: string; id?: string; details?: { error?: string } };
 const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
 async function finish(job: Job, outcome: string, ticket: string | null = null, error: string | null = null) {
@@ -18,18 +22,45 @@ async function claim(receipts: boolean): Promise<Job[]> {
   return (data ?? []) as Job[];
 }
 
-// Pre-orders say which day and slot the store is accepting for. A failed
-// lookup only loses that detail; the alert itself still goes out.
-async function preorderWindows(jobs: Job[]): Promise<Map<string, string>> {
-  if (!jobs.length) return new Map();
-  try {
-    const { data, error } = await supabase.from('orders').select('id, deliver_from, deliver_until')
-      .in('id', [...new Set(jobs.map(job => job.order_id))]).not('deliver_from', 'is', null);
-    if (error) throw error;
-    return new Map((data ?? []).map(row => [row.id as string, formatDeliveryWindow(row.deliver_from, row.deliver_until)]));
-  } catch {
-    return new Map();
+// What the store hears. A scheduled order arriving while the shop is closed
+// is a quiet note ('default' channel, no ring); it rings ('orders' channel)
+// when the shop opens. Accepted scheduled orders get a "pack it" reminder.
+export function merchantAlert(job: Pick<Job, 'kind' | 'store_open' | 'deliver_from' | 'deliver_until'>) {
+  const slot = job.deliver_from && job.deliver_until ? formatDeliveryWindow(job.deliver_from, job.deliver_until) : null;
+  const loud = { sound: 'default', ...ORDER_PUSH };
+  if (job.kind === 'slot_reminder') {
+    return { title: 'Pack scheduled order', body: slot ? `Delivery ${slot}. Pack it now so the rider can pick it up.` : 'A scheduled order is due soon. Pack it now.', ...loud };
   }
+  if (job.kind === 'store_open') {
+    return { title: 'Scheduled order waiting', body: slot ? `Accept it now for delivery ${slot}.` : 'Accept the scheduled order now.', ...loud };
+  }
+  if (slot && job.store_open === false) {
+    return { title: 'Scheduled order received', body: `For delivery ${slot}. You can accept it when your shop opens.`, channelId: 'default', priority: 'normal' as const };
+  }
+  return slot ? { title: 'New scheduled order', body: `For delivery ${slot}. Open Gloceries Partner to accept.`, ...loud }
+    : { title: 'New order received', body: 'Open Gloceries Partner to review the new order.', ...loud };
+}
+
+// Ring until answered: a partner build that loops an alarm for new orders
+// (users.push_rings, apps/partner features/order-ring) gets a data-only push
+// its background task turns into the ring, so the app runs even when closed.
+// Only alerts that ring today loop (new order, shop opened); the quiet note and
+// the pack reminder stay ordinary. No 'title' key in data: Expo would show it.
+// ttl: a ring delivered after the accept window would be for a dead order.
+export function merchantMessage(job: Pick<Job, 'id' | 'order_id' | 'token' | 'kind' | 'store_open' | 'deliver_from' | 'deliver_until'>, rings: boolean) {
+  const alert = merchantAlert(job);
+  const data = { type: 'new_order', orderId: job.order_id, notificationId: job.id };
+  if (rings && alert.channelId === 'orders' && job.kind !== 'slot_reminder') {
+    return { to: job.token, priority: 'high' as const, ttl: 600, data: { ...data, type: 'order_ring', ringTitle: alert.title, ringBody: alert.body } };
+  }
+  return { to: job.token, ...alert, data };
+}
+
+// A failed read (e.g. before the push_rings migration) sends normal alerts.
+async function ringingUsers(userIds: string[]): Promise<Set<string>> {
+  if (!userIds.length) return new Set();
+  const { data, error } = await supabase.from('users').select('id').in('id', userIds).eq('push_rings', true);
+  return new Set(error ? [] : (data ?? []).map(row => (row as { id: string }).id));
 }
 
 // Expo has no idempotency key. Persist accepted tickets immediately; once a
@@ -38,7 +69,7 @@ async function preorderWindows(jobs: Job[]): Promise<Map<string, string>> {
 // an OS alert; the stable notification ID lets the app deduplicate that event.
 export async function runMerchantOrderNotifications(shouldStop: () => boolean = () => false) {
   const jobs = await claim(false);
-  const slotFor = await preorderWindows(jobs);
+  const rings = await ringingUsers([...new Set(jobs.filter(job => job.token).map(job => job.user_id))]);
   for (let start = 0; start < jobs.length && !shouldStop(); start += 5) {
     await Promise.all(jobs.slice(start, start + 5).map(async job => {
       if (!job.token) return finish(job, 'retry', null, 'No registered device yet');
@@ -46,12 +77,7 @@ export async function runMerchantOrderNotifications(shouldStop: () => boolean = 
       try {
         const response = await fetch('https://exp.host/--/api/v2/push/send', {
           method: 'POST', headers, signal: AbortSignal.timeout(15000),
-          body: JSON.stringify([{ to: job.token, title: slotFor.has(job.order_id) ? 'New pre-order' : 'New order received',
-            body: slotFor.has(job.order_id)
-              ? `Deliver ${slotFor.get(job.order_id)} · ₹${job.amount} — tap to accept.`
-              : `Order ${job.order_id.slice(0, 6).toUpperCase()} · ₹${job.amount} — tap to view.`,
-            sound: 'default', ...ORDER_PUSH,
-            data: { type: 'new_order', orderId: job.order_id, notificationId: job.id } }]),
+          body: JSON.stringify([merchantMessage(job, rings.has(job.user_id))]),
         });
         if (!response.ok) throw new Error('Push provider unavailable');
         const result = await response.json() as { data?: Receipt[] };
@@ -91,4 +117,11 @@ export async function runMerchantOrderReceipts() {
     else await finish(job, 'receipt_pending', null, 'Receipt unavailable');
   }
   return { more: jobs.length === 50 };
+}
+
+// Accepted scheduled orders due within the hour get a reminder alert.
+export async function enqueueSlotReminders() {
+  const { data, error } = await supabase.rpc('enqueue_slot_reminders', { p_limit: 100 });
+  if (error) throw error;
+  return { more: data === 100 };
 }

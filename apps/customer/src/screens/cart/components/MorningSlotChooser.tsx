@@ -1,7 +1,9 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Milk, bread, fish…: when the whole cart can go in a morning slot (the quote
 // lists morningSlots, backend lib/preorders.ts), the customer picks quick
 // delivery now or the next open morning slot from the same shop.
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { CheckoutQuote } from '../../../api/checkout';
 import { bookingDates, cartPreorder, slotOpen, type CartPreorder, type PreorderSlot } from '../../../store/preorder';
 
@@ -16,6 +18,7 @@ export function nextMorningSlot(slots: NonNullable<CheckoutQuote['morningSlots']
 }
 
 function Option({ title, subtitle, selected, onPress }: { title: string; subtitle: string; selected: boolean; onPress: () => void }) {
+  useLanguageRender();
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }}
       className={`min-h-[56px] flex-1 justify-center rounded-xl border px-3 py-2 ${selected ? 'border-[#2457F5] bg-[#EEF3FF]' : 'border-gray-200 bg-white'}`}>
@@ -28,10 +31,11 @@ function Option({ title, subtitle, selected, onPress }: { title: string; subtitl
 export function MorningSlotChooser({ morning, chosen, estimatedMinutes, onChoose }: {
   morning: CartPreorder; chosen: CartPreorder | null; estimatedMinutes: number; onChoose: (slot: CartPreorder | null) => void;
 }) {
+  useLanguageRender();
   return (
     <View className="mt-3 flex-row gap-2" accessibilityRole="radiogroup">
-      <Option title="Now" subtitle={`In ${estimatedMinutes} mins`} selected={!chosen} onPress={() => onChoose(null)} />
-      <Option title="Morning slot" subtitle={morning.label} selected={chosen?.slotId === morning.slotId && chosen.date === morning.date} onPress={() => onChoose(morning)} />
+      <Option title={translateUI("ui.fe18013d93d22f4f", undefined, "Now")} subtitle={translateUI("ui.2c05f56843cb43f9", {value1: estimatedMinutes}, "In {value1} mins")} selected={!chosen} onPress={() => onChoose(null)} />
+      <Option title={translateUI("ui.4ee2a37b93596023", undefined, "Morning slot")} subtitle={morning.label} selected={chosen?.slotId === morning.slotId && chosen.date === morning.date} onPress={() => onChoose(morning)} />
     </View>
   );
 }

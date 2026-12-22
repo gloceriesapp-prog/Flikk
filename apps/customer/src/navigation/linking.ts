@@ -7,6 +7,8 @@
 // customer-id match + fetch-before-navigate), so they don't route through here.
 import type { LinkingOptions, PartialState, NavigationState } from '@react-navigation/native';
 import type { AppStackParamList } from './types';
+import Constants from 'expo-constants';
+import { DEMO } from '../../config/app-variant.cjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,7 +32,7 @@ export function stateFromDeepLink(path: string): LinkState | undefined {
 }
 
 export const linking: LinkingOptions<AppStackParamList> = {
-  prefixes: ['gloceries://'],
+  prefixes: [Constants.expoConfig?.extra?.appVariant === 'demo' ? `${DEMO.scheme}://` : 'gloceries://'],
   getStateFromPath: (path) => {
     try { return stateFromDeepLink(path); } catch { return undefined; } // malformed %-escapes
   },

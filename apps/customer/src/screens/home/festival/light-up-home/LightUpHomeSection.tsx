@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowRight01Icon, Sun01Icon, GridViewIcon } from '@hugeicons/core-free-icons';
@@ -8,16 +10,17 @@ import { SectionTitle } from '../../components/SectionTitle';
 import { HOME_DISCOVERY_CARDS } from './data';
 
 export function LightUpHomeSection() {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   return (
     <View className="pt-8">
-      <SectionTitle>Light up home</SectionTitle>
+      <SectionTitle>{translateUI("ui.96bcdfc1bfda2ad3", undefined, "Light up home")}</SectionTitle>
       <View className="gap-3 px-5">
         {HOME_DISCOVERY_CARDS.map((card) => (
           <Pressable
             key={card.collection}
             accessibilityRole="button"
-            accessibilityLabel={`Explore ${card.title}`}
+            accessibilityLabel={translateUI("ui.ede1a66e523d0891", {value1: card.title}, "Explore {value1}")}
             onPress={() => navigation.navigate('FestivalCollection', { collection: card.collection })}
             className="min-h-[112px] flex-row items-center gap-4 overflow-hidden rounded-3xl px-5 py-5 active:opacity-80"
             style={{ backgroundColor: card.background }}

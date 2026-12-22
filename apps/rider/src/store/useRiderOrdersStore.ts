@@ -1,5 +1,5 @@
-// Rider's own order queue — online/offline status, the incoming-order
-// alert (with a hard accept window, not an untimed modal), active
+// Rider's own order queue — online/offline status, nearby dispatch offers
+// (shown by the order alert sheet, features/order-alert), active
 // assignments, and the full delivered-order history (persisted across
 // restarts — EarningsScreen derives its Today/Week/All-time views from
 // this one array by filtering on deliveredAt, rather than keeping
@@ -12,14 +12,12 @@
 // Real backend limitation this still works around rather than pretends
 // doesn't exist:
 // - No accept/reject concept for an ADMIN-assigned order specifically —
-//   admin's own PATCH /admin/orders/:id/assign-rider still commits that
+//   admin's own PATCH /admin/orders/:id/assign-rider commits that
 //   assignment before this app ever sees it (a manual override path that
 //   coexists with automated dispatch below, same atomic
-//   `rider_id is null` guard either way). "Accept" here just acknowledges
-//   it locally (moves it into activeOrders); "Decline"/an expired accept
-//   window can't actually unassign anything — it only stops re-alerting on
-//   it locally (dismissedIds, in-memory only). The order stays real and
-//   assigned either way; there's no reassignment pool to return it to yet.
+//   `rider_id is null` guard either way). So a brand-new assignment goes
+//   straight into activeOrders, with an OS notification while online
+//   (notifyNewAssignment) — there is nothing to accept or decline.
 //
 // Presence/location IS real now (automated rider dispatch, explicit
 // CLAUDE.md scope override — see that file's own Scope discipline
@@ -59,13 +57,16 @@ import { carryOverActiveMs } from '../utils/activeTime';
 import { loopPlan, normalizeAppState } from './presenceLoops';
 import { newOfferIds } from '../features/push-notifications/offerPush';
 import { track } from '../analytics/track';
+import { notifyNewAssignment } from '../features/order-alert/notifyNewAssignment';
 
 export const STATUS_STEPS: RiderOrder['status'][] = ['assigned', 'picked_up', 'arrived_at_customer', 'delivered'];
 
-// Ids of the on-device sample/demo orders older dev builds could seed
-// ('mock-…', 'demo-…'). Those seeders are gone; hydrate drops any such
-// rows still saved on a phone so they never show in history or totals.
-const isLocalOrder = (id: string) => /^(mock|demo|sample)[-]/.test(id);
+// Local-only orders with no backend row: the dev-only order-alert demo
+// ('demo-…', features/order-alert/previewOffer.ts) plus any 'mock-…'/
+// 'sample-…' rows older dev builds saved. They never reach the API (status
+// writes move them locally), survive the assignments poll while in hand,
+// are never persisted, and hydrate drops any already saved on a phone.
+export const isLocalOrder = (id: string) => /^(mock|demo|sample)[-]/.test(id);
 
 // Render invariant: any RiderOrder array put into state must be unique by id
 // (two rows with one id crash the list renderers with duplicate React keys).
@@ -100,13 +101,6 @@ function sameList<T>(prev: readonly T[], next: readonly T[]): boolean {
   }
   return true;
 }
-
-// Real rider apps give ~15-30s to accept before auto-reassigning — kept as
-// a local UX device (see this file's own header note on why there's
-// nothing real to "reassign" yet) so the interrupt still has urgency
-// instead of sitting untimed.
-export const ACCEPT_WINDOW_SECONDS = 25;
-const ACCEPT_WINDOW_MS = ACCEPT_WINDOW_SECONDS * 1000;
 
 // How often to re-fetch real assignments. Backend has no realtime push for
 // this yet (Supabase Realtime is available but not subscribed to here) —
@@ -152,20 +146,21 @@ const NEW_OFFER_VIBRATION = [0, 400, 200, 400];
 // longer needs it, and the server withholds it for them too.
 const withoutPhone = (order: RiderOrder): RiderOrder => (order.customerPhone ? { ...order, customerPhone: '' } : order);
 
+const realOnly = (orders: RiderOrder[]) => orders.filter((o) => !isLocalOrder(o.id));
+
 async function persistHistory(orders: RiderOrder[]): Promise<void> {
-  await SecureStore.setItemAsync(HISTORY_KEY, JSON.stringify(orders.slice(0, MAX_HISTORY).map(withoutPhone)));
+  await SecureStore.setItemAsync(HISTORY_KEY, JSON.stringify(realOnly(orders).slice(0, MAX_HISTORY).map(withoutPhone)));
 }
 
 async function persistCancelled(orders: RiderOrder[]): Promise<void> {
-  await SecureStore.setItemAsync(CANCELLED_KEY, JSON.stringify(orders.slice(0, MAX_HISTORY).map(withoutPhone)));
+  await SecureStore.setItemAsync(CANCELLED_KEY, JSON.stringify(realOnly(orders).slice(0, MAX_HISTORY).map(withoutPhone)));
 }
 
 async function persistActive(orders: RiderOrder[]): Promise<void> {
   // Only real assignments survive a restart. Demo/sample orders have no
   // backend row, so they'd flash on launch then vanish on the first poll
   // (the reconcile rebuilds activeOrders from server rows) — don't store them.
-  const real = orders.filter((o) => !isLocalOrder(o.id));
-  await SecureStore.setItemAsync(ACTIVE_ORDERS_KEY, JSON.stringify(real.slice(0, MAX_HISTORY)));
+  await SecureStore.setItemAsync(ACTIVE_ORDERS_KEY, JSON.stringify(realOnly(orders).slice(0, MAX_HISTORY)));
 }
 
 interface RiderOrdersState {
@@ -177,8 +172,6 @@ interface RiderOrdersState {
   // at midnight (see activeMsDate).
   activeMsToday: number;
   activeMsDate: string; // UTC day (todayKey()) activeMsToday belongs to
-  incomingOrder: RiderOrder | null;
-  incomingOrderExpiresAt: number | null;
   activeOrders: RiderOrder[];
   completedOrders: RiderOrder[];
   cancelledOrders: RiderOrder[];
@@ -192,16 +185,13 @@ interface RiderOrdersState {
   // goOnline's own location loop last reported — see this file's own
   // header note. Cleared the moment the rider goes offline.
   nearbyOffers: DispatchOffer[];
-  // The offer shown full screen (OfferPopup) — the newest one that arrived
-  // while the app was open. null when none or the rider closed it.
+  // The offer shown in the order alert sheet (features/order-alert) — the
+  // newest one that arrived while the app was open, or one the rider tapped
+  // in Home's list. null when none or the rider closed it.
   popupOfferId: string | null;
+  openOfferPopup: (orderId: string) => void;
   closeOfferPopup: () => void;
   acceptOffer: (orderId: string) => Promise<AcceptDispatchOfferResult>;
-  // In-memory only, on purpose (this file's own header note #2) — an
-  // order dismissed this session shouldn't keep re-interrupting, but a
-  // fresh app launch is a legitimate reason to see a still-unacknowledged
-  // assignment again.
-  dismissedIds: Set<string>;
   hydrateHistory: () => Promise<void>;
   startSync: () => void;
   stopSync: () => void;
@@ -215,9 +205,7 @@ interface RiderOrdersState {
   goOnline: () => Promise<boolean>;
   goOffline: () => void;
   resetForSignOut: () => Promise<void>;
-  acceptIncomingOrder: () => void;
-  declineIncomingOrder: () => void;
-  advanceOrderStatus: (orderId: string, otp?: string) => Promise<void>;
+  advanceOrderStatus: (orderId: string) => Promise<void>;
   cancelOrder: (orderId: string, reason: string) => Promise<void>;
   // Post-pickup delivery failure — the terminal counterpart to cancelOrder
   // (which is pre-pickup only). Backend pays the rider the full fee and moves
@@ -241,7 +229,6 @@ function handleSuspended(err: unknown): boolean {
 }
 
 let pollTimer: ReturnType<typeof setInterval> | null = null;
-let autoDeclineTimer: ReturnType<typeof setTimeout> | null = null;
 let locationPingTimer: ReturnType<typeof setInterval> | null = null;
 let historyPulled = false;
 let lastPingAt = 0;
@@ -253,12 +240,6 @@ function stopLocationPing() {
   }
 }
 
-function clearAutoDeclineTimer() {
-  if (autoDeclineTimer) {
-    clearTimeout(autoDeclineTimer);
-    autoDeclineTimer = null;
-  }
-}
 
 export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   // Foreground presence ping — hoisted out of goOnline so the AppState resume
@@ -318,7 +299,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     }
   }
 
-  // One assignments refresh (GET /rider/assignments → active / incoming /
+  // One assignments refresh (GET /rider/assignments → active /
   // history). Run by the 12s poll and on demand when a push lands (syncNow).
   let arrivalVersion = 0;
 
@@ -343,15 +324,13 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       ...state.activeOrders.map((o) => o.id),
       ...state.completedOrders.map((o) => o.id),
       ...state.cancelledOrders.map((o) => o.id),
-      ...state.dismissedIds,
-      ...(state.incomingOrder ? [state.incomingOrder.id] : []),
     ]);
 
-    const nextActive: RiderOrder[] = [];
+    // The server never returns local demo orders — keep the ones in hand.
+    const nextActive: RiderOrder[] = state.activeOrders.filter((o) => isLocalOrder(o.id));
     const newlyDelivered: RiderOrder[] = [];
     const newlyCancelled: RiderOrder[] = [];
-    let nextIncoming = state.incomingOrder;
-    let nextIncomingExpiresAt = state.incomingOrderExpiresAt;
+    const newlyAssigned: RiderOrder[] = [];
 
     for (const order of mapped) {
       if (order.status === 'delivered') {
@@ -363,22 +342,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
         continue;
       }
 
-      // Still the pending incoming order — stays there, not double-shown
-      // in the active list until actually accepted.
-      if (nextIncoming?.id === order.id) continue;
-
-      const brandNew = !knownIds.has(order.id) && order.status === 'assigned';
-      if (brandNew && !nextIncoming) {
-        if (state.isOnline) {
-          nextIncoming = order;
-          nextIncomingExpiresAt = Date.now() + ACCEPT_WINDOW_MS;
-        } else {
-          // Offline: still real, still theirs — just no interrupt.
-          nextActive.push(order);
-        }
-        continue;
-      }
-
+      if (!knownIds.has(order.id) && order.status === 'assigned') newlyAssigned.push(order);
       nextActive.push(order);
     }
 
@@ -386,19 +350,12 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       activeOrders: sameList(state.activeOrders, nextActive) ? state.activeOrders : nextActive,
       completedOrders: newlyDelivered.length ? [...newlyDelivered, ...state.completedOrders] : state.completedOrders,
       cancelledOrders: newlyCancelled.length ? [...newlyCancelled, ...state.cancelledOrders] : state.cancelledOrders,
-      incomingOrder: nextIncoming,
-      incomingOrderExpiresAt: nextIncomingExpiresAt,
     });
 
     if (newlyDelivered.length) void persistHistory(get().completedOrders);
 
-    if (nextIncoming && nextIncoming.id !== state.incomingOrder?.id) {
-      clearAutoDeclineTimer();
-      const incomingId = nextIncoming.id;
-      autoDeclineTimer = setTimeout(() => {
-        if (get().incomingOrder?.id === incomingId) get().declineIncomingOrder();
-      }, ACCEPT_WINDOW_MS);
-    }
+    // Offline: still real, still theirs — just no notification.
+    if (state.isOnline) for (const order of newlyAssigned) void notifyNewAssignment(order).catch(() => {});
   }
 
   // Once per signed-in session: fold the server's delivery history into the
@@ -439,16 +396,14 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   onlineSince: null,
   activeMsToday: 0,
   activeMsDate: '',
-  incomingOrder: null,
-  incomingOrderExpiresAt: null,
   activeOrders: [],
   completedOrders: [],
   cancelledOrders: [],
   isHistoryHydrated: false,
   resumeOnline: false,
-  dismissedIds: new Set(),
   nearbyOffers: [],
   popupOfferId: null,
+  openOfferPopup: (orderId) => set({ popupOfferId: orderId }),
   closeOfferPopup: () => set({ popupOfferId: null }),
 
   hydrateHistory: async () => {
@@ -492,7 +447,6 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       clearInterval(pollTimer);
       pollTimer = null;
     }
-    clearAutoDeclineTimer();
   },
 
   // Push-driven refreshes (features/push-notifications): skip the wait for
@@ -604,8 +558,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     historyPulled = false;
     set({
       isOnline: false, onlineSince: null, resumeOnline: false, nearbyOffers: [], popupOfferId: null,
-      incomingOrder: null, incomingOrderExpiresAt: null,
-      activeOrders: [], completedOrders: [], cancelledOrders: [], dismissedIds: new Set(),
+      activeOrders: [], completedOrders: [], cancelledOrders: [],
       activeMsToday: 0, activeMsDate: todayKey(),
     });
     await Promise.all([
@@ -630,52 +583,25 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     return result;
   },
 
-  acceptIncomingOrder: () => {
-    const order = get().incomingOrder;
-    if (!order) return;
-    clearAutoDeclineTimer();
-    set((state) => ({
-      incomingOrder: null,
-      incomingOrderExpiresAt: null,
-      // Dedup by id — a concurrent sync poll could already have landed this
-      // same assignment in activeOrders, and two rows with one id crash the
-      // list renderers with duplicate React keys.
-      activeOrders: [...state.activeOrders.filter((o) => o.id !== order.id), order],
-    }));
-  },
-
-  declineIncomingOrder: () => {
-    // Local-only dismiss: adds the id to dismissedIds so it stops
-    // re-alerting. The order stays assigned to this rider server-side —
-    // nothing is unassigned or reassigned. The UI labels this honestly as
-    // "Dismiss" (not "Decline") for that reason; name kept for callers.
-    const order = get().incomingOrder;
-    clearAutoDeclineTimer();
-    set((state) => ({
-      incomingOrder: null,
-      incomingOrderExpiresAt: null,
-      dismissedIds: order ? new Set(state.dismissedIds).add(order.id) : state.dismissedIds,
-    }));
-  },
-
-  advanceOrderStatus: async (orderId, otp) => {
+  advanceOrderStatus: async (orderId) => {
     const order = get().activeOrders.find((o) => o.id === orderId);
     if (!order) return;
+    // Local demo orders move on-device only — no backend row to PATCH.
+    const local = isLocalOrder(orderId);
 
     if (order.status === 'assigned') {
       // Real transition: packed -> out_for_delivery. Backend also stamps
       // picked_up_at here (orderStateMachine.ts's timestampColumnFor).
-      // Sample orders have no backend row — skip the PATCH, move local only.
-      await updateOrderStatus(orderId, 'out_for_delivery');
+      if (!local) await updateOrderStatus(orderId, 'out_for_delivery');
       set((state) => ({
         activeOrders: state.activeOrders.map((o) => (o.id === orderId ? { ...o, status: 'picked_up' } : o)),
       }));
-      if (get().isOnline && AppState.currentState === 'active') void pingAndRefresh(false);
+      if (!local && get().isOnline && AppState.currentState === 'active') void pingAndRefresh(false);
       return;
     }
 
     if (order.status === 'picked_up') {
-      await markOrderArrived(orderId);
+      if (!local) await markOrderArrived(orderId);
       arrivalVersion += 1;
       set((state) => ({
         activeOrders: state.activeOrders.map((o) =>
@@ -688,12 +614,10 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     }
 
     if (order.status === 'arrived_at_customer') {
-      // Real transition: out_for_delivery -> delivered, gated on the OTP the
-      // customer read off their own order. A wrong/missing code is a real 400
-      // from the backend (routes/orders.ts) — it throws here so the caller
-      // can keep the OTP modal open, and no local state moves to delivered.
-      // Sample orders have no backend row / real OTP — skip the PATCH.
-      await updateOrderStatus(orderId, 'delivered', undefined, otp);
+      // Real transition: out_for_delivery -> delivered on the rider's slide
+      // (no customer code since migration 20261204130000). A refusal throws
+      // here, before any local state moves to delivered.
+      if (!local) await updateOrderStatus(orderId, 'delivered');
       // The server verifies one shared proof and commits every active trip leg.
       const completedIds = new Set(get().activeOrders.filter(o =>
         o.id === orderId || (!!order.tripId && o.tripId === order.tripId)
@@ -701,7 +625,8 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
       set((state) => {
         const delivered = state.activeOrders.filter(o => completedIds.has(o.id)).map(o => ({
           ...o, status: 'delivered' as const, deliveredAt: new Date().toISOString(),
-          customerRating: undefined, tip: undefined,
+          // The customer's tip is paid in full on delivery — keep it on the receipt.
+          customerRating: undefined,
         }));
         return {
           activeOrders: state.activeOrders.filter(o => !completedIds.has(o.id)),
@@ -720,7 +645,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     // from the backend — thrown straight through, not swallowed, so the
     // screen that called this can Alert the real reason instead of
     // silently pretending it worked.
-    await updateOrderStatus(orderId, 'cancelled', reason);
+    if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'cancelled', reason);
 
     set((state) => {
       const order = state.activeOrders.find((o) => o.id === orderId);
@@ -740,7 +665,7 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     // from the backend, thrown straight through so the caller can Alert it
     // rather than silently pretend the drop was closed out. reason is a code
     // from RIDER_DELIVERY_FAILURE_REASONS (@gloceries/shared), validated server-side.
-    await updateOrderStatus(orderId, 'failed', reason);
+    if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'failed', reason);
 
     // Terminal + paid server-side — just leave the active list. No local
     // failed/cancelled bucket to add it to (mirrors how the assignments poll

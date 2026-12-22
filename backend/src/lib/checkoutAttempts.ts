@@ -38,7 +38,17 @@ export async function commitCheckoutAttempt(customerId: string, identity: { id: 
   const { data, error } = await supabase.rpc('create_checkout_attempt', {
     p_customer_id: customerId, p_attempt_id: identity.id, p_fingerprint: identity.fingerprint, p_kind: kind, p_args: args,
   });
+  if (error?.code === 'P0420') throw new AppError(409, 'QUOTE_CHANGED', 'Your delivery offer changed. Review the updated bill before ordering.');
   if (error?.code === 'P0410') throw new AppError(409, 'ATTEMPT_CLOSED', 'This checkout attempt was closed. Review your cart.');
   if (error?.code === 'P0409') throw new AppError(409, 'ATTEMPT_CONFLICT', 'This checkout attempt belongs to a different cart.');
+  // COD limits (migration 20261205090000, enforce_cod_limits).
+  if (error?.code === 'P0423' && error.message === 'COD_ORDER_LIMIT') {
+    const cap = Number(error.details) / 100;
+    const limit = Number.isFinite(cap) && cap > 0 ? `orders up to ₹${cap}` : 'smaller orders';
+    throw new AppError(409, 'COD_ORDER_LIMIT', `Cash on delivery is available for ${limit}. Please pay online.`);
+  }
+  if (error?.code === 'P0423' && error.message === 'COD_OPEN_LIMIT') {
+    throw new AppError(409, 'COD_OPEN_LIMIT', 'You already have cash-on-delivery orders on the way. Pay online, or wait for them to arrive.');
+  }
   return { data: data as { result: Record<string, unknown> & { id: string }; replayed: boolean } | null, error };
 }

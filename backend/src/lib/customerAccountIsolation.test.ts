@@ -3,6 +3,8 @@ const storage = vi.hoisted(() => new Map<string, string>());
 vi.mock('../../../apps/customer/node_modules/expo-secure-store/build/SecureStore.js', () => ({ getItemAsync: vi.fn(async (key: string) => storage.get(key) ?? null), setItemAsync: vi.fn(async (key: string, value: string) => { storage.set(key, value); }), deleteItemAsync: vi.fn(async (key: string) => { storage.delete(key); }) }));
 vi.mock('../../../apps/customer/src/api/baseUrl', () => ({ API_BASE_URL: 'https://api.test' }));
 vi.mock('@gloceries/shared', async () => import('../../../packages/shared/src/auth/client'));
+// These native browse observers are outside the auth/session contract.
+vi.mock('../../../apps/customer/src/components/media/browseDiagnostics', () => ({ trackBrowseRequest: () => undefined }));
 import { useAuthStore } from '../../../apps/customer/src/store/useAuthStore';
 import { accountQueryClient, customerIdFromToken, registerAccountReset } from '../../../apps/customer/src/features/account-session/accountCache';
 import { apiRequest } from '../../../apps/customer/src/api/client';
@@ -156,4 +158,16 @@ it('does not expose account B or restore account A after a failed account-switch
  await useAuthStore.getState().hydrate();
  expect(useAuthStore.getState().customerId).toBeNull();
  expect(JSON.parse(storage.get('gloceries_customer_session_v2')!).accessToken).toBeNull();
+});
+
+it('does not attach account A device proof to account B requests', async () => {
+ const { setWelcomeDeviceSession } = await import('../../../apps/customer/src/features/welcome-delivery/session');
+ await useAuthStore.getState().setSession(token(a), 'refresh-a');
+ setWelcomeDeviceSession(useAuthStore.getState().sessionEpoch, 'private-device-proof');
+ const fetch = vi.fn(async (_url: unknown, _options?: RequestInit) => Response.json([])); vi.stubGlobal('fetch', fetch);
+ await apiRequest('/orders');
+ expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({ 'X-Welcome-Device': 'private-device-proof' });
+ await useAuthStore.getState().setSession(token(b), 'refresh-b');
+ await apiRequest('/orders');
+ expect(fetch.mock.calls[1]?.[1]?.headers).not.toHaveProperty('X-Welcome-Device');
 });

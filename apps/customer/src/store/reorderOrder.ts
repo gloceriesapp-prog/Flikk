@@ -6,7 +6,7 @@
 import type { ApiOrderItem } from '../api/orders';
 import type { Product } from '../screens/home/products/types';
 import { flavourPrice } from '../components/FlavourPicker/flavourPricing';
-import { cartLineId } from './cartIdentity';
+import { cartLineId, requiresChickenCut } from './cartIdentity';
 import type { CartProduct } from './useCartStore';
 
 export type ReorderSource = Pick<ApiOrderItem, 'product_id' | 'quantity' | 'variant_id' | 'cut_size' | 'serving' | 'option_name_at_order'> & { option_id?: string | null };
@@ -25,7 +25,8 @@ export function reorderLines(items: ReorderSource[], catalogue: Product[]) {
       ? product.options?.find(o => o.id === item.option_id) ?? product.options?.find(o => o.name === item.option_name_at_order)
       : undefined;
     if ((item.option_id || item.option_name_at_order) && (!option || !option.isAvailable)) { skipped += 1; continue; }
-    const cutSize = product.cutOptions ? item.cut_size ?? undefined : undefined;
+    const cutSize = requiresChickenCut(product) ? item.cut_size ?? undefined : undefined;
+    if (requiresChickenCut(product) && !cutSize) { skipped += 1; continue; }
     const serving = item.serving && product.servingOptions?.includes(item.serving) ? item.serving : undefined;
     const variantId = variant?.id ?? product.defaultVariantId;
     const stock = option?.availableQuantity ?? (variant ?? product).availableQuantity;
@@ -35,7 +36,7 @@ export function reorderLines(items: ReorderSource[], catalogue: Product[]) {
     lines.push({
       quantity,
       product: {
-        isAvailable: true, id: cartLineId(product.id, variantId, cutSize, option?.id, serving), productId: product.id, variantId, cutSize,
+        isAvailable: true, id: cartLineId(product.id, variantId, cutSize, option?.id, serving), productId: product.id, category: product.categoryLabel, variantId, cutSize,
         optionId: option?.id, optionName: option?.name, serving, name: product.name, weight: variant?.label ?? product.weight,
         price, originalPrice, storeId: product.storeId ?? '', storeName: product.storeName, imageUrl: option?.imageUrl ?? product.imageUrl,
       },

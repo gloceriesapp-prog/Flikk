@@ -1,6 +1,11 @@
-import { useCopy } from '../../../api/appConfig';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
+import { useHeaderDeliveryStatus } from './headerDeliveryStatus';
 import { DeliveryHeading } from './DeliveryHeading';
-import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
+import { useDeliveryWindow } from '../../../api/deliverySettings';
+import { useRoute } from '@react-navigation/native';
+import { useHeaderDeliveryScope, headerDeliveryCategories } from '../top-header/headerDeliveryScope';
+import { useHomeModeStore } from '../mode-switch/useHomeModeStore';
 // Reads the saved delivery address from useLocationStore (see
 // src/screens/location/) and lets the user tap through to change it via the
 // same LocationSearch screen used during onboarding. Two-line text stack —
@@ -19,15 +24,13 @@ import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
 // white from that era and read as invisible against the light bg.
 //
 // isClosed (10:30 PM–6:00 AM IST, utils/operatingHours.ts) swaps both
-// lines: "Delivering to" becomes the reopen time (the actual answer to
-// "when can I order" instead of a label that's momentarily false), and the
-// address becomes a short, deliberate two-word closed statement instead of
-// silently keeping the address visible as if ordering were still live.
+// lines: a clear Store closed heading followed by the configured next
+// opening time. Today/tomorrow is computed in IST, including midnight.
 // Location is still tappable/changeable underneath either way — this is
 // just what the header SAYS while closed.
 
 import { ChevronDownIcon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { useReopenLabel } from '../../../utils/useOperatingHours';
 import { useLocationStore } from '../../../store/useLocationStore';
@@ -42,8 +45,14 @@ interface Props {
 }
 
 export function LocationSelector({ onPress, isClosed = false, light = false }: Props) {
-  const highDemand = useCopy('home.highDemand.enabled') === 'true';
-  const estimatedMinutes = useDeliveryEstimateMinutes();
+  useLanguageRender();
+  const status = useHeaderDeliveryStatus();
+  const highDemand = status === 'high_demand' || status === 'rain_and_demand';
+  const rain = status === 'rain' || status === 'rain_and_demand';
+  const route = useRoute();
+  const meat = useHeaderDeliveryScope(state => state.meat);
+  const udupi = useHomeModeStore(state => state.mode === 'udupi');
+  const estimate = useDeliveryWindow(headerDeliveryCategories(route.name, meat, udupi));
   const reopen = useReopenLabel();
   const location = useLocationStore((s) => s.location);
   const label = (location?.addressLabel && displayAddressLabel(location.addressLabel)) || location?.city || 'Set your location';
@@ -55,12 +64,16 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
 
   return (
     <Pressable onPress={onPress} className="w-full">
-      {isClosed ? <Text className={`text-[18px] font-extrabold ${primaryText}`}>
-        {`Opens ${reopen.time} ${reopen.day}`}
-      </Text> : <DeliveryHeading minutes={estimatedMinutes} light={light} highDemand={highDemand} />}
+      {isClosed ? <Text accessibilityRole="header" className={`text-[22px] leading-[28px] font-extrabold ${primaryText}`}>
+        {translateUI("home.closed.title", undefined, "Store closed")}
+      </Text> : <DeliveryHeading minutes={estimate.min} maxMinutes={estimate.max} light={light} highDemand={highDemand} rainNearby={rain} status={status} />}
       <View className="flex-row items-center gap-0.5">
-        <Text className={`shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
-          {isClosed ? 'Closed for now' : label}
+        <Text className={isClosed
+          ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`
+          : `shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
+          {isClosed ? (reopen.day === 'today'
+            ? translateUI("home.closed.opensToday", { time: reopen.time }, "Opens today at {time}")
+            : translateUI("home.closed.opensTomorrow", { time: reopen.time }, "Opens tomorrow at {time}")) : label}
         </Text>
         {!isClosed && <AppIcon icon={ChevronDownIcon} size={16} color={iconColor} strokeWidth={2.2} />}
       </View>

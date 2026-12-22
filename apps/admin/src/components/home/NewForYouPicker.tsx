@@ -1,8 +1,7 @@
 'use client';
 
-// Picks the Home "NEW for you" tile pictures from cut-out products (the
-// worker's transparent product-only copies), shown on the tile's own green
-// so any leftover background would be obvious. Up to 4, rotated in the app.
+// Shared picture selection for the horizontal New for you Home card.
+// Up to four cut-out product images, displayed in selection order.
 
 import { useCallback, useEffect, useState } from 'react';
 import type { ProductCutout } from '@/app/api/product-images/cutouts/route';
@@ -69,9 +68,9 @@ export function NewForYouPicker() {
     <section className="card flex flex-col gap-3 p-5" aria-labelledby="new-for-you-picker">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="new-for-you-picker" className="text-sm font-semibold text-ink">“NEW for you” tile pictures</h2>
+          <h2 id="new-for-you-picker" className="text-sm font-semibold text-ink">New for you card pictures</h2>
           <p className="mt-1 text-xs text-muted">
-            Products with their background removed. Pick up to {MAX} ({selected.length}/{MAX} picked); the Home tile beside search rotates through them.
+            Products with their background removed. Pick up to {MAX} ({selected.length}/{MAX} picked); the horizontal Home card displays them in your selected order.
           </p>
           <label className="mt-2 flex items-center gap-2 text-xs font-medium text-ink">
             <input type="checkbox" checked={auto} disabled={saving || cutouts.length === 0}

@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { Pressable, ScrollView, View } from 'react-native';
 import { AppImage } from '../../../components/AppImage';
 import { PLACEHOLDER_IMAGE_URI } from '../../../theme/placeholderImage';
 import type { StoreCategory } from '../useStoreProducts';

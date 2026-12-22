@@ -45,6 +45,13 @@ export async function PATCH(request: Request) {
     }
     if (!Number.isFinite(handlingFee) || handlingFee < 0) throw new Error('Handling fee must be a real number, 0 or more.');
     const feeDisplay: Record<string, number | boolean | null> = {};
+    if (body.freeDeliveryHandlingFee !== undefined) {
+      const value = body.freeDeliveryHandlingFee;
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 99999999.99 || Math.abs(value * 100 - Math.round(value * 100)) > 0.000001) {
+        throw new Error('Handling fee for free delivery must be a non-negative amount with at most two decimal places.');
+      }
+      feeDisplay.free_delivery_handling_fee = value;
+    }
     for (const [field, column] of [
       ['originalDeliveryFee', 'original_delivery_fee'],
       ['originalHandlingFee', 'original_handling_fee'],
@@ -66,7 +73,9 @@ export async function PATCH(request: Request) {
     }
     // Rider payouts (migration 104) and the extra-store fee (migration 108)
     // are optional here: omitted = unchanged.
-    const riderPayouts: { rider_base_payout?: number; rider_extra_stop_payout?: number; extra_stop_fee?: number; rider_per_km_payout?: number } = {};
+    const riderPayouts: {
+      rider_base_payout?: number; rider_extra_stop_payout?: number; extra_stop_fee?: number; rider_per_km_payout?: number; rider_max_payout?: number;
+    } = {};
     for (const [field, column, label] of [
       ['riderBasePayout', 'rider_base_payout', 'Rider pay per delivery'],
       ['riderExtraStopPayout', 'rider_extra_stop_payout', 'Rider payout per extra store'],
@@ -84,6 +93,13 @@ export async function PATCH(request: Request) {
         throw new Error('Rider pay per km must be between 0 and 100.');
       }
       riderPayouts.rider_per_km_payout = body.riderPerKmPayout;
+    }
+    // Cap on the rider's distance pay (migration 20261204140000, CHECK 0..1000; 0 = no cap).
+    if (body.riderMaxPayout !== undefined) {
+      if (typeof body.riderMaxPayout !== 'number' || !Number.isFinite(body.riderMaxPayout) || body.riderMaxPayout < 0 || body.riderMaxPayout > 1000) {
+        throw new Error('Rider pay cap must be between 0 and 1000.');
+      }
+      riderPayouts.rider_max_payout = body.riderMaxPayout;
     }
 
     // Delivery reach and distance pricing (migration 104): optional here,

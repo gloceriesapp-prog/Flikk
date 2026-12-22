@@ -1,5 +1,6 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { useSyncExternalStore } from 'react';
-import { AppState, Text } from 'react-native';
+import { AppState } from 'react-native';
 
 // The line under a product card's price. With both a discount and a
 // freshness tag (admin: "Today's Fresh", "Farm Fresh", …) it alternates

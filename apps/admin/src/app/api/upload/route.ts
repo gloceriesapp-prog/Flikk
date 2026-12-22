@@ -7,6 +7,16 @@ import { storePublicImage } from '@/features/media/publicImages';
 import { publicFolder, MediaError, r2Config } from '../../../../../../packages/server-media/policy.cjs';
 import { generateProductBgColor } from '@/lib/bgColor';
 import { fitProductImage, productAreaIsSmall } from '@/lib/productImage';
+import { hasTransparency } from '../../../../../../packages/server-media/alpha.cjs';
+import { placeCutout } from '../../../../../../packages/server-media/placeCutout.cjs';
+
+async function productWebp(input: Buffer): Promise<Buffer> {
+  if (await hasTransparency(sharp, input)) {
+    const placed = await placeCutout(sharp, input).catch(() => null);
+    if (placed) return placed;
+  }
+  return fitProductImage(input);
+}
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB — generous for a product/store photo, small enough to stay fast
@@ -39,8 +49,10 @@ export async function POST(request: Request) {
     // Content artwork retains more detail than thumbnail photographs.
     const maxDimension = ['appsui', 'banners', 'festivals', 'illustrations'].includes(folder) ? 2048 : 800;
     const input = Buffer.from(await file.arrayBuffer());
-    // Product photos are framed to the card's 720×810; other folders keep their shape.
-    const webpBuffer = folder === 'products' ? await fitProductImage(input) : await sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'warning' })
+    // Product photos are framed to the card's 800×1040; other folders keep their shape.
+    // A product cut-out (real see-through pixels) stands on the app's shadow
+    // base line (placeCutout); other product photos fill the card frame.
+    const webpBuffer = folder === 'products' ? await productWebp(input) : await sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'warning' })
       .timeout({seconds:8})
       .rotate()
       .resize(maxDimension, maxDimension, { fit: 'inside', withoutEnlargement: true })

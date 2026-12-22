@@ -1,13 +1,13 @@
 import { readAttempt, closeSavedAttempt, saveAttempt, clearAttempt, clearCommittedAttempt, newAttemptId, findAttempt, attemptTarget } from '../../../features/checkout-recovery/attemptStorage';
 import { beginCheckoutFlow } from '../../../features/checkout-recovery/checkoutActivity';
-// Cart owns order placement; an explicit UPI selection requests one checkout.
+// Cart owns explicit order confirmation; choosing a method never starts payment.
 // See ../README.md for confirmation, persistence and navigation flows.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CheckoutQuote } from '../../../api/checkout';
 import { fetchCheckoutQuote } from '../../../api/checkout';
 import { quotedCartItems, quoteHasPriceChanges, matchesQuotedLine } from '../quote/quoteItems';
 import type { CartItem } from '../../../store/useCartStore';
-import { checkoutItems, cartPurchaseSignature } from '../../../store/cartIdentity';
+import { attemptCartKey, checkoutItems, cartPurchaseSignature } from '../../../store/cartIdentity';
 import { Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createOrder } from '../../../api/orders';
@@ -24,6 +24,7 @@ import { prepareUpiIntent, usesDirectUpiIntent } from '../../../payments/upiInte
 import type { UpiApp } from '../../../payments/upiApps';
 import { detectInstalledUpiApps } from '../../../payments/installedUpiApps';
 import { keepsCheckoutAttempt } from './attemptPolicy';
+import { cachedPaymentMethods, rememberPaymentMethods, type PaymentMethodState } from './methodCache';
 import { selectCartStoreCount, useCartStore } from '../../../store/useCartStore';
 import { formatIstMinute, isOutsideOperatingHours } from '../../../utils/operatingHours';
 import { useOrderingHours } from '../../../utils/useOperatingHours';
@@ -54,7 +55,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
   const clear = useCartStore((state) => state.clear);
 
   const accessToken = useAuthStore((state) => state.accessToken);
-  const [methodState, setMethodState] = useState<{ token: string | null; method: PaymentMethod | null; apps: UpiApp[] } | null>(null);
+  const [methodState, setMethodState] = useState<PaymentMethodState | null>(() => cachedPaymentMethods(accessToken));
   const methodsReady = methodState !== null && methodState.token === accessToken;
   const savedMethod = methodsReady ? methodState.method : null;
   const upiApps = methodsReady ? methodState.apps : [];
@@ -65,7 +66,9 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     const preference = accessToken ? fetchPaymentPreference().catch(() => ({ method: null })) : Promise.resolve({ method: null });
     Promise.all([detectInstalledUpiApps().catch(() => [] as UpiApp[]), preference]).then(([apps, saved]) => {
       if (cancelled) return;
-      setMethodState({ token: accessToken, method: saved.method, apps: popularUpiApps(apps) });
+      const next = { token: accessToken, method: saved.method, apps: popularUpiApps(apps) };
+      rememberPaymentMethods(next);
+      setMethodState(next);
     });
     return () => { cancelled = true; };
   }, [accessToken]);
@@ -87,6 +90,8 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     // Read before the cart is cleared: the booked day and slot, if any.
     const preorderLabel = useCartStore.getState().preorder?.label ?? null;
     void rememberPaymentMethod(successfulMethod, isMultiStore ? { tripId: order.orderId } : { orderId: order.orderId }).catch(() => {});
+    const cached = cachedPaymentMethods(accessToken);
+    if (cached) rememberPaymentMethods({ ...cached, method: successfulMethod });
     await clearCommittedAttempt(isMultiStore ? { tripId: order.orderId } : { orderId: order.orderId });
     if (!stillOwner()) return;
     if (cartPurchaseSignature(useCartStore.getState().items) === cartPurchaseSignature(orderedItems)) clear();
@@ -149,7 +154,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           if (!stillOwner() || !email) return;
         }
       }
-      const cartKey = JSON.stringify({ items: checkoutItems(items), promo: promoCode ?? null, tip: tipAmount });
+      const cartKey = attemptCartKey(items, promoCode, tipAmount);
       let saved = await readAttempt();
       if (saved) {
         const committed = await findAttempt(saved.id);

@@ -44,3 +44,22 @@ index b375241..ab5b4ce 100644
  - (void)setMinZoom:(CGFloat)minZoomLevel {
    [self setMinZoom:minZoomLevel maxZoom:self.maxZoom ];
  }
+diff --git a/node_modules/react-native-maps/src/decorateMapComponent.ts b/node_modules/react-native-maps/src/decorateMapComponent.ts
+--- a/node_modules/react-native-maps/src/decorateMapComponent.ts
++++ b/node_modules/react-native-maps/src/decorateMapComponent.ts
+@@ -57,9 +57,12 @@
+   };
+ };
+
+-export const googleMapIsInstalled = !!UIManager.hasViewManagerConfig(
+-  getNativeMapName(PROVIDER_GOOGLE),
+-);
++// The Fabric Google view can be an empty Apple-only placeholder. Inspect the
++// real Google manager; bridgeless builds can expose its legacy config without
++// reporting it through hasViewManagerConfig.
++export const googleMapIsInstalled =
++  UIManager.hasViewManagerConfig(getNativeMapName(PROVIDER_GOOGLE)) ||
++  UIManager.getViewManagerConfig(getNativeMapName(PROVIDER_GOOGLE)) != null;
+
+ export default function decorateMapComponent<Type extends Component>(
+   Component: Type,

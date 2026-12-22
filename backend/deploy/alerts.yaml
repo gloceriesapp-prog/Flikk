@@ -61,3 +61,30 @@ groups:
         expr: sum(rate(flikk_sse_rejected_total[5m])) > 1
         for: 3m
         labels: {severity: warning}
+      - alert: GloceriesUnmatchedCapturedPayment
+        expr: max(flikk_payment_captures_needing_review) > 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Captured payment requires operator review"}
+      - alert: GloceriesUnpaidOrderFulfilment
+        expr: max(flikk_payment_unpaid_fulfilment) > 0
+        for: 0m
+        labels: {severity: critical}
+        annotations: {summary: "Online order advanced without recorded capture"}
+      - alert: GloceriesPaymentLedgerMissing
+        expr: absent(flikk_payment_ledger_last_success_timestamp_seconds) or time() - max(flikk_payment_ledger_last_success_timestamp_seconds) > 1200
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Payment ledger reconciliation missing or stale"}
+      - alert: GloceriesPaymentPendingOverdue
+        expr: max(flikk_payment_pending_overdue) > 0
+        for: 5m
+        labels: {severity: warning}
+      - alert: GloceriesWebhookFailureSpike
+        expr: sum(increase(flikk_payment_webhook_total{outcome="failed"}[5m])) > 0
+        for: 5m
+        labels: {severity: critical}
+      - alert: GloceriesPaymentIntegrityMismatch
+        expr: sum(increase(flikk_payment_review_required_total[5m])) > 0
+        for: 1m
+        labels: {severity: critical}

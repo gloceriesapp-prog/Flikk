@@ -2,11 +2,10 @@
 
 // Photos to review — product photos the cut-out pipeline (workers/image-cutout)
 // would not publish on its own. Before (the upload) and after (cut out, on
-// #F9FAFB, 720x810) side by side, with the reason and the decision buttons.
+// #F9FAFB, 800x1040) side by side, with the reason and the decision buttons.
 
 import { useCallback, useEffect, useState } from 'react';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
-import { NewForYouPicker } from '@/components/home/NewForYouPicker';
 import type { ProductImageJob } from '@/lib/productImageJobs';
 
 const REASON_TEXT: Record<string, string> = {
@@ -21,9 +20,9 @@ function Photo({ url, label }: { url: string | null; label: string }) {
       <figcaption className="text-xs font-medium text-muted">{label}</figcaption>
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" className="aspect-[8/9] w-44 rounded-xl border border-border bg-[#F9FAFB] object-contain" />
+        <img src={url} alt="" className="aspect-[10/13] w-44 rounded-xl border border-border bg-[#F9FAFB] object-contain" />
       ) : (
-        <div className="flex aspect-[8/9] w-44 items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted">No processed photo</div>
+        <div className="flex aspect-[10/13] w-44 items-center justify-center rounded-xl border border-dashed border-border text-xs text-muted">No processed photo</div>
       )}
     </figure>
   );
@@ -81,7 +80,6 @@ export default function ProductImagesPage() {
           Product photos the automatic cut-out would not publish on its own. {waiting > 0 ? `${waiting} more in the queue.` : ''}
         </p>
       </div>
-      <NewForYouPicker />
       {error && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-danger">{error}</p>}
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {!loading && review.length === 0 && <p className="card p-5 text-sm text-muted">Nothing to review.</p>}

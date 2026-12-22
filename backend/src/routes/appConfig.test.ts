@@ -8,6 +8,7 @@ it('returns safe defaults when the singleton row is missing', () => {
     support: { phone: null, email: null, whatsapp: null },
     about: { title: 'About Gloceries', body: '' },
     copy: {},
+    productShadows: false,
   });
 });
 
@@ -27,6 +28,12 @@ it('strips empty strings to null and keeps only string copy values', () => {
   expect(config.support).toEqual({ phone: '+919876543210', email: null, whatsapp: null });
   expect(config.about).toEqual({ title: 'About Gloceries', body: 'We deliver from your local kirana.' });
   expect(config.copy).toEqual({ 'home.mostBought.title': 'Most bought' });
+});
+
+it('turns product shadows on only for an explicit true (missing column = off)', () => {
+  expect(toAppConfig({ product_shadows_enabled: true }).productShadows).toBe(true);
+  expect(toAppConfig({ product_shadows_enabled: false }).productShadows).toBe(false);
+  expect(toAppConfig({}).productShadows).toBe(false);
 });
 
 it('ignores non-object copy payloads', () => {

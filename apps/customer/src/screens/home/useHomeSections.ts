@@ -28,7 +28,7 @@ export interface HomeSectionConfig {
 }
 
 export function useHomeSections() {
-  return useQuery({
+  const query = useQuery({
     staleTime: 300_000,
     gcTime: 30 * 60_000,
     queryKey: ['home', 'sections'],
@@ -36,4 +36,5 @@ export function useHomeSections() {
     select: parseHomeSections, // Validate restored snapshots as well as network responses.
     refetchOnReconnect: 'always',
   });
+  return query;
 }

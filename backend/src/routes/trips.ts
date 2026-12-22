@@ -1,5 +1,4 @@
 import { receiptItems, withReceiptAddress } from '../customer-experience/receipt.js';
-import { customerDeliveryCodes } from '../orders/deliveryCodes.js';
 import { cancelCustomerTrip } from '../lib/tripCancellation.js';
 import { tripRefundSummary } from '../payments/tripRefunds.js';
 import { checkoutAttemptIdentity, findCheckoutAttempt, commitCheckoutAttempt } from '../lib/checkoutAttempts.js';
@@ -64,13 +63,15 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
     if (previous) { res.status(200).json(previous.result); return; }
     // Admin checkout settings (migration 117) with the env as hard kill.
     await assertPaymentMethodAvailable(body.payment_method ?? 'cod');
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, undefined, body.address_id, tip);
+    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, undefined, body.address_id, tip, ...(req.get?.('X-Welcome-Device') ? [req.get('X-Welcome-Device')!] as [string] : []));
     const pricedItems = quote.items;
     const addressId = await resolveAddressId(req.user!.id, body);
     // Each store's commission: category rates (or its own rate), capped per order.
     // checkoutItems.ts already refuses a pre-order cart spanning shops; a
     // pre-order body here is a hand-crafted request.
     if (body.preorder != null) throw new AppError(400, 'PREORDER_MULTI_STORE', 'Pre-order from one shop at a time.');
+    if (pricedItems.some((item) => item.slot_delivery === 'required'))
+      throw new AppError(409, 'SLOT_ONE_SHOP', 'Pre-order fish is delivered at a chosen time from one shop. Remove items from other shops to book it.');
     const legs = groupPricedCartByStore(pricedItems, await getStoreCommissions(pricedItems));
     if (legs.length <= 1) {
       // Not an error a real customer can hit through the app (the cart
@@ -101,6 +102,7 @@ tripsRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedRe
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
       p_tip_amount: quote.bill.tipAmount,
+      ...(quote.welcomeReservation ? { p_welcome: quote.welcomeReservation } : {}),
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);
     if (!attempt) throw new AppError(503, 'CHECKOUT_UNAVAILABLE', 'Please retry this checkout.');
@@ -164,8 +166,7 @@ tripsRouter.get('/:id', requireAuth, requireRole('customer'), async (req: Authed
         }),
       );
     }
-    const codes = await customerDeliveryCodes(req.user!.id,(orders ?? []).map(o => o.id));
-    const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, order_items: receiptItems(o.order_items), delivery_otp: codes.get(o.id) ?? null, riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
+    const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, order_items: receiptItems(o.order_items), riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
 
     res.json({ ...withReceiptAddress(trip), orders: ordersWithRiders, cancellation_refund: await tripRefundSummary(trip.id) });
   } catch (err) {

@@ -13,13 +13,13 @@ function setup() {
   const run = () => buildTodayGrid({ now: ist(TUESDAY, '07:30'), user: GUEST, availability: live, config, festival: NO_FESTIVAL }).hero;
   return { config, item, live, run };
 }
-it('renders four ordered custom slides and display prices without mutating catalogue prices', () => {
+it('renders custom slides with truthful catalogue prices while preserving stored legacy overrides', () => {
   const { config, live, run } = setup();
   expect(validateConfig(config).errors).toEqual([]);
   const hero = run();
   expect(hero.id).toBe('todays-catch'); expect(hero.imageUrl).toBeNull();
   expect(hero.products?.map(p => p.id)).toEqual(ids);
-  expect(hero.products?.[0]).toMatchObject({ price: 75, mrp: 120, imageUrl: 'https://images.gloceries.com/0.webp' });
+  expect(hero.products?.[0]).toMatchObject({ price: 90, mrp: 100, imageUrl: 'https://images.gloceries.com/0.webp' });
   expect(hero.products?.[1]).toMatchObject({ price: 90, mrp: 100 });
   expect(live.products[ids[0]!]?.price).toBe(90);
   expect(readConfig(config).items['todays-catch'].images).toEqual(config.items['todays-catch'].images);

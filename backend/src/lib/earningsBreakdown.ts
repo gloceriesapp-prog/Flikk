@@ -8,16 +8,19 @@ export interface RiderPaySettings {
   extraStopFee?: number;
   // migration 20261115090000: rupees per road km, 0 = off.
   riderPerKmPayout?: number;
+  // migration 20261204140000: cap on the distance pay, 0 = no cap.
+  riderMaxPayout?: number;
 }
 
 export interface RiderPayout { amount: number; base: number; extraStop: number }
 
-// Mirror of rider_delivery_pay (migration 20261115090000), the rule the
+// Mirror of rider_delivery_pay (migration 20261204140000), the rule the
 // database applies when it writes rider_earnings (tip excluded; the tip is
 // added on top). The backend shows riders the database's own preview
 // (rider_pay_preview); this mirror is the fallback and pins the rule in tests.
-// - riderPerKmPayout > 0: riderBasePayout + riderPerKmPayout x road km, plus
-//   the extra-shop part below.
+// - riderPerKmPayout > 0: riderBasePayout + riderPerKmPayout x each FULL road
+//   km, never above riderMaxPayout (when set), plus the extra-shop part below.
+// - riderMaxPayout > 0 also caps a flat riderBasePayout.
 // - riderBasePayout > 0: exactly riderBasePayout per order or trip (the rest
 //   of the delivery fee stays with the platform), plus riderExtraStopPayout
 //   for each extra shop, or the customer's extra-shop fee when that is 0.
@@ -32,8 +35,11 @@ export function riderDeliveryPayout(deliveryFee: number, extraStops: number, set
   let extraStop: number;
   const stopPayout = Math.max(0, Number(settings.riderExtraStopPayout) || 0);
   const perKm = Math.max(0, Number(settings.riderPerKmPayout) || 0);
+  const maxPayout = Math.max(0, Number(settings.riderMaxPayout) || 0);
   if (perKm > 0 || basePayout > 0) {
-    base = round2(perKm > 0 ? basePayout + perKm * Math.max(0, Number(roadKm) || 0) : basePayout);
+    const wholeKm = Math.floor(Math.max(0, Number(roadKm) || 0));
+    const raw = perKm > 0 ? basePayout + perKm * wholeKm : basePayout;
+    base = round2(maxPayout > 0 ? Math.min(raw, maxPayout) : raw);
     extraStop = round2(stopPayout > 0 ? stopPayout * stops : Math.min(fee, stopFee * stops));
   } else {
     extraStop = round2(Math.min(fee, stopFee * stops));

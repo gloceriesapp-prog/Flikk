@@ -1,3 +1,4 @@
+import { CONSUMER_POLICY } from '../../../../../../packages/home-content/consumerPolicy.js';
 import { COMPANY } from "@/lib/legal/company";
 import {
   EntityDefinition,
@@ -37,7 +38,7 @@ export default function RefundPolicyPage() {
           items={[
             "The store cannot fulfil it, for example because items are out of stock or the store is closing.",
             "No rider is able to take the order.",
-            "An online payment is not completed within 20 minutes of placing the order.",
+            "An online payment is not completed before the checkout reservation deadline shown in the app.",
           ]}
         />
         <p>In each of these cases you are not charged, and any amount already paid is refunded in full.</p>
@@ -48,7 +49,8 @@ export default function RefundPolicyPage() {
           items={[
             "Refunds for online payments go back to the original payment method — the same UPI account, card, bank account or wallet you paid with.",
             "A cancelled order is refunded in full, including the delivery fee and any handling fee.",
-            "We start the refund as soon as the cancellation is confirmed. Banks usually credit it within 5–7 business days; UPI refunds are often faster.",
+            CONSUMER_POLICY.refund,
+            CONSUMER_POLICY.reversal,
             "You can follow the status of every refund under My Refunds in the app.",
             "Cash on delivery orders cancelled before delivery have nothing to refund, because no payment was taken.",
           ]}
@@ -57,10 +59,7 @@ export default function RefundPolicyPage() {
 
       <LegalSection title="4. Missing, wrong, damaged or expired items">
         <p>
-          Check your order at handover. If an item is missing, wrong, damaged or past its expiry date, raise it through
-          Help &amp; Support in the app, choosing the order, within 48 hours of delivery. Photos help us resolve it
-          faster. After review, we refund the affected items to your original payment method (or to your bank or UPI
-          account for cash on delivery orders).
+          {CONSUMER_POLICY.issueReporting}
         </p>
         <p>
           Perishable items such as fruits, vegetables, dairy, bread, meat and fish cannot be returned for change of mind,

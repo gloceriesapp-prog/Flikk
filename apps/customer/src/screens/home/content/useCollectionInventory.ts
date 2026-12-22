@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { apiRequest } from '../../../api/client';
 import type { ApiProduct } from '../../../api/products';
 import { useLocationStore } from '../../../store/useLocationStore';
@@ -38,10 +39,11 @@ export function useCollectionInventory(tab: HomeContentKey, section: string, ite
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+  const visibleProducts = useMemo(() => [...new Map((query.data?.pages.flatMap(page => page.flatMap(p => p.products)) ?? []).map(p => [p.id, p])).values()], [query.data?.pages]);
   return {
     ...query,
     hasLocation: !!location,
-    visibleProducts: [...new Map((query.data?.pages.flatMap(page => page.flatMap(p => p.products)) ?? []).map(p => [p.id, p])).values()],
+    visibleProducts,
     isLoading: !!location && (nearby.isPending || (enabled && storeIds.length > 0 && query.isPending)),
     isError: nearby.isError || query.isError,
     retry: () => { void nearby.refetch(); void query.refetch(); },

@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // The full vertical store list — now the single virtualized surface for the
 // whole StoreListScreen (M3). The screen used to render every store via a
 // plain `.map()` inside one Animated.ScrollView, which virtualizes nothing;
@@ -23,11 +25,13 @@
 // filtered/sorted one way, not a second independent query for the same rows.
 
 import type { ComponentType, ReactElement } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { BrandFooter } from '../../../components/BrandFooter';
 import { StoreCard } from '../components/StoreCard';
+import { useImageLookahead } from '../../../components/media/useImageLookahead';
+import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { RealStore } from './useAllStores';
 
 // No reanimated-driven animated FlashList ships with the library — the one it
@@ -37,6 +41,7 @@ import type { RealStore } from './useAllStores';
 const AnimatedFlashList = Animated.createAnimatedComponent(
   FlashList as unknown as ComponentType<FlashListProps<RealStore>>,
 );
+const storeImages = (store: RealStore) => store.photoUrl ? [store.photoUrl] : [];
 
 interface Props {
   stores: RealStore[];
@@ -52,11 +57,19 @@ interface Props {
 }
 
 export function AllStoresSection({ stores, header, footer, onScroll, isError, isRefetching, onRefresh }: Props) {
+  useLanguageRender();
+  // Warm the upcoming viewport through the shared bounded queue, rather than
+  // starting a download for every store as soon as the directory resolves.
+  // The promo/nearby sections fill the initial viewport, so even the first
+  // directory rows need warming before they mount below that list header.
+  const { visibleIndices, onViewableItemsChanged, viewabilityConfig, parentPriority } = useImageLookahead(stores, storeImages, 0, 4);
   return (
     <AnimatedFlashList
       data={stores}
       keyExtractor={(store) => store.id}
       onScroll={onScroll}
+      onViewableItemsChanged={onViewableItemsChanged}
+      viewabilityConfig={viewabilityConfig}
       scrollEventThrottle={16}
       // Same as the old Animated.ScrollView: kill iOS rubber-banding and
       // Android overscroll so a pull-past-the-top can't drag the pinned header.
@@ -73,7 +86,7 @@ export function AllStoresSection({ stores, header, footer, onScroll, isError, is
         <>
           {header}
           <View className="px-5 pb-4 pt-6">
-            <Text className="text-[18px] font-bold text-ink tracking-[-0.35px]">All stores</Text>
+            <Text className="text-[18px] font-bold text-ink tracking-[-0.35px]">{translateUI("ui.21bd4a6572e15b7a", undefined, "All stores")}</Text>
           </View>
         </>
       }
@@ -83,19 +96,21 @@ export function AllStoresSection({ stores, header, footer, onScroll, isError, is
       ListEmptyComponent={
         <View className="px-5 pb-6">
           <Text className="text-sm text-ink/60">
-            {isError ? 'Could not load stores. Please try again.' : 'No stores match your filters.'}
+            {isError ? translateUI("ui.1479f0193b243a64", undefined, "Could not load stores. Please try again.") : translateUI("ui.22f8b3719bd85635", undefined, "No stores match your filters.")}
           </Text>
           {isError && (
             <Pressable onPress={onRefresh} accessibilityRole="button" className="mt-3">
-              <Text className="font-semibold text-[#155DFC]">Try again</Text>
+              <Text className="font-semibold text-[#155DFC]">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text>
             </Pressable>
           )}
         </View>
       }
       ListFooterComponent={<>{footer}<BrandFooter /></>}
-      renderItem={({ item }) => (
+      renderItem={({ item, index }) => (
         <View className="px-5 pb-4">
+          <ImageRequestPriorityBoundary priority={parentPriority === 'low' || !visibleIndices.has(index) ? 'low' : 'high'}>
           <StoreCard store={item} />
+          </ImageRequestPriorityBoundary>
         </View>
       )}
     />

@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { StarIcon } from '@hugeicons/core-free-icons';
 import { Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
@@ -9,13 +10,14 @@ interface Props {
 }
 
 export function OrderRatingStars({ rating, onChange, disabled = false }: Props) {
+  useLanguageRender();
   return (
     <View className="w-full flex-row">
       {[1, 2, 3, 4, 5].map(value => (
         <Pressable
           key={value}
           accessibilityRole="button"
-          accessibilityLabel={`Rate ${value} out of 5`}
+          accessibilityLabel={translateUI("ui.ed0adebc33a7bb8e", {value1: value}, "Rate {value1} out of 5")}
           accessibilityState={{ selected: value <= rating, disabled }}
           disabled={disabled}
           onPress={() => onChange(value)}

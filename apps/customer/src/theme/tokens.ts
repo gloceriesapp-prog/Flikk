@@ -19,15 +19,23 @@ export const colors = {
   blue: '#007BFF',
 } as const;
 
-// Add, quantity and pay buttons everywhere use the brand blue (one source,
-// so a colour change is one edit): fill for solid buttons and text, deep for
-// the stepper's pressed-edge shadow, soft surfaces for outlined steppers.
+// Shared action palette for Add, quantity, cart and payment controls.
 export const actionColors = {
-  fill: '#155DFC',
-  deep: '#0F47C9',
-  soft: '#EAF1FF',
-  softPressed: '#D9E6FF',
-  border: '#C9DAFE',
+  fill: '#F81947',
+  deep: '#D30F39',
+  soft: '#FFF0F3',
+  softPressed: '#FFE0E8',
+  border: '#FFC3D1',
+  muted: '#F5A2B4',
+} as const;
+
+// Existing cart/payment consumers share the same action colour source.
+export const brandColors = {
+  fill: actionColors.fill,
+  deep: actionColors.deep,
+  soft: actionColors.soft,
+  softPressed: actionColors.softPressed,
+  muted: actionColors.muted,
 } as const;
 
 export const spacing = (multiplier: number) => multiplier * 4;
@@ -37,7 +45,7 @@ export const radius = {
   button: 13,
 } as const;
 
-// Font: Gilroy only — loaded in App.tsx (theme/fonts.ts) and applied to every
+// Font: Figtree only — loaded in App.tsx (theme/fonts.ts) and applied to every
 // Text globally by global.css. No system-font fallback token on purpose.
 
 export const minTouchTarget = 44;

@@ -1,3 +1,4 @@
+import { withNewForYouSection } from '../../../../../../packages/home-content/newForYouSection.js';
 import type { HomeSectionConfig } from '../useHomeSections';
 
 const TASTE_KEY = 'custom-tasteofudupi';
@@ -15,10 +16,14 @@ const DEFAULT_SECTIONS: { key: string; title?: string }[] = [
 ];
 
 export function resolveAllTabSections(config: HomeSectionConfig[] = []): HomeSectionConfig[] {
+  const addPromo = (sections: HomeSectionConfig[]) => withNewForYouSection(sections, () => ({
+    key: 'new-for-you', title: null, subtitle: null, enabled: true,
+    sortIndex: 0, bgColor: null, displayLayout: 'horizontal' as const,
+  }));
   const ordered = [...config].sort((a, b) => a.sortIndex - b.sortIndex);
   // A layout-aware API sends displayLayout even for sections with a fixed design.
   if (ordered.some((section) => section.displayLayout !== undefined)) {
-    return ordered.filter((section) => section.enabled && section.key !== 'festival-greeting');
+    return addPromo(ordered).filter((section) => section.enabled && section.key !== 'festival-greeting');
   }
 
   const byKey = new Map(ordered.map((section) => [section.key, section]));
@@ -40,6 +45,9 @@ export function resolveAllTabSections(config: HomeSectionConfig[] = []): HomeSec
 
   const featured = new Set(sections.map((section) => section.key));
   const extra = ordered.filter((section) => section.custom && !featured.has(section.key));
-  return [...sections.slice(0, -1), ...extra, sections[sections.length - 1]]
+  const promo = byKey.get('new-for-you');
+  const merged = [...sections.slice(0, -1), ...extra, sections[sections.length - 1]];
+  if (promo) merged.splice(Math.min(promo.sortIndex, merged.length), 0, promo);
+  return addPromo(merged)
     .filter((section) => section.enabled);
 }

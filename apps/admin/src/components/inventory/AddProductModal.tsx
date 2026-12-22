@@ -14,6 +14,7 @@
 // that component's own note on the Blinkit/Instamart pricing model this
 // follows.
 
+import { SlotDeliveryField, type SlotDelivery } from './SlotDeliveryField';
 import { useCallback, useRef, useState } from 'react';
 import { X } from '@/components/icons';
 import type { NewProductInput, Product, ProductOption, Serving, StockStatus } from '@/lib/types';
@@ -60,6 +61,7 @@ function makeEmptyDraft(stores: StoreOption[]) {
     waiveCommission: false,
     showUnitPrice: false,
     morningSlot: false,
+    slotDelivery: 'none' as SlotDelivery,
     servingOptions: [] as Serving[],
     preorderEnabled: false,
     preorderMinQty: 1,
@@ -90,6 +92,7 @@ export function AddProductModal({
   onAdd: (product: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => makeEmptyDraft(stores));
+  const [removeGeminiWatermark, setRemoveGeminiWatermark] = useState(false);
   const [imageStyle, setImageStyle] = useState<ImageStyleChoice>({ style: 'standard' });
   const quickTabOnly = quickTabTitle !== undefined;
   const category = quickTabTitle ?? draft.category;
@@ -188,6 +191,7 @@ export function AddProductModal({
         waiveCommission: draft.waiveCommission,
         showUnitPrice: draft.showUnitPrice,
         morningSlot: draft.morningSlot,
+        slotDelivery: draft.slotDelivery,
         servingOptions: draft.servingOptions,
         preorderEnabled: draft.preorderEnabled,
         preorderMinQty: draft.preorderMinQty,
@@ -240,7 +244,7 @@ export function AddProductModal({
           </select>
 
           <ProductGalleryEditor
-            preserveOriginal={imageStyle.style === 'none'} onPhotoUploaded={rememberPhoto}
+            preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto}
             coverUrl={draft.imageUrl}
             coverFields={
               <CatalogueNameInput
@@ -267,7 +271,7 @@ export function AddProductModal({
             onUploadingChange={setGalleryUploading}
           />
 
-          <ImageStyleChoiceField value={imageStyle} category={category} onChange={changeImageStyle} disabled={photosUploading || submitting} />
+          <ImageStyleChoiceField removeGeminiWatermark={removeGeminiWatermark} onRemoveGeminiWatermarkChange={setRemoveGeminiWatermark} value={imageStyle} category={category} onChange={changeImageStyle} disabled={photosUploading || submitting} />
 
 
           <input
@@ -289,6 +293,7 @@ export function AddProductModal({
 
           <ChickenOptionsEditor
             category={category}
+            name={draft.name}
             enabled={draft.cutOptionsEnabled ?? false}
             bulkMinKg={draft.bulkMinKg ?? null}
             onChange={(next) => setDraft({ ...draft, ...next })}
@@ -304,7 +309,7 @@ export function AddProductModal({
 
           <ProductVariantsEditor category={category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
 
-          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
+          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
 
           <ServingOptionsEditor value={draft.servingOptions ?? []} onChange={(servingOptions) => setDraft({ ...draft, servingOptions })} />
           {!quickTabOnly && <PreorderEditor value={draft} onChange={(preorder) => setDraft({ ...draft, ...preorder })} variants={draft.variants} onVariantsChange={(variants) => setDraft({ ...draft, variants })} />}
@@ -339,19 +344,21 @@ export function AddProductModal({
               <span className="block text-xs text-muted">A cart of only these items from one shop can be booked for the early morning slot instead of quick delivery.</span>
             </span>
           </label>}
+          {!draft.preorderEnabled && <SlotDeliveryField value={draft.slotDelivery ?? 'none'} onChange={(slotDelivery) => setDraft({ ...draft, slotDelivery })} />}
 
           {/* Same field the customer app's ProductCard reads. Optional for
               every category: left as "Not set", the product shows no
               veg/non-veg mark. */}
           <VegChoice value={draft.isVeg} onChange={(isVeg) => setDraft({ ...draft, isVeg })} />
 
+          <label className="text-xs font-medium text-muted">Product badge (optional)</label>
           <select
             value={draft.freshnessTag}
             onChange={(e) => setDraft({ ...draft, freshnessTag: e.target.value })}
             className={FIELD_CLASS}
-            aria-label="Freshness tag"
+            aria-label="Product badge"
           >
-            <option value="">No freshness tag</option>
+            <option value="">No product badge</option>
             {FRESHNESS_TAG_PRESETS.map((tag) => (
               <option key={tag} value={tag}>
                 {tag}

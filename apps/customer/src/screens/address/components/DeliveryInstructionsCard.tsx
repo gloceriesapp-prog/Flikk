@@ -1,10 +1,12 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import {
   Call02Icon,
   Door01Icon,
   HandHelpingIcon,
   NotificationOff01Icon,
 } from '@hugeicons/core-free-icons';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import {
   composeDeliveryInstructions,
@@ -29,15 +31,14 @@ export function DeliveryInstructionsCard({
   custom: string;
   onChange: (value: DeliveryInstructionId[]) => void;
 }) {
+  useLanguageRender();
   return (
     <View className="gap-2 rounded-2xl bg-white py-3">
       <View className="gap-1 px-4">
         <Text accessibilityRole="header" className="text-[16px] font-semibold text-black">
-          How should we deliver?
-        </Text>
+          {translateUI("ui.313e33dc200c0158", undefined, "How should we deliver?")}</Text>
         <Text className="text-[12px] leading-[18px] text-ink/50">
-          Choose instructions for your rider. Optional.
-        </Text>
+          {translateUI("ui.387d4960d5630a01", undefined, "Choose instructions for your rider. Optional.")}</Text>
       </View>
       <ScrollView
         horizontal
@@ -77,8 +78,7 @@ export function DeliveryInstructionsCard({
       </ScrollView>
       {custom.length > 210 ? (
         <Text className="px-4 text-[12px] text-ink/50">
-          Shorten your directions if an option is unavailable.
-        </Text>
+          {translateUI("ui.6b9466c858e5277c", undefined, "Shorten your directions if an option is unavailable.")}</Text>
       ) : null}
     </View>
   );

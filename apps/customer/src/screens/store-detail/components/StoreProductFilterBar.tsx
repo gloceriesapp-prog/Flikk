@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Chip row — per an explicit reference image (filter icon / "Sort By" / a
 // highlighted "deals" chip), now FIXED (rendered above StoreDetailScreen's
 // ScrollView, not inside it — see that screen's own note) so it stays put
@@ -20,7 +22,7 @@
 import { FilterHorizontalIcon, DiscountTag01Icon, ChevronDownIcon } from '@hugeicons/core-free-icons';
 import { BlurView } from 'expo-blur';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { colors } from '../../../theme/tokens';
 import type { StorePriceRange } from './StorePriceRangeSheet';
@@ -59,6 +61,7 @@ function Chip({
   onPress: () => void;
   children: ReactNode;
 }) {
+  useLanguageRender();
   return (
     <Pressable
       onPress={onPress}
@@ -80,6 +83,7 @@ export function StoreProductFilterBar({
   priceRange,
   onOpenPriceRange,
 }: Props) {
+  useLanguageRender();
   return (
     // Border/height/blur backdrop live on this plain View, not the
     // ScrollView itself — a horizontal ScrollView's own height should come
@@ -119,8 +123,7 @@ export function StoreProductFilterBar({
         <Chip active={dealsOnly} onPress={onToggleDealsOnly}>
           <AppIcon icon={DiscountTag01Icon} size={15} color={dealsOnly ? '#2457F5' : colors.ink} strokeWidth={1.8} />
           <Text className="text-[13px] font-medium" style={{ color: dealsOnly ? '#2457F5' : colors.ink }}>
-            Deals
-          </Text>
+            {translateUI("ui.145603eb8a0bfa98", undefined, "Deals")}</Text>
         </Chip>
       </ScrollView>
     </View>

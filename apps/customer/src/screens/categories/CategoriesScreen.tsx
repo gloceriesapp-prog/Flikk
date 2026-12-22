@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { HeaderEtaPill } from '../../components/EtaPill';
 // Full category grid, grouped by section. Reached from BottomNavBar's own
@@ -14,7 +16,7 @@ import { HeaderEtaPill } from '../../components/EtaPill';
 
 import { Search01Icon } from '@hugeicons/core-free-icons';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { moveNavBar } from '../home/category-page/useHomeBrowseScroll';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -30,6 +32,7 @@ import type { AppStackParamList } from '../../navigation/types';
 type Props = NativeStackScreenProps<AppStackParamList, 'Categories'>;
 
 export function CategoriesScreen({ navigation }: Props) {
+  useLanguageRender();
   const prevScrollY = useSharedValue(0);
   const navTarget = useSharedValue(0);
   const navHidden = useSharedValue(0);
@@ -52,10 +55,10 @@ export function CategoriesScreen({ navigation }: Props) {
 
       <View className="flex-row items-center justify-between px-5 pb-2 pt-2">
         <View className="flex-row items-center gap-2">
-          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} text-ink/90`}>Categories</Text>
+          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} text-ink/90`}>{translateUI("ui.b8b1d894c6837252", undefined, "Categories")}</Text>
           <HeaderEtaPill />
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => navigation.navigate('Search')} hitSlop={10} className="h-9 w-9 items-center justify-center">
+        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.49c266baaaa70981", undefined, "Search")} onPress={() => navigation.navigate('Search')} hitSlop={10} className="h-9 w-9 items-center justify-center">
           <AppIcon icon={Search01Icon} size={22} color={colors.ink} />
         </Pressable>
       </View>

@@ -1,6 +1,8 @@
-import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateCopy, translateUI, useLanguageRender } from "../../features/language/translate";
 import { locationFromAddress } from '../../features/delivery-address/mapAddress';
-import { useDeliveryEstimateMinutes } from '../../api/deliverySettings';
+import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
+import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
 import { useCopy } from '../../api/appConfig';
 // Reached from CartBar's "View cart" tap (see components/CartBar/CartBar.tsx)
 // or the bottom nav. Payment selection and order placement live in the
@@ -16,11 +18,11 @@ import { useCopy } from '../../api/appConfig';
 // its product pool was entirely fabricated (a random pick across four
 // per-tab mock lists). Re-add once a real recommendation feed exists.
 //
-// Rider tips stay hidden until collection and payout are supported.
+// Optional tips use the server quote; address instructions use the owned address API.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Delete02Icon, MoreVerticalIcon, ShoppingBasket03Icon } from '@hugeicons/core-free-icons';
-import { Alert, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { RupeePrice } from '../../components/RupeePrice';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +33,7 @@ import { fetchAddresses, setDefaultAddress } from '../../api/addresses';
 import { ApiError } from '../../api/client';
 import { groupCartItemsByStore, selectCartTotalPrice, selectCartTotalQuantity, useCartStore } from '../../store/useCartStore';
 import { useLocationStore } from '../../store/useLocationStore';
+import { deliveryAddressIssue } from '../../features/delivery-address/addressReadiness';
 import { cartAddressForLocation } from '../../features/delivery-address/matchSavedAddress';
 import { useAuthStore } from '../../store/useAuthStore';
 import { AddressSelectSheet } from './components/AddressSelectSheet';
@@ -39,9 +42,11 @@ import { StoreClosedNotice } from './components/StoreClosedNotice';
 import { CartPaymentBar } from './components/CartPaymentBar';
 import { useCartPayment } from './payment/useCartPayment';
 import { CartCheckoutFooter } from './components/CartCheckoutFooter';
-import { CartDeliveryAddressCard } from './components/CartDeliveryAddressCard';
+import { CartFooterAddress } from './components/CartFooterAddress';
 import { useCartAvailability } from './quote/useCartAvailability';
+import { availabilityLineFor, outOfStockNotice, useRemoveOutOfStock } from './quote/outOfStock';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
+import { quoteBlocksCheckout, quoteIsRepricing } from './quote/quoteGate';
 import { useGuestEstimate } from './quote/useGuestEstimate';
 import { GuestCheckoutBar } from './components/GuestCheckoutBar';
 import { quotedCartItems, quoteHasPriceChanges, quoteMatchesCart } from './quote/quoteItems';
@@ -50,23 +55,32 @@ import { FreeDeliveryProgressCard } from './components/FreeDeliveryProgressCard'
 import { ForgotToAddSection } from './components/ForgotToAddSection';
 import { PromoCodeCard } from './components/PromoCodeCard';
 import { RiderTipCard } from './components/RiderTipCard';
-import { BillDetailsCard } from './components/BillDetailsCard';
+import { CartDeliveryInstructionsCard } from './delivery-preferences/CartDeliveryInstructionsCard';
+import { CartBillPreview } from './components/CartBillPreview';
 import { CancellationNoteCard } from './components/CancellationNoteCard';
-import { BillSkeleton, CheckoutSkeleton } from './components/CheckoutSkeleton';
+import { CheckoutSkeleton } from './components/CheckoutSkeleton';
 import { MorningSlotChooser, nextMorningSlot } from './components/MorningSlotChooser';
+import { ScheduleChooser, scheduleChoiceValid } from './components/ScheduleChooser';
 import type { AppStackParamList } from '../../navigation/types';
-import { IconlyArrowLeft } from '../../components/icons/iconly';
+import { useIsOutsideOperatingHours, useReopenLabel } from '../../utils/useOperatingHours';
+import { CheckoutHeader, type CheckoutHeaderProps } from './components/CheckoutHeader';
+import { CheckoutScrollLayout } from './components/CheckoutScrollLayout';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Cart'>;
 
 export function CartScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const location = useLocationStore(state => state.location);
   const locationHydrated = useLocationStore(state => state.isHydrated);
   const customerId = useAuthStore(state => state.customerId);
   const emptyTitle = useCopy('cart.empty.title');
   const emptySubtitle = useCopy('cart.empty.subtitle');
   const estimatedMinutes = useDeliveryEstimateMinutes();
+  const feeSettings = useDeliverySettings();
+  const tipAmount = useCartStore(state => state.tipAmount);
   const items = useCartStore((state) => state.items);
+  // A slower category in the cart (e.g. fresh-cut meat) sets the whole order's time.
+  const deliveryWindow = useDeliveryWindow(items.flatMap(productDeliveryCategories));
   const totalQuantity = useCartStore(selectCartTotalQuantity);
   const itemTotal = useCartStore(selectCartTotalPrice);
   // Pre-order cart: its delivery day + slot replaces the minutes estimate.
@@ -84,13 +98,22 @@ export function CartScreen({ navigation, route }: Props) {
   const appliedPromo = useCartStore((state) => state.appliedPromo);
   const clearCart = useCartStore((state) => state.clear);
 
-  // Dropdown menu under the header's "..." button — per an explicit ask,
+  // Dropdown menu under the items card's "..." button — per an explicit ask,
   // replacing the OS Alert.alert confirmation that used to fire directly
   // on tapping the icon. The dropdown itself (a deliberate menu the
   // customer opens, then picks an option from) is the confirmation step
   // now; selecting "Clear cart" acts immediately, no second popup on top
   // of it.
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButton = useRef<View>(null);
+  const menuWindow = useWindowDimensions();
+  const [menuAnchor, setMenuAnchor] = useState({ top: 112, right: 16 });
+  function openCartMenu() {
+    menuButton.current?.measureInWindow((x, y, width, height) => {
+      setMenuAnchor({ top: Math.max(8, Math.min(y + height + 6, menuWindow.height - 96)), right: Math.max(8, menuWindow.width - x - width) });
+      setIsMenuOpen(true);
+    });
+  }
 
   function handleClearCart() {
     setIsMenuOpen(false);
@@ -98,6 +121,7 @@ export function CartScreen({ navigation, route }: Props) {
   }
 
   const [addressSheetVisible, setAddressSheetVisible] = useState(false);
+  const [deliveryInstructionsPending, setDeliveryInstructionsPending] = useState(false);
   const [selectingAddressId, setSelectingAddressId] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
@@ -125,9 +149,15 @@ export function CartScreen({ navigation, route }: Props) {
   // Checkout follows the confirmed Home pin. A different location must get
   // its own saved receiver/building details instead of using the old default.
   const selectedAddress = locationHydrated ? cartAddressForLocation(addresses ?? [], location) : null;
+  // Before payment: a saved address for this exact pin, complete enough for
+  // the rider (pin, house details, name). Until then Pay opens the address flow.
+  const addressIssue = accessToken && locationHydrated && !addressesLoading ? deliveryAddressIssue(selectedAddress) : null;
 
   const addressSettled = locationHydrated && !addressesLoading;
   const availabilityQuery = useCartAvailability(selectedAddress?.id, addressSettled);
+  // Out-of-stock lines leave the cart once a fresh check confirms them.
+  const outOfStock = useRemoveOutOfStock(availabilityQuery.data, !availabilityQuery.isPlaceholderData);
+  const outOfStockMessage = outOfStockNotice(outOfStock.removed);
   const orderingClosedIssue = availabilityQuery.data?.issues.find(issue => issue.code === 'PLATFORM_CLOSED');
   const storeClosed = availabilityQuery.data?.lines.some(line => line.status === 'STORE_CLOSED') ?? false;
   const quoteQuery = useCheckoutQuote(selectedAddress?.id);
@@ -138,13 +168,26 @@ export function CartScreen({ navigation, route }: Props) {
   const shownQuote = isGuest ? guestEstimate.data : quoteQuery.data;
   const quote = shownQuote && quoteMatchesCart(items, shownQuote) ? shownQuote : undefined;
   const isPreorderCart = items.some((item) => item.preorderMinQty != null);
-  const morning = !isPreorderCart && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
+  // Now / Schedule: the cart may (or, for pre-order fish, must) be booked
+  // into one of tomorrow's slots.
+  const schedule = !isPreorderCart ? quote?.schedule ?? null : null;
+  // Shop or ordering closed right now, but the cart can still be booked for
+  // tomorrow: Now is unavailable and checkout needs a slot.
+  const closedButSchedulable = (storeClosed || !!orderingClosedIssue) && availabilityQuery.data?.scheduledEligible === true
+    && !!schedule?.oneShop;
+  // What actually blocks this cart as "closed" (nothing, once it's booked).
+  const closedForCheckout = (storeClosed || !!orderingClosedIssue) && !(closedButSchedulable && preorder);
+  const morning = !isPreorderCart && !schedule && quote?.morningSlots?.length ? nextMorningSlot(quote.morningSlots) : null;
   const setMorningSlot = useCartStore((s) => s.setMorningSlot);
-  // Drop a morning booking the cart no longer qualifies for (another item
-  // added, or the slot closed).
+  // Drop a booking the cart no longer qualifies for (items changed, or the
+  // slot closed).
   useEffect(() => {
-    if (quote && !isPreorderCart && preorder && (morning?.slotId !== preorder.slotId || morning.date !== preorder.date)) setMorningSlot(null);
-  }, [quote, isPreorderCart, preorder, morning?.slotId, morning?.date, setMorningSlot]);
+    if (!quote || isPreorderCart || !preorder) return;
+    const stillValid = schedule ? scheduleChoiceValid(schedule, preorder)
+      : morning?.slotId === preorder.slotId && morning.date === preorder.date;
+    if (!stillValid) setMorningSlot(null);
+  }, [quote, isPreorderCart, preorder, schedule, morning?.slotId, morning?.date, setMorningSlot]);
+  const scheduleBlocked = (!!schedule?.required && (!schedule.oneShop || !preorder)) || (closedButSchedulable && !preorder);
   const minimumShortfall = quote?.minimumOrder?.shortfall ?? 0;
   const storeGroups = useMemo(() => {
     const pricedItems = quote ? quotedCartItems(items, quote) : [];
@@ -158,12 +201,9 @@ export function CartScreen({ navigation, route }: Props) {
       return priced ? { ...item, price: priced.price, originalPrice: priced.originalPrice, weight: priced.weight } : item;
     }));
   }, [items, quote]);
-  // First open: one skeleton until the address, availability and bill are
-  // all in, so the page appears whole rather than top first, bill later.
-  // Later re-checks (quantity change, refresh) keep the page and only hold
-  // the bill's place.
-  const firstLoad = isGuest ? !quote && guestEstimate.isLoading : !quote && !quoteQuery.isError && !availabilityQuery.isError
-    && (!addressSettled || quoteQuery.isLoading || availabilityQuery.isLoading);
+  // Cached cart content and a display-only estimate remain visible while the
+  // independent availability/quote requests refresh. Neither can enable payment.
+  const firstLoad = !locationHydrated;
   const repricing = !quote && (isGuest ? guestEstimate.isFetching : quoteQuery.isFetching);
   const payment = useCartPayment({ navigation, selectedAddress, selectedPaymentMethod: route.params?.selectedPaymentMethod, selectedWallet: route.params?.selectedWallet, selectedNetbankingBank: route.params?.selectedNetbankingBank,
     quote: isGuest ? undefined : quote, onQuoteChanged: () => { void quoteQuery.refetch(); void availabilityQuery.refetch(); } });
@@ -171,31 +211,23 @@ export function CartScreen({ navigation, route }: Props) {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     payment.choosePayment();
   }
-  const checkoutDisabled = !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteQuery.isFetching
-    || quoteQuery.isError || availabilityQuery.isPlaceholderData || !availabilityQuery.data?.eligible || availabilityQuery.isError;
-
-  // Choose how to pay sends the method and a one-shot request while it stays
-  // on screen: place the order through the same guarded flow (single-tap
-  // lock, fresh quote, hours, address), which opens the payment over it. It
-  // waits while the quote or methods load; when the cart can't be ordered
-  // (closed, below minimum, unavailable), it comes back here to show why. A
-  // request older than a minute is dropped rather than ordering later.
-  const placeOrderRequest = route.params?.placeOrderRequest;
-  const handledPlaceRequest = useRef<number | undefined>(undefined);
-  const checkoutLoading = addressesLoading || !payment.methodsReady || quoteQuery.isFetching || availabilityQuery.isPlaceholderData;
-  useEffect(() => {
-    if (!placeOrderRequest || handledPlaceRequest.current === placeOrderRequest) return;
-    if (Date.now() - placeOrderRequest > 60_000) { handledPlaceRequest.current = placeOrderRequest; return; }
-    if (checkoutLoading) return;
-    handledPlaceRequest.current = placeOrderRequest;
-    navigation.setParams({ placeOrderRequest: undefined });
-    if (payment.paymentMethod !== route.params?.selectedPaymentMethod || checkoutDisabled || storeClosed) { navigation.popTo('Cart'); return; }
-    void payment.placeOrder();
-  });
+  const checkoutDisabled = deliveryInstructionsPending || !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteBlocksCheckout(quoteQuery) || scheduleBlocked
+    || availabilityQuery.isPlaceholderData || availabilityQuery.isError
+    || !(availabilityQuery.data?.eligible || (closedButSchedulable && preorder));
 
   function addAddressAtLocation() {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     navigation.navigate('LocationSearch', { ...(location ?? {}), intent: 'address-book' });
+  }
+  // Missing: pick/confirm the pin, then fill the form. Incomplete: edit that
+  // saved address at its own pin.
+  function fixDeliveryAddress() {
+    if (addressIssue === 'incomplete' && selectedAddress?.latitude != null && selectedAddress.longitude != null) {
+      navigation.navigate('AddressForm', { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude,
+        addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
+      return;
+    }
+    addAddressAtLocation();
   }
 
   async function handleSelectAddress(id: string) {
@@ -222,6 +254,25 @@ export function CartScreen({ navigation, route }: Props) {
   }
 
 
+  const orderingHoursClosed = useIsOutsideOperatingHours();
+  const reopenLabel = useReopenLabel();
+  const header: CheckoutHeaderProps = {
+    hasItems: items.length > 0, window: deliveryWindow, quote,
+    statusLabel: preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
+      : storeClosed ? 'Store closed' : orderingClosedIssue ? 'Ordering unavailable'
+      : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : undefined,
+    // Closed right now: the sign replaces the clock or the calendar line, even
+    // when the cart is booked for later (the slot stays in the chooser below).
+    // Only the server's own reopening time is shown; a closed shop sends none.
+    // A booked cart is checked as scheduled, so availability no longer says
+    // "closed": the live ordering hours (delivery settings) cover that case.
+    closed: storeClosed || orderingClosedIssue || orderingHoursClosed
+      ? { reopensAt: reopeningTime(orderingClosedIssue?.message) ?? (orderingHoursClosed
+        ? translateUI('ui.store_reopens_day_at', { value1: reopenLabel.day === 'today' ? translateUI('ui.today', undefined, 'today') : translateUI('ui.tomorrow', undefined, 'tomorrow'), value2: reopenLabel.time }, 'Opens {value1} at {value2}')
+        : undefined) } : undefined,
+    onBack: () => navigation.goBack(), onWishlist: () => navigation.navigate('Wishlist'),
+  };
+
   return (
     <View className="flex-1 bg-[#F2F2F7]">
       {/* App.tsx sets a global dark-icon StatusBar, but a screen further
@@ -232,22 +283,8 @@ export function CartScreen({ navigation, route }: Props) {
           regardless of what the previous screen left it as. */}
       <StatusBar style="dark" />
 
-      <View className="bg-[#F2F2F7] pt-safe">
-        <View className="flex-row items-center px-4 pb-2 pt-2">
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
-            <IconlyArrowLeft size={22} color={colors.ink} />
-          </Pressable>
-          <Text accessibilityRole="header" className={`${PAGE_TITLE_CLASS_NAME} flex-1 text-center text-ink`}>Checkout</Text>
-          {items.length > 0 ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="More options" onPress={() => setIsMenuOpen(true)} hitSlop={12} className="h-11 w-11 items-center justify-center rounded-full bg-white">
-              <AppIcon icon={MoreVerticalIcon} size={22} color={colors.ink} />
-            </Pressable>
-          ) : (
-            // Spacer matching the back button's width — keeps the title
-            // genuinely centered in the row when there's no menu button.
-            <View className="h-11 w-11" />
-          )}
-        </View>
+      <View className="bg-white pt-safe">
+        {items.length === 0 && <CheckoutHeader {...header} />}
       </View>
 
       {/* Dropdown menu, not an OS Alert — transparent Modal is this app's
@@ -258,12 +295,13 @@ export function CartScreen({ navigation, route }: Props) {
           to match where that button actually is. */}
       <Modal
         visible={isMenuOpen}
+        statusBarTranslucent
         transparent
         animationType="fade"
         onRequestClose={() => setIsMenuOpen(false)}
       >
         <Pressable className="flex-1" onPress={() => setIsMenuOpen(false)}>
-          <View className="items-end px-2 pt-safe" style={{ paddingTop: 112 }}>
+          <View className="items-end" style={{ paddingTop: menuAnchor.top, paddingRight: menuAnchor.right }}>
             <View className="self-end overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg shadow-black/30">
               <Pressable
                 onPress={handleClearCart}
@@ -271,8 +309,7 @@ export function CartScreen({ navigation, route }: Props) {
               >
                 <AppIcon icon={Delete02Icon} size={18} color={colors.danger} />
                 <Text className="text-[14.5px] font-semibold text-danger">
-                  Clear cart
-                </Text>
+                  {translateUI("ui.32da73a0316b5a41", undefined, "Clear cart")}</Text>
               </Pressable>
             </View>
           </View>
@@ -287,26 +324,41 @@ export function CartScreen({ navigation, route }: Props) {
         </View>
       ) : (
         <>
-          <ScrollView className="flex-1" contentContainerClassName="gap-3 px-4 pb-4 pt-4">
+          <CheckoutScrollLayout header={header}>
             {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
-            <CartDeliveryAddressCard loading={addressesLoading || !locationHydrated} address={selectedAddress} location={location}
-              onAdd={addAddressAtLocation} onChange={() => setAddressSheetVisible(true)} />
-            {(storeClosed || orderingClosedIssue) && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
+
+            {(storeClosed || orderingClosedIssue) && !closedButSchedulable && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
             <View className="rounded-2xl bg-white px-4 py-4">
               <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center gap-2.5">
+                <View className="flex-1 flex-row items-center gap-2.5 pr-2">
                   <View>
-                    <Text className="font-bold tracking-tight text-ink/90" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{preorder ? `${isPreorderCart ? 'Pre-order' : 'Morning delivery'} · ${preorder.label}` : storeClosed ? 'Your cart' : `Delivery in ${estimatedMinutes} minutes`}</Text>
+                    <Text className="text-[17px] font-bold tracking-tight text-ink/90">{translateUI("ui.cart_items_heading", undefined, "Items in your cart")}</Text>
                     <Text className="mt-1.5 text-[14px] font-medium text-ink/55">
-                      {totalQuantity} {totalQuantity === 1 ? 'item' : 'items'}
-                      {storeGroups.length > 1 ? ` from ${storeGroups.length} stores` : ' in this order'}
+                      {totalQuantity} {totalQuantity === 1 ? translateUI("ui.4a33eacd5fa65f2b", undefined, "item") : translateUI("ui.5f3c4f8580d392e4", undefined, "items")}
+                      {storeGroups.length > 1 ? translateUI("ui.e166458811bf5730", {value1: storeGroups.length}, " from {value1} stores") : translateUI("ui.72987b0667251c28", undefined, " in this order")}
                     </Text>
+                    {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category ? (
+                      <Text className="mt-1 text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
+                        {translateUI("ui.9c010729f282eb68", undefined, "Includes ")}{deliveryWindow.category}{deliveryWindow.note ? translateUI("ui.c4ab2248b9d92d2a", {value1: deliveryWindow.note}, ", {value1}") : ''} · {formatWindow(deliveryWindow)}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
+                <Pressable ref={menuButton} accessibilityRole="button" accessibilityLabel={translateUI("ui.bc79cdffbaa8df09", undefined, "More options")}
+                  onPress={openCartMenu} className="h-11 w-11 items-center justify-center rounded-full bg-[#F5F6F8]">
+                  <AppIcon icon={MoreVerticalIcon} size={22} color={colors.ink} />
+                </Pressable>
               </View>
+              {schedule && (!storeClosed || closedButSchedulable) && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} nowClosed={closedButSchedulable} />}
               {morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
               <View className="my-3 h-px border-t border-dashed border-gray-200" />
 
+              {outOfStockMessage && <Pressable testID="cart-out-of-stock-notice" accessibilityRole="button" onPress={outOfStock.dismiss}
+                accessibilityHint={translateUI('cart.dismissNotice', undefined, 'Dismisses this message')}
+                className="mb-2 flex-row items-start gap-2 rounded-2xl bg-[#FFF1F0] px-3.5 py-3">
+                <Text className="flex-1 text-[13px] font-semibold leading-[18px] text-[#B42318]">{translateCopy(outOfStockMessage)}</Text>
+                <Text className="text-[13px] font-semibold text-[#B42318]">{translateUI('cart.ok', undefined, 'OK')}</Text>
+              </Pressable>}
               {storeGroups.map((group, groupIndex) => (
                 <View key={group.storeId}>
                   {/* Only shown once there's more than one store to tell
@@ -316,7 +368,7 @@ export function CartScreen({ navigation, route }: Props) {
                   {storeGroups.length > 1 && (
                     <View className="mb-2 flex-row items-center justify-between">
                       <Text className="text-[14.5px] font-semibold text-ink tracking-tight" numberOfLines={1}>
-                        From {group.storeName ?? 'this store'}
+                        {translateUI("ui.e484a95dcc85865b", undefined, "From ")}{group.storeName ?? 'this store'}
                       </Text>
                       {quote && <RupeePrice amount={quote.items.filter((line) => line.store_id === group.storeId)
                         .reduce((sum, line) => sum + line.unit_price_at_order * line.quantity, 0).toFixed(2)} size={13.5} color="#101C1080" />}
@@ -325,12 +377,9 @@ export function CartScreen({ navigation, route }: Props) {
 
                   {group.items.map((item, index) => (
                     <View key={item.id}>
-                      <CartItemRow item={item} availability={availabilityQuery.data?.lines.find((line) => {
-                        const identity = cartIdentity(item);
-                        return line.product_id === identity.productId && line.variant_id === (identity.variantId ?? null)
-                          && (line.option_id ?? null) === (identity.optionId ?? null) && (line.cut_size ?? null) === (identity.cutSize ?? null)
-                          && (!identity.serving || line.serving === identity.serving);
-                      })} />
+                      <CartItemRow item={item} availability={(line => line && !(closedButSchedulable && line.status === 'STORE_CLOSED') ? line : undefined)(
+                        // A closed shop is fine for a cart booked for tomorrow.
+                        availabilityLineFor(item, availabilityQuery.data?.lines))} />
                       {index < group.items.length - 1 && <View className="h-px bg-white" />}
                     </View>
                   ))}
@@ -344,45 +393,44 @@ export function CartScreen({ navigation, route }: Props) {
             <ForgotToAddSection cartItemIds={cartItemIds} />
             <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} />
             <RiderTipCard />
-            {/* The last bill stays on screen (faded) while a changed cart is
-                re-priced; Place order is disabled until the fresh quote lands. */}
-            {quote && (isGuest || (!quoteQuery.isError && availabilityQuery.data?.eligible)) && (
-              <View style={{ opacity: (isGuest ? guestEstimate.isPlaceholderData : quoteQuery.isPlaceholderData) ? 0.55 : 1 }}>
-                <BillDetailsCard quote={quote} itemCount={totalQuantity} />
-              </View>
-            )}
+            {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
+              onPendingChange={setDeliveryInstructionsPending}
+              onChangeRecipient={() => {
+                if (selectedAddress.latitude == null || selectedAddress.longitude == null) { fixDeliveryAddress(); return; }
+                navigation.navigate('AddressForm', { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude,
+                  addressLabel: selectedAddress.map_address ?? selectedAddress.line1, city: '', address: selectedAddress });
+              }} /> }
+            <CartBillPreview quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
+              refreshing={isGuest ? guestEstimate.isFetching : quoteIsRepricing(quoteQuery, availabilityQuery)}
+              onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
             {quote && !quoteQuery.isError && minimumShortfall > 0 && (
               <Text className="px-2 text-[13px] font-semibold text-[#B42318]">
-                {`Minimum order is ₹${quote.minimumOrder!.value}. Add items worth ₹${minimumShortfall} more to place your order.`}
+                {translateUI("ui.c046526d47f069fe", {value1: quote.minimumOrder!.value, value2: minimumShortfall}, "Minimum order is ₹{value1}. Add items worth ₹{value2} more to place your order.")}
               </Text>
             )}
             {quote && !quoteQuery.isError && quote.items.some((line) => line.bulk) && (
               <Text className="px-2 text-[13px] font-semibold text-[#155dfc]">
-                This is a bulk order. The shop confirms it before preparing; if it can’t supply that much, the order is cancelled and any payment refunded.
-              </Text>
+                {translateUI("ui.c060ebba1b34322e", undefined, "This is a bulk order. The shop confirms it before preparing; if it can’t supply that much, the order is cancelled and any payment refunded.")}</Text>
             )}
             {availabilityQuery.data?.issues.filter(issue => issue.code !== 'PLATFORM_CLOSED').map((issue) => <Text key={issue.code} className="px-2 text-[13px] font-semibold text-[#B42318]">{issue.message}</Text>)}
-            {availabilityQuery.isError && <Text className="px-2 text-[13px] text-[#B42318]">Could not check item availability. <Text onPress={() => { void availabilityQuery.refetch(); }} className="font-semibold">Retry</Text></Text>}
+            {availabilityQuery.isError && <Text className="px-2 text-[13px] text-[#B42318]">{translateUI("ui.26d4a994a46974c8", undefined, "Availability could not be refreshed. Your bill stays visible; please retry before checkout. ")}<Text onPress={() => { void availabilityQuery.refetch(); }} className="font-semibold">{translateUI("ui.942087cc2d41e013", undefined, "Retry")}</Text></Text>}
             {quote && quoteHasPriceChanges(items, quote) && (
-              <Text className="px-2 text-[13px] text-[#996A16]">Some pack prices or sizes have changed. You’ll be asked to confirm before ordering.</Text>
-            )}
-            {!storeClosed && repricing && <BillSkeleton />}
-            {!storeClosed && !repricing && (isGuest ? !quote : quoteQuery.isError || !quote) && (
-              <View className="gap-2 rounded-2xl bg-white p-4">
-                <Text className="text-[13px] text-ink/65">{isGuest ? (guestEstimate.isError ? 'Couldn’t load your bill right now.' : 'Choose your delivery location to see your bill.')
-                  : !selectedAddress ? 'Choose a delivery address to get your final bill.'
-                  : quoteQuery.isError ? quoteQuery.error.message : 'Checking current prices and fees…'}</Text>
-                {(isGuest ? guestEstimate.isError : quoteQuery.isError) && <Pressable onPress={() => { void (isGuest ? guestEstimate : quoteQuery).refetch(); }}><Text className="font-semibold text-[#155DFC]">Check again</Text></Pressable>}
-              </View>
+              <Text className="px-2 text-[13px] text-[#996A16]">{translateUI("ui.c91d60ba83424c22", undefined, "Some pack prices or sizes have changed. You’ll be asked to confirm before ordering.")}</Text>
             )}
             <CancellationNoteCard />
             </>}
-          </ScrollView>
+          </CheckoutScrollLayout>
 
           <CartCheckoutFooter
+            address={<CartFooterAddress loading={addressesLoading || !locationHydrated} address={selectedAddress} location={location}
+              incomplete={addressIssue === 'incomplete'} onComplete={fixDeliveryAddress} onAdd={addAddressAtLocation} onChange={() => setAddressSheetVisible(true)} />}
             paymentBar={isGuest ? <GuestCheckoutBar onProceed={() => useAuthStore.getState().exitGuestMode()} /> : (
               <CartPaymentBar total={payment.grandTotal} busy={payment.isPlacingOrder} loading={firstLoad || repricing}
-                storeClosed={storeClosed} disabled={checkoutDisabled} onProceed={choosePayment} />)}
+                paymentMethod={payment.paymentMethod} upiApps={payment.upiApps} bankName={route.params?.selectedNetbankingBank?.name} onChangeMethod={choosePayment}
+                storeClosed={!addressIssue && closedForCheckout && !closedButSchedulable} disabled={checkoutDisabled}
+                addressPrompt={addressIssue === 'missing' ? translateUI('ui.cart_add_address', undefined, 'Add delivery address')
+                  : addressIssue === 'incomplete' ? translateUI('ui.cart_complete_address', undefined, 'Complete delivery address') : undefined}
+                onProceed={addressIssue ? fixDeliveryAddress : payment.paymentMethod ? () => { if (!checkoutDisabled) void payment.placeOrder(); } : choosePayment} />)}
           />
 
           {payment.receiptEmailForm}
@@ -393,6 +441,18 @@ export function CartScreen({ navigation, route }: Props) {
             selectingId={selectingAddressId}
             onClose={() => setAddressSheetVisible(false)}
             onSelect={handleSelectAddress}
+            onEdit={address => {
+              if (address.latitude == null || address.longitude == null) {
+                setAddressSheetVisible(false);
+                addAddressAtLocation();
+                return;
+              }
+              setAddressSheetVisible(false);
+              navigation.navigate('AddressForm', {
+                latitude: address.latitude, longitude: address.longitude,
+                addressLabel: address.map_address ?? address.line1, city: '', address,
+              });
+            }}
             onAddNew={() => {
               setAddressSheetVisible(false);
               addAddressAtLocation();
@@ -402,4 +462,10 @@ export function CartScreen({ navigation, route }: Props) {
       )}
     </View>
   );
+}
+
+// "Ordering is closed. We reopen at 7:00 AM IST." -> "Opens at 7:00 AM".
+export function reopeningTime(message: string | undefined): string | undefined {
+  const time = message?.match(/reopen at (.+?)\s*IST/i)?.[1];
+  return time ? translateUI('ui.store_reopens_at', { value1: time }, 'Opens at {value1}') : undefined;
 }

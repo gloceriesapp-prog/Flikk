@@ -1,5 +1,7 @@
+import { LocalizedText as Text } from "../language/LocalizedText";
+import { translateUI, useLanguageRender } from "../language/translate";
 import { useRef, useState } from 'react';
-import { Alert, Linking, Text, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../navigation/types';
 import { useAppConfig, useCopy } from '../../api/appConfig';
@@ -13,6 +15,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 type Props = NativeStackScreenProps<AppStackParamList, 'Support'>;
 
 export function SupportScreen({ navigation, route }: Props) {
+  useLanguageRender();
   const { support } = useAppConfig();
   const hours = useCopy('support.hours.text');
   const email = supportEmailAddress(support.email);
@@ -41,28 +44,26 @@ export function SupportScreen({ navigation, route }: Props) {
   }
 
   return (
-    <CareLayout allowGuest title="Help & support" onBack={() => navigation.goBack()}>
+    <CareLayout allowGuest title={translateUI("ui.7a34ff85344efc72", undefined, "Help & support")} onBack={() => navigation.goBack()}>
       <CareCard>
         <View className="mb-4 h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF3FF]">
           <IconlyHeadphone size={23} color={colors.primary} />
         </View>
         <Text accessibilityRole="header" className="text-[22px] font-bold leading-7 tracking-tight text-ink">
-          How can we help?
-        </Text>
+          {translateUI("ui.7b56e0d0b308abe4", undefined, "How can we help?")}</Text>
         <Text className="mt-2 text-[15px] leading-[22px] text-ink/70">
-          Email us about an order, payment, or your account. For order questions, include your order number.
-        </Text>
+          {translateUI("ui.6c9933c31f099aa6", undefined, "Email us about an order, payment, or your account. For order questions, include your order number.")}</Text>
 
         <View className="my-5 gap-1.5 rounded-2xl bg-[#F5F6F8] px-4 py-3.5">
-          <Text className="text-[13px] font-semibold text-ink/65">Support email</Text>
+          <Text className="text-[13px] font-semibold text-ink/65">{translateUI("ui.86700824f25ee58c", undefined, "Support email")}</Text>
           <Text selectable className="text-base font-semibold text-ink">{email}</Text>
           {hours ? <Text className="text-sm leading-5 text-ink/65">{hours}</Text> : null}
         </View>
-        <CareButton label={opening ? 'Opening email…' : 'Email support'} onPress={() => void openEmail()} disabled={opening} />
-        <Text className="mt-3 text-center text-sm leading-5 text-ink/65">Replies arrive in your email inbox.</Text>
+        <CareButton label={opening ? translateUI("ui.7532c4db86e091dc", undefined, "Opening email…") : translateUI("ui.403151089cb1cbbd", undefined, "Email support")} onPress={() => void openEmail()} disabled={opening} />
+        <Text className="mt-3 text-center text-sm leading-5 text-ink/65">{translateUI("ui.232f2a7e73c477c6", undefined, "Replies arrive in your email inbox.")}</Text>
       </CareCard>
 
-      <Text className="px-1 text-sm leading-5 text-ink/65">Keep your OTP, card PIN, and UPI PIN private.</Text>
+      <Text className="px-1 text-sm leading-5 text-ink/65">{translateUI("ui.3fa137d4458ff7b2", undefined, "Keep your OTP, card PIN, and UPI PIN private.")}</Text>
     </CareLayout>
   );
 }

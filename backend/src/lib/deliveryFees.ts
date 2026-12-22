@@ -11,6 +11,13 @@ export interface FeeSettings {
   deliveryFeeTiers?: DeliveryFeeTier[];
 }
 
+// Use the final delivery charge, including threshold and welcome waivers.
+// Older settings keep their single handling fee until the migration is applied.
+export function handlingFeeForDelivery(deliveryFee: number, settings: { handlingFee: number; freeDeliveryHandlingFee?: number | null }): number {
+  return deliveryFee === 0 && settings.freeDeliveryHandlingFee != null
+    ? settings.freeDeliveryHandlingFee : settings.handlingFee;
+}
+
 // Same defaults as migration 104's column defaults, so a row read before
 // that migration lands behaves exactly as the database will after it.
 export const DEFAULT_DELIVERY_RADIUS_KM = 12;

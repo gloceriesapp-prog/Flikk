@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Bento — one wide "My Orders" tile, then three SEPARATE bordered cards
 // (Wishlist / Support / My Refunds) side by side — matches the Blinkit
 // reference's own individually-bordered-tile look per an explicit ask,
@@ -11,7 +13,7 @@
 // second tile pointing at the same place.
 
 import type { ComponentType } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   IconlyArrowRight,
   IconlyCardReceive,
@@ -30,6 +32,7 @@ interface Props {
 }
 
 function BorderedTile({ icon: Icon, label, onPress }: { icon: ComponentType<IconlyIconProps>; label: string; onPress: () => void }) {
+  useLanguageRender();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} className="flex-1 items-center gap-2 rounded-[24px] border border-[#EAEAEA] bg-white py-3.5">
       <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-100">
@@ -41,6 +44,7 @@ function BorderedTile({ icon: Icon, label, onPress }: { icon: ComponentType<Icon
 }
 
 export function ProfileActionsBento({ onMyOrders, onWishlist, onSupport, onRefunds }: Props) {
+  useLanguageRender();
   return (
     <View className="gap-2">
       <Pressable
@@ -51,14 +55,14 @@ export function ProfileActionsBento({ onMyOrders, onWishlist, onSupport, onRefun
         <View className="h-11 w-11 items-center justify-center rounded-full bg-gray-100">
           <IconlyTruck size={22} color={`${colors.ink}99`} />
         </View>
-        <Text className="flex-1 text-[15px] font-semibold text-ink">My Orders</Text>
+        <Text className="flex-1 text-[15px] font-semibold text-ink">{translateUI("ui.00db793f2b8cff97", undefined, "My Orders")}</Text>
         <IconlyArrowRight size={18} color={`${colors.ink}80`} />
       </Pressable>
 
       <View className="flex-row gap-2 ">
-        <BorderedTile icon={IconlyHeart} label="Wishlist" onPress={onWishlist} />
-        <BorderedTile icon={IconlyHeadphone} label="Support" onPress={onSupport} />
-        <BorderedTile icon={IconlyCardReceive} label="My Refunds" onPress={onRefunds} />
+        <BorderedTile icon={IconlyHeart} label={translateUI("ui.edc279c643e5b7bb", undefined, "Wishlist")} onPress={onWishlist} />
+        <BorderedTile icon={IconlyHeadphone} label={translateUI("ui.be91940b79f46910", undefined, "Support")} onPress={onSupport} />
+        <BorderedTile icon={IconlyCardReceive} label={translateUI("ui.a6cf7e546103d288", undefined, "My Refunds")} onPress={onRefunds} />
       </View>
     </View>
   );

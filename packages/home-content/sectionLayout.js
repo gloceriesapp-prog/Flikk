@@ -1,5 +1,6 @@
 const PRODUCT_LAYOUTS = new Map([
   ['everyday-dairy', 'horizontal'],
+  ['new-for-you', 'horizontal'],
   ['trending', 'horizontal'],
   ['most-bought', 'horizontal'],
   ['deals-for-you', 'grid'],
@@ -30,6 +31,6 @@ export const DEFAULT_NAMMA_HEADER = 'https://images.gloceries.com/appsui/Namma.p
 
 // Banners belong to product shelves; structural/navigation sections keep their
 // own design. Namma Brands' "banner" is its header image.
-export const supportsHomeBanner = (key) => key === 'preorders' || key === 'price-drops' || key === 'namma-brands' || defaultHomeProductLayout(key) !== null;
+export const supportsHomeBanner = (key) => key !== 'new-for-you' && (key === 'preorders' || key === 'price-drops' || key === 'namma-brands' || defaultHomeProductLayout(key) !== null);
 // The image a section shows when no banner is set (only some have one).
 export const defaultHomeBanner = (key) => (key === 'preorders' ? DEFAULT_PREORDER_BANNER : key === 'namma-brands' ? DEFAULT_NAMMA_HEADER : '');

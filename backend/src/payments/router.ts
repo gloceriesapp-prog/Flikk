@@ -1,3 +1,4 @@
+import { paymentAdmission } from '../security/paymentAdmission.js';
 import { getPaymentRecovery, getPendingPayments } from './recovery.js';
 // Everything payment-related lives in this folder — Razorpay client, each
 // endpoint's logic in its own file; this router just wires routes. Mounted
@@ -56,8 +57,8 @@ paymentsRouter.patch('/preference', requireAuth, requireRole('customer'), savePa
 paymentsRouter.get('/contact', requireAuth, requireRole('customer'), getPaymentContact);
 paymentsRouter.patch('/contact', requireAuth, requireRole('customer'), savePaymentContact);
 
-paymentsRouter.post('/create-order', requireAuth, requireRole('customer'), requirePaymentsConfigured, requireOnlinePaymentsOpen, createOrder);
-paymentsRouter.post('/upi-intent', requireAuth, requireRole('customer'), requirePaymentsConfigured, requireOnlinePaymentsOpen, createUpiIntent);
+paymentsRouter.post('/create-order', requireAuth, requireRole('customer'), paymentAdmission, requirePaymentsConfigured, requireOnlinePaymentsOpen, createOrder);
+paymentsRouter.post('/upi-intent', requireAuth, requireRole('customer'), paymentAdmission, requirePaymentsConfigured, requireOnlinePaymentsOpen, createUpiIntent);
 // Format check works without PG keys; name lookup needs verification creds.
 paymentsRouter.post('/verify', requireAuth, requireRole('customer'), requirePaymentsConfigured, verifyPayment);
 paymentsRouter.post('/webhook', handleWebhook);

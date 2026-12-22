@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { interTight } from "./fonts";
 import "./globals.css";
+import { CommerceProvider } from "@/features/commerce/CommerceProvider";
+import "@/features/commerce/commerce.css";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import JsonLd from "@/components/seo/JsonLd";
 import { SITE } from "@/lib/seo/config";
@@ -79,7 +81,7 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-white text-slate-900">
         <JsonLd data={organizationSchema()} />
         <JsonLd data={websiteSchema()} />
-        <SmoothScroll>{children}</SmoothScroll>
+        <CommerceProvider><SmoothScroll>{children}</SmoothScroll></CommerceProvider>
       </body>
     </html>
   );

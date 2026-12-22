@@ -1,94 +1,120 @@
-// Live map for the final leg — a rider marker that actually moves with
-// the device's real GPS (watchRiderLocation, ticks every ~3s/10m) plus a
-// fixed customer pin. This is a deliberate scope change past CLAUDE.md's
-// original MVP line ("no live GPS delivery tracking") — the rider's own
-// position is real; there's no live customer-side location to show, only
-// their fixed address, since nothing in this build has the customer's
-// device broadcasting anything.
+// The trip screen's map: the rider's live position, the current destination
+// (a store, then the customer) and the route between them — framed together,
+// the way the customer app's tracking map shows a delivery. Turn-by-turn
+// stays in Google Maps (openNavigation); this map answers "where am I going,
+// and how far is it".
 //
-// The line between the two pins is the shared saved road route for this leg
-// (GET /rider/orders/:id/route): the very same line the customer sees on
-// their track screen. The server works each leg out once; this map asks for
-// it on the first GPS fix and then checks every ROUTE_CHECK_MS for a new
-// version (the server re-routes a rider who left the road, for both apps).
-// Neither the check nor reopening the map costs a Google call. The part of
-// the road already ridden is hidden, so the line starts at the rider. Until
-// the route lands (or if routing is unavailable) the map draws a straight
-// dashed connector. Real turn-by-turn still hands OFF to the rider's maps
-// app (openNavigation); this in-app line is "am I on track / how far".
+// Route: the shared saved road route for this leg (GET /rider/orders/:id/
+// route — the same line the customer sees), drawn solid from the rider
+// onward (roadAhead hides the part already ridden). It's asked for on the
+// first GPS fix and re-checked every ROUTE_CHECK_MS for a re-route (no Google
+// cost). Until it lands, or when routing is unavailable, a dashed straight
+// connector stands in.
 //
-// Camera behaviour is Uber-driver-app "nav mode", not a static both-pins
-// overview: once a fix lands, the camera follows the rider tightly zoomed
-// and tilted, rotating to match direction of travel (position.coords
-// .heading) — animateCamera on every update, not a repeated
-// fitToCoordinates. Framing both the rider and a possibly-distant customer
-// pin on every single GPS tick is *why* the old version could zoom out to
-// a whole-continent view mid-delivery — a rider needs to see the road
-// they're on, not a bounding box.
+// Camera: fits rider + destination (+ route) inside `edgePadding`, so the
+// whole route sits between the screen's top bar and bottom card. It re-fits
+// when the leg or route changes or the rider has moved REFIT_METERS — not on
+// every GPS tick. Once the rider drags the map it stops re-fitting until
+// they tap "Re-centre".
 //
-// Needs a native dev build to render at all — react-native-maps isn't
-// bundled in plain Expo Go as of SDK 52+ (app.config.js's own note, same
-// gotcha apps/customer's LocationSearchScreen already documents).
+// Needs a native dev build — react-native-maps isn't in plain Expo Go
+// (app.config.js's own note).
 
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import Constants from 'expo-constants';
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
-import { Location01Icon, Navigation03Icon, Store01Icon } from '@hugeicons/core-free-icons';
-import { AppIcon } from '../../../components/AppIcon';
-import { colors } from '../../../theme/tokens';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE, type EdgePadding } from 'react-native-maps';
+import { House, LocateFixed, Store } from 'lucide-react-native';
+import { colors, shadow } from '../../../theme/tokens';
 import { GRAYSCALE_MAP_STYLE } from '../../../location/mapStyle';
 import { watchRiderLocation, type Coordinates } from '../../../location/riderLocation';
 import { fetchOrderRoute } from '../../../api/directions';
+import { isLocalOrder } from '../../../store/useRiderOrdersStore';
+import { distanceKm } from '../../../utils/geo';
 import { roadAhead } from './roadAhead';
 
-const DELTA = 0.01;
-// Tight nav-mode zoom once the rider's own position is known — Google Maps
-// zoom-level units, ~17 is "see your own street," the same level Uber's
-// driver app sits at while navigating.
-const FOLLOW_ZOOM = 17;
-
-// Same provider-selection logic apps/customer's LocationSearchScreen uses:
-// Android always gets Google Maps; iOS only once IOS_GOOGLE_MAPS_API_KEY is
-// set AND a fresh native build ships (app.config.js bakes this boolean into
-// extra at build time). Read once at module scope — it never changes for the
-// life of the app. When false (iOS, no key) the map falls back to Apple Maps,
-// which ignores customMapStyle, so mapType 'mutedStandard' is the closest
-// free approximation of the grayscale look.
+const DELTA = 0.02;
+// Android always gets Google Maps; iOS only in a build with the iOS Google
+// Maps key (app.config.js bakes hasIosGoogleMaps into extra), else Apple Maps
+// muted — it ignores customMapStyle.
 const HAS_IOS_GOOGLE_MAPS = Constants.expoConfig?.extra?.hasIosGoogleMaps === true;
 const USES_GOOGLE_MAPS = Platform.OS === 'android' || HAS_IOS_GOOGLE_MAPS;
+const MAP_STYLE = [...GRAYSCALE_MAP_STYLE, { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] }];
 
 // How often the map checks the shared route for a re-route (no Google cost).
 const ROUTE_CHECK_MS = 20_000;
+const REFIT_METERS = 60;
+const ROUTE_COLOR = colors.primary;
+const PIN_COLOR = '#1F2A1F';
+
+// Pin: icon circle, a short stem, and a dot that sits exactly on the
+// location (the marker anchor) — same shape as the customer app's pins.
+const PIN_CIRCLE = 34;
+const PIN_STEM = 8;
+const PIN_DOT = 10;
+const PIN_HEIGHT = PIN_CIRCLE + PIN_STEM + PIN_DOT;
+const PIN_ANCHOR_Y = (PIN_CIRCLE + PIN_STEM + PIN_DOT / 2) / PIN_HEIGHT;
 
 interface Props {
-  // The order this map belongs to: the server keeps one shared route per
-  // order and leg (pickup for a store destination, drop for the customer).
+  // The server keeps one shared route per order and leg (pickup for a store
+  // destination, drop for the customer).
   orderId: string;
-  // The fixed point the rider is heading to — a store (pickup leg) or the
-  // customer (drop leg). destinationKind only changes the pin's look/tint,
-  // not the follow-camera behaviour.
   destination: Coordinates;
   destinationKind?: 'store' | 'customer';
-  // Card view (default): h-64 rounded corners, embedded in a scroll list.
-  // Full-screen: absolute-fills its parent, edge to edge — the Uber-style
-  // "map is the screen" layout, with the rest of the screen's UI floating
-  // on top of it.
-  fullScreen?: boolean;
-  // Fired on every real GPS fix so a parent can show live distance/ETA to
-  // the destination without opening a second location watcher.
+  // Space the screen's own UI covers on each side; the route is framed inside it.
+  edgePadding: EdgePadding;
+  // Fired on every real GPS fix (one watcher for the whole screen).
   onRiderMove?: (coords: Coordinates) => void;
-  // Fired once when the road route lands, with Google's real driving ETA —
-  // lets a parent show a true "12 min away" instead of a flat-speed guess.
-  // null values mean routing was unavailable (parent keeps its own estimate).
-  onRouteInfo?: (info: { durationMin: number | null; distanceKm: number | null }) => void;
 }
 
-export function DeliveryMapView({ orderId, destination, destinationKind = 'customer', fullScreen, onRiderMove, onRouteInfo }: Props) {
+// Straight stand-in until the road route lands: short dashes, sized the same
+// on every map provider.
+function dashes(from: Coordinates, to: Coordinates): Coordinates[][] {
+  const n = 14;
+  const at = (t: number) => ({
+    latitude: from.latitude + (to.latitude - from.latitude) * t,
+    longitude: from.longitude + (to.longitude - from.longitude) * t,
+  });
+  return Array.from({ length: n }, (_, i) => [at((i + 0.15) / n), at((i + 0.7) / n)]);
+}
+
+function DestinationPin({ coordinate, isStore }: { coordinate: Coordinates; isStore: boolean }) {
+  const Icon = isStore ? Store : House;
+  return (
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: PIN_ANCHOR_Y }} centerOffset={{ x: 0, y: -(PIN_HEIGHT / 2 - PIN_DOT / 2) }} zIndex={2}>
+      <View collapsable={false} className="items-center" style={{ height: PIN_HEIGHT }}>
+        <View
+          className="items-center justify-center rounded-full border-2 border-white"
+          style={{ width: PIN_CIRCLE, height: PIN_CIRCLE, backgroundColor: PIN_COLOR }}
+        >
+          <Icon size={17} color="#FFFFFF" strokeWidth={2.2} />
+        </View>
+        <View style={{ width: 2, height: PIN_STEM, backgroundColor: PIN_COLOR }} />
+        <View className="rounded-full border-2 border-white" style={{ width: PIN_DOT, height: PIN_DOT, backgroundColor: PIN_COLOR }} />
+      </View>
+    </Marker>
+  );
+}
+
+// Google-Maps-style "you are here": a blue dot with a white ring and a soft halo.
+function RiderDot({ coordinate }: { coordinate: Coordinates }) {
+  return (
+    <Marker coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }} zIndex={3}>
+      <View collapsable={false} className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(21,93,252,0.18)' }}>
+        <View className="h-[18px] w-[18px] rounded-full border-[3px] border-white" style={{ backgroundColor: ROUTE_COLOR }} />
+      </View>
+    </Marker>
+  );
+}
+
+export function DeliveryMapView({ orderId, destination, destinationKind = 'customer', edgePadding, onRiderMove }: Props) {
   const mapRef = useRef<MapView>(null);
   const [riderCoords, setRiderCoords] = useState<Coordinates | null>(null);
   const [routeCoords, setRouteCoords] = useState<Coordinates[] | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [userMoved, setUserMoved] = useState(false);
   const routeVersion = useRef<number | null>(null);
+  const lastFit = useRef<{ key: string; at: Coordinates } | null>(null);
   const hasFix = riderCoords !== null;
   const [permissionDenied, setPermissionDenied] = useState(false);
   const isStore = destinationKind === 'store';
@@ -96,7 +122,6 @@ export function DeliveryMapView({ orderId, destination, destinationKind = 'custo
   useEffect(() => {
     let subscription: { remove: () => void } | null = null;
     let cancelled = false;
-
     watchRiderLocation((coords) => {
       if (cancelled) return;
       setRiderCoords(coords);
@@ -109,7 +134,6 @@ export function DeliveryMapView({ orderId, destination, destinationKind = 'custo
       if (!sub) setPermissionDenied(true);
       subscription = sub;
     });
-
     return () => {
       cancelled = true;
       subscription?.remove();
@@ -119,119 +143,100 @@ export function DeliveryMapView({ orderId, destination, destinationKind = 'custo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Every fix (not just the first) smoothly re-centers + re-rotates the
-  // camera on the rider, tilted for depth — nav-mode follow, not a static
-  // overview. heading is null while stationary (GPS can't derive a course
-  // of travel with no movement), so keep whatever heading the camera
-  // already had rather than snapping back to north.
-  useEffect(() => {
-    if (!riderCoords || !mapRef.current) return;
-    mapRef.current.animateCamera(
-      {
-        center: riderCoords,
-        zoom: FOLLOW_ZOOM,
-        pitch: 45,
-        ...(riderCoords.heading != null ? { heading: riderCoords.heading } : {}),
-      },
-      { duration: 800 }
-    );
-  }, [riderCoords]);
-
   // Load the shared route once the first fix is in (the server uses the
   // rider's reported position to work it out), then check for re-routes.
-  // Only a new version redraws; a failed check keeps the current line.
   useEffect(() => {
-    if (!hasFix) return;
+    // Local demo orders have no server route — the dashed connector shows.
+    if (!hasFix || isLocalOrder(orderId)) return;
     let cancelled = false;
-    const leg = isStore ? 'pickup' : 'drop';
-    const load = () => fetchOrderRoute(orderId, leg)
+    const load = () => fetchOrderRoute(orderId, isStore ? 'pickup' : 'drop')
       .then((route) => {
-        if (cancelled || route.version === null || route.version === routeVersion.current) {
-          if (!cancelled && route.version === null && routeVersion.current === null) onRouteInfo?.({ durationMin: null, distanceKm: null });
-          return;
-        }
+        if (cancelled || route.version === null || route.version === routeVersion.current) return;
         routeVersion.current = route.version;
         if (route.polyline.length >= 2) setRouteCoords(route.polyline);
-        onRouteInfo?.({ durationMin: route.durationMin, distanceKm: route.distanceKm });
       })
-      .catch(() => {
-        if (!cancelled && routeVersion.current === null) onRouteInfo?.({ durationMin: null, distanceKm: null });
-      });
+      .catch(() => {});
     void load();
     const timer = setInterval(() => { void load(); }, ROUTE_CHECK_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
-    // onRouteInfo intentionally excluded — an inline fn from the parent must
-    // not restart the route checks on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasFix, orderId, isStore]);
+
+  const line = riderCoords && routeCoords ? roadAhead(routeCoords, riderCoords) : null;
+
+  const fit = useCallback(() => {
+    const map = mapRef.current;
+    if (!map || !riderCoords) return;
+    map.fitToCoordinates([riderCoords, destination, ...(line ?? [])], { edgePadding, animated: true });
+    lastFit.current = { key: `${orderId}-${destinationKind}-${routeVersion.current}`, at: riderCoords };
+  }, [riderCoords, destination, line, edgePadding, orderId, destinationKind]);
+
+  // Re-fit on a new leg/route or a real move — not on every GPS tick.
+  useEffect(() => {
+    if (!mapReady || !riderCoords || userMoved) return;
+    const key = `${orderId}-${destinationKind}-${routeVersion.current}`;
+    const prev = lastFit.current;
+    if (prev && prev.key === key && distanceKm(prev.at, riderCoords) * 1000 < REFIT_METERS) return;
+    fit();
+  }, [mapReady, riderCoords, userMoved, orderId, destinationKind, routeCoords, fit]);
 
   if (permissionDenied) {
     return (
-      <View className={fullScreen ? 'absolute inset-0 items-center justify-center gap-1 bg-mist px-6' : 'h-64 items-center justify-center gap-1 rounded-2xl bg-mist px-6'}>
+      <View className="absolute inset-0 items-center justify-center gap-1 bg-mist px-6">
         <Text className="text-center text-[13px] font-semibold text-ink">Location permission needed</Text>
-        <Text className="text-center text-[12px] text-ink/50">Enable location access to show your live position on the map.</Text>
+        <Text className="text-center text-[12px] text-ink/50">Enable location access to show your route on the map.</Text>
       </View>
     );
   }
 
   return (
-    <View className={fullScreen ? 'absolute inset-0 bg-mist' : 'h-64 overflow-hidden rounded-2xl bg-mist'}>
+    <View className="absolute inset-0 bg-mist">
       <MapView
         ref={mapRef}
         style={{ flex: 1 }}
         provider={USES_GOOGLE_MAPS ? PROVIDER_GOOGLE : undefined}
-        customMapStyle={USES_GOOGLE_MAPS ? GRAYSCALE_MAP_STYLE : undefined}
+        customMapStyle={USES_GOOGLE_MAPS ? MAP_STYLE : undefined}
         mapType={USES_GOOGLE_MAPS ? 'standard' : 'mutedStandard'}
-        initialRegion={{ ...(riderCoords ?? destination), latitudeDelta: DELTA, longitudeDelta: DELTA }}
+        initialRegion={{ ...destination, latitudeDelta: DELTA, longitudeDelta: DELTA }}
+        onMapReady={() => setMapReady(true)}
+        onPanDrag={() => setUserMoved(true)}
+        showsCompass={false}
+        showsPointsOfInterests={false}
+        toolbarEnabled={false}
+        pitchEnabled={false}
+        rotateEnabled={false}
       >
-        {riderCoords ? (
-          <Polyline
-            coordinates={routeCoords ? roadAhead(routeCoords, riderCoords) : [riderCoords, destination]}
-            strokeColor={isStore ? colors.limeDeep : colors.coral}
-            strokeWidth={3}
-            lineDashPattern={routeCoords ? undefined : [8, 6]}
-          />
+        {line ? (
+          <>
+            {/* White casing under the blue line, like Google Maps. */}
+            <Polyline coordinates={line} strokeColor="#FFFFFF" strokeWidth={9} lineJoin="round" lineCap="round" />
+            <Polyline coordinates={line} strokeColor={ROUTE_COLOR} strokeWidth={5} lineJoin="round" lineCap="round" />
+          </>
+        ) : riderCoords ? (
+          dashes(riderCoords, destination).map((segment, i) => (
+            <Polyline key={i} coordinates={segment} strokeColor={ROUTE_COLOR} strokeWidth={4} lineCap="round" />
+          ))
         ) : null}
 
-        <Marker coordinate={destination} anchor={{ x: 0.5, y: 0.5 }}>
-          {isStore ? (
-            <View className="h-8 w-8 items-center justify-center rounded-full border-[3px] border-white bg-lime-deep shadow-sm shadow-black/20">
-              <AppIcon icon={Store01Icon} size={14} color="#FFFFFF" />
-            </View>
-          ) : (
-            <View className="h-8 w-8 items-center justify-center rounded-full border-[3px] border-white bg-coral shadow-sm shadow-black/20">
-              <AppIcon icon={Location01Icon} size={14} color="#FFFFFF" />
-            </View>
-          )}
-        </Marker>
-
-        {riderCoords ? (
-          // Rotated via plain style transform, not the Marker `rotation`
-          // prop — that prop is reliable for native `image` markers but
-          // flaky for custom JS children across iOS/Android, a plain
-          // transform on the child View isn't.
-          <Marker coordinate={riderCoords} anchor={{ x: 0.5, y: 0.5 }}>
-            <View
-              style={{ transform: [{ rotate: `${riderCoords.heading ?? 0}deg` }] }}
-              className="h-9 w-9 items-center justify-center rounded-full border-[3px] border-white bg-ink shadow-sm shadow-black/20"
-            >
-              <AppIcon icon={Navigation03Icon} size={16} color={colors.lime} />
-            </View>
-          </Marker>
-        ) : null}
+        <DestinationPin coordinate={destination} isStore={isStore} />
+        {riderCoords ? <RiderDot coordinate={riderCoords} /> : null}
       </MapView>
 
-      {fullScreen ? (
-        // Muted, not blurred — a thin white wash over the map itself (not
-        // the card) is what gives the "premium" look the map alone was
-        // missing: full-saturation map colors under a white UI read as
-        // loud/cheap, a slightly dimmed map reads calmer. Sits above the
-        // map but below the modal/otp layers rendered by the screen using
-        // this component.
-        <View pointerEvents="none" className="absolute inset-0 bg-white/15" />
+      {userMoved && riderCoords ? (
+        <Pressable
+          onPress={() => {
+            setUserMoved(false);
+            fit();
+          }}
+          accessibilityLabel="Re-centre the map on the route"
+          className="absolute right-4 h-11 flex-row items-center gap-1.5 rounded-full bg-white px-4"
+          style={[{ bottom: (edgePadding.bottom ?? 0) - 24 }, shadow.chip]}
+        >
+          <LocateFixed size={17} color={colors.ink} strokeWidth={2} />
+          <Text className="text-[14px] font-semibold text-ink">Re-centre</Text>
+        </Pressable>
       ) : null}
 
       {!riderCoords ? (

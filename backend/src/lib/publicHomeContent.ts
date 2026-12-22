@@ -1,16 +1,17 @@
-import type { FreshTabs, FreshPlacement, CategoryCardStyle } from '../../../packages/home-content/index.js';
+import type { FreshTabs, FreshTabImages, FreshPlacement, CategoryCardStyle } from '../../../packages/home-content/index.js';
 
 /** Older installed clients reject unknown fields inside version-1 documents. */
 export function publicHomeContent(value: unknown): {
   content: unknown;
   freshTabs?: FreshTabs;
+  freshTabImages?: FreshTabImages;
   freshSectionPlacements?: Record<string, FreshPlacement>;
   headerImageUrl?: string;
   productImagesHiddenSectionIds?: string[];
   categoryCardStyles?: Record<string, CategoryCardStyle>;
 } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return { content: value };
-  const { headerImageUrl, freshTabs, ...content } = value as Record<string, unknown>;
+  const { headerImageUrl, freshTabs, freshTabImages, ...content } = value as Record<string, unknown>;
   const productImagesHiddenSectionIds: string[] = [];
   const freshSectionPlacements = new Map<string, FreshPlacement>();
   const categoryCardStyles = new Map<string, CategoryCardStyle>();
@@ -34,6 +35,7 @@ export function publicHomeContent(value: unknown): {
   return {
     content,
     ...(freshTabs ? { freshTabs: freshTabs as FreshTabs } : {}),
+    ...(freshTabImages ? { freshTabImages: freshTabImages as FreshTabImages } : {}),
     ...(freshSectionPlacements.size ? { freshSectionPlacements: Object.fromEntries(freshSectionPlacements) } : {}),
     ...(typeof headerImageUrl === 'string' && headerImageUrl ? { headerImageUrl } : {}),
     ...(categoryCardStyles.size > 0 ? { categoryCardStyles: Object.fromEntries(categoryCardStyles) } : {}),

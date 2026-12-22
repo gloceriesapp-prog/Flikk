@@ -23,13 +23,14 @@ import {
   type OrderStatus,
 } from '../lib/orderStateMachine.js';
 import { notifyStoresOfNewOrder } from '../payments/newOrderPush.js';
-import { customerDeliveryCodes, completeDelivery, verifyDelivery } from '../orders/deliveryCodes.js';
+import { completeDelivery, verifyDelivery } from '../orders/deliveryCodes.js';
 import { notifyStoresOfDelivery } from '../orders/deliveredPush.js';
 import { isRiderCancelReasonCode } from '../lib/cancelReasons.js';
 import { isRiderDeliveryFailureReasonCode } from '../lib/deliveryFailureReasons.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from './stores.js';
 import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib/buyItAgain.js';
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
+import { notifySlaCancelled, type SlaCancelled } from '../jobs/orderSla.js';
 import { assertPaymentMethodAvailable } from '../payments/availability.js';
 import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { resolvePreorder } from '../lib/preorders.js';
@@ -82,7 +83,12 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
     const previous = await findCheckoutAttempt(req.user!.id, identity.id, identity.fingerprint);
     if (previous) { res.status(200).json(previous.result); return; }
     await methodOpen;
-    const quote = await confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip);
+    // An order booked into a slot may be placed while the shop is closed.
+    const scheduled = body.preorder != null;
+    const device = req.get?.('X-Welcome-Device') || undefined;
+    const quote = await (scheduled
+      ? confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip, device, true)
+      : confirmCheckoutQuote(body.items, req.user!.id, body.quote_token, body.promo_code, body.store_id, body.address_id, tip, ...(device ? [device] as [string] : [])));
     const pricedItems = quote.items;
     const { itemTotal, deliveryFee, discountAmount, handlingFee, total } = quote.bill;
     const promoCodeId = quote.promoCodeId;
@@ -115,6 +121,7 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
       p_tip_amount: quote.bill.tipAmount,
+      ...(quote.welcomeReservation ? { p_welcome: quote.welcomeReservation } : {}),
       ...(preorder ? { p_deliver_from: preorder.deliver_from, p_deliver_until: preorder.deliver_until } : {}),
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);
@@ -246,6 +253,23 @@ ordersRouter.get('/reorder-items', requireAuth, requireRole('customer'), async (
   }
 });
 
+// "Cancel & refund" after the delay prompt (migration 20261213090000): the
+// SLA's guarded cancel, own order only, only before pickup.
+ordersRouter.post('/:id/cancel-delayed', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try {
+    const { data, error } = await supabase.rpc('customer_cancel_delayed_order', { p_order: req.params.id, p_customer: req.user!.id });
+    if (error?.code === 'P0404') throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    if (error?.code === 'P0409') throw new AppError(409, 'ORDER_NOT_CANCELLABLE', error.message);
+    if (error) throw error;
+    const cancelled = (data?.cancelled ?? []) as SlaCancelled[];
+    if (!cancelled.length) throw new AppError(409, 'ORDER_NOT_CANCELLABLE', 'Your order is already on its way');
+    void notifySlaCancelled(cancelled);
+    res.json({ cancelled: cancelled.map(c => c.order_id) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
   try {
     // RLS (via a user-scoped client) is the real enforcement; service-role fetch
@@ -290,9 +314,8 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
       rider = riderRow ? { ...riderRow, deliveries: deliveries ?? 0 } : null;
     }
 
-    const codes = u.role === 'customer' ? await customerDeliveryCodes(u.id,[data.id]) : new Map<string,string>();
     res.set('Cache-Control','private, no-store');
-    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), delivery_otp: codes.get(data.id) ?? null, riders: rider });
+    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), riders: rider });
   } catch (err) {
     next(err);
   }
@@ -305,11 +328,6 @@ interface StatusBody {
   // already collect a real reason from the person cancelling; this is
   // where it lands instead of being silently discarded.
   reason?: string;
-  // Only meaningful (and only ever required) alongside status: 'delivered' —
-  // the code the customer read off their own order, entered by the rider at
-  // the door. Verified against the private delivery_codes record; the legacy column is
-  // nulled so the code can't be reused (lib/deliveryOtp.ts).
-  otp?: string;
 }
 
 // PATCH /orders/:id/status — state machine + role-ownership enforced here, not client-side.
@@ -325,7 +343,7 @@ ordersRouter.patch(
   requireActivePartner,
   async (req: AuthedRequest, res, next) => {
     try {
-      const { status: to, reason, otp } = (req.body ?? {}) as StatusBody;
+      const { status: to, reason } = (req.body ?? {}) as StatusBody;
       if (reason !== undefined && reason !== null && (typeof reason !== 'string' || reason.length > MAX_CANCEL_REASON_LENGTH)) {
         throw new AppError(400, 'INVALID_CANCEL_REASON', `Keep the reason under ${MAX_CANCEL_REASON_LENGTH} characters.`);
       }
@@ -341,7 +359,7 @@ ordersRouter.patch(
       }
       const from = order.status as OrderStatus;
       if (to === 'delivered' && from === 'delivered' && req.user!.role === 'rider' && order.rider_id === req.user!.id) {
-        res.json(await completeDelivery(order.id, req.user!.id, otp));
+        res.json(await completeDelivery(order.id, req.user!.id));
         return;
       }
       if (!isValidTransition(from, to)) {
@@ -404,7 +422,7 @@ ordersRouter.patch(
         }
         const { data: cancelled, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
         if (readError) throw readError;
-        res.json({ ...cancelled, delivery_otp: null });
+        res.json(cancelled);
         return;
       }
 
@@ -427,7 +445,7 @@ ordersRouter.patch(
           if (tripError) throw new AppError(409, 'TRIP_CHANGED', 'Refresh this trip before retrying.');
           const { data: failed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
           if (readError) throw readError;
-          res.json({ ...failed, delivery_otp: null });
+          res.json(failed);
           return;
         }
         // REUSE orders.cancel_reason — status ('failed' vs 'cancelled')
@@ -437,12 +455,12 @@ ordersRouter.patch(
         update.cancel_reason = reason;
       }
 
-      // Code verification, completion and its earning commit in one database
+      // Delivery completion (whole order or trip) and its earning commit in one database
       // transaction. Other status writes have atomic financial DB triggers.
       let updated: Record<string, unknown>;
       let deliveryReplayed = false;
       if (to === 'delivered') {
-        const delivery = await verifyDelivery(order.id, req.user!.id, otp);
+        const delivery = await verifyDelivery(order.id, req.user!.id);
         updated = delivery.order;
         deliveryReplayed = delivery.replayed;
       } else {
@@ -455,9 +473,6 @@ ordersRouter.patch(
         if (!result) throw new AppError(409, 'ORDER_CHANGED', 'The order changed. Refresh before retrying.');
         updated = result;
       }
-      // delivery_otp on orders is permanently null; only customer-owned reads
-      // may project a code from the private delivery_codes table.
-      updated.delivery_otp = null;
 
       // The rider search normally started when the store accepted (worker,
       // lib/riderDispatch.ts). On packed: start it now if it hasn't started

@@ -52,7 +52,7 @@ export function mapFestivalTabConfig(tab: unknown): FestivalTabConfig {
   };
 }
 
-const LEGACY_FESTIVAL_NAMES = ['navratri', 'navartri', 'navaratri'];
+const LEGACY_FESTIVAL_NAMES = ['navratri', 'navartri', 'navaratri', 'festival', 'festivals', 'festivalss'];
 
 // An admin Home Categories tab named like the festival (or a legacy Navratri
 // tab) is the festival tab's own tiles/posters, not a separate tab.
@@ -77,6 +77,8 @@ export function withFestivalHomeTab(tabs: RemoteHomeTab[], config: FestivalTabCo
   const festivalTab: RemoteHomeTab = {
     ...(configuredTab ?? { id: FESTIVAL_TAB_ID, name: config.title, tiles: [], banners: [] }),
     label: config.title,
+    // The uploaded seasonal logo replaces stale artwork on a reused tab.
+    ...(config.headerImageUri ? { imageUrl: config.headerImageUri } : {}),
     festival: config,
     // Preserve legacy artwork tiles when unifying an existing named tab.
     ...(managedTab && legacyTab ? {

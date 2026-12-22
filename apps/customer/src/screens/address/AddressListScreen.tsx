@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { locationFromAddress, savedMapAddress, mapAddressLabel } from '../../features/delivery-address/mapAddress';
 import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 import { useCallback } from 'react';
@@ -9,13 +11,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useLocationStore } from '../../store/useLocationStore';
@@ -28,6 +24,7 @@ import { AccountPageHeader } from '../../components/AccountPageHeader';
 type Props = NativeStackScreenProps<AppStackParamList, 'AddressList'>;
 
 export function AddressListScreen({ navigation }: Props) {
+  useLanguageRender();
   const customerId = useAuthStore((state) => state.customerId);
   const queryClient = useQueryClient();
 
@@ -82,11 +79,11 @@ export function AddressListScreen({ navigation }: Props) {
 
   return (
     <View className="flex-1 bg-[#F4F4F6] pt-safe">
-      <AccountPageHeader title="Delivery addresses" onBack={() => navigation.goBack()} />
+      <AccountPageHeader title={translateUI("ui.62ce18ee296879eb", undefined, "Delivery addresses")} onBack={() => navigation.goBack()} />
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ScreenSkeleton layout="list" label="Loading addresses" />
+          <ScreenSkeleton layout="list" label={translateUI("ui.cef187adfa6a167f", undefined, "Loading addresses")} />
         </View>
       ) : (
         <ScrollView
@@ -133,8 +130,7 @@ export function AddressListScreen({ navigation }: Props) {
                         {address.is_default && (
                           <View className="ml-2 rounded-full bg-[#F1F1F3] px-2 py-0.5">
                             <Text className="text-[10px] font-semibold text-[#696970]">
-                              Default
-                            </Text>
+                              {translateUI("ui.21b111cbfe6e8fca", undefined, "Default")}</Text>
                           </View>
                         )}
                       </View>
@@ -186,10 +182,10 @@ export function AddressListScreen({ navigation }: Props) {
                         onPress={() => handleEdit(address)}
                         hitSlop={8}
                         accessibilityRole="button"
-                        accessibilityLabel={`Edit ${address.label} address`}
+                        accessibilityLabel={translateUI("ui.76be11d3acc239cf", {value1: address.label}, "Edit {value1} address")}
                         className="ml-2 rounded-full bg-[#F1F1F3] px-3 py-1.5"
                       >
-                        <Text className="text-[12px] font-semibold text-[#202027]">Edit</Text>
+                        <Text className="text-[12px] font-semibold text-[#202027]">{translateUI("ui.464c4ffd019e1e96", undefined, "Edit")}</Text>
                       </Pressable>
                     )}
                   </Pressable>
@@ -222,8 +218,7 @@ export function AddressListScreen({ navigation }: Props) {
             </View>
 
             <Text className="text-[13px] font-semibold text-[#202027]">
-              Add new address
-            </Text>
+              {translateUI("ui.5e5716158247750f", undefined, "Add new address")}</Text>
           </Pressable>
         </ScrollView>
       )}

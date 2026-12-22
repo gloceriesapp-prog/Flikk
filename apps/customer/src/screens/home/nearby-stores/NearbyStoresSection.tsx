@@ -1,6 +1,8 @@
+import { SectionTitle } from '../components/SectionTitle';
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { useNearbyStores } from './useNearbyStores';
 import { StoreTileCard } from '../components/StoreTileCard';
@@ -11,7 +13,8 @@ import type { AppStackParamList } from '../../../navigation/types';
 const ROW_STORE_COUNT = 4;
 const STORE_CARD_ASPECT_RATIO = 16 / 10;
 
-export function NearbyStoresSection() {
+export function NearbyStoresSection({ title = 'Stores near you', subtitle }: { title?: string; subtitle?: string | null }) {
+  useLanguageRender();
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width - 40, 240);
   const navigation =
@@ -41,49 +44,8 @@ export function NearbyStoresSection() {
   }
 
   return (
-    <View className="pt-8">
-      {/* SECTION HEADER */}
-      <View
-        className="
-          mb-4
-          flex-row
-          items-end
-          justify-between
-          px-5
-        "
-      >
-        <View className="flex-1">
-          <Text
-            className="
-              text-[19px]
-              font-bold
-              tracking-[-0.4px]
-              text-ink/90
-            "
-          >
-            Stores near you
-          </Text>
-        </View>
-
-        <View
-          className="
-            rounded-full
-            bg-[#155DFC]/[0.08]
-            px-3
-            py-1.5
-          "
-        >
-          <Text
-            className="
-              text-[11px]
-              font-semibold
-              text-[#155DFC]
-            "
-          >
-            Nearby
-          </Text>
-        </View>
-      </View>
+    <View className="mb-4 pt-6">
+      <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       {/* STORE RAIL */}
       <ScrollView
@@ -118,7 +80,8 @@ export function NearbyStoresSection() {
 
       </ScrollView>
       <HomeSectionButton
-        label="See all nearby stores"
+        hasMore={stores.length > rowStores.length}
+        label={translateUI("ui.86964b90f0591339", undefined, "See all nearby stores")}
         items={rowStores.slice(0, 3).map((store) => ({ id: store.id, imageUrl: store.photoUrl }))}
         onPress={() => navigation.navigate('Store')}
       />

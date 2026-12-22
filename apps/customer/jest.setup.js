@@ -10,7 +10,7 @@ jest.mock('expo-secure-store', () => {
   };
 });
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: c => c, captureException: jest.fn(), captureMessage: jest.fn(), reactNavigationIntegration: () => ({ name: 'ReactNavigation', setupOnce: jest.fn(), registerNavigationContainer: jest.fn() }) }));
+jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: c => c, captureException: jest.fn(), captureMessage: jest.fn(), TimeToFullDisplay: () => null, reactNavigationIntegration: () => ({ name: 'ReactNavigation', setupOnce: jest.fn(), registerNavigationContainer: jest.fn() }) }));
 jest.mock('react-native-razorpay', () => ({ __esModule: true, default: { open: jest.fn() } }), { virtual: true });
 jest.mock('react-native-maps', () => {
   const { View } = require('react-native');
@@ -55,7 +55,12 @@ jest.mock('@react-native-community/netinfo', () => {
 });
 global.fetch = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}), text: async () => '' }));
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
-jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
+jest.mock('react-native-reanimated', () => ({
+  ...require('react-native-reanimated/mock'),
+  // Reanimated's shipped mock omits this device hook. Expose a controllable
+  // default so loader tests can exercise the real Reduce Motion branch.
+  useReducedMotion: jest.fn(() => false),
+}));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 // OTA lifecycle is exercised through a download-only adapter in dedicated tests.

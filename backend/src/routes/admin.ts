@@ -132,6 +132,8 @@ adminRouter.get('/orders', async (req, res, next) => {
     const status = req.query.status as string | undefined;
     const page = readPage(req, `admin-orders:${(req as AuthedRequest).user!.id}:${status ?? ''}`);
     let query = supabase.from('orders').select('id, order_number, customer_id, store_id, rider_id, trip_id, status, total, item_total, delivery_fee, handling_fee, discount_amount, commission_amount, payment_method, placed_at, packed_at, picked_up_at, delivered_at, cancel_reason, refund_status');
+    // Paid checkouts only, as every partner/admin queue (payments audit F9).
+    query = query.or('payment_method.eq.cod,provider_payment_id.not.is.null').eq('checkout_payment_rejected', false);
     if (page.cursor) query = query.or(cursorFilter('placed_at', page.cursor));
     if (status) query = query.eq('status', status);
     const { data, error } = await query.order('placed_at', { ascending: false }).order('id', { ascending: false }).limit(page.limit + 1);
@@ -252,15 +254,6 @@ adminRouter.get('/payouts', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
-
-// Support action: no code is returned here; only the order's customer can read it.
-adminRouter.post('/orders/:id/delivery-code/reissue',async(req:AuthedRequest,res,next)=>{
-  try {
-    const {error}=await supabase.rpc('reissue_delivery_code',{p_order:req.params.id,p_actor:req.user!.id});
-    if(error) throw new AppError(409,'CODE_REISSUE_UNAVAILABLE','A new code can only be issued for an active delivery.');
-    res.json({reissued:true});
-  } catch(error) {next(error);}
 });
 
 adminRouter.post('/trips/:id/failure-refund', async (req: AuthedRequest, res, next) => {

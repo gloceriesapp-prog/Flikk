@@ -64,14 +64,36 @@ export function isMorningCart(items: Pick<PricedCheckoutItem, 'preorder_lead_day
     && new Set(items.map((item) => item.store_id)).size === 1;
 }
 export async function activeMorningSlots(): Promise<PreorderSlot[]> {
-  const { data, error } = await supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).order('sort_order');
-  if (error) throw error;
-  return ((data ?? []) as PreorderSlot[]).filter(isMorningSlot);
+  return (await activeSlots('preorder')).filter(isMorningSlot);
 }
 
-async function activeSlot(id: string): Promise<PreorderSlot | null> {
+// Scheduled delivery (migrations 20261207120000, 20261208130000): any cart
+// with no bulk pre-order item may be booked for tomorrow instead of quick
+// delivery (the cart's Now / Schedule switch); a 'required' item (pre-order-
+// only fish) makes booking compulsory. Morning-delivery carts keep their own
+// morning slots unless they hold such an item. Booked carts come from one shop.
+export const FISH_SCHEDULE_DAYS_AHEAD = 1;
+export function cartSchedule(items: Pick<PricedCheckoutItem, 'preorder_lead_days' | 'slot_delivery' | 'store_id' | 'morning_slot'>[]) {
+  const required = items.some((item) => item.slot_delivery === 'required');
+  return {
+    allowed: items.length > 0 && items.every((item) => item.preorder_lead_days == null) && (required || !isMorningCart(items)),
+    required,
+    leadDays: FISH_SCHEDULE_DAYS_AHEAD,
+    oneShop: new Set(items.map((item) => item.store_id)).size <= 1,
+  };
+}
+// Slot sets (migration 20261208120000): 'fish' = the hourly 9 AM - 6 PM
+// scheduled-delivery windows, 'preorder' = bulk pre-order and morning slots.
+export type SlotKind = 'preorder' | 'fish';
+export async function activeSlots(kind: SlotKind): Promise<PreorderSlot[]> {
+  const { data, error } = await supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).eq('kind', kind).order('sort_order');
+  if (error) throw error;
+  return (data ?? []) as PreorderSlot[];
+}
+
+async function activeSlot(id: string, kind: SlotKind): Promise<PreorderSlot | null> {
   const { data, error } = await supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT)
-    .eq('id', id).eq('is_active', true).maybeSingle();
+    .eq('id', id).eq('is_active', true).eq('kind', kind).maybeSingle();
   if (error) throw error;
   return data as PreorderSlot | null;
 }
@@ -81,14 +103,24 @@ export async function resolvePreorder(input: unknown, items: PricedCheckoutItem[
   const request = parsePreorder(input);
   const leads = items.map((item) => item.preorder_lead_days);
   if (leads.every((lead) => lead == null)) {
-    if (!request) return null;
+    const schedule = cartSchedule(items);
+    if (!request) {
+      if (schedule.required) throw new AppError(400, 'SLOT_REQUIRED', 'Choose a delivery time for your pre-order fish. Update the app if you cannot see times.');
+      return null;
+    }
+    if (schedule.allowed) {
+      if (daysAhead(request.date, now) !== FISH_SCHEDULE_DAYS_AHEAD) {
+        throw new AppError(409, 'SCHEDULE_TOMORROW_ONLY', 'Scheduled delivery is for tomorrow. Choose one of tomorrow\'s times.');
+      }
+      return preorderWindow(request, await activeSlot(request.slot_id, 'fish'), FISH_SCHEDULE_DAYS_AHEAD, now);
+    }
     if (!isMorningCart(items)) throw new AppError(400, 'PREORDER_NOT_ALLOWED', 'Only Pre-order and morning delivery items can be scheduled. Refresh your cart.');
-    const slot = await activeSlot(request.slot_id);
+    const slot = await activeSlot(request.slot_id, 'preorder');
     if (slot && !isMorningSlot(slot)) throw new AppError(409, 'MORNING_SLOT_ONLY', 'Choose a morning slot for these items.');
     return preorderWindow(request, slot, 0, now);
   }
   if (!request) throw new AppError(400, 'PREORDER_SLOT_REQUIRED', 'Choose a delivery day and time slot for your pre-order. Update the app if you cannot see slots.');
-  return preorderWindow(request, await activeSlot(request.slot_id), Math.max(...leads.map(Number)), now);
+  return preorderWindow(request, await activeSlot(request.slot_id, 'preorder'), Math.max(...leads.map(Number)), now);
 }
 
 // "Fri 7 Nov, 7:00 – 9:00 am" in India time, for store alerts.

@@ -188,3 +188,20 @@ it('saves an existing category as a product source, preserves omitted sources an
   expect((await sections.PUT(json({ sections: [{ key: 'trending', source_category_id: B }] }))).status).toBe(400);
   expect(db.upserted).toBeNull();
 });
+
+
+it('offers the automatic newest-products section and saves its layout without a migration', async () => {
+  const body = await (await sections.GET()).json();
+  expect(body.filter((row: { key: string }) => row.key === 'new-for-you')).toHaveLength(1);
+  expect(body.find((row: { key: string }) => row.key === 'new-for-you')).toMatchObject({
+    enabled: true, is_custom: false, product_ids: [], display_layout: 'horizontal',
+  });
+  expect((await sections.PUT(json({ sections: [{
+    key: 'new-for-you', title: 'Just arrived', subtitle: 'Fresh finds', enabled: false,
+    display_layout: 'grid', bg_color: '#EDF4FF',
+  }] }))).status).toBe(200);
+  expect(db.upserted).toEqual([expect.objectContaining({
+    key: 'new-for-you', title: 'Just arrived', enabled: false, is_custom: false, bg_color: '#EDF4FF', display_layout: 'grid',
+  })]);
+  expect(acceptsPins('new-for-you')).toBe(false);
+});

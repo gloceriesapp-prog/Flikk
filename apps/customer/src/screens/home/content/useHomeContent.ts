@@ -21,7 +21,7 @@ export function useHomeContent() {
     return () => subscription.remove();
   }, []);
   useEffect(() => subscribePublicContentCache(client), [client]);
-  return useQuery({
+  const query = useQuery({
     queryKey: ['home-content'],
     queryFn: async () => {
       const rows = await apiRequest<HomeContentRecord[]>('/home/content', { auth: false });
@@ -40,6 +40,7 @@ export function useHomeContent() {
           const content = validateContent({
             ...row.content,
             ...(row.freshTabs ? { freshTabs: row.freshTabs } : {}),
+            ...(row.freshTabImages ? { freshTabImages: row.freshTabImages } : {}),
             sections: row.content.sections.map(section => ({ ...section,
               ...(row.freshSectionPlacements?.[section.id] ? { freshPlacement: row.freshSectionPlacements[section.id] } : {}),
             })),
@@ -76,4 +77,5 @@ export function useHomeContent() {
     refetchInterval: false,
     refetchOnReconnect: 'always',
   });
+  return query;
 }

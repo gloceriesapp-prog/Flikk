@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useCopy } from '../../../api/appConfig';
 // Full-screen replacement for Home when the picked delivery location has no
 // real store within the 12km delivery radius (useNearestStore.ts's own
@@ -11,7 +13,7 @@ import { useCopy } from '../../../api/appConfig';
 
 import { useState } from 'react';
 import { CheckmarkCircle02Icon, ChevronDownIcon, ThumbsUpIcon, UserIcon } from '@hugeicons/core-free-icons';
-import { Alert, ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,6 +34,7 @@ const ILLUSTRATION = require('../../../../assets/illustrations/unavailable-area.
 const ILLUSTRATION_RATIO = 1122 / 1402;
 
 export function UnavailableZoneScreen() {
+  useLanguageRender();
   const insets = useSafeAreaInsets();
   const configuredTitle = useCopy('serviceability.unavailable.title');
   // Older deployments can still return the previous built-in default.
@@ -64,9 +67,9 @@ export function UnavailableZoneScreen() {
             <Pressable onPress={() => navigation.navigate('SelectLocation')}
               className="min-h-11 min-w-0 flex-shrink gap-1.5"
               style={{ maxWidth: 230, flex: 1 }}
-              accessibilityRole="button" accessibilityLabel={`Selected area: ${placeName}. Change location`}
+              accessibilityRole="button" accessibilityLabel={translateUI("ui.ecc787eab22423c6", {value1: placeName}, "Selected area: {value1}. Change location")}
             >
-              <Text className="text-[11px] font-medium tracking-[1.4px] text-white/75">YOUR AREA</Text>
+              <Text className="text-[11px] font-medium tracking-[1.4px] text-white/75">{translateUI("ui.744b768db4386414", undefined, "YOUR AREA")}</Text>
               <View className="flex-row items-center gap-2">
                 <Text className="shrink text-[16px] font-semibold leading-6 text-white" numberOfLines={1} ellipsizeMode="tail" >
                   {placeName}
@@ -74,7 +77,7 @@ export function UnavailableZoneScreen() {
                 <AppIcon icon={ChevronDownIcon} size={15} color="#FFFFFF" strokeWidth={2} />
               </View>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open profile"
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.7234213a42c2635b", undefined, "Open profile")}
               onPress={() => navigation.navigate('Profile')}
               className="h-11 w-11 items-center justify-center rounded-full bg-white"
             >
@@ -85,13 +88,11 @@ export function UnavailableZoneScreen() {
           <View className="items-center gap-4 self-center px-7 pb-6" style={{ width: '100%', maxWidth: 440 }}>
             <View className="rounded-full bg-white px-3.5 py-1.5">
               <Text className="text-[12px] font-semibold" style={{ color: SKY_BG }}>
-                ✦ A little closer, soon
-              </Text>
+                {translateUI("ui.ff11c38e0f8db633", undefined, "✦ A little closer, soon")}</Text>
             </View>
             <Text className="text-center text-[27px] font-semibold leading-[34px] tracking-[-0.6px] text-white">{title}</Text>
             <Text className="text-center text-[14px] font-medium leading-[22px] text-white/90">
-              Good groceries, closer to home. Vote to bring Gloceries to your neighbourhood.
-            </Text>
+              {translateUI("ui.f5ea342fc98ab040", undefined, "Good groceries, closer to home. Vote to bring Gloceries to your neighbourhood.")}</Text>
           </View>
 
           </View>
@@ -103,7 +104,7 @@ export function UnavailableZoneScreen() {
           try { await subscribeAreaWaitlist(location); setJoinedKey(waitlistKey); }
           catch { Alert.alert('Could not join waitlist', 'Sign in and check your connection, then try again.'); }
           finally { setJoiningKey(key => key === waitlistKey ? null : key); }
-        }}><Text className="text-center font-semibold text-blue-600">{joined ? 'You’re on the launch waitlist' : joining ? 'Joining…' : 'Notify me when Gloceries launches here'}</Text></Pressable></View>
+        }}><Text className="text-center font-semibold text-blue-600">{joined ? translateUI("ui.017e84fec8e79b80", undefined, "You’re on the launch waitlist") : joining ? translateUI("ui.6bbb89ee5d48b326", undefined, "Joining…") : translateUI("ui.5c9a66104c261777", undefined, "Notify me when Gloceries launches here")}</Text></Pressable></View>
         <CategorySections />
 
         <BrandFooter showSocialLinks />
@@ -116,7 +117,7 @@ export function UnavailableZoneScreen() {
         <Pressable
           onPress={upvote}
           disabled={voted || submitting}
-          accessibilityRole="button" accessibilityLabel={voted ? 'Your area vote is saved' : 'Vote to bring Gloceries to your area'}
+          accessibilityRole="button" accessibilityLabel={voted ? translateUI("ui.e93aa560fd69cdc9", undefined, "Your area vote is saved") : translateUI("ui.e7f6cea6f3091398", undefined, "Vote to bring Gloceries to your area")}
           className="min-h-14 flex-row items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-4"
           style={{ width: '100%', maxWidth: 440, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)' }}
         >
@@ -126,7 +127,7 @@ export function UnavailableZoneScreen() {
             <AppIcon icon={voted ? CheckmarkCircle02Icon : ThumbsUpIcon} size={19} color="#FFFFFF" />
           )}
           <Text className="shrink text-center text-[15px] font-semibold text-white">
-            {voted ? 'Your vote is in. Thank you!' : 'Bring Gloceries to my area'}
+            {voted ? translateUI("ui.a28a3ff294f62b25", undefined, "Your vote is in. Thank you!") : translateUI("ui.8efc9ba6a366e1c9", undefined, "Bring Gloceries to my area")}
           </Text>
         </Pressable>
       </View>

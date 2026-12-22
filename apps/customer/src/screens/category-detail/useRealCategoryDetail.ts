@@ -17,13 +17,13 @@ function useProducts(categoryId: string | undefined, subcategoryId: string | und
     queryKey: ['category-detail', 'products', categoryId, subcategoryId, filters, location?.latitude, location?.longitude],
     enabled: Boolean(location && (isRealCategoryId(categoryId ?? '') || isRealCategoryId(subcategoryId ?? ''))),
     initialPageParam: null as string | null,
-    queryFn: async ({ pageParam }) => {
+    queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({ sort: filters.sort, type: filters.type, brand: filters.brand,
         veg: filters.vegOnly ? '1' : '0', deals: filters.dealsOnly ? '1' : '0' });
       if (categoryId) params.set('category', categoryId);
       if (subcategoryId) params.set('subcategory', subcategoryId);
       if (pageParam) params.set('after', pageParam);
-      const page = await apiRequest<BrowsePage>(`/browse/category?${params}`, { auth: false });
+      const page = await apiRequest<BrowsePage>(`/browse/category?${params}`, { auth: false, signal });
       return { ...page, products: page.products.map(mapApiProduct) };
     },
     getNextPageParam: page => page.nextCursor ?? undefined,

@@ -1,3 +1,4 @@
+import { useContentText } from '../../features/language/content/ContentText';
 import { Pressable } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,6 +18,7 @@ interface Props {
 
 
 export function CategoryTile({ category }: Props) {
+  const displayName = useContentText('category', category.id, 'name', category.name);
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
 
@@ -30,7 +32,7 @@ export function CategoryTile({ category }: Props) {
       }
       className="w-full"
     >
-      <CategoryTileContent title={category.name} imageUrl={category.imageUrl} />
+      <CategoryTileContent title={displayName} imageUrl={category.imageUrl} />
     </Pressable>
   );
 }

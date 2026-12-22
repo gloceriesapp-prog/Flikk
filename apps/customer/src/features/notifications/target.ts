@@ -23,11 +23,13 @@ export function notificationDisposition(target: CustomerNotificationTarget, cust
 
 export interface AreaNotificationTarget { type: 'area'; customer_id: string; notification_id: string }
 export interface AnnouncementNotificationTarget { type: 'announcement'; customer_id: string; notification_id: string }
-export type CustomerNotificationTarget = OrderNotificationTarget | AreaNotificationTarget | AnnouncementNotificationTarget;
+// Cart reminder (backend migration 20261207090000): opens the cart.
+export interface CartNotificationTarget { type: 'cart'; customer_id: string; notification_id: string }
+export type CustomerNotificationTarget = OrderNotificationTarget | AreaNotificationTarget | AnnouncementNotificationTarget | CartNotificationTarget;
 export function customerNotificationTarget(value: unknown): CustomerNotificationTarget | null {
   const order = orderNotificationTarget(value); if (order) return order;
   if (!value || typeof value !== 'object') return null;
   const data = value as Record<string, unknown>;
-  return (data.type === 'area' || data.type === 'announcement') && typeof data.customer_id === 'string' && uuid.test(data.customer_id) && typeof data.notification_id === 'string' && uuid.test(data.notification_id)
+  return (data.type === 'area' || data.type === 'announcement' || data.type === 'cart') && typeof data.customer_id === 'string' && uuid.test(data.customer_id) && typeof data.notification_id === 'string' && uuid.test(data.notification_id)
     ? { type: data.type, customer_id: data.customer_id, notification_id: data.notification_id } : null;
 }

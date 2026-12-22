@@ -56,6 +56,7 @@ describe('query cache persistence', () => {
       client.setQueryData(['home', 'nearest-store', 1, 2], { id: 's1' });
       client.setQueryData(['addresses', 'customer-a'], ['home address']);
       client.setQueryData(['checkout-quote', 'customer-a'], { total: 100 });
+      client.setQueryData(['customer-onboarding', 'customer-a'], { name: 'Private name', age: 25 });
     });
     const restored = new QueryClient();
     await createQueryPersistence(storage, '1.0.4', () => 2000).attach(restored);
@@ -63,17 +64,22 @@ describe('query cache persistence', () => {
     expect(restored.getQueryData(['home', 'nearest-store', 1, 2])).toEqual({ id: 's1' });
     expect(restored.getQueryData(['addresses', 'customer-a'])).toBeUndefined();
     expect(restored.getQueryData(['checkout-quote', 'customer-a'])).toBeUndefined();
+    expect(restored.getQueryData(['customer-onboarding', 'customer-a'])).toBeUndefined();
   });
 
-  it('ignores a snapshot from another app version or older than 24h', async () => {
+  it('ignores a snapshot from another app version or older than 7 days', async () => {
     const storage = memoryStorage();
     await saveFrom(storage, (client) => client.setQueryData(['home-tabs'], ['all']));
     const otherVersion = new QueryClient();
     await createQueryPersistence(storage, '1.0.5', () => 2000).attach(otherVersion);
     expect(otherVersion.getQueryData(['home-tabs'])).toBeUndefined();
     const expired = new QueryClient();
-    await createQueryPersistence(storage, '1.0.4', () => 1000 + 24 * 60 * 60 * 1000).attach(expired);
+    await createQueryPersistence(storage, '1.0.4', () => 1000 + 7 * 24 * 60 * 60 * 1000).attach(expired);
     expect(expired.getQueryData(['home-tabs'])).toBeUndefined();
+    // Two days old still restores, so a cold start the next weekend paints at once.
+    const recent = new QueryClient();
+    await createQueryPersistence(storage, '1.0.4', () => 1000 + 2 * 24 * 60 * 60 * 1000).attach(recent);
+    expect(recent.getQueryData(['home-tabs'])).toEqual(['all']);
   });
 
   it('rejects future snapshots and strips private injected queries and mutations on restore', async () => {

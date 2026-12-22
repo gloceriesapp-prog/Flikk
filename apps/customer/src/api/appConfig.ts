@@ -1,3 +1,5 @@
+import { translateUI, useLanguageRender } from '../features/language/translate';
+import { useCallback } from 'react';
 // Admin-editable customer copy and links (GET /app-config, backed by the
 // app_content singleton the admin "App content" page edits), the FAQ and the
 // release gate (migration 112, admin "App settings" page). Every field has a
@@ -17,6 +19,9 @@ export interface AppConfig {
   // Free-form UI strings keyed by stable ids (e.g. 'home.mostBought.title').
   copy: Record<string, string>;
   faqs: FaqEntry[];
+  // Master switch for product contact shadows (app_content). Off unless the
+  // API says true, so an older backend never shows shadows.
+  productShadows: boolean;
 }
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
@@ -25,6 +30,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   about: { title: 'About Gloceries', body: '' },
   copy: {},
   faqs: [],
+  productShadows: false,
 };
 
 export function mapFaqs(value: unknown): FaqEntry[] {
@@ -41,6 +47,7 @@ export async function fetchAppConfig(): Promise<AppConfig> {
     about: { ...DEFAULT_APP_CONFIG.about, ...data.about },
     copy: { ...data.copy },
     faqs: mapFaqs(data.faqs),
+    productShadows: data.productShadows === true,
   };
 }
 
@@ -78,13 +85,18 @@ export function resolveCopy(copy: Record<string, string>, key: string, fallback 
 }
 
 export function useCopy(key: string, fallback?: string): string {
-  return resolveCopy(useAppConfig().copy, key, fallback);
+  useLanguageRender();
+  const source = resolveCopy(useAppConfig().copy, key, fallback);
+  return translateUI('copy.' + key, undefined, source);
 }
 
 // For components that resolve several keys (e.g. a list of sections).
 export function useCopyText(): (key: string, fallback?: string) => string {
+  const revision = useLanguageRender();
   const { copy } = useAppConfig();
-  return (key, fallback) => resolveCopy(copy, key, fallback);
+  // Memoized section consumers must refresh their resolved copy after a language/publication change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useCallback((key: string, fallback?: string) => translateUI('copy.' + key, undefined, resolveCopy(copy, key, fallback)), [copy, revision]);
 }
 
 // Admin artwork override (registry kind 'image'): an https URL, else the

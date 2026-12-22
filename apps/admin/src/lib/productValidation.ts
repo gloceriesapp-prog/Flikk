@@ -11,7 +11,8 @@
 // Admin additionally resolves a blank store price from MRP before saving;
 // the backend still validates its partner inputs independently.
 
-import { CATEGORY_TINT_MAP, MIST_FALLBACK, categoryAllowsCutOptions, type UnitType } from './product-options';
+import { CATEGORY_TINT_MAP, MIST_FALLBACK, type UnitType } from './product-options';
+import { isChickenProduct } from '../../../../packages/product-options/chicken.cjs';
 import type { ProductOption } from './types';
 
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
@@ -32,6 +33,7 @@ export interface VariantInput {
 }
 
 export interface ProductWriteInput {
+  imageStyle?: 'none' | 'standard';
   storeId: string;
   name: string;
   category: string;
@@ -50,6 +52,7 @@ export interface ProductWriteInput {
   // Price per kg / L / piece on the card. Absent leaves it unchanged.
   showUnitPrice?: boolean | null;
   morningSlot?: boolean | null;
+  slotDelivery?: string | null;
   // Chilled / room temperature offered. Absent leaves it unchanged.
   servingOptions?: string[] | null;
   // Pre-order only + its bulk minimum and days of notice. Absent leaves them unchanged.
@@ -165,15 +168,16 @@ export function toExtraImageUrls(input: Pick<ProductWriteInput, 'imageUrl' | 'ex
 export const MAX_BULK_MIN_KG = 500;
 
 // Matches products_bulk_min_kg_check (backend migration 20261104130000).
-// Undefined leaves both columns untouched; turning cuts off clears the
-// bulk threshold too, since bulk handling hangs off the same toggle.
-export function toCutOptions(input: Pick<ProductWriteInput, 'category' | 'cutOptionsEnabled' | 'bulkMinKg'>):
+// Chicken always offers the required cuts. Other categories cannot enable
+// chicken options; leaving unrelated partial updates undefined preserves data.
+export function toCutOptions(input: Pick<ProductWriteInput, 'category' | 'cutOptionsEnabled' | 'bulkMinKg'> & { name?: string | null }):
   { cut_options_enabled: boolean; bulk_min_kg: number | null } | undefined {
-  if (input.cutOptionsEnabled == null) return undefined;
-  if (typeof input.cutOptionsEnabled !== 'boolean') throw new Error('cutOptionsEnabled must be true or false.');
+  const chicken = isChickenProduct({ category: input.category, name: input.name });
+  if (input.cutOptionsEnabled == null && !chicken) return undefined;
+  if (input.cutOptionsEnabled != null && typeof input.cutOptionsEnabled !== 'boolean') throw new Error('cutOptionsEnabled must be true or false.');
   // Moving a product out of the category switches it off with it (the form
   // hides the toggle there, so it cannot be switched off by hand).
-  if (!input.cutOptionsEnabled || !categoryAllowsCutOptions(input.category)) return { cut_options_enabled: false, bulk_min_kg: null };
+  if (!chicken) return { cut_options_enabled: false, bulk_min_kg: null };
   const kg = input.bulkMinKg;
   if (kg != null && (!isFiniteNumber(kg) || kg <= 0 || kg > MAX_BULK_MIN_KG)) {
     throw new Error(`Bulk order from (kg) must be more than 0 and at most ${MAX_BULK_MIN_KG}.`);
@@ -246,6 +250,15 @@ export function toMorningSlot(input: Pick<ProductWriteInput, 'morningSlot' | 'pr
   if (input.morningSlot == null) return undefined;
   if (typeof input.morningSlot !== 'boolean') throw new Error('morningSlot must be true or false.');
   return { morning_slot: input.morningSlot && input.preorderEnabled !== true };
+}
+
+// Fish delivery type (migration 20261207120000). A bulk pre-order product
+// keeps its own checkout, so it is always 'none'.
+export function toSlotDelivery(input: Pick<ProductWriteInput, 'slotDelivery' | 'preorderEnabled'>): { slot_delivery: 'none' | 'optional' | 'required' } | undefined {
+  if (input.slotDelivery == null) return undefined;
+  if (input.slotDelivery !== 'none' && input.slotDelivery !== 'optional' && input.slotDelivery !== 'required')
+    throw new Error('Choose a delivery type: quick, now or schedule, or pre-order only.');
+  return { slot_delivery: input.preorderEnabled === true ? 'none' : input.slotDelivery };
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

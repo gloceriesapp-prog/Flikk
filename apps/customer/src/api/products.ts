@@ -13,6 +13,7 @@
 import type { Product } from '../screens/home/products/types';
 import { getPerUnitPriceLabel } from '../utils/perUnitPrice';
 import { SERVINGS } from '../store/cartIdentity';
+import { isChickenProduct } from '../../../../packages/product-options/chicken.cjs';
 
 export interface ApiVariant {
   id: string;
@@ -44,6 +45,9 @@ export interface ApiProduct {
   image_url: string | null;
   // Optional: older cached rows and feeds from before the column existed.
   extra_image_urls?: string[] | null;
+  // Optional until migration 20261212090000 is applied everywhere.
+  image_has_alpha?: boolean;
+  shadow_enabled?: boolean;
   bg_color: string | null;
   cut_options_enabled?: boolean | null;
   bulk_min_kg?: number | string | null;
@@ -56,6 +60,10 @@ export interface ApiProduct {
   preorder_enabled?: boolean | null;
   preorder_min_qty?: number | null;
   preorder_lead_days?: number | null;
+  // Fish delivery type; absent on older feeds.
+  slot_delivery?: 'none' | 'optional' | 'required' | null;
+  // Brand name; absent on feeds that don't join brands.
+  brands?: { name: string | null } | null;
   is_veg: boolean | null;
   freshness_tag: string | null;
   product_variants: ApiVariant[];
@@ -137,14 +145,18 @@ export function mapApiProduct(row: ApiProduct): Product {
     initialOptionId: row.matched_option_id ?? undefined,
     imageUrl: row.image_url ?? undefined,
     imageUrls: productImages(row),
+    imageHasAlpha: row.image_has_alpha === true,
+    shadowEnabled: row.shadow_enabled === true,
     options: row.product_options?.length
       ? [...row.product_options].sort((a, b) => a.sort_order - b.sort_order)
         .map((o) => ({ id: o.id, name: o.name, imageUrl: o.image_url ?? undefined, imageUrls: productImages(o), isAvailable: o.is_available && o.stock_quantity !== 0, availableQuantity: o.stock_quantity ?? undefined, prices: o.customer_prices ? Object.fromEntries(Object.entries(o.customer_prices).map(([key, value]) => [key, { price: value.price, originalPrice: value.original_price ?? undefined, unitPriceLabel: unitPrice(variants.find(v => v.id === key) ? { ...variants.find(v => v.id === key)!, price: value.price } : undefined) }])) : undefined }))
       : undefined,
     servingOptions: SERVINGS.filter((s) => row.serving_options?.includes(s)),
     preorder: row.preorder_enabled ? { minQty: Math.max(1, Number(row.preorder_min_qty ?? 1)), leadDays: Math.max(0, Number(row.preorder_lead_days ?? 0)) } : undefined,
+    brandName: row.brands?.name?.trim() || undefined,
+    slotDelivery: row.slot_delivery === 'optional' || row.slot_delivery === 'required' ? row.slot_delivery : undefined,
     bgColor: row.bg_color ?? undefined,
-    cutOptions: row.cut_options_enabled === true || undefined,
+    cutOptions: isChickenProduct({ category: row.category, name: row.name, cutOptionsEnabled: row.cut_options_enabled }) || undefined,
     bulkMinKg: row.cut_options_enabled && row.bulk_min_kg != null && Number(row.bulk_min_kg) > 0 ? Number(row.bulk_min_kg) : undefined,
     isVeg: row.is_veg ?? undefined,
     freshnessTag: row.freshness_tag ?? undefined,

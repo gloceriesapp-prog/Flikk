@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../features/language/LocalizedText";
+import { View } from 'react-native';
 
 // Parent reserves 8px below its border so the label never overlaps the next row.
 export function StockBorderLabel({ label, align = 'center' }: { label: string; align?: 'center' | 'start' }) {

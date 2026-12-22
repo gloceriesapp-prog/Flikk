@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "nativeReviewed": false,
+  "warning": "AI-assisted draft. Requires native Tulu vocabulary, grammar and Kannada-script review. Not bundled into customer runtime translations.",
+  "messages": {
+    "copy.cart.empty.title": {
+      "source": "Your cart is empty",
+      "text": "ಈರೆನ ಬುಟ್ಟಿ ಖಾಲಿ ಉಂಡು"
+    },
+    "copy.wishlist.title": {
+      "source": "Wishlist",
+      "text": "ಮೆಚ್ಚಿನ ಪಟ್ಟಿ"
+    },
+    "ui.00db793f2b8cff97": {
+      "source": "My Orders",
+      "text": "ಎನ್ನ ಆರ್ಡರ್‌ಲು"
+    },
+    "ui.0421de120444dad3": {
+      "source": "Enter your name",
+      "text": "ಈರೆನ ಪುದರ್ ಬರೆಯಿಲೆ"
+    },
+    "ui.0ecba1370ba1753f": {
+      "source": "ADD",
+      "text": "ಸೇರಾಲೆ"
+    },
+    "ui.11a6767d5674c7e4": {
+      "source": "Done",
+      "text": "ಆಂಡ್"
+    },
+    "ui.1509f561f2416598": {
+      "source": "Save",
+      "text": "ಉಳುಸಾಲೆ"
+    },
+    "ui.19766ed6ccb2f4a3": {
+      "source": "Cancel",
+      "text": "ರದ್ದು ಮಲ್ಪುಲೆ"
+    },
+    "ui.19f1fa5ec989d121": {
+      "source": "FREE",
+      "text": "ಉಚಿತ"
+    },
+    "ui.28d03596d24eeb4e": {
+      "source": "Skip",
+      "text": "ಬುಡ್ಲೆ"
+    },
+    "ui.292c06f0045a45d0": {
+      "source": "Category",
+      "text": "ವರ್ಗ"
+    },
+    "ui.2ac741e6203af759": {
+      "source": "Maybe later",
+      "text": "ಬೊಕ್ಕ"
+    },
+    "ui.2c6b2e253c01fb2e": {
+      "source": "Your name",
+      "text": "ಈರೆನ ಪುದರ್"
+    },
+    "ui.2cbf6555f21e4539": {
+      "source": "APPLY",
+      "text": "ಅನ್ವಯ ಮಲ್ಪುಲೆ"
+    },
+    "ui.31e392d1c0378bec": {
+      "source": "Apply",
+      "text": "ಅನ್ವಯ ಮಲ್ಪುಲೆ"
+    },
+    "ui.31fbef162594de01": {
+      "source": "Continue",
+      "text": "ಮುಂದುವರಿಲೆ"
+    },
+    "ui.3848efcfecee07a6": {
+      "source": "Currently unavailable",
+      "text": "ಇತ್ತೆ ತಿಕ್ಕುಜಿ"
+    },
+    "ui.3a78695388b38b5c": {
+      "source": "Home",
+      "text": "ಇಲ್ಲ್"
+    },
+    "ui.3ba4f61a5e803100": {
+      "source": "Landmark",
+      "text": "ಅತ್ತೆದ ಗುರುತು"
+    },
+    "ui.43131a04c8e423c3": {
+      "source": "Delivery fee",
+      "text": "ಡೆಲಿವರಿ ಶುಲ್ಕ"
+    },
+    "ui.49c266baaaa70981": {
+      "source": "Search",
+      "text": "ನಾಡ್‌ಲೆ"
+    },
+    "ui.4edc8bfafc6bd936": {
+      "source": "Products",
+      "text": "ಉತ್ಪನ್ನೊಲು"
+    },
+    "ui.52bfe584a5fc4505": {
+      "source": "Delivery",
+      "text": "ಡೆಲಿವರಿ"
+    },
+    "ui.56ef8f20955f2564": {
+      "source": "Address",
+      "text": "ವಿಳಾಸ"
+    },
+    "ui.62079a335df06ab3": {
+      "source": "Handling fee",
+      "text": "ನಿರ್ವಹಣೆ ಶುಲ್ಕ"
+    },
+    "ui.6d2d59aed44f1efa": {
+      "source": "Cart",
+      "text": "ಬುಟ್ಟಿ"
+    },
+    "ui.7706ca663d9b2e38": {
+      "source": "Age in years",
+      "text": "ಪ್ರಾಯ (ವರ್ಷೊಲೆಡ್)"
+    },
+    "ui.7d9eb7acb13e2462": {
+      "source": "Close",
+      "text": "ಮುಚ್ಚುಲೆ"
+    },
+    "ui.7eb1262c5cccd796": {
+      "source": "Your cart",
+      "text": "ಈರೆನ ಬುಟ್ಟಿ"
+    },
+    "ui.8833ce52c9e9c033": {
+      "source": "To Pay",
+      "text": "ಕೊರ್ಪುನ ಮೊತ್ತ"
+    },
+    "ui.942087cc2d41e013": {
+      "source": "Retry",
+      "text": "ಪಿರ ಪ್ರಯತ್ನ ಮಲ್ಪುಲೆ"
+    },
+    "ui.a4fe65264ef7dbb3": {
+      "source": "Language",
+      "text": "ಬಾಸೆ"
+    },
+    "ui.a52ace420f2175d0": {
+      "source": "All",
+      "text": "ಮಾತ"
+    },
+    "ui.b804f4350903a467": {
+      "source": "Out of stock",
+      "text": "ಸ್ಟಾಕ್ ಇಜ್ಜಿ"
+    },
+    "ui.b8352b44a588721c": {
+      "source": "App language",
+      "text": "ಆ್ಯಪ್‌ದ ಬಾಸೆ"
+    },
+    "ui.b8b1d894c6837252": {
+      "source": "Categories",
+      "text": "ವರ್ಗೊಲು"
+    },
+    "ui.bba5b40bdd28c66e": {
+      "source": "Choose language",
+      "text": "ಬಾಸೆ ಆಯ್ಕೆ ಮಲ್ಪುಲೆ"
+    },
+    "ui.be91940b79f46910": {
+      "source": "Support",
+      "text": "ಸಹಾಯ"
+    },
+    "ui.c0bf75bd78bf9572": {
+      "source": "Change",
+      "text": "ಬದಲಾವಣೆ ಮಲ್ಪುಲೆ"
+    },
+    "ui.cd77718c9af3a1ea": {
+      "source": "Add to Cart",
+      "text": "ಬುಟ್ಟಿಗ್ ಸೇರಾಲೆ"
+    },
+    "ui.d696a35bdd1883da": {
+      "source": "Profile",
+      "text": "ಪ್ರೊಫೈಲ್"
+    },
+    "ui.d8b8392e2c542950": {
+      "source": "Try again",
+      "text": "ಪಿರ ಪ್ರಯತ್ನ ಮಲ್ಪುಲೆ"
+    },
+    "ui.e6b3572e3ff7d479": {
+      "source": "Bill details",
+      "text": "ಬಿಲ್‌ದ ವಿವರೊಲು"
+    },
+    "ui.edc279c643e5b7bb": {
+      "source": "Wishlist",
+      "text": "ಮೆಚ್ಚಿನ ಪಟ್ಟಿ"
+    },
+    "ui.f810b66877419ce9": {
+      "source": "Fresh",
+      "text": "ತಾಜಾ"
+    },
+    "ui.f35f08b73c775c44": {
+      "source": "Stores",
+      "text": "ಅಂಗಡಿಲು"
+    },
+    "ui.ee7da936b5cb293e": {
+      "source": "Store",
+      "text": "ಅಂಗಡಿ"
+    },
+    "ui.0e9408353c729c32": {
+      "source": "Add to cart",
+      "text": "ಬುಟ್ಟಿಗ್ ಸೇರಾಲೆ"
+    },
+    "ui.9fd728c66c9a256b": {
+      "source": "Add",
+      "text": "ಸೇರಾಲೆ"
+    },
+    "ui.c3812fc4acb861d5": {
+      "source": "Remove",
+      "text": "ದೆತ್ತ್ ಪಾಡ್ಲೆ"
+    },
+    "ui.822bab8d41bca8d7": {
+      "source": "Quantity",
+      "text": "ಪ್ರಮಾಣ"
+    },
+    "ui.ca184496974204a0": {
+      "source": "Unavailable",
+      "text": "ತಿಕ್ಕುಜಿ"
+    },
+    "ui.f411a1fb62758b4c": {
+      "source": "Free",
+      "text": "ಉಚಿತ"
+    },
+    "ui.306f1bb20677a622": {
+      "source": "Phone number",
+      "text": "ಮೊಬೈಲ್ ನಂಬರ್"
+    },
+    "ui.dcd1d5223f73b3a9": {
+      "source": "Name",
+      "text": "ಪುದರ್"
+    },
+    "ui.39b7370f30a36139": {
+      "source": "Age",
+      "text": "ಪ್ರಾಯ"
+    },
+    "ui.74a883a037bc227f": {
+      "source": "Settings",
+      "text": "ಸೆಟ್ಟಿಂಗ್‌ಲು"
+    },
+    "ui.b79cac926e0b2e34": {
+      "source": "Help",
+      "text": "ಸಹಾಯ"
+    },
+    "ui.b7e8acdd522e6190": {
+      "source": "Orders",
+      "text": "ಆರ್ಡರ್‌ಲು"
+    },
+    "ui.6be090825c997103": {
+      "source": "Order",
+      "text": "ಆರ್ಡರ್"
+    },
+    "ui.76900f1bfd16c8d4": {
+      "source": "Back",
+      "text": "ಪಿರವು"
+    },
+    "ui.2a78025de6aae5e7": {
+      "source": "Select",
+      "text": "ಆಯ್ಕೆ ಮಲ್ಪುಲೆ"
+    }
+  }
+}

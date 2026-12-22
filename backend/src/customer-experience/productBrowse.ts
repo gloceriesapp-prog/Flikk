@@ -7,12 +7,41 @@ import { browsePage, deliveryStores, hydrateBrowse, optionalUuid } from './brows
 import { PREORDER_SLOT_SELECT } from '../lib/preorders.js';
 import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
 export const productBrowseRouter = Router();
+// Web storefront and future app clients use the same scoped catalogue DTO.
+// Keyset pagination keeps large catalogues bounded without offset drift.
+productBrowseRouter.get('/catalog', async (req, res, next) => {
+  try {
+    const stores = await deliveryStores(req.query);
+    const page = browsePage(req.query, ['catalog-v1', stores]);
+    if (!stores.length) { res.json({ products: [], nextCursor: null }); return; }
+    let query = supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
+      .in('store_id', stores).eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .is('quick_tab_key', null).order('id').limit(page.limit + 1);
+    if (page.after) query = query.gt('id', page.after.id);
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as { id: string }[];
+    const selected = rows.slice(0, page.limit);
+    res.json({ products: applyCustomerPrices(selected), nextCursor: rows.length > page.limit ? page.cursor({ id: selected.at(-1)!.id, score: 0 }) : null });
+  } catch (error) { next(error); }
+});
+productBrowseRouter.get('/product/:id', async (req, res, next) => {
+  try {
+    const id = req.params.id;
+    if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+      throw new AppError(400, 'INVALID_PRODUCT', 'Choose a valid product.');
+    const stores = await deliveryStores(req.query);
+    const products = await hydrateBrowse([{ id }], stores, PRODUCT_WITH_VARIANTS_SELECT);
+    res.json({ products: applyCustomerPrices(products), nextCursor: null });
+  } catch (error) { next(error); }
+});
+
 productBrowseRouter.get('/search', async (req, res, next) => {
   try {
     const q = req.query.q;
     if (typeof q !== 'string' || q.trim().length < 2 || q.length > 100) throw new AppError(400, 'INVALID_SEARCH', 'Search must have 2–100 characters.');
     const stores = await deliveryStores(req.query);
-    const page = browsePage(req.query, ['search-flavours-v2', q.trim(), stores]);
+    const page = browsePage(req.query, ['search-localized-v3', q.trim(), stores]);
     const { data, error } = stores.length ? await supabase.rpc('search_customer_product_matches', {
       p_stores: stores, p_query: q.trim(), p_after_score: page.after?.score ?? null, p_after_id: page.after?.id ?? null, p_limit: page.limit + 1,
     }) : { data: [], error: null };
@@ -77,6 +106,35 @@ productBrowseRouter.get('/home-picks', async (req, res, next) => {
     res.json(picks);
   } catch (error) { next(error); }
 });
+// "Bestsellers in your area" (migration 20261208090000): the admin-made tabs
+// with their picked products, in order, keeping only products a store that
+// delivers here has. Tabs left empty are dropped; nothing when switched off.
+export const AREA_SHELF_MAX_PRODUCTS = 7;
+type AreaTab = { id: string; name: string; image_url: string | null; area_shelf_products: { product_id: string; sort_order: number }[] };
+export function areaShelfPayload(title: string, tabs: AreaTab[], products: Map<string, unknown>) {
+  return { title, tabs: tabs.map(tab => ({ id: tab.id, name: tab.name, imageUrl: tab.image_url,
+    products: [...tab.area_shelf_products].sort((a, b) => a.sort_order - b.sort_order)
+      .map(pin => products.get(pin.product_id)).filter(Boolean).slice(0, AREA_SHELF_MAX_PRODUCTS) }))
+    .filter(tab => tab.products.length > 0) };
+}
+productBrowseRouter.get('/area-bestsellers', async (req, res, next) => {
+  try {
+    const [{ data: shelf, error: shelfError }, { data: tabs, error: tabsError }] = await Promise.all([
+      supabase.from('area_shelf').select('title, enabled').eq('id', 1).maybeSingle(),
+      supabase.from('area_shelf_tabs').select('id, name, image_url, area_shelf_products(product_id, sort_order)')
+        .eq('is_active', true).order('sort_order').order('created_at'),
+    ]);
+    if (shelfError || tabsError) throw shelfError ?? tabsError;
+    const stores = shelf?.enabled ? await deliveryStores(req.query) : [];
+    const rows = (tabs ?? []) as AreaTab[];
+    const ids = [...new Set(rows.flatMap(tab => tab.area_shelf_products.map(pin => pin.product_id)))].map(id => ({ id }));
+    if (!shelf?.enabled || !stores.length || !ids.length) { res.json({ title: shelf?.title ?? '', tabs: [] }); return; }
+    const products = [];
+    for (let offset = 0; offset < ids.length; offset += 100) products.push(...await hydrateBrowse(ids.slice(offset, offset + 100), stores, PRODUCT_WITH_VARIANTS_SELECT));
+    const byId = new Map(products.map(row => [(row as unknown as { id: string }).id, applyCustomerPrices(row)]));
+    res.json(areaShelfPayload(shelf.title, rows, byId));
+  } catch (error) { next(error); }
+});
 // Home Pre-orders section: pre-order products from stores that deliver here,
 // plus the delivery slots a customer picks from (lib/preorders.ts).
 productBrowseRouter.get('/preorders', async (req, res, next) => {
@@ -86,7 +144,7 @@ productBrowseRouter.get('/preorders', async (req, res, next) => {
       stores.length ? supabase.from('products').select('id').in('store_id', stores).eq('approval_status', 'approved')
         .is('quick_tab_key', null)
         .eq('preorder_enabled', true).order('name').limit(40) : Promise.resolve({ data: [], error: null }),
-      supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).order('sort_order'),
+      supabase.from('preorder_slots').select(PREORDER_SLOT_SELECT).eq('is_active', true).eq('kind', 'preorder').order('sort_order'),
     ]);
     if (ids.error) throw ids.error;
     if (slots.error) throw slots.error;

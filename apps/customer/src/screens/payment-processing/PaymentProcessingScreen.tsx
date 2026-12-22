@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { useAuthStore } from '../../store/useAuthStore';
 import { cartPurchaseSignature } from '../../store/cartIdentity';
 import { clearCommittedAttempt } from '../../features/checkout-recovery/attemptStorage';
@@ -6,7 +8,7 @@ import { clearCommittedAttempt } from '../../features/checkout-recovery/attemptS
 // receipt display; restart recovery reads backend amounts and status.
 import { useEffect, useRef, useState } from 'react';
 import { launchUpiIntent } from '../../payments/upiIntent';
-import { Animated, AppState, BackHandler, Easing, Pressable, Text, View } from 'react-native';
+import { Animated, AppState, BackHandler, Easing, Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { pollOrderPaid, paymentCheckDeadline } from '../../payments/pollOrderPaid';
@@ -26,6 +28,7 @@ const STROKE = 14;
 // Thick blue arc on a pale ring, turning steadily; the time left to confirm
 // the payment sits in the middle.
 function PaymentSpinner({ label }: { label: string }) {
+  useLanguageRender();
   const [spin] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1100, easing: Easing.linear, useNativeDriver: true }));
@@ -44,12 +47,13 @@ function PaymentSpinner({ label }: { label: string }) {
             strokeDasharray={`${circumference * 0.72} ${circumference}`} />
         </Svg>
       </Animated.View>
-      <Text accessibilityLiveRegion="polite" accessibilityLabel={`Checking for ${label}`} className="text-[20px] font-bold text-ink">{label}</Text>
+      <Text accessibilityLiveRegion="polite" accessibilityLabel={translateUI("ui.a4325a84260496ef", {value1: label}, "Checking for {value1}")} className="text-[20px] font-bold text-ink">{label}</Text>
     </View>
   );
 }
 
 export function PaymentProcessingScreen({ route, navigation }: Props) {
+  useLanguageRender();
   const { target, amount, order, items, deliveryAddress, isTrip, paymentMethod, expiresAt } = route.params;
   const launched = useRef(false);
   const [launchError, setLaunchError] = useState('');
@@ -146,29 +150,29 @@ export function PaymentProcessingScreen({ route, navigation }: Props) {
 export function PaymentProcessingView({ secondsLeft, launchError, amount, appName, onNotCompleted }: {
   secondsLeft: number; launchError: string; amount: number; appName: string; onNotCompleted: () => void;
 }) {
+  useLanguageRender();
   const timeLeft = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`;
   return (
     <View className="flex-1 bg-white px-8 pb-safe-offset-6 pt-safe">
       <View className="flex-1 items-center justify-center">
         <PaymentSpinner label={timeLeft} />
-        <Text className="mt-10 text-center text-[28px] font-bold text-ink">Hold on!</Text>
+        <Text className="mt-10 text-center text-[28px] font-bold text-ink">{translateUI("ui.be5b6042d3f02bb5", undefined, "Hold on!")}</Text>
         {launchError
           ? <Text accessibilityRole="alert" className="mt-2 text-center text-[15px] font-medium text-[#B45309]">{launchError}</Text>
-          : <Text className="mt-2 text-center text-[15px] font-medium text-ink/50">We are verifying your payment status.</Text>}
+          : <Text className="mt-2 text-center text-[15px] font-medium text-ink/50">{translateUI("ui.5a4cddd262036136", undefined, "We are verifying your payment status.")}</Text>}
         <Text className="mt-1 text-center text-[13.5px] font-medium text-ink/40">
-          {`Paying ₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })} via ${appName}`}
+          {translateUI("ui.78510cc088441008", {value1: amount.toLocaleString('en-IN', { maximumFractionDigits: 2 }), value2: appName}, "Paying ₹{value1} via {value2}")}
         </Text>
       </View>
       <View className="items-center gap-4">
         {/* Backed out of the UPI app? Recovery offers cancel / cash on delivery. */}
         <Pressable onPress={onNotCompleted} hitSlop={8} accessibilityRole="button"
-          accessibilityLabel="Didn’t complete the payment? See other options" className="justify-center px-2" style={{ minHeight: minTouchTarget }}>
-          <Text className="text-[14px] font-semibold" style={{ color: BLUE }}>Didn’t complete the payment?</Text>
+          accessibilityLabel={translateUI("ui.0c2c0482a5a91501", undefined, "Didn’t complete the payment? See other options")} className="justify-center px-2" style={{ minHeight: minTouchTarget }}>
+          <Text className="text-[14px] font-semibold" style={{ color: BLUE }}>{translateUI("ui.f52045ee4ef9ff88", undefined, "Didn’t complete the payment?")}</Text>
         </Pressable>
         <Text className="text-center text-[13.5px] font-medium leading-5 text-ink/45">
-          <Text className="font-bold text-ink">Note: </Text>
-          Do not press back or close this screen until the payment is complete. Your order goes to the store only after it’s paid.
-        </Text>
+          <Text className="font-bold text-ink">{translateUI("ui.4ced86a0426f95e8", undefined, "Note: ")}</Text>
+          {translateUI("ui.eb0288d496a80967", undefined, "Do not press back or close this screen until the payment is complete. Your order goes to the store only after it’s paid.")}</Text>
       </View>
     </View>
   );

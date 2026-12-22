@@ -27,6 +27,15 @@ export interface ApiPayout {
   payment_note?: string | null;
   paymentMode?: 'upi' | 'bank_transfer' | null;
   paidAt?: string | null;
+  // Store ledger (backend migration 20261205100000): a paid row has a payment
+  // screenshot the owner can open; the pending row says when it is due.
+  proofAvailable?: boolean;
+  dueBy?: string | null;
+}
+
+// A five-minute link to the payment screenshot of one paid payout.
+export function fetchPayoutProof(payoutId: string): Promise<{ url: string }> {
+  return apiRequest(`/partner/payouts/${payoutId}/proof`);
 }
 
 export function fetchPayouts(): Promise<ApiPayout[]> {
@@ -42,6 +51,11 @@ export interface ApiPayoutOrder {
   // 0-1 rate this order was charged (backend derives it from the order's own
   // amounts). Absent on older backends and sample rows.
   commissionRate?: number;
+  // Tax deductions frozen on the order's lines (store ledger), in paise.
+  // Absent on older backends; 0 until the platform's rates are set.
+  gstOnCommissionPaise?: number;
+  tcsPaise?: number;
+  tdsPaise?: number;
 }
 
 // GET /partner/commission — what new orders at this store are charged:

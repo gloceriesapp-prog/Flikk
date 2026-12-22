@@ -1,5 +1,7 @@
+import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../language/LocalizedText";
+import { translateUI, useLanguageRender } from "../language/translate";
 import { useState } from 'react';
-import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { apiRequest } from '../../api/client';
@@ -20,6 +22,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export function AccountPrivacyScreen({ navigation }: Props) {
+  useLanguageRender();
   const customerId = useAuthStore(s => s.customerId);
   const [reason, setReason] = useState('');
   const client = useQueryClient();
@@ -49,40 +52,38 @@ export function AccountPrivacyScreen({ navigation }: Props) {
   }
 
   return (
-    <CareLayout title="Account privacy" onBack={() => navigation.goBack()}>
+    <CareLayout title={translateUI("ui.5472092eb4737c13", undefined, "Account privacy")} onBack={() => navigation.goBack()}>
       <CareCard>
         <View className="mb-4 h-12 w-12 items-center justify-center rounded-2xl bg-[#EEF3FF]">
           <IconlyIncognito size={23} color={colors.primary} />
         </View>
-        <Text accessibilityRole="header" className="text-[20px] font-bold leading-6 text-ink">Your information</Text>
+        <Text accessibilityRole="header" className="text-[20px] font-bold leading-6 text-ink">{translateUI("ui.fbad924a00d27ae9", undefined, "Your information")}</Text>
         <Text className="mt-2 text-[15px] leading-[22px] text-ink/70">
-          We use your profile, saved addresses, and order details for deliveries and customer support. You can update your profile and addresses from My Account.
-        </Text>
+          {translateUI("ui.e29e82e5555a9b5b", undefined, "We use your profile, saved addresses, and order details for deliveries and customer support. You can update your profile and addresses from My Account.")}</Text>
       </CareCard>
 
       <CareCard>
-        <Text accessibilityRole="header" className="text-[20px] font-bold leading-6 text-ink">Account deletion</Text>
+        <Text accessibilityRole="header" className="text-[20px] font-bold leading-6 text-ink">{translateUI("ui.f2a90e6c2fb2d791", undefined, "Account deletion")}</Text>
         <Text className="mb-4 mt-2 text-[15px] leading-[22px] text-ink/70">
-          We review deletion requests after active orders, refunds, and support issues are resolved. When deletion is complete, sign-in is disabled and reusable profile data is removed. We retain past order and payment records.
-        </Text>
+          {translateUI("ui.b5d1b55d47c44766", undefined, "We review deletion requests after active orders, refunds, and support issues are resolved. When deletion is complete, sign-in is disabled and reusable profile data is removed. We retain past order and payment records.")}</Text>
         <QueryNotice loading={query.isPending} error={query.error} hasData={query.isSuccess || !!request} retry={() => void query.refetch()} />
         {request && (
           <View className="mb-4 gap-1.5 rounded-2xl bg-[#F5F6F8] px-4 py-3">
-            <Text className="text-[13px] font-semibold text-ink/65">Request status</Text>
+            <Text className="text-[13px] font-semibold text-ink/65">{translateUI("ui.a4a0d96f3d6a269e", undefined, "Request status")}</Text>
             <Text className="text-base font-semibold text-ink">{statusLabels[request.status] ?? request.status}</Text>
             {request.review_note ? <Text className="text-sm leading-5 text-ink/70">{request.review_note}</Text> : null}
           </View>
         )}
         {query.isSuccess && !pending && (
           <>
-            <Text className="mb-2 text-sm font-semibold text-ink">Reason (optional)</Text>
+            <Text className="mb-2 text-sm font-semibold text-ink">{translateUI("ui.0f7d4664a9bcd28a", undefined, "Reason (optional)")}</Text>
             <TextInput
-              accessibilityLabel="Optional deletion reason"
+              accessibilityLabel={translateUI("ui.af66bbf732c027d6", undefined, "Optional deletion reason")}
               multiline
               maxLength={1000}
               value={reason}
               onChangeText={setReason}
-              placeholder="Tell us why you’re leaving"
+              placeholder={translateUI("ui.161377c1dbcc6c3d", undefined, "Tell us why you’re leaving")}
               placeholderTextColor="#69737D"
               textAlignVertical="top"
               className="min-h-24 rounded-2xl border border-[#E6E8EC] bg-[#F8F9FA] px-4 py-3 text-[15px] text-ink"
@@ -94,7 +95,7 @@ export function AccountPrivacyScreen({ navigation }: Props) {
               className="mt-4 min-h-[48px] justify-center rounded-2xl bg-[#FDF0EE] px-4 py-3 active:opacity-80 disabled:opacity-50"
             >
               <Text className="text-center text-[15px] font-semibold text-[#A92B22]">
-                {mutation.isPending ? 'Sending…' : 'Request account deletion'}
+                {mutation.isPending ? translateUI("ui.b8ed5279e897be5d", undefined, "Sending…") : translateUI("ui.6914ba38bf46fb13", undefined, "Request account deletion")}
               </Text>
             </Pressable>
           </>

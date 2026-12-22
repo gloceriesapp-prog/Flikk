@@ -1,7 +1,7 @@
 'use client';
 
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
-import { freshSectionPlacement, freshTabTitle, categoryCardStyle, createItem, type CategoryCardStyle, type HomeContentKey, type HomeContentSection, type HomeContentItem, type FreshTabs } from '@/lib/homeContent';
+import { CHRISTMAS_CARDS_ID, freshSectionPlacement, freshTabTitle, categoryCardStyle, createItem, type CategoryCardStyle, type HomeContentKey, type HomeContentSection, type HomeContentItem, type FreshTabs } from '@/lib/homeContent';
 import { Field, inputClass, Toggle } from './Fields';
 import { PopularBrandPicker } from './PopularBrandPicker';
 import { SelectionEditor } from './SelectionEditor';
@@ -239,13 +239,18 @@ export function SectionEditor({
       {section.kind === 'brands' && <PopularBrandPicker key={section.id} items={section.items} onChange={items => update({ items })} />}
       {section.kind === 'categories' && (
         <div className="space-y-3">
+          {/* Admins often open a tiles section expecting to add products. */}
+          <p className="rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            This section shows category tiles only. To show products (for example fish, including pre-order fish),
+            add a new section with <strong>Section type: Products</strong> in “Add content”.
+          </p>
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-slate-800">
-              Category tiles · {section.items.length}/40
+              Category tiles · {section.items.length}/{section.id === CHRISTMAS_CARDS_ID ? 3 : 40}
             </h3>
             <button
               type="button"
-              disabled={section.items.length >= 40}
+              disabled={section.items.length >= (section.id === CHRISTMAS_CARDS_ID ? 3 : 40)}
               onClick={() => {
                 const item = createItem(
                   `item-${crypto.randomUUID()}`,
@@ -344,7 +349,7 @@ export function SectionEditor({
                       <ProductImageUpload imageUrl={item.imageUrl} bucket="categories" onChange={(url) => updateItem(index, { imageUrl: url })} />
                       <span className="text-xs leading-5 text-slate-500">
                         Click the box to upload a JPG, PNG or WebP (up to 5 MB). It appears on this card in the app after you publish.
-                        {!item.imageUrl && ' Until then the app uses a product photo from this tile, or just the name.'}
+                        {!item.imageUrl && (section.id === CHRISTMAS_CARDS_ID ? ' Upload your artwork to fill the white image area.' : ' Until then the app uses a product photo from this tile, or just the name.')}
                       </span>
                     </div>
                   </div>

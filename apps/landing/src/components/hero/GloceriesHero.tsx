@@ -6,7 +6,6 @@ import {
   Store01Icon,
   Wallet01Icon,
 } from "@hugeicons/core-free-icons";
-import { APP_DOWNLOAD_HREF } from "@/lib/links";
 
 const CARDS = [
   {
@@ -49,7 +48,7 @@ export default function GloceriesHero() {
         <div className="relative">
         <div className="flex snap-x snap-mandatory gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {/* Feature card: cut-out shoppers on brand blue, text at the bottom like the other cards. */}
-          <a href={APP_DOWNLOAD_HREF} className={`${CARD_BASE} isolate aspect-square bg-[linear-gradient(180deg,#0B3FB8_0%,#155DFC_55%,#5B8CFF_100%)]`}>
+          <a href="/shop" className={`${CARD_BASE} isolate aspect-square bg-[linear-gradient(180deg,#0B3FB8_0%,#155DFC_55%,#5B8CFF_100%)]`}>
             <h1 className="sr-only">Gloceries — local shops at home: groceries &amp; more from trusted stores near you, delivered</h1>
             <div className="absolute inset-x-0 bottom-0 h-[92%]">
               <Image
@@ -66,7 +65,7 @@ export default function GloceriesHero() {
           </a>
 
           {CARDS.map((card, i) => (
-            <a key={card.title} href={APP_DOWNLOAD_HREF} className={`${CARD_BASE} aspect-[3/4] bg-slate-200`}>
+            <a key={card.title} href="/shop" className={`${CARD_BASE} aspect-[3/4] bg-slate-200`}>
               <Image
                 src={card.image}
                 alt={card.alt}

@@ -8,7 +8,8 @@
 // A scheduled section (starts_at / ends_at) reads as disabled outside its
 // window, so the app never needs to know the clock rules. custom marks a
 // founder-made product section; pinnedOnly a rail that shows only its picks
-// (GET /browse/home-picks).
+// (GET /browse/home-picks). band/bandTheme/textColor draw a product section
+// as a designed band (migration 20261214150000).
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 
@@ -24,7 +25,7 @@ homeSectionsRouter.get('/', async (_req, res, next) => {
   try {
     const { data, error } = await supabase
       .from('home_sections')
-      .select('key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, starts_at, ends_at, display_layout, banner_image_url, source_category_id')
+      .select('key, title, subtitle, enabled, sort_index, bg_color, is_custom, pinned_only, starts_at, ends_at, display_layout, banner_image_url, source_category_id, band, band_theme, text_color')
       .order('sort_index', { ascending: true });
     if (error) throw error;
 
@@ -41,6 +42,9 @@ homeSectionsRouter.get('/', async (_req, res, next) => {
         pinnedOnly: row.pinned_only === true,
         displayLayout: row.display_layout ?? null,
         sourceCategoryId: row.source_category_id ?? null,
+        band: row.band === true,
+        bandTheme: row.band_theme ?? null,
+        textColor: row.text_color ?? null,
       })),
     );
   } catch (err) {

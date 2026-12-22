@@ -1,6 +1,8 @@
+import { LocalizedText as Text } from "../../language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../language/translate";
 import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { AccountPageHeader } from '../../../components/AccountPageHeader';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { inaccessibleCare } from '../useCareQuery';
@@ -11,6 +13,7 @@ export function CareLayout({ title, onBack, children, allowGuest = false }: {
   children: ReactNode;
   allowGuest?: boolean;
 }) {
+  useLanguageRender();
   const token = useAuthStore(s => s.accessToken);
   const signIn = useAuthStore(s => s.exitGuestMode);
 
@@ -22,7 +25,7 @@ export function CareLayout({ title, onBack, children, allowGuest = false }: {
           {token || allowGuest ? children : (
             <>
               <CareEmpty text="Sign in to continue." />
-              <CareButton label="Sign in" onPress={signIn} />
+              <CareButton label={translateUI("ui.bfd402b2f6f38125", undefined, "Sign in")} onPress={signIn} />
             </>
           )}
         </View>
@@ -32,6 +35,7 @@ export function CareLayout({ title, onBack, children, allowGuest = false }: {
 }
 
 export function CareCard({ children }: { children: ReactNode }) {
+  useLanguageRender();
   return <View className="rounded-[24px] border border-[#E6E8EC] bg-white p-5">{children}</View>;
 }
 
@@ -41,6 +45,7 @@ export function CareButton({ label, onPress, disabled = false, secondary = false
   disabled?: boolean;
   secondary?: boolean;
 }) {
+  useLanguageRender();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,8 +64,9 @@ export function QueryNotice({ loading, error, hasData, retry }: {
   hasData: boolean;
   retry: () => void;
 }) {
+  useLanguageRender();
   if (loading && !hasData) {
-    return <ScreenSkeleton layout="list" label="Loading account information" />;
+    return <ScreenSkeleton layout="list" label={translateUI("ui.b3d49f145fa3ba39", undefined, "Loading account information")} />;
   }
   if (!error) return null;
 
@@ -72,12 +78,13 @@ export function QueryNotice({ loading, error, hasData, retry }: {
   return (
     <CareCard>
       <Text className="mb-3 text-[15px] leading-[22px] text-ink/70">{message}</Text>
-      <CareButton label="Retry" onPress={retry} secondary />
+      <CareButton label={translateUI("ui.942087cc2d41e013", undefined, "Retry")} onPress={retry} secondary />
     </CareCard>
   );
 }
 
 export function CareEmpty({ text }: { text: string }) {
+  useLanguageRender();
   return <CareCard><Text className="text-center text-[15px] leading-[22px] text-ink/70">{text}</Text></CareCard>;
 }
 

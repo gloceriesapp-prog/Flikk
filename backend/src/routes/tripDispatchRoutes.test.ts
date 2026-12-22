@@ -27,7 +27,7 @@ vi.mock('../db/supabase.js', () => ({ supabase: {
     return builder;
   },
 } }));
-vi.mock('../orders/deliveryCodes.js', () => ({ customerDeliveryCodes: vi.fn(), completeDelivery: vi.fn(), verifyDelivery: db.verifyDelivery }));
+vi.mock('../orders/deliveryCodes.js', () => ({ completeDelivery: vi.fn(), verifyDelivery: db.verifyDelivery }));
 vi.mock('../orders/deliveredPush.js', () => ({ notifyStoresOfDelivery: db.notifyStores }));
 vi.mock('../lib/riderDispatch.js', () => ({ triggerDispatch: vi.fn().mockResolvedValue(undefined), notifyRiderOrderPacked: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../lib/pushNotifications.js', () => ({ sendPushNotification: vi.fn(), sendPushNotifications: vi.fn(), embeddedPushToken: vi.fn(), riderAssignmentPush: (orderId: string | null) => ({ channelId: 'offers', priority: 'high', data: { type: 'assignment', orderId } }) }));
@@ -84,11 +84,13 @@ it('picks up once every sibling has packed', async () => {
 it('sends the earned pushes only from the call that actually delivered', async () => {
   db.order = { ...leg, status: 'out_for_delivery' };
   db.verifyDelivery.mockResolvedValue({ order: { ...leg, status: 'delivered' }, replayed: false });
-  expect((await patchStatus({ status: 'delivered', otp: '1234' })).err).toBeUndefined();
+  // One slide, no customer code (migration 20261204130000).
+  expect((await patchStatus({ status: 'delivered' })).err).toBeUndefined();
+  expect(db.verifyDelivery).toHaveBeenCalledWith('leg-a', expect.any(String));
   expect(db.notifyStores).toHaveBeenCalledWith(expect.objectContaining({ id: 'leg-a', trip_id: 'trip-1' }), expect.objectContaining({ status: 'delivered' }));
   db.notifyStores.mockClear();
   db.verifyDelivery.mockResolvedValue({ order: { ...leg, status: 'delivered' }, replayed: true });
-  expect((await patchStatus({ status: 'delivered', otp: '1234' })).err).toBeUndefined();
+  expect((await patchStatus({ status: 'delivered' })).err).toBeUndefined();
   expect(db.notifyStores).not.toHaveBeenCalled();
 });
 

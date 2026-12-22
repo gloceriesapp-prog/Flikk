@@ -1,14 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FestivalHeaderSettings } from '@/features/festival/FestivalHeaderSettings';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { ArrowUp, ArrowDown } from '@/components/icons';
 import {
   addMissingFestivalSections,
+  withChristmasCards,
   createFestivalSections,
   TAB_KEYS,
   DEFAULT_FRESH_TABS,
   FRESH_CHOICES,
+  freshTabTitle,
   validateContent,
   type HomeContentDocument,
   type HomeContentKey,
@@ -37,7 +40,8 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
     }).catch(() => { if (active) setTabListError('Could not load newly added categories. Refresh to try again.'); });
     return () => { active = false; };
   }, []);
-  const tabOptions = [...TAB_KEYS.map(key => ({ key, title: LABELS[key] })), ...customTabs];
+  const [festivalName, setFestivalName] = useState('Christmas');
+  const tabOptions = [...TAB_KEYS.map(key => ({ key, title: key === 'festivals' ? festivalName : LABELS[key] })), ...customTabs];
   const [record, setRecord] = useState<HomeContentRecord | null>(null);
   const [draft, setDraft] = useState<HomeContentDocument | null>(null);
   const [selectedId, setSelectedId] = useState('');
@@ -71,7 +75,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
         setLiveRevision(data.revision);
         if (replace || (!state.current.dirty && !state.current.repairNeeded)) {
           setRecord(data);
-          setDraft(data.content);
+          setDraft(tab === 'festivals' ? { ...data.content, sections: withChristmasCards(data.content.sections) } : data.content);
           setSelectedId((old) =>
             data.content.sections.some((section: { id: string }) => section.id === old)
               ? old
@@ -297,9 +301,11 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
               </>}
             </div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">Quick-category page header image</h2>
-            <p className="mt-1 text-sm text-slate-600">The full-width image at the top after opening this quick category. This is separate from its small Home card image. Publish to apply; leave blank to keep the default.</p>
+          {tab === 'festivals' ? <FestivalHeaderSettings onNameLoaded={setFestivalName} /> : <div className="rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-base font-semibold text-slate-900">{tab === 'regional' ? 'Udupi welcome header' : 'Quick-category page header image'}</h2>
+            <p className="mt-1 text-sm text-slate-600">{tab === 'regional'
+              ? 'Upload a new full-width header below the search bar in Udupi. It also appears when opening the Udupi category page. Use landscape artwork, ideally 1672 × 941 px (about 16:9). Your existing dotted bottom edge and section layout stay the same. Publish to apply; clear the image to restore the default.'
+              : 'The full-width image at the top after opening this quick category. This is separate from its small Home card image. Publish to apply; leave blank to keep the default.'}</p>
             <div className="mt-4 max-w-xl space-y-3">
               <ProductImageUpload imageUrl={draft.headerImageUrl || undefined} bucket="banners"
                 onChange={(headerImageUrl) => setDraft({ ...draft, headerImageUrl })} />
@@ -310,7 +316,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
               {draft.headerImageUrl && <button type="button" className="text-sm font-medium text-blue-600"
                 onClick={() => setDraft({ ...draft, headerImageUrl: '' })}>Use default header image</button>}
             </div>
-          </div>
+          </div>}
           {tab === 'fresh' && (
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
               <h2 className="text-base font-semibold text-slate-900">Fresh choices</h2>
@@ -321,13 +327,22 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                     onChange={event => setDraft({ ...draft, freshTabs: { ...DEFAULT_FRESH_TABS, ...draft.freshTabs, [mode]: event.target.value } })} />
                 </Field>)}
               </div>
+              <p className="text-sm text-slate-600">Choice icons: upload a square 3D icon with a transparent background, 256 × 256 px PNG. The app shows it on a light gray tile; leave blank to keep the line icon.</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {FRESH_CHOICES.map(mode => <div key={mode} className="space-y-2">
+                  <ProductImageUpload small bucket="categories" label={`${freshTabTitle(draft.freshTabs, mode)} icon`} imageUrl={draft.freshTabImages?.[mode] || undefined}
+                    onChange={url => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: url } })} />
+                  {draft.freshTabImages?.[mode] && <button type="button" className="text-sm font-medium text-blue-600"
+                    onClick={() => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: '' } })}>Remove icon</button>}
+                </div>)}
+              </div>
             </div>
           )}
           {tab === 'festivals' && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
               <div className="max-w-2xl text-sm text-slate-600">
-                <p className="font-semibold text-slate-900">Festival sections</p>
-                <p className="mt-1">Manage puja, flowers, sweets, fruit, lights, decor, local shops and offers here.
+                <p className="font-semibold text-slate-900">Christmas cards &amp; sections</p>
+                <p className="mt-1">The first section contains the three white cards below your welcome banner. Edit each title, upload its image, and choose its products or categories. The row matches the welcome artwork’s bottom edge. Set its section colour when replacing the artwork.
                   Add missing sections to your draft, edit their products and order, then publish.
                   Existing sections and selections are preserved.</p>
                 <a className="mt-2 inline-block font-medium underline" href="/festival-greeting">Edit seasonal artwork and greeting</a>

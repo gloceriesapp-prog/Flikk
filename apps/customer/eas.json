@@ -36,6 +36,25 @@
         "SENTRY_ORG": "gloceries",
         "SENTRY_PROJECT": "customer-app"
       }
+    },
+    "demo": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "demo",
+      "env": {
+        "APP_ENV": "production",
+        "SENTRY_ORG": "gloceries",
+        "SENTRY_PROJECT": "customer-app",
+        "CUSTOMER_APP_VARIANT": "demo",
+        "CUSTOMER_UPDATE_CHANNEL": "demo",
+        "EXPO_PUBLIC_API_FOLLOW_METRO_HOST": "false",
+        "EXPO_PUBLIC_API_URL": "https://api.gloceries.com"
+      },
+      "developmentClient": false,
+      "ios": {
+        "simulator": false,
+        "buildConfiguration": "Release"
+      }
     }
   },
   "submit": {

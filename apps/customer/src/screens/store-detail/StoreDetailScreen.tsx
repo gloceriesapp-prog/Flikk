@@ -1,10 +1,15 @@
+import { useCatalogueName } from '../../features/language/content/useCatalogueName';
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { ScreenSkeleton } from '../../components/loading/ScreenSkeleton';
 // Store-only browsing: category names in the sidebar, matching subcategory
 // tiles above a paged product grid. Search and recommendations keep store scope.
 
 import { useEffect, useState } from 'react';
+import { useProductListLoading } from '../../components/media/useProductListLoading';
+import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ProductCard } from '../home/products/ProductCard';
@@ -23,11 +28,14 @@ import type { AppStackParamList } from '../../navigation/types';
 type Props = NativeStackScreenProps<AppStackParamList, 'StoreDetail'>;
 
 export function StoreDetailScreen({ navigation, route }: Props) {
+  useLanguageRender();
   return <StoreDetailContent key={route.params.storeId} navigation={navigation} route={route} />;
 }
 
 function StoreDetailContent({ navigation, route }: Props) {
+  useLanguageRender();
   const { storeId, storeName } = route.params;
+  const storeTitle = useCatalogueName('store', storeId, storeName);
   const emptyText = useCopy('store.empty.title');
   const [selectedId, setSelectedId] = useState('all');
   const [subcategory, setSubcategory] = useState('all');
@@ -53,6 +61,9 @@ function StoreDetailContent({ navigation, route }: Props) {
   const selectedCategory = categories.find(c => c.id === selectedId);
   const selectedSubcategory = subcategories.find(c => c.id === subcategory);
   const listIdentity = [selectedId, subcategory, query, vegOnly, dealsOnly, sort, priceRange].join('|');
+  const loading = useProductListLoading(visibleProducts, 2, () => {
+    if (catalog.hasNextPage && !catalog.isFetching && !catalog.isFetchNextPageError) void catalog.fetchNextPage({ cancelRefetch: false });
+  });
 
   return (
     <View className="flex-1 bg-white pt-safe">
@@ -63,7 +74,7 @@ function StoreDetailContent({ navigation, route }: Props) {
           icons against this screen's white header. */}
       <StatusBar style="dark" />
       <StoreDetailHeader
-        title={storeName}
+        title={storeTitle}
         onBack={() => navigation.goBack()}
         onSearch={() => setSearchOpen(true)}
       />
@@ -80,7 +91,7 @@ function StoreDetailContent({ navigation, route }: Props) {
             onBack={() => { setSearchOpen(false); setSearchText(''); setQuery(''); }}
             onSubmit={() => setQuery(searchText.trim())} />}
           {catalog.categoriesQuery.isError && <Pressable accessibilityRole="button" onPress={() => void catalog.categoriesQuery.refetch()} className="px-3 py-2">
-            <Text className="text-sm text-[#155DFC]">Couldn’t load store categories. Tap to retry.</Text>
+            <Text className="text-sm text-[#155DFC]">{translateUI("ui.a8da5487f50fb29b", undefined, "Couldn’t load store categories. Tap to retry.")}</Text>
           </Pressable>}
           {/* Fixed within this column — a sibling of the ScrollView below,
               not inside it, so it stays put while the product grid scrolls
@@ -113,11 +124,13 @@ function StoreDetailContent({ navigation, route }: Props) {
               key={listIdentity}
               onEndReached={() => { if (catalog.hasNextPage && !catalog.isFetching && !catalog.isFetchNextPageError) void catalog.fetchNextPage(); }}
               onEndReachedThreshold={0.4}
+              onViewableItemsChanged={loading.onViewableItemsChanged}
+              viewabilityConfig={loading.viewabilityConfig}
               data={visibleProducts}
               numColumns={2}
               ListFooterComponent={catalog.hasNextPage || catalog.isError ? (
                 <Pressable accessibilityRole="button" disabled={catalog.isFetching} onPress={() => { void (catalog.hasNextPage ? catalog.fetchNextPage() : catalog.refetch()); }} className="items-center py-4">
-                  <Text className="font-semibold text-[#155DFC]">{catalog.isFetching ? 'Loading…' : catalog.isError ? 'Try again' : 'Load more products'}</Text>
+                  <Text className="font-semibold text-[#155DFC]">{catalog.isFetching ? translateUI("ui.ba3bbbe10d8bef66", undefined, "Loading…") : catalog.isError ? translateUI("ui.d8b8392e2c542950", undefined, "Try again") : translateUI("ui.194a4b4728e0cb06", undefined, "Load more products")}</Text>
                 </Pressable>
               ) : null}
               keyExtractor={(product: Product) => product.id}
@@ -130,13 +143,13 @@ function StoreDetailContent({ navigation, route }: Props) {
                     <>
                       <StoreCategoryGrid categories={subcategories} title={selectedCategory?.label ?? 'Subcategories'}
                         selectedId={subcategory} onSelect={setSubcategory} />
-                      {catalog.subcategoriesQuery.isPending && <ScreenSkeleton layout="categories" rows={1} label="Loading subcategories" />}
+                      {catalog.subcategoriesQuery.isPending && <ScreenSkeleton layout="categories" rows={1} label={translateUI("ui.277fef9c27354b40", undefined, "Loading subcategories")} />}
                       {catalog.subcategoriesQuery.isError && <Pressable accessibilityRole="button" onPress={() => void catalog.subcategoriesQuery.refetch()} className="px-1 py-3">
-                        <Text className="text-sm text-[#155DFC]">Couldn’t load subcategories. Tap to retry.</Text>
+                        <Text className="text-sm text-[#155DFC]">{translateUI("ui.58ee6e83e80e1489", undefined, "Couldn’t load subcategories. Tap to retry.")}</Text>
                       </Pressable>}
                       <Pressable accessibilityRole="button" accessibilityState={{ selected: subcategory === 'all' }}
                         onPress={() => setSubcategory('all')} className="mb-4 self-start rounded-xl bg-[#F3F4F6] px-3 py-2">
-                        <Text className="text-[12px] font-semibold text-ink">All {selectedCategory?.label ?? 'products'}</Text>
+                        <Text className="text-[12px] font-semibold text-ink">{translateUI("ui.6b2fd69ca13afe82", undefined, "All ")}{selectedCategory?.label ?? 'products'}</Text>
                       </Pressable>
                     </>
                   )}
@@ -147,12 +160,14 @@ function StoreDetailContent({ navigation, route }: Props) {
               }
               ListEmptyComponent={
                 <View className="w-full items-center py-16">
-                  <>{catalog.isPending ? <ScreenSkeleton columns={2} label="Loading store products" /> : <Text className="text-sm text-ink/50">{catalog.isError ? 'Couldn’t load products.' : emptyText}</Text>}</>
+                  <>{catalog.isPending ? <ScreenSkeleton columns={2} label={translateUI("ui.3c5ac9e13c905fdc", undefined, "Loading store products")} /> : <Text className="text-sm text-ink/50">{catalog.isError ? translateUI("ui.252b99c4a76398a5", undefined, "Couldn’t load products.") : emptyText}</Text>}</>
                 </View>
               }
-              renderItem={({ item }: { item: Product }) => (
+              renderItem={({ item, index }: { item: Product; index: number }) => (
                 <View style={{ flex: 1, paddingHorizontal: 6, paddingBottom: 24 }}>
+                  <ImageRequestPriorityBoundary priority={loading.visibleIndices.has(index) ? 'high' : 'low'}>
                   <ProductCard product={item} widthClassName="w-full" showDiscountBadge />
+                  </ImageRequestPriorityBoundary>
                 </View>
               )}
             />

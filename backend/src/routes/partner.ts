@@ -1,12 +1,16 @@
 import { attachPartnerOrderStream } from '../partner/orderStream.js';
 import { cataloguePage, readCatalogue } from '../partner/catalogReads.js';
-import { storeItemTotal, toStoreOrder, withoutMarkup } from '../lib/customerPrice.js';
+import { toStoreOrder, withoutMarkup } from '../lib/customerPrice.js';
 import { PARTNER_ORDER_SELECT, ACTIVE_PARTNER_FILTER, readPartnerQueueDigest, actionablePartnerOrders, partnerOrderError } from '../partner/orders.js';
 import { validateStoreFields } from '../stores/validation.js';
 import { requireStoreAccess } from '../stores/access.js';
 import { storePublicImage } from '../media/publicImages.js';
 import { readPrivateDocument } from '../media/privateDocuments.js';
 import { readPage, cursorFilter, sendPage } from '../lib/cursorPagination.js';
+import { CURRENT_PAYOUT_ID, earnedTodayPaise, payoutOrders, payoutProofLink, payoutRows, storeMoneySummary } from '../partner/storeLedger.js';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID_RE.test(value);
 // Source: specs/02-partner-app/api.md — every query scoped to the caller's own store,
 // never trusting a store_id from the request body.
 //
@@ -38,8 +42,7 @@ import {
 import { requireActivePartner, requireApproved, requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { payoutAccountBudget, readPayoutAccount, writePayoutAccount } from '../lib/payoutAccount.js';
 import { validatePartnerUpi } from '../payouts/upiValidation.js';
-import { decodeImage, toWebp } from '../utils/image.js';
-import { round2 } from '../lib/pricing.js';
+import { decodeImage, toProductWebp } from '../utils/image.js';
 import { getStoreCommissionCard } from '../lib/commission.js';
 import { reverseGeocode } from '../lib/reverseGeocode.js';
 import { isValidFssaiFormat, isValidPanFormat } from '../lib/documentValidation.js';
@@ -53,12 +56,21 @@ async function ownStoreId(userId: string): Promise<string> {
   return (await requireStoreAccess(userId)).storeId;
 }
 
+// Express matches routes case-insensitively and ignores a trailing slash, so
+// the guard below must compare the same normalised form: otherwise
+// PUT /partner/Payout-Account or /partner/store/ reaches the owner-only
+// handler while skipping this check.
+export function normalisedRoutePath(path: string): string {
+  return path.toLowerCase().replace(/\/{2,}/g, '/').replace(/\/+$/, '') || '/';
+}
+
 // Managers can run the shop, but never edit its legal identity or payout destination.
 partnerRouter.use(async (req: AuthedRequest, _res, next) => {
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       const access = await requireStoreAccess(req.user!.id);
-      if (access.role !== 'owner' && (req.path.startsWith('/payout-account') || req.path === '/store-document-photo' || (req.path === '/store' && Object.keys(req.body ?? {}).some(key => key !== 'is_active')))) {
+      const path = normalisedRoutePath(req.path);
+      if (access.role !== 'owner' && (path.startsWith('/payout-account') || path === '/store-document-photo' || (path === '/store' && Object.keys(req.body ?? {}).some(key => key !== 'is_active')))) {
         throw new AppError(403, 'OWNER_REQUIRED', 'Only the store owner can change these details.');
       }
     }
@@ -399,8 +411,11 @@ partnerRouter.get('/payout-account', async (req: AuthedRequest, res, next) => {
 
 partnerRouter.put('/payout-account', payoutAccountBudget, async (req: AuthedRequest, res, next) => {
   try {
-    const storeId = await ownStoreId(req.user!.id);
-    res.json(await writePayoutAccount('stores', 'id', storeId, req.body, req.user!.id));
+    // Checked here too, not only in the router-wide guard: the payout
+    // destination is the one field a manager must never be able to change.
+    const access = await requireStoreAccess(req.user!.id);
+    if (access.role !== 'owner') throw new AppError(403, 'OWNER_REQUIRED', 'Only the store owner can change payout details.');
+    res.json(await writePayoutAccount('stores', 'id', access.storeId, req.body, req.user!.id));
   } catch (err) {
     next(err);
   }
@@ -460,6 +475,7 @@ partnerRouter.get('/stats/today', async (req: AuthedRequest, res, next) => {
       .from('orders')
       .select('status')
       .eq('store_id', storeId)
+      .or(actionablePartnerOrders).eq('checkout_payment_rejected', false)
       .gte('placed_at', start.toISOString())
       .lt('placed_at', end.toISOString());
     if (placedErr) throw placedErr;
@@ -469,18 +485,11 @@ partnerRouter.get('/stats/today', async (req: AuthedRequest, res, next) => {
       ['placed', 'packed', 'out_for_delivery'].includes(o.status),
     ).length;
 
-    const { data: deliveredToday, error: deliveredErr } = await supabase
-      .from('orders')
-      .select('item_total, store_item_total, commission_amount')
-      .eq('store_id', storeId)
-      .eq('status', 'delivered')
-      .gte('delivered_at', start.toISOString())
-      .lt('delivered_at', end.toISOString());
-    if (deliveredErr) throw deliveredErr;
+    // Store ledger earnings for orders delivered today (paise, server-made).
+    const earningTodayPaise = await earnedTodayPaise(storeId, start.toISOString(), end.toISOString());
+    const earningToday = earningTodayPaise / 100;
 
-    const earningToday = round2((deliveredToday ?? []).reduce((sum, o) => sum + (storeItemTotal(o) - o.commission_amount), 0));
-
-    res.json({ ordersToday, pendingToday, earningToday });
+    res.json({ ordersToday, pendingToday, earningToday, earningTodayPaise });
   } catch (err) {
     next(err);
   }
@@ -647,7 +656,7 @@ partnerRouter.post('/product-photo', async (req: AuthedRequest, res, next) => {
     if (!base64) throw new AppError(400, 'MISSING_FIELDS', 'base64 is required.');
 
     const storeId = await ownStoreId(req.user!.id);
-    const webpBuffer = await toWebp(decodeImage(base64));
+    const webpBuffer = await toProductWebp(decodeImage(base64));
     const asset = await storePublicImage({ folder: 'products', bytes: webpBuffer, scope: storeId, uploadedBy: req.user!.id });
     res.status(201).json(asset);
   } catch (err) {
@@ -890,79 +899,50 @@ partnerRouter.get('/commission', async (req: AuthedRequest, res, next) => {
   }
 });
 
+// Daily payouts from the store ledger (partner/storeLedger.ts). The first page
+// opens with the not-yet-paid balance; every paid row carries its UTR and a
+// payment screenshot the owner can open.
 partnerRouter.get('/payouts', async (req: AuthedRequest, res, next) => {
   try {
     const storeId = await ownStoreId(req.user!.id);
-    const page = readPage(req, `partner-payouts:${storeId}`, 'date');
-    let query = supabase.from('payouts').select('id, store_id, week_start, week_end, gross_amount, commission_deducted, net_payout, status, paid_at, utr, payment_mode, payment_note').eq('store_id', storeId);
-    if (page.cursor) query = query.or(cursorFilter('week_start', page.cursor));
-    const { data, error } = await query.order('week_start', { ascending: false }).order('id', { ascending: false }).limit(page.limit + 1);
-    if (error) throw error;
-
-    // One bounded RPC replaces one network count request per payout.
-    const { data: counts, error: countError } = await supabase.rpc('partner_payout_counts', { p_store: storeId, p_ids: (data ?? []).map(p => p.id) });
-    if (countError) throw countError;
-    const byId = new Map((counts ?? []).map((row: { id: string; order_count: number }) => [row.id, Number(row.order_count)]));
-    // utr/paymentMode/paidAt per PAYOUTS.md (snake_case originals kept for older app builds).
-    const withOrderCounts = (data ?? []).map(payout => ({ ...payout, order_count: byId.get(payout.id) ?? 0, paymentMode: payout.payment_mode, paidAt: payout.paid_at }));
-
-    sendPage(res, withOrderCounts, page, 'week_start');
+    const page = readPage(req, `partner-ledger-payouts:${storeId}`);
+    sendPage(res, await payoutRows(storeId, page.limit, page.cursor), page, 'coversUntil');
   } catch (err) {
     next(err);
   }
 });
 
-// Real order-by-order commission breakdown for one settlement — every
-// figure on payouts (gross_amount/commission_deducted/net_payout) is
-// jobs/weeklyPayouts.ts's own SUM across exactly the delivered orders in
-// that store's week_start..week_end window; this re-runs the same real
-// query scoped to those same bounds instead of ever inventing a synthetic
-// split (data.ts's own former buildOrderLines placeholder divided the
-// total evenly across a fake order count — never what an owner actually
-// earned per order). Scoped to the caller's own store via ownStoreId, and
-// the payout row itself must also belong to that store — a store owner
-// guessing another store's payout id gets a 404, not someone else's
-// commission breakdown.
+partnerRouter.get('/earnings/summary', async (req: AuthedRequest, res, next) => {
+  try {
+    const storeId = await ownStoreId(req.user!.id);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(await storeMoneySummary(storeId));
+  } catch (err) {
+    next(err);
+  }
+});
+
+partnerRouter.get('/payouts/:id/proof', async (req: AuthedRequest, res, next) => {
+  try {
+    const storeId = await ownStoreId(req.user!.id);
+    if (!isUuid(req.params.id) || req.params.id === CURRENT_PAYOUT_ID) throw new AppError(404, 'PAYOUT_NOT_FOUND', 'No payout with that id for this store.');
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ url: await payoutProofLink(storeId, req.params.id) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Orders a payout covers, each with gross, commission, taxes and net in paise
+// (rupee fields kept for older app builds). Scoped to the caller's store: a
+// guessed id of another store's payout is a 404.
 partnerRouter.get('/payouts/:id/orders', async (req: AuthedRequest, res, next) => {
   try {
     const storeId = await ownStoreId(req.user!.id);
-    const { data: payout, error: payoutErr } = await supabase
-      .from('payouts')
-      .select('id, store_id, week_start, week_end, net_payout')
-      .eq('id', req.params.id)
-      .eq('store_id', storeId)
-      .single();
-    if (payoutErr || !payout) throw new AppError(404, 'PAYOUT_NOT_FOUND', 'No payout with that id for this store.');
-
-    // week_start/week_end are IST calendar dates (plain `date` columns,
-    // weeklyPayouts.ts's own note) — delivered_at is a real timestamptz,
-    // so the end bound must be exclusive of the NEXT day's start, not a
-    // same-day upper bound that would silently drop that day's own
-    // deliveries.
-    const page = readPage(req, `payout-orders:${storeId}:${payout.id}`);
-    let query = supabase
-      .from('orders')
-      .select('id, order_number, item_total, store_item_total, commission_amount, delivered_at')
-      .eq('store_id', storeId)
-      .eq('status', 'delivered')
-      .gte('delivered_at', `${payout.week_start}T00:00:00+05:30`)
-      .lt('delivered_at', `${payout.week_end}T00:00:00+05:30`)
-;
-    if (page.cursor) query = query.or(cursorFilter('delivered_at', page.cursor));
-    const { data: orders, error: ordersErr } = await query.order('delivered_at', { ascending: false }).order('id', { ascending: false }).limit(page.limit + 1);
-    if (ordersErr) throw ordersErr;
-
-    const { data: counts, error: countError } = await supabase.rpc('partner_payout_counts', { p_store: storeId, p_ids: [payout.id] });
-    if (countError) throw countError;
-    sendPage(res, (orders ?? []).map(o => ({
-      id: o.id, orderNumber: o.order_number, deliveredAt: o.delivered_at,
-      grossAmount: storeItemTotal(o), commissionAmount: o.commission_amount,
-      netAmount: storeItemTotal(o) - o.commission_amount,
-      // The rate this order was actually charged at (rates can change, so
-      // this comes from the order's own amounts, not today's rate).
-      commissionRate: storeItemTotal(o) > 0 ? Math.round((Number(o.commission_amount) / storeItemTotal(o)) * 10000) / 10000 : 0,
-    })), page, 'deliveredAt', { summary: { netTotal: Number(payout.net_payout), orderCount: Number(counts?.[0]?.order_count ?? 0) } });
-
+    if (!isUuid(req.params.id)) throw new AppError(404, 'PAYOUT_NOT_FOUND', 'No payout with that id for this store.');
+    const { items, summary } = await payoutOrders(storeId, req.params.id);
+    if (req.query.page === '1') res.json({ items, nextCursor: null, summary });
+    else res.json(items);
   } catch (err) {
     next(err);
   }

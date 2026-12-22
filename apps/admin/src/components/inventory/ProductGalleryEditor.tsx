@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ImagePlus, X } from '@/components/icons';
+import { useProductPhotoCrop } from './photo-crop/useProductPhotoCrop';
 import { MAX_EXTRA_IMAGES } from '@/lib/productValidation';
 import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 
@@ -16,9 +17,13 @@ export function ProductGalleryEditor({
   onUploadingChange,
   statusBadge,
   preserveOriginal = false,
+  removeGeminiWatermark = false,
   onPhotoUploaded,
+  existingProductId,
 }: {
+  existingProductId?: string;
   preserveOriginal?: boolean;
+  removeGeminiWatermark?: boolean;
   onPhotoUploaded?: (photo: UploadedPhoto) => void;
   urls: string[];
   hasCover: boolean;
@@ -30,9 +35,13 @@ export function ProductGalleryEditor({
   onUpload: (photos: UploadedPhoto[], replaceCover: boolean) => void;
   onUploadingChange: (uploading: boolean) => void;
 }) {
+  const { preparePhotos, cropDialog, processingNotice } = useProductPhotoCrop(removeGeminiWatermark);
+  const [preparing, setPreparing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const replaceCoverOnPick = useRef(false);
   const inFlight = useRef(false);
+  const sourceRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => sourceRequest.current?.abort(), []);
   const [remaining, setRemaining] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const available = MAX_EXTRA_IMAGES - urls.length + (hasCover ? 0 : 1);
@@ -45,8 +54,35 @@ export function ProductGalleryEditor({
   async function uploadBatch(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
+    await uploadFiles(files, replaceCoverOnPick.current);
+  }
+
+  async function cleanCurrentPhoto() {
+    if (inFlight.current || !existingProductId) return;
+    // Disable the form during the read-only download as well as cleanup.
+    inFlight.current = true; setPreparing(true); onUploadingChange(true); setErrors([]);
+    const operation = new AbortController();
+    sourceRequest.current = operation;
+    let file: File;
+    try {
+      const response = await fetch(`/api/product-images/source?productId=${encodeURIComponent(existingProductId)}`, { cache: 'no-store', signal: operation.signal });
+      if (!response.ok) throw new Error((await response.json()).error ?? 'Could not load the photo.');
+      const blob = await response.blob();
+      operation.signal.throwIfAborted();
+      file = new File([blob], 'saved-product-photo.webp', { type: blob.type });
+    } catch (error) {
+      if (!operation.signal.aborted) setErrors([error instanceof Error ? error.message : 'Could not load the photo.']);
+      return;
+    } finally {
+      inFlight.current = false; setPreparing(false); onUploadingChange(false);
+      if (sourceRequest.current === operation) sourceRequest.current = null;
+    }
+    await uploadFiles([file], true, true);
+  }
+
+  async function uploadFiles(selected: File[], replaceCover: boolean, requireCleanup = false) {
+    let files = selected;
     if (inFlight.current || !files.length) return;
-    const replaceCover = replaceCoverOnPick.current;
     const capacity = available + Number(replaceCover && hasCover);
     if (files.length > capacity) {
       setErrors([`Choose up to ${capacity} photo${capacity === 1 ? '' : 's'}, or remove existing gallery photos to make room.`]);
@@ -55,7 +91,7 @@ export function ProductGalleryEditor({
 
     inFlight.current = true;
     setErrors([]);
-    setRemaining(files.length);
+    setPreparing(true);
     onUploadingChange(true);
     const upload = async (file: File) => {
       const photo = await uploadPhoto(file, 'product-images');
@@ -65,6 +101,11 @@ export function ProductGalleryEditor({
     const photos: UploadedPhoto[] = [];
     const failures: string[] = [];
     try {
+      const adjusted = await preparePhotos(files, requireCleanup);
+      if (!adjusted) return;
+      files = adjusted;
+      setPreparing(false);
+      setRemaining(files.length);
       const hasDesignatedCover = replaceCover || !hasCover;
       if (hasDesignatedCover) {
         const cover = files[0]!;
@@ -92,8 +133,11 @@ export function ProductGalleryEditor({
       }
       if (photos.length) onUpload(photos, replaceCover);
       setErrors(failures);
+    } catch (failure) {
+      setErrors([failure instanceof Error ? failure.message : 'Image preparation failed. No image was uploaded.']);
     } finally {
       inFlight.current = false;
+      setPreparing(false);
       setRemaining(0);
       onUploadingChange(false);
     }
@@ -108,9 +152,15 @@ export function ProductGalleryEditor({
 
   return (
     <div className="flex flex-col gap-2">
+      {cropDialog}
+      {processingNotice && <p role="status" className="text-xs text-muted">{processingNotice}</p>}
+      {existingProductId && hasCover && removeGeminiWatermark && <button type="button" onClick={cleanCurrentPhoto}
+        disabled={preparing || remaining > 0} className="self-start rounded-xl border border-brand px-3 py-2 text-xs font-semibold text-brand disabled:opacity-50">
+        Clean current photo
+      </button>}
       {coverFields && (
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => choosePhotos(true)} disabled={remaining > 0}
+          <button type="button" onClick={() => choosePhotos(true)} disabled={preparing || remaining > 0}
             aria-label="Select main product image and gallery photos"
             className="relative flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border border-border bg-accent text-muted disabled:opacity-60">
             {coverUrl ? (
@@ -175,7 +225,7 @@ export function ProductGalleryEditor({
           </div>
         ))}
         {available > 0 && (
-          <button type="button" onClick={() => choosePhotos(false)} disabled={remaining > 0}
+          <button type="button" onClick={() => choosePhotos(false)} disabled={preparing || remaining > 0}
             className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-2xl border border-border bg-accent text-muted disabled:opacity-60">
             <ImagePlus size={20} />
             <span className="text-[10px] font-medium">Add photos</span>

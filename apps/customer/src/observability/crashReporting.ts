@@ -12,7 +12,8 @@ const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 // navigation breadcrumbs. Registered with the real NavigationContainer ref in
 // RootNavigator once the container is ready (navigationIntegration
 // .registerNavigationContainer). Exported so that wiring stays in one place.
-export const navigationIntegration = Sentry.reactNavigationIntegration();
+// Time to initial display on every screen; Home also records full display.
+export const navigationIntegration = Sentry.reactNavigationIntegration({ enableTimeToInitialDisplay: true });
 
 Sentry.init({
   dsn,

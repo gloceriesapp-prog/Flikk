@@ -3,13 +3,13 @@
 // so the endpoint and the admin preview give identical answers.
 //
 // Pipeline: slot list -> modifiers (config order, later wins) -> dedupe ->
-// data checks with ordered backups -> at most 4 unique cards.
+// data checks with ordered backups -> at most 5 unique cards.
 import { IMAGE_SLOTS, ITEM_FACTS } from './catalog.js';
 import { formatIstMinute, inWindow, istClock, type IstClock } from './istClock.js';
 import { fill } from './placeholders.js';
 import { EMPTY_STAT, type Availability, type CardId, type FestivalInput, type GridCard, type HeroId, type ItemConfig, type ItemId, type ProductPeek, type SlotRule, type Stat, type TodayGrid, type TodayGridConfig, type TraceRow, type UserSummary } from './types.js';
 
-export const MAX_CARDS = 4;
+export const MAX_CARDS = 5;
 export const HERO_PRODUCTS = IMAGE_SLOTS.hero;
 const MIN_ITEMS = 3;
 const FALLBACK_HERO: HeroId = 'fruits-vegetables';
@@ -95,7 +95,7 @@ export function renderTag(item: ItemConfig, stat: Stat, a: Availability): string
 }
 
 // Only explicit custom artwork can appear on the grid. Picked hero slides
-// retain live stock and name, with optional hero-only display pricing.
+// retain live stock and name, using the same live prices as checkout.
 export function pickedSlots(item: ItemConfig, a: Availability, slots: number): ProductPeek[] {
   if (item.images.mode !== 'picked') return [];
   const photos = item.images.photos ?? {};
@@ -103,8 +103,7 @@ export function pickedSlots(item: ItemConfig, a: Availability, slots: number): P
     .flatMap(id => {
       const product = a.products[id];
       if (!product) return [];
-      const display = item.images.mode === 'picked' ? item.images.displayPrices?.[id] : undefined;
-      return [{ ...product, price: display?.price ?? product.price, mrp: display?.mrp ?? product.mrp, imageUrl: photos[id] ?? '' }];
+      return [{ ...product, imageUrl: photos[id] ?? '' }];
     })
     .filter(p => p.imageUrl)
     .slice(0, slots);
@@ -157,12 +156,30 @@ export function applyModifiers(base: CardId[], clock: IstClock, now: Date, user:
   return { cards, notes };
 }
 
-// Next instant the grid can change on its own (a slot edge).
+// Next published slot or modifier boundary, always evaluated in India time.
 export function nextChangeAt(now: Date, config: TodayGridConfig): Date {
   const clock = istClock(now);
   const edges = new Set(config.slots.flatMap(slot => [slot.from, slot.to]).map(m => m % 1440));
+  const modifiers = config.modifiers;
+  const midnight = new Date(Date.parse(`${clock.date}T00:00:00+05:30`) + 86_400_000);
+  const tomorrow = istClock(midnight);
+  const monthActive = (day: number) => day >= modifiers.monthStart.fromDay && day <= modifiers.monthStart.toDay;
+  if (modifiers.monthStart.on && monthActive(clock.dayOfMonth) !== monthActive(tomorrow.dayOfMonth)) edges.add(0);
+  if (modifiers.weekendParty.on && modifiers.weekendParty.days.includes(clock.weekday)) {
+    if (clock.minute < modifiers.weekendParty.fromMinute) edges.add(modifiers.weekendParty.fromMinute);
+    else if (modifiers.weekendParty.fromMinute > 0 || !modifiers.weekendParty.days.includes(tomorrow.weekday)) edges.add(0);
+  }
+  if (modifiers.weekendParty.on && modifiers.weekendParty.fromMinute === 0 &&
+    modifiers.weekendParty.days.includes(clock.weekday) !== modifiers.weekendParty.days.includes(tomorrow.weekday)) edges.add(0);
+  const rainy = rainOn(config, now);
+  if (rainy) {
+    if (clock.minute < modifiers.rain.fromMinute) edges.add(modifiers.rain.fromMinute);
+    else if (modifiers.rain.fromMinute > 0) edges.add(0);
+  }
   const minutes = Math.min(...[...edges].map(edge => (edge - clock.minute + 1440) % 1440 || 1440));
-  return new Date(now.getTime() - (now.getTime() % 60_000) + minutes * 60_000);
+  const boundary = now.getTime() - (now.getTime() % 60_000) + minutes * 60_000;
+  const rainExpiry = rainy && modifiers.rain.until ? Date.parse(modifiers.rain.until) : Infinity;
+  return new Date(Math.min(boundary, rainExpiry));
 }
 
 // ---- the grid ------------------------------------------------------------
@@ -213,6 +230,12 @@ export function buildTodayGrid({ now, user, availability: a, config, festival }:
       trace.set(id, { ...trace.get(id)!, status: 'replaced', reason: `${trace.get(id)?.reason ?? 'no data'}; replaced by ${replacement}` });
       note({ id: replacement, status: 'backup', reason: `backup for ${id}`, position: shown.length });
     }
+  }
+  // Preserve the scheduled order, then fill remaining boxes from eligible backups.
+  // Use the same stock, visibility and customer checks as scheduled cards.
+  for (const id of backups) {
+    if (shown.length >= MAX_CARDS) break;
+    if (attempt(id)) note({ id, status: 'backup', reason: 'fills remaining grid space', position: shown.length });
   }
   for (const id of Object.keys(config.items) as ItemId[]) {
     if (ITEM_FACTS[id].type === 'hero') { note({ id, status: 'not-in-slot', reason: `hero for another slot (this slot: ${slot.hero})` }); continue; }

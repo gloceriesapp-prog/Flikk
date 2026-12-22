@@ -1,7 +1,9 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Search stays still while product names roll through a clipped viewport.
 // Pause off-screen/in the background and respect reduced-motion settings.
 import { useEffect } from 'react';
-import { AppState, Text, View, useWindowDimensions } from 'react-native';
+import { AppState, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   cancelAnimation,
@@ -19,6 +21,7 @@ const ROTATE_INTERVAL_MS = 2600;
 const SLIDE_DURATION_MS = 420;
 
 export function RotatingSearchHint() {
+  useLanguageRender();
   const translateY = useSharedValue(0);
   const isFocused = useIsFocused();
   const reduceMotion = useReducedMotion();
@@ -73,7 +76,7 @@ export function RotatingSearchHint() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Text className="text-base font-medium text-ink/55" style={{ lineHeight: LINE_HEIGHT, includeFontPadding: false }}>Search</Text>
+      <Text className="text-base font-medium text-ink/55" style={{ lineHeight: LINE_HEIGHT, includeFontPadding: false }}>{translateUI("ui.49c266baaaa70981", undefined, "Search")}</Text>
       <View className="flex-1" style={{ height: itemHeight, overflow: 'hidden' }}>
         <Animated.View style={animatedStyle}>
           {LOOP_HINTS.map((hint, index) => (

@@ -1,0 +1,19 @@
+{
+  "_note": "Brand prefixes kept in English inside Kannada product titles (rule: brand names stay English). Products with a brand_id use brands.name first; this list covers the rest. Longest match wins, case-insensitive. Add new brands here.",
+  "brands": [
+    "1 TO 3", "707", "7UP", "A One Kitchen", "A One Sweets", "Aashirvaad", "Aathmik", "Act II", "Active Wheel", "Ajantha's", "Ajay",
+    "All Out", "Amrutanjan", "Amruthanjan", "Amrutha", "Amul", "Aquajal", "Ariel", "Aruna A-1", "Aruna", "AXE", "Axe", "BAKERS",
+    "Bambind", "Bambino", "Bauli", "Beardo", "Bingo!", "Bisk Farm", "Bisleri", "Bitezz", "Blue Flame", "Bon", "Bonfire", "Boost",
+    "Bounty", "Britannia", "BRU", "Cadbury Dairy Milk Silk", "Cadbury Dairy Milk", "Cadbury", "Campa", "Campco", "Casio", "Chandu",
+    "Chef's Basket", "Ching's Secret", "Ching’s", "Chings", "Clean & Clear", "Clinic Plus", "Coca Cola", "Colgate", "Comfort",
+    "Cothas Bon Bon", "Cothas", "Daawat", "Dabur", "Dazller", "Dazzler", "Deccan Rose", "Dermi Cool", "Dettol", "Diet Coke", "Domex",
+    "DOMS", "Dove", "Drools", "Eastern", "Elite", "EMUNAH", "Eno", "Everest", "Exo", "Fanta", "Fevi kwik", "Fevibond", "Fevicol",
+    "Flex Kwik", "Fortune", "Freedom", "Garnier", "Godrej Ninja", "Gold Winner", "GRB", "Green Cairo", "Halli", "Hauser", "Hellmann’s",
+    "Himalaya", "HIT", "Horlicks", "India Gate", "Jabsons", "Jalani", "Johnson's", "Kapiva", "Kellogg’s", "Kellogg's", "Keya", "Kinder",
+    "Kinley", "Kissan", "Knorr", "Kohinoor", "Kwality", "Lakme", "Levista", "Listerine", "M-Seal", "Maggi", "Mattel", "Maxo", "Medimix",
+    "Milky Mist", "MOM", "MTR", "Nandini", "Nestle", "Nutritius", "Oleev Kitchen", "Parishuddha", "Parle Platina", "Parle", "Pedigree",
+    "PRAN", "Pringles", "Quickees", "Real", "Red Bull", "RK", "S.R.R", "Schweppes", "Shills Professional", "Shree", "Smith & Jones",
+    "Snapin", "Snickers", "Spinz", "Sprite", "Sri Soorya", "SS", "Sunfeast", "Sunrich", "Supreme's", "Surf Excel", "Surya",
+    "Swiss Beauty", "TATA", "Teju", "Tide", "Tyson", "Ujjwala", "Vicks", "Vim", "Wesco", "Whiskas", "Wild Stone", "Winkies"
+  ]
+}

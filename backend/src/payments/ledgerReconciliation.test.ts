@@ -1,0 +1,17 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { AppError } from '../lib/errors.js';
+const m=vi.hoisted(()=>({rpc:vi.fn(),list:vi.fn(),order:vi.fn(),record:vi.fn(),update:vi.fn(),target:vi.fn(),recover:vi.fn(),validate:vi.fn(),settle:vi.fn()}));
+vi.mock('../db/supabase.js',()=>({supabase:{rpc:m.rpc,from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{total:30},error:null}),single:async()=>({data:{provider_payment_id:'pay_one'},error:null})};return q;}}}));
+vi.mock('./razorpayClient.js',()=>({paymentsConfigured:true,listProviderPayments:m.list,getProviderOrder:m.order}));
+vi.mock('./captureInbox.js',()=>({recordCapture:m.record,updateCapture:m.update}));
+vi.mock('./webhook.js',()=>({resolveCheckoutTarget:m.target}));
+vi.mock('./recovery.js',()=>({paymentTarget:()=>({kind:'order',id:'target',table:'orders'}),recoverProviderOrder:m.recover}));
+vi.mock('./validateCapturedPayment.js',()=>({validateCapturedPayment:m.validate}));
+vi.mock('./settleCheckoutPayment.js',()=>({settleCheckoutPayment:m.settle}));
+import { runPaymentReconciliation } from './ledgerReconciliation.js';
+beforeEach(()=>{vi.resetAllMocks();m.rpc.mockImplementation(async name=>({data:name==='claim_payment_ledger_page'?{from:1,to:2,offset:0,token:'lease'}:true,error:null}));m.list.mockResolvedValue([{id:'pay_one',order_id:'order_one',amount:3000,currency:'INR',captured:true,status:'captured'}]);m.order.mockResolvedValue({id:'order_one'});m.target.mockResolvedValue({orderId:'target'});m.recover.mockResolvedValue({id:'order_one'});m.validate.mockResolvedValue(3000);m.settle.mockResolvedValue(true);});
+it('settles only revalidated captures and checkpoints a fully processed page',async()=>{await runPaymentReconciliation();expect(m.validate).toHaveBeenCalledWith({orderId:'target'},'pay_one','order_one');expect(m.settle).toHaveBeenCalledWith({orderId:'target'},'pay_one',3000,'INR','order_one');expect(m.rpc).toHaveBeenCalledWith('finish_payment_ledger_page',{p_token:'lease',p_offset:0,p_count:1});});
+it('keeps unmatched captured money visible without creating or confirming an order',async()=>{m.target.mockResolvedValue(null);await runPaymentReconciliation();expect(m.record).toHaveBeenCalledTimes(1);expect(m.settle).not.toHaveBeenCalled();expect(m.update).not.toHaveBeenCalled();});
+it('does not advance after provider failure, preserving restart recovery',async()=>{m.order.mockRejectedValue(new Error('provider down'));await expect(runPaymentReconciliation()).rejects.toThrow('provider down');expect(m.rpc.mock.calls.some(([name])=>name==='finish_payment_ledger_page')).toBe(false);});
+it('escalates mismatched capture rather than accepting it',async()=>{m.validate.mockRejectedValue(new AppError(409,'PAYMENT_MISMATCH','Mismatch'));await runPaymentReconciliation();expect(m.settle).not.toHaveBeenCalled();expect(m.update).toHaveBeenCalledWith('pay_one','review','capture_mismatch');});
+it('stops if another worker holds the lease',async()=>{m.rpc.mockResolvedValue({data:null,error:null});await runPaymentReconciliation();expect(m.list).not.toHaveBeenCalled();});

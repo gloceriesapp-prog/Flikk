@@ -1,3 +1,6 @@
+import { recommendationInStock } from './recommendationInStock';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Full-screen "You might also like" grid — opened by ForgotToAddSection's
 // own "See all" bar. Same real catalog feed and cart-exclusion rule that
 // section already uses (useEverydayEssentials, filtered against
@@ -21,13 +24,15 @@
 // grid content below that strip is still a plain white sheet (rounded top
 // corners) — only the header band above it is blurred-through.
 
+import { useState } from 'react';
 import { BlurView } from 'expo-blur';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/AppIcon';
 import { ProductCard } from '../../home/products/ProductCard';
-import { useEverydayEssentials } from '../../home/everyday-essentials/useEverydayEssentials';
+import { useCartRecommendationProducts } from './useCartRecommendationProducts';
 import type { Product } from '../../home/products/types';
 
 const GRID_SIZE = 15;
@@ -52,21 +57,24 @@ function dedupeById(products: Product[]): Product[] {
 }
 
 export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
-  const { data: catalog = [] } = useEverydayEssentials();
-  const candidates = dedupeById(catalog.filter((product) => !cartItemIds.includes(product.id))).slice(0, GRID_SIZE);
+  useLanguageRender();
+  const { data: catalog = [] } = useCartRecommendationProducts();
+  const [excludedIds] = useState(() => new Set(cartItemIds));
+  const candidates = dedupeById(catalog.filter((product) => recommendationInStock(product) && !excludedIds.has(product.id))).slice(0, GRID_SIZE);
   const insets = useSafeAreaInsets();
   const topStripHeight = insets.top + TOP_STRIP_EXTRA_HEIGHT;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1">
+      {/* A Modal is its own native root: card photo swipes need a gesture root here. */}
+      <GestureHandlerRootView className="flex-1">
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: topStripHeight }]}>
           <BlurView intensity={40} tint="dark" style={StyleSheet.absoluteFill} />
           <View className="absolute inset-0 bg-black/10" />
         </View>
 
         <View style={{ height: topStripHeight }} className="items-center justify-end pb-3">
-          <Pressable accessibilityRole="button" accessibilityLabel="Close"
+          <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.7d9eb7acb13e2462", undefined, "Close")}
             onPress={onClose}
             hitSlop={10}
             className="h-11 w-11 items-center justify-center rounded-full bg-black/70"
@@ -77,16 +85,16 @@ export function ForgotToAddModal({ visible, cartItemIds, onClose }: Props) {
 
         <View className="flex-1 bg-white">
           <ScrollView contentContainerClassName="px-5 pb-10 pt-5">
-            <Text className="mb-4 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>You might also need</Text>
+            <Text className="mb-4 pt-6 pb-3 font-bold tracking-tight text-ink/90" accessibilityRole="header" style={{ fontSize: Platform.OS === 'ios' ? 18 : 17 }}>{translateUI("ui.9cc88a845ccc9ea5", undefined, "You might also need")}</Text>
 
             <View className="flex-row flex-wrap gap-x-2.5 gap-y-5">
               {candidates.map((product) => (
-                <ProductCard key={product.id} product={product} widthClassName={CARD_WIDTH} showDiscountBadge />
+                <ProductCard key={product.id} product={product} widthClassName={CARD_WIDTH} cartPreview />
               ))}
             </View>
           </ScrollView>
         </View>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

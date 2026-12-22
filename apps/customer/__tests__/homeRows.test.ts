@@ -74,11 +74,11 @@ it('uses the requested Home order with the old API and respects the order from t
 
   const legacy = resolveAllTabSections(old);
   expect(legacy.map((section) => section.key)).toEqual([
-    'quick-categories', 'everyday-dairy', 'custom-udupipicks', 'category-sections',
+    'quick-categories', 'everyday-dairy', 'custom-udupipicks', 'category-sections', 'new-for-you',
     'everyday-essentials', 'nearby-stores', 'deals-for-you', 'price-drops', 'brand-footer',
   ]);
   expect(legacy.find((section) => section.key === 'custom-udupipicks')?.displayLayout).toBe('horizontal');
   expect(legacy.find((section) => section.key === 'everyday-essentials')?.title).toBe('Daily Essentials');
   const updated = old.map((section) => ({ ...section, displayLayout: null }));
-  expect(resolveAllTabSections(updated)).toEqual(updated.filter((section) => section.enabled));
+  expect(resolveAllTabSections(updated).filter(section => section.key !== 'new-for-you')).toEqual(updated.filter((section) => section.enabled));
 });

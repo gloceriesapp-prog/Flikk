@@ -1,0 +1,295 @@
+'use client';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import LocationModal from '@/components/location/LocationModal';
+import { SITE } from '@/lib/seo/config';
+import { checkServiceability } from '@/lib/serviceability';
+import { commerceApi } from '../api';
+import { useWebCart } from '../CommerceProvider';
+import { useWebSession } from '../auth/WebSessionProvider';
+import { LoginDialog } from './LoginDialog';
+import { AccountIcon, CartIcon, ChevronIcon, SearchIcon } from './HeaderIcons';
+import './header.css';
+interface Pin {
+  lat: number;
+  lng: number;
+}
+export function CommerceHeader({ promptLocation = true }: { promptLocation?: boolean }) {
+  const router = useRouter(),
+    cart = useWebCart(),
+    session = useWebSession();
+  const [location, setLocation] = useState('Select delivery location'),
+    [pin, setPin] = useState<Pin | null>(null),
+    [picker, setPicker] = useState(false),
+    [serviceable, setServiceable] = useState<boolean | null>(null),
+    [minutes, setMinutes] = useState<number | null>(null),
+    [search, setSearch] = useState(''),
+    [login, setLogin] = useState(false),
+    [menu, setMenu] = useState(false),
+    [signingOut, setSigningOut] = useState(false),
+    [accountError, setAccountError] = useState('');
+  const accountRef = useRef<HTMLDivElement>(null),
+    accountButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const restore = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('gloceries_user_coords') ?? 'null');
+        if (
+          stored &&
+          Number.isFinite(stored.lat) &&
+          Number.isFinite(stored.lng) &&
+          Math.abs(stored.lat) <= 90 &&
+          Math.abs(stored.lng) <= 180
+        ) {
+          setPin((current) =>
+            current?.lat === stored.lat && current?.lng === stored.lng ? current : stored,
+          );
+          setLocation(localStorage.getItem('gloceries_user_location') || 'Your delivery location');
+        } else {
+          setPin(null);
+          setLocation('Select delivery location');
+        }
+      } catch {
+        setPin(null);
+      }
+    };
+    restore();
+    window.addEventListener('gloceries:location-changed', restore);
+    const sync = (event: StorageEvent) => {
+      if (event.key === 'gloceries_user_coords' || event.key === 'gloceries_user_location')
+        restore();
+    };
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('gloceries:location-changed', restore);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+  useEffect(() => {
+    if (!pin) return;
+    let active = true;
+    checkServiceability(pin.lat, pin.lng).then((result) => {
+      if (active) setServiceable(result?.serviceable ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [pin]);
+  useEffect(() => {
+    const controller = new AbortController();
+    commerceApi<{ estimatedDeliveryMinutes: number }>('/delivery-settings', {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (Number.isFinite(data.estimatedDeliveryMinutes) && data.estimatedDeliveryMinutes > 0)
+          setMinutes(Math.round(data.estimatedDeliveryMinutes));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (event: PointerEvent) => {
+      if (!accountRef.current?.contains(event.target as Node)) setMenu(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenu(false);
+        accountButton.current?.focus();
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        const items = Array.from(
+          accountRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ??
+            [],
+        );
+        if (!items.length) return;
+        event.preventDefault();
+        const current = items.indexOf(document.activeElement as HTMLElement);
+        const next =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? items.length - 1
+              : event.key === 'ArrowDown'
+                ? (current + 1) % items.length
+                : current <= 0
+                  ? items.length - 1
+                  : current - 1;
+        items[next]?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [menu]);
+  const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+  const deliveryTitle = !pin
+    ? 'Delivery to your door'
+    : serviceable === false
+      ? 'Outside delivery area'
+      : serviceable === true && minutes
+        ? `Delivery in about ${minutes} minutes`
+        : serviceable === true
+          ? 'Delivery available'
+          : 'Check delivery location';
+  function find(event: FormEvent) {
+    event.preventDefault();
+    const query = search.trim();
+    router.push(query ? `/shop?q=${encodeURIComponent(query)}` : '/shop');
+  }
+  async function logout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setAccountError('');
+    try {
+      await session.signOut();
+      setMenu(false);
+    } catch {
+      setAccountError('Could not sign out. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
+  return (
+    <>
+      <header className="gl-commerce-header">
+        <div className="gl-commerce-header-row">
+          <Link href="/" aria-label="Gloceries home" className="gl-header-brand">
+            <Image src={SITE.logoPath} alt="" width={44} height={44} priority />
+            <span>Gloceries</span>
+          </Link>
+          <button
+            className="gl-header-location"
+            type="button"
+            onClick={() => setPicker(true)}
+            aria-label={`Delivery location: ${location}. Change location`}
+            title={
+              pin
+                ? 'Estimated delivery time varies by store and order.'
+                : 'Choose your delivery location'
+            }
+          >
+            <strong>{deliveryTitle}</strong>
+            <span>
+              <span>{location}</span>
+              <ChevronIcon />
+            </span>
+          </button>
+          <form className="gl-header-search" role="search" onSubmit={find}>
+            <button type="submit" aria-label="Search products">
+              <SearchIcon />
+            </button>
+            <input
+              type="search"
+              aria-label="Search groceries"
+              placeholder={'Search "milk, bread, groceries"'}
+              autoComplete="off"
+              maxLength={100}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </form>
+          <div className="gl-header-account" ref={accountRef}>
+            <button
+              ref={accountButton}
+              className={`gl-header-account-button ${session.account && !session.profile ? 'signed-in' : ''}`}
+              disabled={session.loading}
+              type="button"
+              aria-label={session.account && !session.profile ? 'My account' : 'Login'}
+              aria-haspopup={session.account && !session.profile ? 'menu' : 'dialog'}
+              aria-expanded={session.account && !session.profile ? menu : login}
+              onClick={() => {
+                setAccountError('');
+                if (session.account && !session.profile) setMenu((value) => !value);
+                else setLogin(true);
+              }}
+            >
+              {session.account && !session.profile ? (
+                <>
+                  <AccountIcon />
+                  <span className="gl-account-label">
+                    {session.account.name?.split(' ')[0] || 'Account'}
+                  </span>
+                  <ChevronIcon />
+                </>
+              ) : (
+                <span>{'Login'}</span>
+              )}
+            </button>
+            {menu && (
+              <div className="gl-header-account-menu" role="menu" aria-label="My account">
+                <div>
+                  <strong>{session.account?.name || 'Your account'}</strong>
+                  <small>Mobile ending {session.account?.phone.slice(-4)}</small>
+                </div>
+                <Link role="menuitem" href="/orders" onClick={() => setMenu(false)}>
+                  My orders <span>→</span>
+                </Link>
+                <Link role="menuitem" href="/checkout" onClick={() => setMenu(false)}>
+                  My cart <span>→</span>
+                </Link>
+                <Link role="menuitem" href="/contact" onClick={() => setMenu(false)}>
+                  Help & support <span>→</span>
+                </Link>
+                <button role="menuitem" type="button" disabled={signingOut} onClick={logout}>
+                  {signingOut ? 'Signing out…' : 'Sign out'}
+                </button>
+                {accountError && <p role="alert">{accountError}</p>}
+              </div>
+            )}
+          </div>
+          <Link
+            href="/checkout"
+            className={`gl-header-cart ${count > 0 ? 'has-items' : ''}`}
+            aria-label={
+              count > 0 ? `My Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'My Cart, empty'
+            }
+          >
+            <CartIcon />
+            <span>
+              <strong>My Cart</strong>
+              {count > 0 && (
+                <small>
+                  {count} {count === 1 ? 'item' : 'items'}
+                </small>
+              )}
+            </span>
+            {count > 0 && <span className="gl-header-cart-badge">{count}</span>}
+          </Link>
+        </div>
+      </header>
+      <LocationModal
+        isOpen={picker}
+        onClose={() => setPicker(false)}
+        currentLocation={location}
+        isFirstVisit={false}
+        onSelectLocation={(label, coords) => {
+          if (!coords) return;
+          localStorage.setItem('gloceries_user_location', label);
+          localStorage.setItem('gloceries_user_coords', JSON.stringify(coords));
+          setLocation(label);
+          setPin(coords);
+          setServiceable(null);
+          window.dispatchEvent(new Event('gloceries:location-changed'));
+        }}
+      />
+      {login && (
+        <LoginDialog
+          onClose={() => {
+            setLogin(false);
+            accountButton.current?.focus();
+          }}
+        />
+      )}
+      {promptLocation && session.error && (
+        <div className="gl-header-session-note" role="status">
+          {session.error} <button onClick={() => void session.reload()}>Retry</button>
+        </div>
+      )}
+    </>
+  );
+}

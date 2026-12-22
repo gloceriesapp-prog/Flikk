@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { LocalizedText as Text } from "../../language/LocalizedText";
+import { View } from 'react-native';
 import { AppImage } from '../../../components/AppImage';
 import type { OrderItemSummary } from '../../../screens/purchase/data';
 import { RatingStars } from './RatingStars';

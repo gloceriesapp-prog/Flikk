@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { CategoryNavigation } from '@/features/quick-categories/CategoryNavigation';
+import { SweetsShortcutSetup } from '@/features/quick-categories/SweetsShortcutSetup';
+import { missingQuickCategoryEntries, isFestivalQuickCategoryName, FESTIVAL_SHORTCUT_SETTINGS, SWEETS_SHORTCUT_SETUP } from '@/lib/homeQuickCategoryEntries';
 
 // Home Categories — Home screen's own top tab row (All/Groceries/Fresh/
 // Bakery/..., apps/customer/src/screens/home/components/CategoryTabs.tsx)
@@ -14,6 +17,8 @@ import Link from 'next/link';
 // for, not a single flat list mixing tabs and tiles together.
 
 import { useCallback, useEffect, useState } from 'react';
+import { FestivalQuickCategorySettings } from '@/features/festival/FestivalQuickCategorySettings';
+import { QuickCategoriesVisibility } from '@/components/home/QuickCategoriesVisibility';
 import { QuickCategorySettings } from '@/components/home/QuickCategorySettings';
 import { Check, ChevronDown, Pencil, Plus, Trash2 } from '@/components/icons';
 import type { HomeTab, HomeTabBanner, HomeTabTile, HomeTabTileLinkType } from '@/lib/types';
@@ -179,16 +184,18 @@ export default function HomeCategoriesPage() {
   }, []);
 
   useEffect(() => {
-    if (selectedTabId) Promise.resolve().then(() => loadTiles(selectedTabId));
+    if (selectedTabId && !selectedTabId.startsWith('__')) Promise.resolve().then(() => loadTiles(selectedTabId));
     else Promise.resolve().then(() => setTiles([]));
   }, [selectedTabId, loadTiles]);
 
   useEffect(() => {
-    if (selectedTabId) Promise.resolve().then(() => loadBanners(selectedTabId));
+    if (selectedTabId && !selectedTabId.startsWith('__')) Promise.resolve().then(() => loadBanners(selectedTabId));
     else Promise.resolve().then(() => setBanners([]));
   }, [selectedTabId, loadBanners]);
 
+  const missingShortcuts = missingQuickCategoryEntries(tabs);
   const selectedTab = tabs.find((t) => t.id === selectedTabId) ?? null;
+  const isSweetsTab = selectedTab?.name.trim().toLowerCase() === 'sweets';
 
   async function handleAddTab() {
     const name = newTabName.trim();
@@ -448,12 +455,15 @@ export default function HomeCategoriesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <CategoryNavigation active="quick" />
       <div>
-        <h1 className="page-title">Home Categories</h1>
+        <h1 className="page-title">Quick categories</h1>
         <p className="text-sm text-muted">
           Manage Home Quick categories, custom collections and the categories each card opens. Reuse catalogue sections below without duplicating products.
         </p>
       </div>
+
+      <QuickCategoriesVisibility />
 
       {loadError && (
         <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-danger">
@@ -473,13 +483,17 @@ export default function HomeCategoriesPage() {
 
           <div className="flex flex-col gap-1.5">
             {loading && <p className="text-sm text-muted">Loading…</p>}
-            {!loading && tabs.length === 0 && <p className="text-sm text-muted">No tabs yet — add one below.</p>}
+            {!loading && tabs.length === 0 && <p className="text-sm text-muted">No custom tabs yet. Built-in shortcuts are listed below.</p>}
             {!loading && (
               <a href="/app-content" className="flex items-center gap-2.5 rounded-2xl border border-dashed border-border px-3 py-2.5 text-left hover:bg-accent/60">
                 <span className="h-8 w-8 shrink-0 rounded-lg border border-dashed border-border" aria-hidden="true" />
                 <span className="flex-1 text-sm font-medium text-ink">All <span className="text-[11px] font-normal text-muted">— always first. Picture: App content → home.categoryTabs.allImageUrl</span></span>
               </a>
             )}
+            {!loading && missingShortcuts.festival && <button type="button" onClick={() => setSelectedTabId(FESTIVAL_SHORTCUT_SETTINGS)}
+              aria-pressed={selectedTabId === FESTIVAL_SHORTCUT_SETTINGS} className={`rounded-2xl border px-3 py-3 text-left ${selectedTabId === FESTIVAL_SHORTCUT_SETTINGS ? 'border-ink bg-accent' : 'border-border hover:bg-accent/60'}`}>
+              <span className="block text-sm font-semibold text-ink">Christmas / Festival</span><span className="text-[11px] text-muted">Existing seasonal shortcut and logo</span>
+            </button>}
             {tabs.map((tab, index) => (
               <div
                 key={tab.id}
@@ -587,6 +601,11 @@ export default function HomeCategoriesPage() {
             ))}
           </div>
 
+          {!loading && missingShortcuts.sweets && <button type="button" onClick={() => setSelectedTabId(SWEETS_SHORTCUT_SETUP)}
+            aria-pressed={selectedTabId === SWEETS_SHORTCUT_SETUP} className={`rounded-2xl border px-3 py-3 text-left ${selectedTabId === SWEETS_SHORTCUT_SETUP ? 'border-ink bg-accent' : 'border-border hover:bg-accent/60'}`}>
+            <span className="block text-sm font-semibold text-ink">Sweets</span><span className="text-[11px] text-muted">Built-in page · set up icon and banner</span>
+          </button>}
+
           <div className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
             <input
               value={newTabName}
@@ -609,16 +628,22 @@ export default function HomeCategoriesPage() {
               <Plus size={14} />
               Add Home category
             </button>
+            <Link href="/home-content?tab=festivals" className="rounded-xl border border-border bg-card px-3 py-2 text-center text-sm font-semibold text-ink">Edit Christmas sections &amp; header</Link>
           </div>
         </div>
 
         {/* Right pane — the selected tab's own tiles */}
         <div className="card p-5">
-          {!selectedTab ? (
+          {selectedTabId === FESTIVAL_SHORTCUT_SETTINGS ? <div>
+            <FestivalQuickCategorySettings />
+            <Link href="/home-content?tab=festivals" className="mt-4 inline-block text-sm font-semibold text-brand">Edit Christmas sections and header</Link>
+          </div> : selectedTabId === SWEETS_SHORTCUT_SETUP ? <SweetsShortcutSetup sortOrder={tabs.length} onCreated={async tab => {
+            await loadTabs(); setSelectedTabId(tab.id);
+          }} /> : !selectedTab ? (
             <p className="py-10 text-center text-sm text-muted">Pick a tab on the left, or add one.</p>
           ) : (
             <>
-              <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border p-4">
+              {isFestivalQuickCategoryName(selectedTab.name) ? <FestivalQuickCategorySettings key={selectedTab.id} /> : <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border p-4">
                 <ProductImageUpload
                   key={selectedTab.id}
                   imageUrl={selectedTab.imageUrl}
@@ -641,7 +666,7 @@ export default function HomeCategoriesPage() {
                     </button>
                   )}
                 </div>
-              </div>
+              </div>}
 
               <div className="mb-5 rounded-2xl border border-border bg-card p-4">
                 <p className="text-sm font-semibold text-ink">Sections and image ads</p>
@@ -783,13 +808,13 @@ export default function HomeCategoriesPage() {
 
               <div className="mt-8 border-t border-border pt-6">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
-                  Ads &amp; posters inside &quot;{selectedTab.name}&quot;
+                  {isSweetsTab ? 'Sweets header banner image' : <>Ads &amp; posters inside &quot;{selectedTab.name}&quot;</>}
                 </p>
-                <p className="mb-4 text-[11px] text-muted">Shown as a promo banner below the tiles on this tab, on the customer app.</p>
+                <p className="mb-4 text-[11px] text-muted">{isSweetsTab ? 'The first saved image fills the top of the Sweets page, above Sweet Delights. Use 1080 × 400 px artwork (2.7:1), including any text you want on the banner. The app adds the white zigzag edge. This is separate from the small Sweets tab icon. Remove the current first banner before submitting a replacement.' : 'Shown as a promo banner below the tiles on this tab, on the customer app.'}</p>
 
                 <div className="flex flex-wrap gap-3">
                   {bannersLoading && <p className="text-sm text-muted">Loading…</p>}
-                  {!bannersLoading && banners.length === 0 && <p className="text-sm text-muted">No banners yet — add one below.</p>}
+                  {!bannersLoading && banners.length === 0 && <p className="text-sm text-muted">{isSweetsTab ? 'No Sweets header image yet — upload one below, then Submit.' : 'No banners yet — add one below.'}</p>}
                   {banners.map((banner) => (
                     <div key={banner.id} className="relative">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,3 +1,4 @@
+import { useQuickCategoriesEnabled } from './useQuickCategoriesEnabled';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function QuickCategoriesSection({ onSelectCategory, title = 'Quick categories', showTitle = true }: Props) {
+  const enabled = useQuickCategoriesEnabled();
   const { data: tabs = [] } = useHomeTabs();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   // Admin App content: home.quickCategories.hiddenTabs (comma-separated tab
@@ -43,7 +45,7 @@ export function QuickCategoriesSection({ onSelectCategory, title = 'Quick catego
   const tabImages = new Map(sourceTabs.map((tab) => [tab.id, tab.imageUrl] as const));
   const categories = buildHomeCategories(sourceTabs).filter((category) => category.id !== ALL_TAB.id);
   const rows = quickCategoryRows(categories);
-  if (rows.length === 0) return null;
+  if (!enabled || rows.length === 0) return null;
 
   return (
     <View className={showTitle ? 'pt-8' : 'pt-2'}>

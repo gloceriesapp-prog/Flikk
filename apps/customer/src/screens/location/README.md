@@ -107,8 +107,10 @@ navigation animation to avoid Android surface-transition flashes.
 
 ### Live location alignment and startup
 
-The live pin is a native map marker anchored by its image tip to the same
-coordinate as the device dot. Camera throttling only controls animation; it
+The live pin is one small black overlay anchored by its tip to the same
+screen point as the selected device coordinate. A UI-thread blue pulse sits
+under it in live-follow mode; manual selection keeps the separate native GPS
+dot at the actual device coordinate. Camera throttling only controls animation; it
 must not throttle selected delivery coordinates. Programmatic camera callbacks
 cannot replace GPS selection. Panning exits follow mode and restores the fixed
 centre pin; explicit current-location selection resumes following.
@@ -118,3 +120,42 @@ watch sample up to two seconds old with reported accuracy within 50 m can be
 reused immediately for recentering while the watch continues refining it. A
 materially better precise fix replaces a coarse startup preview without blending
 in its original error. The accuracy circle still represents provider uncertainty.
+
+### Fabric provider compatibility
+
+`RNMapsGoogleMapView` can be an empty placeholder in an Apple-only binary; do
+not select Google based on that name alone. Verify the real `AIRGoogleMap`
+manager, including its legacy view config on bridgeless builds. The persistent
+react-native-maps patch uses the same test for child markers and overlays.
+Installing the Google SDK requires a new native build; Metro cannot add it.
+After changing a dependency patch, clear Metro and fully reload to avoid stale
+provider flags and duplicate native view registration during Fast Refresh.
+
+### Local iPhone rebuild
+
+An already-installed Apple-only development client cannot gain the Google SDK
+from a JavaScript reload. Build the configured `Gloceries.xcworkspace` and
+install the resulting development app on the paired iPhone. Preserve the native
+project and its existing Google Maps initialization when rebuilding. If an Xcode
+script reports a missing Node executable, update only `NODE_BINARY` in the ignored
+`ios/.xcode.env.local` to the currently installed Node path before retrying.
+
+### Map confirmation panel
+
+`MapDeliveryPanel` shares the same layout for onboarding and address-book entry.
+It displays the resolved place and address, an optional measured distance warning,
+and a blue confirmation button. Address-book confirmation retains the existing
+saved-address reuse and receiver-details flow.
+
+Coverage reuses Home's `nearbyStoresQuery` after the pin has settled and its
+address has resolved. The coordinate-scoped cache prevents an older pin's response
+from qualifying a newer location. A successful empty result offers location
+search; a request error offers retry. Neither state can confirm or save a pin.
+The map callout mirrors coverage, with a pink outside-area message and a white
+available-delivery message. No geographic distance is invented when GPS is absent.
+
+The current-location pill and confirmation panel share a measured bottom stack
+with an 8 dp gap. Layout updates allow both growth and shrinkage. The callout
+anchors by its bottom edge just above the pin, so translated or wrapped copy
+does not change that gap. The pulse respects reduced motion and stops when the
+screen is unfocused or the app is backgrounded.

@@ -2,6 +2,9 @@
 
 Admin → Customer Home → **Quick categories & tabs**:
 
+The **Show Quick categories** master switch at the top saves immediately. Off hides the whole Home header row and any in-feed Quick categories section, and returns the browsing feed to All. It does not delete or unpublish individual categories. On restores the existing cards. The switch uses `app_content.copy[home.quickCategories.enabled]` (default true), the existing authenticated settings API, and the public config cache/realtime refresh; no migration is required. It is also listed in App content.
+
+
 1. Select an existing Home category or use **Add Home category** for a custom name.
 2. Upload its card image. This does not rename or re-image catalogue categories.
 3. In **Home Quick category**, choose Show/Hide, optional display order, and what the card opens.

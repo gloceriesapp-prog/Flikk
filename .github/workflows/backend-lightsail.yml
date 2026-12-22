@@ -13,7 +13,7 @@ name: Backend → Lightsail
 on:
   push:
     branches: [main]
-    paths: [backend/**, packages/server-media/**, packages/home-content/**, packages/promotions/**, packages/today-grid/**, .github/workflows/backend-lightsail.yml]
+    paths: [backend/**, packages/server-media/**, packages/home-content/**, packages/promotions/**, packages/today-grid/**, packages/welcome-delivery/**, packages/localization/**, .github/workflows/backend-lightsail.yml]
   pull_request:
     paths: [backend/deploy/lightsail/**, .github/workflows/backend-lightsail.yml]
   workflow_dispatch:

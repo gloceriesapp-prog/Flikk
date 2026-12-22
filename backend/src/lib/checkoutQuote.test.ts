@@ -12,6 +12,15 @@ const snapshot = { items, bill: calculateCheckoutBill(items, settings, 10), prom
 const secret = 'test-only-signing-secret';
 
 describe('authoritative checkout bill', () => {
+  it('charges the configured handling fee based on final delivery, including zero-priced delivery', () => {
+    const fees = { ...settings, handlingFee: 6.7, freeDeliveryHandlingFee: 9, extraStopFee: 0 };
+    expect(calculateCheckoutBill([line('a')], fees, 0)).toMatchObject({ handlingFee: 6.7, deliveryFee: 20, total: 66.7 });
+    expect(calculateCheckoutBill(items, { ...fees, freeDeliveryEnabled: true }, 0)).toMatchObject({ handlingFee: 9, deliveryFee: 0, total: 129 });
+    expect(calculateCheckoutBill([line('a')], { ...fees, flatDeliveryFee: 0 }, 0)).toMatchObject({ handlingFee: 9, deliveryFee: 0, total: 49 });
+    expect(calculateCheckoutBill([line('a')], { ...fees, flatDeliveryFee: 0, extraStopFee: 15 }, 0).handlingFee).toBe(9);
+    expect(calculateCheckoutBill(items, { ...fees, flatDeliveryFee: 0, extraStopFee: 15 }, 0).handlingFee).toBe(6.7);
+    expect(calculateCheckoutBill(items, { ...fees, freeDeliveryEnabled: true, freeDeliveryHandlingFee: 0 }, 0).handlingFee).toBe(0);
+  });
   it('includes each additional pickup once and never duplicates handling', () => {
     expect(snapshot.bill).toMatchObject({ storeCount: 3, itemTotal: 120, originalItemTotal: 150,
       baseDeliveryFee: 20, additionalShopFee: 30, deliveryFee: 50, handlingFee: 5, discountAmount: 10, total: 165 });
@@ -92,15 +101,15 @@ describe('customer quote presentation', () => {
 describe('checkout fee comparison display', () => {
   it('quotes original fees without charging or discounting them', () => {
     const bill = calculateCheckoutBill([line('a')], { ...settings, handlingFee: 10.01, originalHandlingFee: 12.55, originalDeliveryFee: 30 }, 0);
-    expect(bill).toMatchObject({ originalBaseDeliveryFee: 30, baseDeliveryFee: 20, originalHandlingFee: 12.55, handlingFee: 10.01, total: 70.01 });
+    expect(bill).toMatchObject({ originalBaseDeliveryFee: undefined, baseDeliveryFee: 20, originalHandlingFee: undefined, handlingFee: 10.01, total: 70.01 });
   });
   it('uses the configured original when delivery is waived', () => {
     const bill = calculateCheckoutBill(items, { ...settings, freeDeliveryEnabled: true, originalDeliveryFee: 35, deliveryFeeTiers: [{ upToKm: 5, fee: 35 }] }, 0, 4);
-    expect(bill).toMatchObject({ originalBaseDeliveryFee: 35, baseDeliveryFee: 0, additionalShopFee: 0, total: 125 });
+    expect(bill).toMatchObject({ originalBaseDeliveryFee: 65, baseDeliveryFee: 0, additionalShopFee: 0, total: 125 });
   });
-  it('shows only the actual price when originals are blank, including free delivery', () => {
+  it('uses the real regular charge for waived delivery even when manual originals are blank', () => {
     const bill = calculateCheckoutBill(items, { ...settings, freeDeliveryEnabled: true }, 0);
-    expect(bill.originalBaseDeliveryFee).toBeUndefined();
+    expect(bill.originalBaseDeliveryFee).toBe(50);
     expect(bill.originalHandlingFee).toBeUndefined();
   });
   it('hides equal, smaller and invalid original amounts', () => {
@@ -109,7 +118,7 @@ describe('checkout fee comparison display', () => {
     }
   });
   it('keeps FREE display preferences separate from actual charges', () => {
-    const bill = calculateCheckoutBill(items, { ...settings, handlingFee: 0, originalHandlingFee: 12.55, deliveryFeeShowFree: false, handlingFeeShowFree: true }, 0);
-    expect(bill).toMatchObject({ handlingFee: 0, originalHandlingFee: 12.55, deliveryFeeShowFree: false, handlingFeeShowFree: true, total: 170 });
+    const bill = calculateCheckoutBill(items, { ...settings, handlingFee: 0, originalHandlingFee: undefined, deliveryFeeShowFree: false, handlingFeeShowFree: true }, 0);
+    expect(bill).toMatchObject({ handlingFee: 0, originalHandlingFee: undefined, deliveryFeeShowFree: false, handlingFeeShowFree: true, total: 170 });
   });
 });

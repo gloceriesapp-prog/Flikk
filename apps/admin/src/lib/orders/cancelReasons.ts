@@ -19,6 +19,12 @@ const CANCEL_REASON_LABELS: Record<string, string> = {
   store_price_or_item_issue: 'Price or item issue',
   // Server job: the store never answered within the response window.
   store_no_response: 'Store did not respond in time',
+  // Delivery SLA (backend jobs/orderSla.ts, migration 20261213090000).
+  no_rider: 'No rider available in time',
+  rider_no_pickup: 'Rider did not pick up in time',
+  store_not_packed: 'Store did not pack in time',
+  delivery_timeout: 'Could not deliver in time',
+  customer_cancel_delay: 'Customer cancelled after a delay',
   other: 'Other',
 };
 

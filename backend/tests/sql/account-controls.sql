@@ -111,7 +111,7 @@ DO $$ DECLARE j jsonb; s stores; BEGIN
  j:=admin_set_store_payout_account('00000000-0000-4000-8000-0000000110a1','bank',null,'Shop Owner','123456789012','hdfc0001234','HDFC',
   '00000000-0000-4000-8000-0000000110d1');
  SELECT * INTO s FROM stores WHERE id='00000000-0000-4000-8000-0000000110a1';
- IF s.payout_method<>'bank' OR s.payout_bank_account_number<>'123456789012' OR s.payout_bank_ifsc<>'HDFC0001234' OR s.payout_upi_id IS NOT NULL
+ IF s.payout_method<>'bank' OR s.payout_bank_account_number<>'XXXXXXXX9012' OR s.payout_bank_account_enc IS NULL OR s.payout_bank_ifsc<>'HDFC0001234' OR s.payout_upi_id IS NOT NULL
  OR s.payout_details_status<>'unverified' OR s.payout_upi_verified_name IS NOT NULL OR s.payout_details_verified_at IS NOT NULL THEN
   RAISE EXCEPTION 'Admin payout write did not replace and reset verification'; END IF;
  IF j->>'account_last4'<>'9012' OR j ? 'account_number' THEN RAISE EXCEPTION 'Payout RPC leaked or mis-masked the account'; END IF;

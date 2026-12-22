@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { LocalizedText as Text } from "../language/LocalizedText";
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 interface Action { label: string; onPress: () => void; busy?: boolean }
 interface Props {

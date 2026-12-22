@@ -23,7 +23,8 @@ import { useOrdersStore } from '../../store/useOrdersStore';
 import { useStoreProfileStore } from '../../store/useStoreProfileStore';
 import { useFocusedPoll } from '../../features/foreground-refresh/useFocusedPoll';
 import { msUntilNextIstMidnight } from '../../utils/nextIstMidnight';
-import type { PartnerOrderStatus } from './data';
+import type { PartnerOrder, PartnerOrderStatus } from './data';
+import { scheduledQueue } from '../../features/scheduled-orders';
 import { OrderCard } from './components/OrderCard';
 import { OrderStatusFilter, type OrderStatusFilterValue } from './components/OrderStatusFilter';
 import { ProfileSetupBanner } from './components/ProfileSetupBanner';
@@ -44,8 +45,12 @@ const PAGE_BG = '#F1F2F4';
 // One entry per real order status this screen ever shows, in display
 // order — the section title is only rendered when the "All" filter is
 // active, so this table is the single place that owns both.
-const STATUS_GROUPS: { status: PartnerOrderStatus; filterValue: OrderStatusFilterValue; sectionTitle: string }[] = [
-  { status: 'placed', filterValue: 'placed', sectionTitle: 'New Orders' },
+// 'New Orders' are quick orders to accept now; 'Scheduled' holds orders
+// booked for a later slot (not yet packed), soonest slot first.
+type StatusGroup = { status: PartnerOrderStatus; filterValue: OrderStatusFilterValue; sectionTitle: string; pick?: (orders: PartnerOrder[]) => PartnerOrder[] };
+const STATUS_GROUPS: StatusGroup[] = [
+  { status: 'placed', filterValue: 'placed', sectionTitle: 'New Orders', pick: (orders) => orders.filter((order) => order.status === 'placed' && !order.scheduled) },
+  { status: 'placed', filterValue: 'scheduled', sectionTitle: 'Scheduled', pick: scheduledQueue },
   { status: 'packed', filterValue: 'packed', sectionTitle: 'Packed' },
   { status: 'out_for_delivery', filterValue: 'out_for_delivery', sectionTitle: 'Out for Delivery' },
   { status: 'delivered', filterValue: 'delivered', sectionTitle: 'Delivered' },
@@ -157,7 +162,7 @@ export function OrdersScreen({ navigation }: Props) {
 
   const visibleGroups = STATUS_GROUPS.filter(
     (group) => statusFilter === 'all' || statusFilter === group.filterValue
-  ).map((group) => ({ ...group, orders: orders.filter((order) => order.status === group.status) }));
+  ).map((group) => ({ ...group, orders: group.pick ? group.pick(orders) : orders.filter((order) => order.status === group.status) }));
 
   return (
     <View className="flex-1" style={{ backgroundColor: PAGE_BG }}>
@@ -227,7 +232,8 @@ export function OrdersScreen({ navigation }: Props) {
             ...STATUS_GROUPS.map((group) => ({
               value: group.filterValue,
               label: group.sectionTitle,
-              count: group.status === 'delivered' || group.status === 'failed' ? undefined : orders.filter((order) => order.status === group.status).length,
+              count: group.status === 'delivered' || group.status === 'failed' ? undefined
+                : (group.pick ? group.pick(orders) : orders.filter((order) => order.status === group.status)).length,
             })),
             { value: 'all', label: 'All Orders', count: orders.length },
           ]}
@@ -254,7 +260,7 @@ export function OrdersScreen({ navigation }: Props) {
           {visibleGroups.map(
             (group) =>
               group.orders.length > 0 && (
-                <View key={group.status} className="gap-3">
+                <View key={group.filterValue} className="gap-3">
                   {statusFilter === 'all' && (
                     <Text className="mt-1 text-lg font-medium text-ink">{group.sectionTitle}</Text>
                   )}

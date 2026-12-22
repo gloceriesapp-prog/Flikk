@@ -12,18 +12,26 @@ import { isValidTransition, type OrderStatus } from './orderStateMachine.js';
 // The exact moves the admin SQL RPCs permit, encoded from migration 109:
 //   admin_advance_order_status: placed->packed, packed->out_for_delivery
 //   admin_cancel_order:          placed->cancelled, packed->cancelled
+//   admin_fail_overdue_order:    out_for_delivery->failed (migration
+//     20261213090000: a late picked-up order ended by admin and refunded)
 const ADMIN_SQL_TRANSITIONS: [OrderStatus, OrderStatus][] = [
   ['placed', 'packed'],
   ['packed', 'out_for_delivery'],
   ['placed', 'cancelled'],
   ['packed', 'cancelled'],
-];
-
-// Rider-only terminal moves the admin override must never be able to make.
-const RIDER_ONLY_TRANSITIONS: [OrderStatus, OrderStatus][] = [
-  ['out_for_delivery', 'delivered'],
   ['out_for_delivery', 'failed'],
 ];
+
+// Rider-only terminal move the admin override must never be able to make:
+// only the rider (with the customer's delivery code) marks delivered.
+const RIDER_ONLY_TRANSITIONS: [OrderStatus, OrderStatus][] = [
+  ['out_for_delivery', 'delivered'],
+];
+
+const slaSql = readFileSync(
+  fileURLToPath(new URL('../../migrations/20261213090000_order_sla.sql', import.meta.url)),
+  'utf8',
+).replace(/\s+/g, ' ');
 
 const migrationSql = readFileSync(
   fileURLToPath(new URL('../../migrations/109_admin_order_control.sql', import.meta.url)),
@@ -53,5 +61,11 @@ describe('admin SQL order transitions stay consistent with the TS state machine'
     // The advance RPC must not have grown a path to delivered or failed.
     expect(migrationSql).not.toContain("p_to='delivered'");
     expect(migrationSql).not.toContain("p_to='failed'");
+  });
+
+  it('the admin end-after-pickup RPC only moves out_for_delivery to failed', () => {
+    expect(slaSql).toContain("IF o.status <> 'out_for_delivery' THEN");
+    expect(slaSql).toContain("UPDATE orders SET status = 'failed', cancel_reason = 'delivery_timeout', cancelled_by = 'admin' WHERE id = o.id AND status = 'out_for_delivery'");
+    expect(slaSql).not.toContain("status = 'delivered'");
   });
 });

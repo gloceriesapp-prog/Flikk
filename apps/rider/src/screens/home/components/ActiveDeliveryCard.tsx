@@ -1,5 +1,5 @@
 // The active-delivery card a rider glances at mid-shift — premium white card
-// on the gray home surface. The whole card taps into OrderDetail, where the
+// on the gray home surface. The whole card taps into the Trip screen, where the
 // leg-aware Navigate hand-off to the rider's maps app lives.
 //
 // The route line (store dot / dashed connector / customer pin) is the exact
@@ -99,7 +99,7 @@ export const ActiveDeliveryCard = memo(function ActiveDeliveryCard({ order, onPr
       </View>
 
       {/* Navigate CTA — coral is the only CTA color (CLAUDE.md). Own Pressable
-          so the tap opens maps instead of bubbling to the card's OrderDetail.
+          so the tap opens maps instead of bubbling to the card's Trip screen.
           Pure NativeWind: arbitrary coral + active: variant for the pressed
           state, no style prop (a style FUNCTION can't merge with className and
           was dropping the bg). Icon-only, compact. */}

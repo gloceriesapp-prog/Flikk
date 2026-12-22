@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../../theme/typography';
 // Dedicated header for StoreDetailScreen — NOT the shared
 // category-detail/components/CategoryDetailHeader.tsx. That header is also
@@ -12,7 +14,7 @@ import { PAGE_TITLE_CLASS_NAME } from '../../../theme/typography';
 // per an explicit "make this look premium and wow" ask.
 
 import { ChevronDownIcon, Search01Icon } from '@hugeicons/core-free-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
@@ -29,6 +31,7 @@ interface Props {
 }
 
 export function StoreDetailHeader({ title, onBack, onSearch }: Props) {
+  useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   // Same real-address rule as CategoryDetailHeader — only ever set by a
   // real GPS reverse-geocode or a real search pick, never a canned string.
@@ -38,7 +41,7 @@ export function StoreDetailHeader({ title, onBack, onSearch }: Props) {
   return (
     <View className="border-b border-black/[0.05] bg-white px-5 pb-4 pt-2">
       <View className="flex-row items-center gap-3">
-        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={onBack} hitSlop={12} className="h-11 w-11 items-center justify-center">
+        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")} onPress={onBack} hitSlop={12} className="h-11 w-11 items-center justify-center">
           <IconlyArrowLeft size={22} color={colors.ink} />
         </Pressable>
 
@@ -55,13 +58,13 @@ export function StoreDetailHeader({ title, onBack, onSearch }: Props) {
             className="mt-0.5 flex-row items-center gap-0.5 self-start"
           >
             <Text className="flex-shrink text-[13px] font-semibold text-[#4C5FE0]" numberOfLines={1}>
-              Delivering to: <Text className="font-medium text-ink/60">{address}</Text>
+              {translateUI("ui.77b5d0a6d7ca6109", undefined, "Delivering to: ")}<Text className="font-medium text-ink/60">{address}</Text>
             </Text>
             <AppIcon icon={ChevronDownIcon} size={12} color={colors.limeDeep} />
           </Pressable>
         </View>
 
-        <Pressable accessibilityRole="button" accessibilityLabel="Search this store"
+        <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.21f64e43436a3054", undefined, "Search this store")}
           onPress={onSearch}
           hitSlop={12}
           className="h-11 w-11 items-center justify-center rounded-full"

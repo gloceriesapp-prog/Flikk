@@ -1,3 +1,5 @@
+import { notificationText, type PublishedText } from '../localization/notificationText.js';
+import { localeFromHeader } from '../../../packages/localization/config.cjs';
 import { getPromotionalPreferences, savePromotionalPreferences } from './preferences.js';
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -43,7 +45,7 @@ notificationsRouter.delete('/devices/:id', async (req: AuthedRequest, res, next)
 });
 notificationsRouter.get('/', async (req: AuthedRequest, res, next) => {
     try {
-        let query = supabase.from('customer_notifications').select('id,order_id,trip_id,title,body,created_at,read_at').eq('customer_id', req.user!.id);
+        let query = supabase.from('customer_notifications').select('id,order_id,trip_id,cart_reminder_id,title,body,created_at,read_at').eq('customer_id', req.user!.id);
         const cursor = notificationCursor(req.query.before);
         if (cursor) {
             const { id, created_at: time } = cursor;
@@ -52,7 +54,17 @@ notificationsRouter.get('/', async (req: AuthedRequest, res, next) => {
         const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(26);
         if (error)
             throw error;
-        const items = (data ?? []).slice(0, 25);
+        const locale = localeFromHeader(req.get('Accept-Language'));
+        const base = (data ?? []).slice(0, 25);
+        let published: PublishedText[] = [];
+        if (locale !== 'en') {
+            const { data: translations } = await supabase.from('localization_translations').select('entity_id,locale,source,translated').eq('entity','notification').eq('status','published').eq('locale',locale).limit(1000);
+            published = translations ?? [];
+        }
+        // A cart reminder opens the cart; its row id stays server-side.
+        const items = base.map(({ cart_reminder_id, ...row }) => ({ ...row, ...notificationText(row, locale, published), ...(cart_reminder_id ? { kind: 'cart' as const } : {}) }));
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.vary('Accept-Language');
         const last = items.at(-1);
         res.json({ items, next_cursor: data && data.length > 25 && last ? Buffer.from(JSON.stringify({ id: last.id, created_at: last.created_at })).toString('base64url') : null });
     }

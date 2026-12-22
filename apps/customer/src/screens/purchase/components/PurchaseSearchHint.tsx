@@ -1,9 +1,12 @@
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // Keep the empty input's hint stable so iOS never shows clipped lines
 // between animated phrases. The real input owns the accessibility label.
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { colors } from '../../../theme/tokens';
 
 export function PurchaseSearchHint() {
+  useLanguageRender();
   return (
     <View
       pointerEvents="none"
@@ -16,8 +19,7 @@ export function PurchaseSearchHint() {
         ellipsizeMode="tail"
         style={{ includeFontPadding: false, fontSize: 15, color: `${colors.ink}66` }}
       >
-        Search by item or shop
-      </Text>
+        {translateUI("ui.e2ed43c19957d74f", undefined, "Search by item or shop")}</Text>
     </View>
   );
 }

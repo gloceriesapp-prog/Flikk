@@ -1,16 +1,20 @@
+import { LocalizedText as Text } from "../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../features/language/translate";
 // Delivery time is the brand: one small "⚡ 35 mins" label, shared by product
 // cards (minutes passed in by the section, no per-card query) and the top of
 // browse screens (reads the shared delivery-settings cache itself).
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useDeliveryEstimateMinutes } from '../api/deliverySettings';
+import { formatWindow } from '../utils/deliveryWindow';
 import { useIsOutsideOperatingHours } from '../utils/useOperatingHours';
 
 // Same blue as the cart bar.
 const BLUE = '#155DFC';
 
 function FlashIcon({ size }: { size: number }) {
+  useLanguageRender();
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path fillRule="evenodd" clipRule="evenodd" fill={BLUE}
@@ -19,18 +23,22 @@ function FlashIcon({ size }: { size: number }) {
   );
 }
 
-export function EtaPill({ minutes, size = 'card' }: { minutes: number; size?: 'card' | 'header' }) {
+// maxMinutes: a slower category's range ("45–60 mins"); omitted = one time.
+export function EtaPill({ minutes, maxMinutes, size = 'card' }: { minutes: number; maxMinutes?: number; size?: 'card' | 'header' }) {
+  useLanguageRender();
   const header = size === 'header';
+  const label = formatWindow({ min: minutes, max: Math.max(minutes, maxMinutes ?? minutes) });
   return (
-    <View accessible accessibilityLabel={`Delivery in ${minutes} minutes`} className="flex-row items-center self-start">
+    <View accessible accessibilityLabel={translateUI("ui.2fc060f02c8b2714", {value1: label.replace('mins', 'minutes')}, "Delivery in {value1}")} className="flex-row items-center self-start">
       <FlashIcon size={header ? 13 : 11} />
-      <Text className={`font-bold uppercase text-ink/60 ${header ? 'text-[11px] leading-[13px]' : 'text-[9px] leading-[11px]'}`}>{minutes} mins</Text>
+      <Text className={`font-bold uppercase text-ink/60 ${header ? 'text-[11px] leading-[13px]' : 'text-[9px] leading-[11px]'}`}>{label}</Text>
     </View>
   );
 }
 
 // For screen headers: hidden while ordering is closed (no false promise).
 export function HeaderEtaPill() {
+  useLanguageRender();
   const minutes = useDeliveryEstimateMinutes();
   const closed = useIsOutsideOperatingHours();
   return closed ? null : <EtaPill minutes={minutes} size="header" />;

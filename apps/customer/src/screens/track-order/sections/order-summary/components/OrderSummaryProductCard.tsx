@@ -1,5 +1,7 @@
+import { LocalizedText as Text } from "../../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../../features/language/translate";
 import { CUT_SIZE_LABEL, SERVING_LABEL } from '../../../../../store/cartIdentity';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { AppImage } from '../../../../../components/AppImage';
 import type { ApiOrderItem } from '../../../../../api/orders';
 import { PLACEHOLDER_IMAGE_URI } from '../../../../../theme/placeholderImage';
@@ -10,6 +12,7 @@ const PHOTO = 64;
 // One ordered item: photo on the left; name, pack details and quantity in
 // the middle; the line price on the right.
 export function OrderSummaryProductCard({ item }: { item: ApiOrderItem }) {
+  useLanguageRender();
   const details = [item.unit_at_order ?? item.products?.unit, item.cut_size ? CUT_SIZE_LABEL[item.cut_size] : null, item.option_name_at_order, item.serving ? SERVING_LABEL[item.serving] : null].filter(Boolean).join(' · ');
   return (
     <View className="flex-row items-center gap-3.5">
@@ -22,7 +25,7 @@ export function OrderSummaryProductCard({ item }: { item: ApiOrderItem }) {
         <View className="mt-1 flex-row items-center gap-2">
           {details ? <Text className="shrink text-[12.5px] font-medium text-ink/50" numberOfLines={1}>{details}</Text> : null}
           <View className="rounded-md bg-[#F1F3F6] px-1.5 py-0.5">
-            <Text className="text-[11.5px] font-semibold text-ink/70">Qty {item.quantity}</Text>
+            <Text className="text-[11.5px] font-semibold text-ink/70">{translateUI("ui.50dddedb9e89ccfc", undefined, "Qty ")}{item.quantity}</Text>
           </View>
         </View>
       </View>

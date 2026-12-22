@@ -1,0 +1,626 @@
+[
+  {
+    "code": "AS-001",
+    "name": "Mixed Sweets",
+    "counter": "AS",
+    "productId": "f85bb7a5-3122-4d33-8540-1522203c52e6"
+  },
+  {
+    "code": "AS-002",
+    "name": "Special Mixed Sweets",
+    "counter": "AS",
+    "productId": "fdd11969-9346-4450-a9bf-f0274b7bdea4"
+  },
+  {
+    "code": "AS-003",
+    "name": "Bengali Sweets",
+    "counter": "AS",
+    "productId": "2e62c0c8-0887-4bac-990d-1ea77fd6d72f"
+  },
+  {
+    "code": "BC-001",
+    "name": "Jamun",
+    "counter": "BC",
+    "productId": "55b0fdf6-a07d-4aaf-8cc1-74c820feb8ca"
+  },
+  {
+    "code": "BC-002",
+    "name": "Rasgulla",
+    "counter": "BC",
+    "productId": "4e5b0b8e-1ebc-46a3-a8ad-66aedaf22780"
+  },
+  {
+    "code": "BC-003",
+    "name": "Rasmalai",
+    "counter": "BC",
+    "productId": "5d8d1993-d28c-421a-851a-50474dc6383c"
+  },
+  {
+    "code": "BC-004",
+    "name": "Champakali",
+    "counter": "BC",
+    "productId": "723f94fc-a4b5-43b9-8ecd-227e30b1af62"
+  },
+  {
+    "code": "BC-005",
+    "name": "Chum Chum Malai",
+    "counter": "BC",
+    "productId": "0d2968f7-56db-49ef-ad8e-84f9645f1e7e"
+  },
+  {
+    "code": "BC-006",
+    "name": "Sandwich Malai",
+    "counter": "BC",
+    "productId": "c2a675b5-edf1-4c92-bee6-807efa237337"
+  },
+  {
+    "code": "BC-007",
+    "name": "Raspuri",
+    "counter": "BC",
+    "productId": "a0727f2d-85a4-4e78-8a08-c24c14aa2dfd"
+  },
+  {
+    "code": "BC-008",
+    "name": "Mini Jamun",
+    "counter": "BC",
+    "productId": "c0549faa-9cbf-44cc-9182-9daffa6a9d5d"
+  },
+  {
+    "code": "BC-009",
+    "name": "Milk Cake",
+    "counter": "BC",
+    "productId": "e848d947-70e5-457d-bbc9-37322339f727"
+  },
+  {
+    "code": "BC-010",
+    "name": "Kalakand",
+    "counter": "BC",
+    "productId": "73ec5075-c479-487f-af69-abfa78bead92"
+  },
+  {
+    "code": "BC-011",
+    "name": "Mamata Madki",
+    "counter": "BC",
+    "productId": "62dd3996-53f7-471d-968f-40e330053d55"
+  },
+  {
+    "code": "BC-012",
+    "name": "Mango Madki",
+    "counter": "BC",
+    "productId": "28363f1d-7cf4-453c-abca-89e5d554d54e"
+  },
+  {
+    "code": "BC-013",
+    "name": "Rajbog",
+    "counter": "BC",
+    "productId": "fc7e62c3-da0b-4658-aa69-ed342d5daa1c"
+  },
+  {
+    "code": "BC-014",
+    "name": "Kala Jamun",
+    "counter": "BC",
+    "productId": "27cf4bb3-1eb4-458f-a99e-8132617c4c46"
+  },
+  {
+    "code": "KC-001",
+    "name": "Kaju Barfi",
+    "counter": "KC",
+    "productId": "5c1cb14d-5e77-4715-811a-0e0f006f521d"
+  },
+  {
+    "code": "KC-002",
+    "name": "Kaju Cassatta",
+    "counter": "KC",
+    "productId": "ef600581-a444-4438-8fff-dfd15afa3eb5"
+  },
+  {
+    "code": "KC-003",
+    "name": "Anjeer Dryfruit Pan",
+    "counter": "KC",
+    "productId": "1c5a4ba7-64ad-46db-b6f6-3f1d76072baf"
+  },
+  {
+    "code": "KC-004",
+    "name": "Kaju Sandwich",
+    "counter": "KC",
+    "productId": "c1b3f8e8-ac8c-49bf-b819-1f60c317700f"
+  },
+  {
+    "code": "KC-005",
+    "name": "Kaju Anjeer Roll",
+    "counter": "KC",
+    "productId": "de0f3d92-aeec-4490-b610-b17c3dd52501"
+  },
+  {
+    "code": "KC-006",
+    "name": "Kaju Cadbury",
+    "counter": "KC",
+    "productId": "a7e8ea3e-5299-4caf-ac72-42abfdfe8d00"
+  },
+  {
+    "code": "KC-007",
+    "name": "Kaju Flower",
+    "counter": "KC",
+    "productId": "97fd316a-4bb6-4bfa-aac2-eed4a29945c2"
+  },
+  {
+    "code": "KC-008",
+    "name": "Kaju Pista Roll",
+    "counter": "KC",
+    "productId": "6c19b4d1-7d5a-44df-b798-c2392a5c32c4"
+  },
+  {
+    "code": "KC-009",
+    "name": "Badam Katli",
+    "counter": "KC",
+    "productId": "1d10fd3c-0de7-4a91-a14f-1a776a163693"
+  },
+  {
+    "code": "KC-010",
+    "name": "Kaju Kesar",
+    "counter": "KC",
+    "productId": "6bd1551f-fd6c-4d24-ba0a-b4c51e1aba09"
+  },
+  {
+    "code": "KC-011",
+    "name": "Anjeer Kaddi",
+    "counter": "KC",
+    "productId": "51eaee6e-6510-4e8a-bfb6-706ed5f2a498"
+  },
+  {
+    "code": "KC-012",
+    "name": "Kaju Diamond Cake",
+    "counter": "KC",
+    "productId": "1066989b-8b8a-4fc4-a00b-3ba272f3b7c1"
+  },
+  {
+    "code": "KC-013",
+    "name": "Gulkand Gulony",
+    "counter": "KC",
+    "productId": "33f535b1-d5ea-4fe6-94fc-c68c05534e7a"
+  },
+  {
+    "code": "KC-014",
+    "name": "Kaju Rose Trikon",
+    "counter": "KC",
+    "productId": "e0a0f141-bc99-4948-9175-d8983d2bb864"
+  },
+  {
+    "code": "KC-015",
+    "name": "Kaju Rose Laddu",
+    "counter": "KC",
+    "productId": "51747869-dc2a-4b3b-93b1-66bc7bc83af8"
+  },
+  {
+    "code": "KC-016",
+    "name": "Anjeer Sandwich",
+    "counter": "KC",
+    "productId": "2f97c6ef-ba4f-4001-acf5-5ad955047abc"
+  },
+  {
+    "code": "KC-017",
+    "name": "Kaju Gujia",
+    "counter": "KC",
+    "productId": "ee5b4680-2b45-4fa9-a9bf-087dfe7f171a"
+  },
+  {
+    "code": "LC-001",
+    "name": "Ajmir Cake",
+    "counter": "LC",
+    "productId": "2f14ed55-7e7d-42da-836f-7128f2b15525"
+  },
+  {
+    "code": "LC-002",
+    "name": "Special Mysore Pak",
+    "counter": "LC",
+    "productId": "0ffee513-6912-4171-82ba-ea4c62c38d46"
+  },
+  {
+    "code": "LC-003",
+    "name": "Horlicks Mysore Pak",
+    "counter": "LC",
+    "productId": "f79d31b0-9c0e-42ac-b227-a1cda162566d"
+  },
+  {
+    "code": "LC-004",
+    "name": "Milk Mysore Pak",
+    "counter": "LC",
+    "productId": "f3f56442-81c6-4b1f-9064-a38def0509f8"
+  },
+  {
+    "code": "LC-005",
+    "name": "Horlicks Burfi",
+    "counter": "LC",
+    "productId": "d353ff43-7f00-4c5e-8fff-9be2f699343a"
+  },
+  {
+    "code": "LC-006",
+    "name": "Boost Burfi",
+    "counter": "LC",
+    "productId": "f09cc63b-d5ee-464d-9633-4c96c2fdb57c"
+  },
+  {
+    "code": "LC-007",
+    "name": "Mango Special Burfi",
+    "counter": "LC",
+    "productId": "33acef02-ea5c-4a3d-9ecb-d42fadd4506e"
+  },
+  {
+    "code": "LC-008",
+    "name": "Pineapple Special Burfi",
+    "counter": "LC",
+    "productId": "4a8ac38a-3cb6-4910-88df-b487ba07fc68"
+  },
+  {
+    "code": "LC-009",
+    "name": "Butter Roll",
+    "counter": "LC",
+    "productId": "5f8ba13c-c413-4fc0-af75-bf82310149ad"
+  },
+  {
+    "code": "LC-010",
+    "name": "Banaras Soan Papdi",
+    "counter": "LC",
+    "productId": "c1dc917d-6ab6-4a99-9e70-8f0a94a690dc"
+  },
+  {
+    "code": "LC-011",
+    "name": "Mothi Laddu",
+    "counter": "LC",
+    "productId": "2a6e179a-73b9-4e4e-b5c9-753443163082"
+  },
+  {
+    "code": "LC-012",
+    "name": "Boondi Laddu",
+    "counter": "LC",
+    "productId": "a1c39c34-9cb2-4d2b-a777-41edc9b94feb"
+  },
+  {
+    "code": "LC-013",
+    "name": "Fruits Halwa",
+    "counter": "LC",
+    "productId": "f5cb5e52-7274-4426-b237-4db7acdf14f5"
+  },
+  {
+    "code": "LC-014",
+    "name": "Dharwad Pedha",
+    "counter": "LC",
+    "productId": "687f1a06-a0c8-49f4-bff7-1b8695e00aca"
+  },
+  {
+    "code": "LC-015",
+    "name": "White Pista Pedha",
+    "counter": "LC",
+    "productId": "20ee2a58-0505-4d95-8443-1f403b96ecff"
+  },
+  {
+    "code": "LC-016",
+    "name": "Coconut Burfi",
+    "counter": "LC",
+    "productId": "6dd9db1a-9493-4d78-9473-d81381bfa7d4"
+  },
+  {
+    "code": "LC-017",
+    "name": "Karadantu Burfi",
+    "counter": "LC",
+    "productId": "b9137793-4cda-4dc7-87ad-7be437cb666d"
+  },
+  {
+    "code": "LC-018",
+    "name": "Badam Roll",
+    "counter": "LC",
+    "productId": "b3cb8b9f-a48b-4162-97c5-0da8950c9bec"
+  },
+  {
+    "code": "LC-019",
+    "name": "Chocolate Roll",
+    "counter": "LC",
+    "productId": "d80c6db3-5a92-42d0-8a39-61701d506415"
+  },
+  {
+    "code": "LC-020",
+    "name": "Orange Bog",
+    "counter": "LC",
+    "productId": "cb64280d-00b5-44eb-9b86-0d1d11abee4d"
+  },
+  {
+    "code": "LC-021",
+    "name": "Mava Bog",
+    "counter": "LC",
+    "productId": "fddc3adc-1d43-4e29-b83f-32e3ea928d04"
+  },
+  {
+    "code": "LC-022",
+    "name": "Mava Butterscotch Tikki",
+    "counter": "LC",
+    "productId": "731a8d81-25ec-4c71-89c6-cece16b86c8e"
+  },
+  {
+    "code": "LC-023",
+    "name": "Badusha",
+    "counter": "LC",
+    "productId": "052a9f85-a9e7-4f27-9b5c-729cb6077267"
+  },
+  {
+    "code": "LC-024",
+    "name": "Orange Halwa",
+    "counter": "LC",
+    "productId": "2dd6e1c9-d31e-45b8-b4bd-650ef5569236"
+  },
+  {
+    "code": "LC-025",
+    "name": "Pineapple Halwa",
+    "counter": "LC",
+    "productId": "4a09c819-c37d-48da-a36f-5bfa90111abe"
+  },
+  {
+    "code": "LC-026",
+    "name": "Gulkan Burfi",
+    "counter": "LC",
+    "productId": "ebb058b0-266c-4349-8db2-203c9b2461b2"
+  },
+  {
+    "code": "LC-027",
+    "name": "Diniki Laddu",
+    "counter": "LC",
+    "productId": "8560f108-caa5-4053-9a5c-02682a408012"
+  },
+  {
+    "code": "LC-028",
+    "name": "Besan Laddu",
+    "counter": "LC",
+    "productId": "dfe53cb5-5d8e-43c3-80e6-ab98d6e49257"
+  },
+  {
+    "code": "LC-029",
+    "name": "Jahangeer",
+    "counter": "LC",
+    "productId": "92e6a2c4-881e-47dc-89ab-f4414466e077"
+  },
+  {
+    "code": "LC-030",
+    "name": "Jelebi",
+    "counter": "LC",
+    "productId": "5636dc85-32b4-429d-ac65-9d3dbb2cafb2"
+  },
+  {
+    "code": "LC-031",
+    "name": "Malpuri",
+    "counter": "LC",
+    "productId": "103e69fc-fd4b-4fd8-88a6-8a07d2f6609a"
+  },
+  {
+    "code": "LC-032",
+    "name": "Hard Mysore Pak",
+    "counter": "LC",
+    "productId": "7dd3c9c1-3f57-4e0c-86fb-3ac49db07e08"
+  },
+  {
+    "code": "LC-033",
+    "name": "Saat",
+    "counter": "LC",
+    "productId": "d0e557d5-93c3-43f7-9fad-57d80fe8c4af"
+  },
+  {
+    "code": "LC-034",
+    "name": "Badam Burfi",
+    "counter": "LC",
+    "productId": "b2b53ed0-eae0-4e1a-bcd5-f69cbb6d063d"
+  },
+  {
+    "code": "LC-035",
+    "name": "Pista Roll",
+    "counter": "LC",
+    "productId": "9710a5e8-320e-4bb8-b8f3-85e957f2a0c5"
+  },
+  {
+    "code": "LC-036",
+    "name": "Pancharathna",
+    "counter": "LC",
+    "productId": "9ed3e611-5e25-450b-b949-df27d9071be3"
+  },
+  {
+    "code": "LC-037",
+    "name": "Kova Rose Burfi",
+    "counter": "LC",
+    "productId": "5ee36d73-ca3b-479e-af3b-be978a0ff4b8"
+  },
+  {
+    "code": "LC-038",
+    "name": "Kesar Biscuit",
+    "counter": "LC",
+    "productId": "2ca633c7-45df-4970-b755-fd667041f2f2"
+  },
+  {
+    "code": "LC-039",
+    "name": "Chocolate Vanilla Triangle",
+    "counter": "LC",
+    "productId": "57157687-03e8-4898-bbed-7a812e597570"
+  },
+  {
+    "code": "LC-040",
+    "name": "Kesar Peda",
+    "counter": "LC",
+    "productId": "b65c1177-bdc3-4891-804c-4e0d303f9c22"
+  },
+  {
+    "code": "LC-041",
+    "name": "Kova Pineapple Burfi",
+    "counter": "LC",
+    "productId": "b888e1b7-94c6-4a20-89ca-c83da7f1d29b"
+  },
+  {
+    "code": "NK-001",
+    "name": "Kodbale",
+    "counter": "NK",
+    "productId": "0906b4e4-8493-4370-8f81-ff5c88ee294a"
+  },
+  {
+    "code": "NK-002",
+    "name": "Butter Chakkli",
+    "counter": "NK",
+    "productId": "87e36f67-1c2a-4cb1-95d5-07cb4ca1487c"
+  },
+  {
+    "code": "NK-003",
+    "name": "Masala Kadle",
+    "counter": "NK",
+    "productId": "cdd14b3f-9050-406b-94f9-ab4757fc0350"
+  },
+  {
+    "code": "NK-004",
+    "name": "Kara Boondi",
+    "counter": "NK",
+    "productId": "9a42aff8-de2d-4e13-9b10-a2e2215374fb"
+  },
+  {
+    "code": "NK-005",
+    "name": "Big Mixture",
+    "counter": "NK",
+    "productId": "ec217b40-b126-4f1c-9f33-4f7c76ce5120"
+  },
+  {
+    "code": "NK-006",
+    "name": "Sweet Kara Mixture",
+    "counter": "NK",
+    "productId": "89386d34-3d63-44f3-b982-13abd69ba63a"
+  },
+  {
+    "code": "NK-007",
+    "name": "Mumbai Mixture",
+    "counter": "NK",
+    "productId": "53b31ecc-e51a-4008-97a0-8b23ee998bfa"
+  },
+  {
+    "code": "NK-008",
+    "name": "Dry Samosa",
+    "counter": "NK",
+    "productId": "e329015d-b0d7-4b53-b37d-d80338f53abb"
+  },
+  {
+    "code": "NK-009",
+    "name": "Bakarwadi",
+    "counter": "NK",
+    "productId": "12fee91c-98c3-4555-a6ce-c0fa8168b98d"
+  },
+  {
+    "code": "NK-010",
+    "name": "Gathiya",
+    "counter": "NK",
+    "productId": "2e985238-c5c8-41f0-961c-217244c1a06c"
+  },
+  {
+    "code": "NK-011",
+    "name": "Garlic Mixture",
+    "counter": "NK",
+    "productId": "2dae1df1-17ad-437a-b070-fe90e9463ecd"
+  },
+  {
+    "code": "NK-012",
+    "name": "Chat Sev",
+    "counter": "NK",
+    "productId": "8281f331-4c3d-47b0-ab36-7f70251693cd"
+  },
+  {
+    "code": "NK-013",
+    "name": "Chat Corn",
+    "counter": "NK",
+    "productId": "d8ad1fbc-f81a-4648-bbf2-fbd06543332f"
+  },
+  {
+    "code": "NK-014",
+    "name": "Yellow Karakaddi",
+    "counter": "NK",
+    "productId": "cef90667-3c2a-445e-ab8a-1f54e4ddd716"
+  },
+  {
+    "code": "NK-015",
+    "name": "Com Mixer Packet",
+    "counter": "NK",
+    "productId": "097ac759-c5e0-4548-9df2-4a5e2c78542f"
+  },
+  {
+    "code": "NK-016",
+    "name": "Sev Packet",
+    "counter": "NK",
+    "productId": "ed3ffafc-8830-4a71-8154-de0638f4c205"
+  },
+  {
+    "code": "NK-017",
+    "name": "Thukudy",
+    "counter": "NK",
+    "productId": "5e6cba2f-ef8c-4bb4-a247-f30dc118a07c"
+  },
+  {
+    "code": "NK-018",
+    "name": "Masala Cashew",
+    "counter": "NK",
+    "productId": "dce4d3a4-dd54-4631-add9-873c641af9a9"
+  },
+  {
+    "code": "NK-019",
+    "name": "Salt Cashew",
+    "counter": "NK",
+    "productId": "35e10d74-837a-4f76-b4bc-cc32f3fc06ce"
+  },
+  {
+    "code": "NK-020",
+    "name": "Potato Mixture",
+    "counter": "NK",
+    "productId": "2ed19e51-aae6-4e67-a53e-6dfee9b025bb"
+  },
+  {
+    "code": "NK-021",
+    "name": "Tomato Mixture",
+    "counter": "NK",
+    "productId": "ed105c05-8f50-44ae-9386-dcc4966fbd52"
+  },
+  {
+    "code": "NK-022",
+    "name": "Papdi",
+    "counter": "NK",
+    "productId": "a1fa69f2-65d0-4e88-937a-020411e7ab56"
+  },
+  {
+    "code": "NK-023",
+    "name": "Navarathna Mixture",
+    "counter": "NK",
+    "productId": "69e8dc6c-46ef-4d06-8e9d-d44725d27be5"
+  },
+  {
+    "code": "NK-024",
+    "name": "Dry Fruit Mixture",
+    "counter": "NK",
+    "productId": "4522cafc-658f-4603-8826-10a27a98f4ae"
+  },
+  {
+    "code": "SF-001",
+    "name": "Sugar Free Kaju Barfi",
+    "counter": "SF",
+    "productId": "0c5997fd-a051-4480-a6b9-7339d17bf3dd"
+  },
+  {
+    "code": "SF-002",
+    "name": "Sugar Free Dates Barfi",
+    "counter": "SF",
+    "productId": "daee6fd9-9ce3-49e1-97e4-07c845de94eb"
+  },
+  {
+    "code": "SF-003",
+    "name": "Sugar Free Mysore Pak",
+    "counter": "SF",
+    "productId": "0e81c936-d90f-4031-9477-85a81617a600"
+  },
+  {
+    "code": "SF-004",
+    "name": "Sugar Free Dry Fruit Chikki",
+    "counter": "SF",
+    "productId": "232c73a0-bf20-4621-8efb-08f07b832db2"
+  },
+  {
+    "code": "SF-005",
+    "name": "Sugar Free Ghee Moti Laddu",
+    "counter": "SF",
+    "productId": "c35a0bca-6966-4818-8bef-28abb2a515d7"
+  }
+]

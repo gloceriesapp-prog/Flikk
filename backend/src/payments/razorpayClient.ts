@@ -116,3 +116,12 @@ export function verifyWebhookSignature(rawBody: string, signature: string, secre
   // Razorpay does not sign a timestamp. Duplicate/delayed authentic events are safe via transactional settlement.
   return validHmac(rawBody, signature, secret);
 }
+
+// Bounded created-time windows: the durable reconciler repeatedly scans the
+// last 72 hours, including payments captured after an earlier pending read.
+export async function listProviderPayments(from: number, to: number, offset: number): Promise<RazorpayPayment[]> {
+  if (![from, to, offset].every(Number.isSafeInteger) || from < 0 || to < from || offset < 0) throw new Error('Invalid ledger window');
+  const page = await call<{ items: RazorpayPayment[] }>('GET', `/payments?from=${from}&to=${to}&count=100&skip=${offset}`);
+  if (!Array.isArray(page.items) || page.items.length > 100) throw new RazorpayError(200, 'invalid_response');
+  return page.items.map(({ id, order_id, amount, currency, status, captured }) => ({ id, order_id, amount, currency, status, captured }));
+}

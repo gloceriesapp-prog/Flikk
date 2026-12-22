@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 // The admin Festival Section's picked products as a Home rail. Renders
 // nothing while no section is active or it has no products, so an inactive
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function FestivalPicksSection({ title }: Props) {
+  useLanguageRender();
   const { width: viewportWidth } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(viewportWidth);
   const { data: section } = useFestivalSection();
@@ -24,7 +26,7 @@ export function FestivalPicksSection({ title }: Props) {
   const sectionTitle = title?.trim() || section.title;
   const preview = section.products.slice(0, RAIL_LIMIT);
   return (
-    <View className="pt-8">
+    <View className="mb-4 pt-6">
       <SectionTitle>{sectionTitle}</SectionTitle>
       <ScrollView
         horizontal
@@ -42,7 +44,7 @@ export function FestivalPicksSection({ title }: Props) {
         ))}
       </ScrollView>
       <HomeProductCollectionButton
-        label="See all festival picks"
+        label={translateUI("ui.6ea9f0a51a553b17", undefined, "See all festival picks")}
         title={sectionTitle}
         products={section.products}
         preview={preview}

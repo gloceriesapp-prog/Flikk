@@ -4,7 +4,8 @@ const FIXED_PIN_CAPACITY = new Map([['price-drops', 4]]);
 export const MAX_PINS = 30;
 
 export const isCustomSection = isCustomHomeSection;
-export const acceptsPins = (key: string) => FIXED_PIN_CAPACITY.has(key) || homeProductLayout(key) !== null;
+// New for you is automatically newest-first; manual pins must not reorder it.
+export const acceptsPins = (key: string) => key !== 'new-for-you' && (FIXED_PIN_CAPACITY.has(key) || homeProductLayout(key) !== null);
 export function pinCapacity(key: string, displayLayout?: unknown) {
   const layout = homeProductLayout(key, displayLayout);
   return layout ? homePreviewLimit(layout) : (FIXED_PIN_CAPACITY.get(key) ?? 0);

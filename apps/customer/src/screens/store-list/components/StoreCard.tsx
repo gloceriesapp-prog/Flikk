@@ -1,3 +1,6 @@
+import { CatalogueName } from '../../../features/language/content/useCatalogueName';
+import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { useDeliveryEstimateMinutes } from '../../../api/deliverySettings';
 import {
   ArrowRight01Icon,
@@ -7,7 +10,7 @@ import {
   StarIcon,
 } from '@hugeicons/core-free-icons';
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -25,6 +28,7 @@ interface Props {
 }
 
 export function StoreCard({ store }: Props) {
+  useLanguageRender();
   const estimatedMinutes = useDeliveryEstimateMinutes();
   const navigation =
     useNavigation<
@@ -158,7 +162,7 @@ export function StoreCard({ store }: Props) {
               {store.category}
             </Text>
 
-            <Pressable accessibilityRole="button" accessibilityLabel={`Save ${store.name}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.c2fd480940dc2776", {value1: store.name}, "Save {value1}")}
               onPress={(event) => {
                 event.stopPropagation();
                 toggleLiked(store.id);
@@ -207,7 +211,7 @@ export function StoreCard({ store }: Props) {
               text-[#111111]
             "
           >
-            {store.name}
+            <CatalogueName entity="store" id={store.id} name={store.name} />
           </Text>
 
           {/* ADDRESS */}
@@ -328,8 +332,7 @@ export function StoreCard({ store }: Props) {
                 text-black/35
               "
             >
-              Delivery
-            </Text>
+              {translateUI("ui.52bfe584a5fc4505", undefined, "Delivery")}</Text>
 
             <Text
               numberOfLines={1}
@@ -340,7 +343,7 @@ export function StoreCard({ store }: Props) {
                 text-[#111111]
               "
             >
-              {`Delivers in ~${estimatedMinutes} min`}
+              {translateUI("ui.d279c9e8fd50427f", {value1: estimatedMinutes}, "Delivers in ~{value1} min")}
             </Text>
           </View>
 

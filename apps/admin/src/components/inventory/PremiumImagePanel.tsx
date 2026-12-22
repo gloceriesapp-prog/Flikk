@@ -137,7 +137,7 @@ function HeadlineFields({ canvasRef, headline, background, color, onChange }: {
         </div>
       </div>
       <div className="relative w-[120px] shrink-0">
-        <canvas ref={canvasRef} className="aspect-[8/9] w-full rounded-xl border border-border" aria-label="Headline preview" />
+        <canvas ref={canvasRef} className="aspect-[10/13] w-full rounded-xl border border-border" aria-label="Headline preview" />
         {/* Where Photoroom places the product (TEXT_PADDING). */}
         <span className="pointer-events-none absolute rounded-md border border-dashed border-ink/30" style={{ left: '8.3%', right: '8.3%', top: '34.6%', bottom: '8.8%' }} />
       </div>
@@ -155,20 +155,50 @@ function Usage({ state }: { state: PremiumState }) {
 
 // Add product: the product does not exist yet, so only the choice is made
 // here; Premium opens the generate step right after the product is added.
-export function ImageStyleChoiceField({ value, category, onChange, disabled = false }: { value: ImageStyleChoice; category?: string; onChange: (value: ImageStyleChoice) => void; disabled?: boolean }) {
+export function ImageStyleChoiceField({ value, category, onChange, disabled = false, showPremiumSettings = true, removeGeminiWatermark = false, onRemoveGeminiWatermarkChange }: { removeGeminiWatermark?: boolean; onRemoveGeminiWatermarkChange?: (enabled: boolean) => void; showPremiumSettings?: boolean; value: ImageStyleChoice; category?: string; onChange: (value: ImageStyleChoice) => void; disabled?: boolean }) {
   const [state, setState] = useState<PremiumState | null>(null);
   const [originalsEnabled, setOriginalsEnabled] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
-    void loadState().then(result => { if (!controller.signal.aborted) setState(result); });
-    void fetch('/api/product-images/original', { signal: controller.signal }).then(res => res.ok ? res.json() : null)
-      .then(result => { if (!controller.signal.aborted) setOriginalsEnabled(result?.enabled === true); }).catch(() => {});
-    return () => controller.abort();
+    let active = true;
+    void loadState().then(result => { if (active) setState(result); });
+    return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (originalsEnabled) return;
+    let active = true;
+    let checking = false;
+    // Refresh readiness without discarding an unsaved product form.
+    const checkReadiness = () => {
+      if (checking) return;
+      checking = true;
+      void fetch('/api/product-images/original', { cache: 'no-store' })
+        .then(res => res.ok ? res.json() : null)
+        .then(result => { if (active && result?.enabled === true) setOriginalsEnabled(true); })
+        .catch(() => {})
+        .finally(() => { checking = false; });
+    };
+    checkReadiness();
+    const retry = window.setInterval(checkReadiness, 10000);
+    window.addEventListener('focus', checkReadiness);
+    return () => {
+      active = false;
+      window.clearInterval(retry);
+      window.removeEventListener('focus', checkReadiness);
+    };
+  }, [originalsEnabled]);
   const premium = value.style === 'premium';
   return (
     <div className="flex flex-col gap-2 rounded-2xl border border-border p-3">
       <p className="text-xs font-semibold text-ink">Image style</p>
+      {onRemoveGeminiWatermarkChange && (
+        <div className="rounded-xl border border-border bg-white p-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-ink">
+            <input type="checkbox" checked={removeGeminiWatermark} disabled={disabled} onChange={event => onRemoveGeminiWatermarkChange(event.target.checked)} />
+            Remove Gemini watermark
+          </label>
+          <p className="mt-1 text-xs leading-5 text-muted">Turn on before choosing photos, or use Clean current photo in Edit. Removes the visible Gemini logo before crop and upload. Scaled or inset logos may need a small background repair. Inspect the preview before confirming. Images without a detected logo stay unchanged; your background choice below still applies.</p>
+        </div>
+      )}
       <StyleRadios
         premium={premium}
         none={value.style === 'none'} onNone={() => onChange({ style: 'none' })} noneEnabled={originalsEnabled}
@@ -176,7 +206,7 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
         disabled={!!state?.capMessage && !premium}
         onChange={(next) => onChange(next ? { style: 'premium', preset: categoryPreset(category), color: null } : { style: 'standard' })}
       />
-      {value.style === 'premium' && (
+      {value.style === 'premium' && showPremiumSettings && (
         <>
           <PresetPicker preset={value.preset} color={value.color ?? DEFAULT_PASTEL} suggested={categoryPreset(category)} onChange={(preset, color) => onChange({ style: 'premium', preset, color: preset === 'pastel' ? color : null })} />
           <p className="text-[11px] text-muted">{value.preset === 'text' ? 'After you add the product you type the headline, generate and compare it with the standard photo.' : 'After you add the product you can generate and compare it with the standard photo.'}</p>
@@ -184,7 +214,7 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
       )}
       <p className="text-[11px] text-muted">None keeps the uploaded background and composition. File-size optimization still applies.</p>
       {!originalsEnabled && <p className="text-[11px] text-muted">Keep original will be available after the pending photo-processing update.</p>}
-      {value.style === 'premium' && state?.enabled && (state.capMessage ? <p className="text-[11px] font-medium text-amber-600">{state.capMessage}</p> : <Usage state={state} />)}
+      {value.style === 'premium' && showPremiumSettings && state?.enabled && (state.capMessage ? <p className="text-[11px] font-medium text-amber-600">{state.capMessage}</p> : <Usage state={state} />)}
     </div>
   );
 }
@@ -192,7 +222,7 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
 function Photo({ url, label }: { url: string | null; label: string }) {
   return (
     <figure className="flex flex-1 flex-col gap-1">
-      <div className="aspect-[8/9] overflow-hidden rounded-xl border border-border bg-[#F9FAFB]">
+      <div className="aspect-[10/13] overflow-hidden rounded-xl border border-border bg-[#F9FAFB]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {url ? <img src={url} alt="" className="h-full w-full object-contain" /> : <span className="flex h-full items-center justify-center text-[11px] text-muted">Not ready yet</span>}
       </div>
@@ -201,7 +231,8 @@ function Photo({ url, label }: { url: string | null; label: string }) {
   );
 }
 
-export function PremiumImagePanel({ productId, imageUrl, start, onApplied }: {
+export function PremiumImagePanel({ productId, imageUrl, start, onApplied, hideStyleChoice = false }: {
+  hideStyleChoice?: boolean;
   productId: string;
   imageUrl: string | undefined;
   // From Add product: open on Premium with this background picked.
@@ -287,10 +318,10 @@ export function PremiumImagePanel({ productId, imageUrl, start, onApplied }: {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-ink">Image style <span className="font-normal text-muted">· now {state.placement === 'main' ? 'Premium main photo' : state.placement === 'gallery' ? 'Standard main, premium 2nd photo' : 'Standard'}</span></p>
+        <p className="text-xs font-semibold text-ink">{hideStyleChoice ? 'Premium background' : 'Image style'} <span className="font-normal text-muted">· now {state.placement === 'main' ? 'Premium main photo' : state.placement === 'gallery' ? 'Standard main, premium 2nd photo' : 'Standard'}</span></p>
         <Usage state={state} />
       </div>
-      <StyleRadios
+      {!hideStyleChoice && <StyleRadios
         premium={premium}
         disabled={busy !== null}
         onChange={(next) => {
@@ -298,7 +329,7 @@ export function PremiumImagePanel({ productId, imageUrl, start, onApplied }: {
           setPreview(null);
           if (!next && state.style === 'premium') void use(null);
         }}
-      />
+      />}
 
       {premium && (
         <>
@@ -345,7 +376,7 @@ export function PremiumImagePanel({ productId, imageUrl, start, onApplied }: {
               <div className="flex gap-3">
                 <Photo url={state.standardUrl} label="Standard (rembg)" />
                 {busy === 'generate'
-                  ? <div className="flex aspect-[8/9] flex-1 items-center justify-center rounded-xl border border-border"><Loader2 size={18} className="animate-spin text-muted" /></div>
+                  ? <div className="flex aspect-[10/13] flex-1 items-center justify-center rounded-xl border border-border"><Loader2 size={18} className="animate-spin text-muted" /></div>
                   : <Photo url={shown?.url ?? null} label={`Premium · ${shown ? label(shown) : ''}`} />}
               </div>
               {preview && busy === null && (

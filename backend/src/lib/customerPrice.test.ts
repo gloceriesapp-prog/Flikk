@@ -111,3 +111,11 @@ describe('applyCustomerPrices veg mark', () => {
     expect(veg.is_veg).toBe(false);
   });
 });
+
+describe('partner order privacy', () => {
+  it('strips legacy customer joins even if an internal caller selects them', () => {
+    const dto = toStoreOrder({ id: 'order', users: { name: 'Private customer', phone: 'private-number' }, addresses: { line1: 'Private address' } });
+    expect(dto.users).toBeNull(); expect(dto.addresses).toBeNull();
+    expect(JSON.stringify(dto)).not.toContain('Private');
+  });
+});

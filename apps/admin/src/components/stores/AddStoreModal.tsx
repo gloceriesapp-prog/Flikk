@@ -7,10 +7,13 @@
 // onAdd is async — StoresPage POSTs to /api/stores and refetches the list.
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { X } from '@/components/icons';
 import type { NewStoreInput } from '@/lib/types';
 import { STORE_CATEGORIES } from '@/lib/store-options';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
+
+const StorePinMap = dynamic(() => import('@/components/stores/StorePinMap'), { ssr: false, loading: () => <div className="h-[320px] rounded-2xl border border-border bg-canvas" /> });
 
 const FIELD_CLASS =
   'w-full rounded-xl border border-border bg-card px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
@@ -220,6 +223,8 @@ export function AddStoreModal({ onClose, onAdd }: { onClose: () => void; onAdd: 
               inputMode="decimal"
             />
           </div>
+          <StorePinMap lat={hasPin ? lat : null} lng={hasPin ? lng : null}
+            onChange={(pinLat, pinLng) => setDraft(current => ({ ...current, lat: String(pinLat), lng: String(pinLng) }))} />
 
           <div className="flex gap-3">
             <input

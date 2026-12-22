@@ -1,0 +1,6 @@
+# IndicTrans2 engine (AI4Bharat, MIT). Large: run locally or on Colab.
+-r requirements.txt
+torch
+transformers==4.46.3
+sentencepiece
+IndicTransToolkit

@@ -104,7 +104,7 @@ export async function PUT(request: Request, context: Context) {
       { status: 400 },
     );
   }
-  if (auth.tab !== 'fresh' && (content.freshTabs || content.sections.some(section => section.freshPlacement))) {
+  if (auth.tab !== 'fresh' && (content.freshTabs || content.freshTabImages || content.sections.some(section => section.freshPlacement))) {
     return NextResponse.json({ error: 'Fresh choices can only be configured on the Fruit & Veg tab.' }, { status: 400 });
   }
   // Check references, including hidden sections, before the single atomic

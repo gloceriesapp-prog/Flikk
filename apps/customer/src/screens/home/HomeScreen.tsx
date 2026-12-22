@@ -1,96 +1,88 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocationStore } from '../../store/useLocationStore';
+import { useAuthStore } from '../../store/useAuthStore';
+import { homeReadinessScope, reuseHomeScreen } from './loading/homeReadinessCache';
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { TimeToFullDisplay } from '@sentry/react-native';
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 // PRD screen C3 (Home). The header (ETA, location, search) is real UI. The
 // body is the 'all' discovery view: nearby stores + essentials + deals promo
 // + coastal picks + Today's Steal Deals + quick categories (sections/). The
 // header's category row (HomeCategoryTabs) swaps the body to that category
 // in place; the quick-categories grid still opens the HomeCategory page.
 
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import Animated, { FadeIn, type ScrollHandlerProcessed } from 'react-native-reanimated';
+import Animated, { FadeIn, interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
+import { HomeSearchSheet } from './top-header/HomeSearchSheet';
+import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
+import { HomeBrowseFeed } from './browse/HomeBrowseFeed';
+import { useSettledHomeContent } from './browse/useSettledHomeContent';
+import { homeBrowseDestination } from './browse/homeBrowseDestination';
 import { HomeLoader } from './loading/HomeLoader';
+import { HomeTabSkeleton } from './loading/HomeTabSkeleton';
 import { useHomeReady } from './loading/useHomeReady';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useQuickCategoriesEnabled } from './quick-categories/useQuickCategoriesEnabled';
 import { HomeCategoryTabs } from './components/HomeCategoryTabs';
-import { HomeCategoryContent } from './category-page/HomeCategoryContent';
-import { ALL_TAB } from './data/categoryTabs';
-import type { RemoteHomeTab } from './data/useHomeTabs';
+import { ALL_TAB, SWEETS_TAB } from './data/categoryTabs';
 import { usePublishHeaderScroll } from './top-header/topHeaderScroll';
 import { UnavailableZoneScreen } from './unavailable-zone/UnavailableZoneScreen';
 import { useHomeBrowseScroll } from './category-page/useHomeBrowseScroll';
-import { ABOVE_FOLD_ITEM_COUNT, useAllTabSectionItems, type HomeSectionItem } from './sections/AllTabSections';
 import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
+import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
+import { fadeProgress, headerColorFor, useHeaderTint, useHomeHeaderThemeStore,useHeaderIsLight } from './header-theme/homeHeaderTheme';
+import { UdupiModeTip } from '../../features/onboarding-tips/UdupiModeTip';
+import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
 
-const sectionKey = (item: HomeSectionItem) => item.key;
-const renderSection = ({ item }: { item: HomeSectionItem }) => item.node;
-
-// Its own component so the section feeds only subscribe once Home is actually
-// serviceable (HomeScreen returns early before this otherwise), as before.
-function HomeSectionList({ header, onSelectCategory, onScroll, activeTab }: {
-  header: ReactElement;
-  onSelectCategory: (id: string) => void;
-  onScroll: ScrollHandlerProcessed;
-  // A header category tab shows that category's content in place of All.
-  activeTab?: RemoteHomeTab;
-}) {
-  const allItems = useAllTabSectionItems(onSelectCategory);
-  const sectionItems = activeTab
-    ? [{ key: activeTab.id, node: <HomeCategoryContent key={activeTab.id} tab={activeTab} /> }]
-    : allItems;
-  const listRef = useRef<Animated.FlatList<HomeSectionItem>>(null);
-  // A new tab starts from its top, under the expanded header.
-  useEffect(() => { listRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [activeTab?.id]);
-  return (
-    // Virtualized: each Home section is one list item, so only those near the
-    // viewport stay mounted (windowSize 5 = two screens either side) instead
-    // of every section and image at once. The header is the sticky list
-    // header, exactly as it was the ScrollView's index-0 child.
-    <Animated.FlatList
-      ref={listRef}
-      style={{ flex: 1 }}
-      data={sectionItems}
-      keyExtractor={sectionKey}
-      renderItem={renderSection}
-      initialNumToRender={ABOVE_FOLD_ITEM_COUNT}
-      windowSize={5}
-      // Each item is a whole Home section; mounting the default 10 at once
-      // stalls Android's UI thread mid-scroll. Two per batch keeps it smooth.
-      maxToRenderPerBatch={2}
-      // Android defaults this on for FlatList; it can blank sticky headers.
-      removeClippedSubviews={false}
-      // The old content padding (pb-28) plus the sections' own pb-32
-      // floating-CartBar clearance, as one footer: 28 + 32 = h-60.
-      ListFooterComponent={<View className="h-60" />}
-      ListHeaderComponent={header}
-      stickyHeaderIndices={[0]}
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      // stickyHeaderIndices keeps the header pinned during a normal
-      // scroll, but iOS's default elastic overscroll bounce still lets a
-      // pull-down-past-the-top gesture visually drag/stretch the sticky
-      // header down before it snaps back — bounces={false} removes that
-      // rubber-banding entirely so the header reads as genuinely fixed.
-      // overScrollMode="never" is the Android equivalent (its default
-      // over-scroll is a glow effect, not a drag, but this keeps both
-      // platforms behaving identically here).
-      bounces={false}
-      overScrollMode="never"
-    />
-  );
-}
-
 export function HomeScreen({ navigation }: Props) {
+  useLanguageRender();
   const isFocused = useIsFocused();
   const { data: realTabs = [] } = useHomeTabs();
-  const [activeTabId, setActiveTabId] = useState(ALL_TAB.id);
+  const quickCategoriesEnabled = useQuickCategoriesEnabled();
+  const [selection, setSelection] = useState({ id: ALL_TAB.id, enabled: quickCategoriesEnabled });
+  // Adjust this component's selection before rendering children, rather than
+  // painting a disabled category and clearing it in a second effect commit.
+  if (selection.enabled !== quickCategoriesEnabled) {
+    setSelection({ id: ALL_TAB.id, enabled: quickCategoriesEnabled });
+  }
+  const activeTabId = quickCategoriesEnabled ? selection.id : ALL_TAB.id;
+  // Category feeds replace their list/header instance. Retain horizontal
+  // position above that boundary, including a reveal still animating.
+  const udupi = useHomeModeStore((state) => state.mode === 'udupi');
   // A tab admin removes falls back to All.
-  const activeTab = realTabs.find((tab) => tab.id === activeTabId);
+  const activeTab = quickCategoriesEnabled ? realTabs.find(tab => tab.id === activeTabId ||
+    (activeTabId === SWEETS_TAB.id && [tab.name, tab.label].some(name => /^sweets$/i.test(name?.trim() ?? '')))) : undefined;
+  const sweets = quickCategoriesEnabled && activeTabId === SWEETS_TAB.id && !activeTab;
+  const setMeatHeader = useHeaderDeliveryScope(state => state.setMeat);
+  useLayoutEffect(() => {
+    if (isFocused) setMeatHeader(!udupi && (activeTab?.contentKey === 'meat'
+      || ['meat', 'non veg', 'meat & fish'].includes(activeTab?.name.trim().toLowerCase() ?? '')));
+  }, [isFocused, udupi, activeTab?.contentKey, activeTab?.name, setMeatHeader]);
+  // The switch and header react immediately. Expensive shelves render at
+  // interruptible priority; a rapid second tap abandons obsolete content work.
+  const requestedContent = useMemo(() => ({ activeTab, sweets, udupi }), [activeTab, sweets, udupi]);
+  const [firstDestination] = useState(() => homeBrowseDestination(requestedContent));
+  const [startupPending, setStartupPending] = useState(true);
+  const finishStartup = useCallback(() => setStartupPending(false), []);
+  const startupLoading = startupPending && firstDestination === homeBrowseDestination(requestedContent);
+  // Once the user leaves the opening feed, subsequent destinations use skeletons.
+  if (startupPending && !startupLoading) setStartupPending(false);
+  const queryClient = useQueryClient();
+  const location = useLocationStore(state => state.location);
+  const accountId = useAuthStore(state => state.customerId);
+  const sessionEpoch = useAuthStore(state => state.sessionEpoch);
+  const requestedScope = homeReadinessScope({ accountId, sessionEpoch, latitude: location?.latitude, longitude: location?.longitude, destination: homeBrowseDestination(requestedContent) });
+  const cachedDestination = reuseHomeScreen(requestedScope, queryClient.getQueryCache());
+  const content = useSettledHomeContent(requestedContent, isFocused, cachedDestination);
+  const switchingContent = homeBrowseDestination(content) !== homeBrowseDestination(requestedContent);
   const openingCategory = useRef(false);
   useFocusEffect(useCallback(() => { openingCategory.current = false; }, []));
   const openCategory = useCallback((tabId: string) => {
@@ -106,47 +98,92 @@ export function HomeScreen({ navigation }: Props) {
   // BottomNavBar is a sibling of that content, not a descendant of it.
   const { isServiceable, serviceability, storeId, refetch: retryCoverage } = useNearestStore();
 
-  useWarmHomeBrowse(isServiceable);
+  const prepareHomeTab = useWarmHomeBrowse(isFocused && isServiceable && !udupi && activeTabId === ALL_TAB.id);
   const homeReady = useHomeReady(isServiceable && !!storeId);
 
   const { scrollY, scrollHandler } = useHomeBrowseScroll();
+  // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
+  const headerColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
+  const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
+  // A retained Home screen must not overwrite Store's mode-switch intent.
+  useLayoutEffect(() => { if (isFocused) setHeaderColor(headerColor); }, [isFocused, headerColor, setHeaderColor]);
+  // Keep the selected tint across routes. Unmounting an older Home instance
+  // must not reset the active Store/Home header during a navigation pop.
+  const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);
+  const prepareCategory = useCallback((id: string) => {
+    const tab = realTabs.find(item => item.id === id);
+    if (tab?.contentKey) prepareHomeTab(tab.contentKey);
+  }, [realTabs, prepareHomeTab]);
+  const selectCategory = useCallback((id: string) => {
+    if (id === activeTabId) return;
+    const selected = realTabs.find(tab => tab.id === id);
+    setHeaderColor(headerColorFor({ udupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }));
+    setSelection({ id, enabled: quickCategoriesEnabled });
+  }, [activeTabId, realTabs, setHeaderColor, udupi, quickCategoriesEnabled]);
   // The shared top header (HomeNavigationShell) folds with this scroll.
   usePublishHeaderScroll(scrollY);
+
+  // The tab's top colour behind the search bar (white bar stays visible).
+  const tint = useHeaderTint();
+  const isLightHeader=useHeaderIsLight();
+  // Behind the search sheet's rounded top corners: always the colour directly
+  // above them, the header at rest and the status-bar strip (deep) once
+  // scrolled, so a corner never shows two colours. The tab row paints its own
+  // background (fading to white), so nothing of this shows below it.
+  const deep = useHeaderTint(true);
+  const stickyBackground = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(fadeProgress(scrollY.value), [0, 1], [tint.value, deep.value]),
+  }));
+
+  const categoryHeader = useMemo(() => (
+    <View testID="home-sticky-search-categories">
+      <Animated.View style={stickyBackground}><HomeSearchSheet scrollY={scrollY} /></Animated.View>
+      {!udupi && quickCategoriesEnabled && <HomeCategoryTabs activeId={sweets ? SWEETS_TAB.id : activeTab?.id ?? ALL_TAB.id} onSelect={selectCategory} onPrepare={prepareCategory} scrollY={scrollY} />}
+    </View>
+  ), [udupi, quickCategoriesEnabled, sweets, activeTab?.id, selectCategory, prepareCategory, scrollY, stickyBackground]);
 
   // No real store in range at all — the whole browsing UI below (header,
   // every section) assumes one exists. Full-screen swap instead of a
   // section-level swap (see UnavailableZoneScreen.tsx's own note).
   if (serviceability === 'error' && !storeId) {
     return <View className="flex-1 items-center justify-center gap-4 bg-white px-6">
-      <Text className="text-center text-lg font-bold text-ink">Couldn’t check nearby shops</Text>
-      <Pressable accessibilityRole="button" onPress={() => void retryCoverage()} className="rounded-xl bg-primary px-6 py-3"><Text className="font-bold text-white">Retry</Text></Pressable>
+      <Text className="text-center text-lg font-bold text-ink">{translateUI("ui.78c111ec9947cd04", undefined, "Couldn’t check nearby shops")}</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retryCoverage()} className="rounded-xl bg-primary px-6 py-3"><Text className="font-bold text-white">{translateUI("ui.942087cc2d41e013", undefined, "Retry")}</Text></Pressable>
     </View>;
   }
-  if (serviceability === 'checking' && !storeId) return <HomeLoader />;
+  if (serviceability === 'checking' && !storeId) return startupLoading ? <HomeLoader /> : <HomeTabSkeleton />;
   if (!isServiceable) {
     return <UnavailableZoneScreen />;
   }
   // Only coverage gates Home; each feed owns its initial skeleton.
-  if (!homeReady) return <HomeLoader />;
+  if (!homeReady) return startupLoading ? <HomeLoader /> : <HomeTabSkeleton />;
 
   return (
     // BottomNavBar lives in HomeNavigationShell, outside the screen surface,
     // so it stays in place while Home/category pages transition underneath.
-    <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-      {/* The header stays blue while scrolling, so icons stay white. */}
-      {isFocused && <StatusBar style="light" />}
-      <HomeSectionList
+    <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1,backgroundColor:'#FFFFFF' }}>
+      {/* System icons follow the active palette contrast. */}
+      {isFocused && <StatusBar style={isLightHeader?"dark":"light"} />}
+      {/* Sentry "time to full display" for Home: the store is known and feeds can render. */}
+      <TimeToFullDisplay record={homeReady} />
+      <ImageRequestPriorityBoundary priority={isFocused ? 'normal' : 'low'}>
+      <HomeBrowseFeed
+        startupLoading={startupLoading}
+        onReady={finishStartup}
+        readinessKey={homeBrowseDestination(content)}
+        switching={switchingContent}
         onSelectCategory={openCategory}
         onScroll={scrollHandler}
-        activeTab={activeTab}
-        header={
-          // Blue header + search live in the shared shell header above;
-          // only the category row is Home's own, pinned on scroll.
-          <View className="bg-white">
-            <HomeCategoryTabs activeId={activeTab?.id ?? ALL_TAB.id} onSelect={setActiveTabId} />
-          </View>
-        }
+        onResetScroll={resetScroll}
+        activeTab={content.activeTab}
+        sweets={content.sweets}
+        udupi={content.udupi}
+        udupiTab={realTabs.find(isUdupiTab)}
+        header={categoryHeader}
       />
+      </ImageRequestPriorityBoundary>
+      {/* First open only: points out the Udupi switch at the top. */}
+      <UdupiModeTip ready={isFocused} />
     </Animated.View>
   );
 }

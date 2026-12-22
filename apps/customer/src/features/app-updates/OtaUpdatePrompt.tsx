@@ -1,3 +1,4 @@
+import { translateUI, useLanguageRender } from "../language/translate";
 import { useState } from 'react';
 import * as Updates from 'expo-updates';
 import { UpdateSheet } from './UpdateSheet';
@@ -25,19 +26,20 @@ const useIdlePrompt = (): Prompt => ({ phase: { kind: 'idle' }, restart: async (
 const usePrompt = __DEV__ ? useIdlePrompt : useOtaPrompt;
 
 export function OtaUpdatePrompt() {
+  useLanguageRender();
   const { phase, restart } = usePrompt();
   const [restarting, setRestarting] = useState(false);
 
   if (phase.kind === 'idle') return null;
   if (phase.kind === 'downloading') {
-    return <UpdateSheet title="Downloading update" message="You can keep shopping while it finishes." progress={phase.progress} />;
+    return <UpdateSheet title={translateUI("ui.01436823867550f9", undefined, "Downloading update")} message={translateUI("ui.aaec94cd2c4daef2", undefined, "You can keep shopping while it finishes.")} progress={phase.progress} />;
   }
   return (
     <UpdateSheet
-      title="Update ready"
-      message="Restart Gloceries to finish updating. Your cart and address are saved."
+      title={translateUI("ui.46570c771ff507b1", undefined, "Update ready")}
+      message={translateUI("ui.f422e7e9c5971221", undefined, "Restart Gloceries to finish updating. Your cart and address are saved.")}
       primary={{
-        label: 'Restart now', busy: restarting,
+        get label() { return translateUI("ui.09af1002abafb2da", undefined, "Restart now"); }, busy: restarting,
         onPress: () => {
           setRestarting(true);
           // On failure the update stays downloaded and applies on the next cold start.

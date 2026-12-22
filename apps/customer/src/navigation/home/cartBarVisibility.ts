@@ -10,7 +10,7 @@ const BROWSE_SCREENS = new Set<keyof AppStackParamList>([
   'AllBrands', 'Search', 'StoreDetail', 'Wishlist', 'BreakfastEssentials',
   'KitchenEssentials', 'FestivalCollection', 'SnacksAndDrinks', 'LocalPantryBrand',
   'FreshCategory', 'EverydayVegetables', 'FruitFavourites', 'HomeGrownProduce',
-  'RegionalCategory', 'CoconutOilCollection',
+  'RegionalCategory', 'CoconutOilCollection', 'PreOrder',
 ]);
 const SHOPPING_NAVIGATION = new Set<keyof AppStackParamList>(['Home', 'HomeCategory', 'Reorder', 'Categories', 'Store']);
 

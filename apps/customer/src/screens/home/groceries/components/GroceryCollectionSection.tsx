@@ -1,6 +1,9 @@
+import { withOnionBadgePreview } from '../../products/merchandisingBadge';
+import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../../../features/language/translate";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 import { BrowseLoadingText, BROWSE_LOADING_COPY } from '../../loading/BrowseLoadingText';
-import { Pressable, ScrollView, Text, View , useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../../navigation/types';
@@ -30,6 +33,7 @@ interface Props {
 }
 
 export function GroceryCollectionSection({ title, subtitle, groups, maxProducts = 8, previewCount, onViewMore, collectionLabel, previewProducts = [], pinnedProducts = [], homeLayout, pinnedOnly = false }: Props) {
+  useLanguageRender();
   const { width: viewportWidth } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(viewportWidth);
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -39,20 +43,21 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
   const pinnedIds = new Set(availablePicks.map((p) => p.id));
   const matched = pinnedOnly ? [] : selectBalancedProducts(visibleProducts, groups, visibleProducts.length)
     .filter((product) => !pinnedIds.has(product.id));
+  const allProducts = [...availablePicks, ...matched.map(mapApiProduct)];
   const realProducts = [...availablePicks, ...matched.slice(0, limit).map(mapApiProduct)].slice(0, limit);
   const grid = homeLayout === 'grid' || (!homeLayout && !!previewCount);
   const previewOnly = __DEV__ && process.env.EXPO_PUBLIC_ENABLE_DESIGN_PREVIEWS === 'true' && realProducts.length === 0 && previewProducts.length > 0;
-  const products = previewOnly ? previewProducts.slice(0, previewCount ?? maxProducts) : realProducts;
+  const products = withOnionBadgePreview(previewOnly ? previewProducts.slice(0, previewCount ?? maxProducts) : realProducts, title);
 
   return (
-    <View className="pt-8">
+    <View className="mb-10 pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       {products.length > 0 ? (
         <>
           {grid ? (
-            <View className="px-4">
-              {previewOnly && <Text className="mb-3 text-[11px] text-ink/50">Design preview · Sample products and prices</Text>}
+            <View className="px-2">
+              {previewOnly && <Text className="mb-3 text-[11px] text-ink/50">{translateUI("ui.f903e38914153ce1", undefined, "Design preview · Sample products and prices")}</Text>}
               <View className="-mx-1 flex-row flex-wrap items-start gap-y-5">
                 {products.map((product) => (
                   <View key={product.id} className="px-1" style={{ width: '33.333333%' }}>
@@ -60,13 +65,13 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
                   </View>
                 ))}
               </View>
-              {onViewMore && (
+              {onViewMore && allProducts.length > products.length && !previewOnly && (
                 <SeeAllProductsButton products={products} sectionTitle={title} onPress={onViewMore} />
               )}
             </View>
           ) : (
             <View>
-              {previewOnly && <Text className="mb-3 px-4 text-[11px] text-ink/50">Design preview · Sample products and prices</Text>}
+              {previewOnly && <Text className="mb-3 px-4 text-[11px] text-ink/50">{translateUI("ui.f903e38914153ce1", undefined, "Design preview · Sample products and prices")}</Text>}
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="items-start px-4" contentContainerStyle={{ gap: HORIZONTAL_PRODUCT_CARD_GAP }} snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP} snapToAlignment="start" decelerationRate="fast">
                 {products.map((product) => (
                   <View key={product.id} style={{ width: cardWidth }}>
@@ -76,12 +81,12 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
               </ScrollView>
             </View>
           )}
-          {collectionLabel && !previewOnly && (
+          {!onViewMore && !previewOnly && (
             <HomeProductCollectionButton
-              label={collectionLabel}
+              label={collectionLabel || 'See all'}
               title={title}
               preview={products}
-              products={[...availablePicks, ...matched.map(mapApiProduct)]}
+              products={allProducts}
             />
           )}
         </>
@@ -89,9 +94,9 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
         <View className="mx-4 items-center gap-3 rounded-2xl bg-mist/50 px-4 py-6">
           {!hasLocation ? (
             <>
-              <Text className="text-center text-sm text-ink/60">Choose your delivery address to see available products.</Text>
+              <Text className="text-center text-sm text-ink/60">{translateUI("ui.c3ac65a854c489a6", undefined, "Choose your delivery address to see available products.")}</Text>
               <Pressable accessibilityRole="button" onPress={() => navigation.navigate('SelectLocation')} className="min-h-11 justify-center rounded-full bg-primary px-4">
-                <Text className="text-sm font-semibold text-white">Choose location</Text>
+                <Text className="text-sm font-semibold text-white">{translateUI("ui.83bbbb83cfbe9867", undefined, "Choose location")}</Text>
               </Pressable>
             </>
           ) : isLoading ? (
@@ -100,13 +105,13 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
             </>
           ) : isError ? (
             <>
-              <Text className="text-center text-sm text-ink/60">We couldn’t load these products. Please try again.</Text>
+              <Text className="text-center text-sm text-ink/60">{translateUI("ui.77683c2a550096d0", undefined, "We couldn’t load these products. Please try again.")}</Text>
               <Pressable accessibilityRole="button" onPress={retry} className="min-h-11 justify-center rounded-full bg-primary px-4">
-                <Text className="text-sm font-semibold text-white">Try again</Text>
+                <Text className="text-sm font-semibold text-white">{translateUI("ui.d8b8392e2c542950", undefined, "Try again")}</Text>
               </Pressable>
             </>
           ) : (
-            <Text className="text-center text-sm text-ink/60">No {title.toLowerCase()} available from nearby shops right now.</Text>
+            <Text className="text-center text-sm text-ink/60">{translateUI("ui.05f8bb36f8813cd8", undefined, "No ")}{title.toLowerCase()} {translateUI("ui.383d9f91e653e27b", undefined, " available from nearby shops right now.")}</Text>
           )}
         </View>
       )}

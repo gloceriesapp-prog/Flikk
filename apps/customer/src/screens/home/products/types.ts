@@ -42,6 +42,10 @@ export interface Product {
   // products.extra_image_urls set in admin. ProductImageGallery swipes
   // through these when there is more than one.
   imageUrls?: string[];
+  // Contact shadow (theme/productShadow.ts): the cover photo is a real
+  // cut-out, and the product's own toggle. Missing means no shadow.
+  imageHasAlpha?: boolean;
+  shadowEnabled?: boolean;
   // Pastel color extracted from imageUrl at upload time (admin's
   // lib/bgColor.ts, products.bg_color) — the card's own image tile
   // background, so a no-background product photo sits on a color pulled
@@ -62,6 +66,12 @@ export interface Product {
   // Pre-order only: ordered in bulk (at least minQty) for a day at least
   // leadDays ahead and a delivery slot, from the Home Pre-orders section.
   preorder?: { minQty: number; leadDays: number };
+  // Fish delivery type (backend migration 20261207120000): 'required' =
+  // pre-order only (delivered at a time picked in the cart), 'optional' =
+  // now or at a picked time. Absent = quick delivery only.
+  slotDelivery?: 'optional' | 'required';
+  // Brand shown above the name on cards (products.brand_id -> brands.name).
+  brandName?: string;
   // "₹63.6/kg" for the default size, set only when the admin turned it on
   // for this product (products.show_unit_price; api/products.ts).
   unitPriceLabel?: string;
@@ -69,8 +79,8 @@ export interface Product {
   // Veg (true) / non-veg (false) as set in Admin. Absent when not set: the
   // cards then show no veg/non-veg mark at all.
   isVeg?: boolean;
-  // Only set on same-day-only perishables (dairy, etc.) — a ribbon badge,
-  // not present on shelf-stable goods where it'd be meaningless.
+  // Admin product badge saved in products.freshness_tag. Freshness presets
+  // retain their wording; merchandising presets use the blue card ribbon.
   freshnessTag?: string;
   // ProductDetailSheet-only fields — all optional, the sheet hides the
   // rows that need them (breadcrumb link, description paragraph, seller

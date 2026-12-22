@@ -1,3 +1,5 @@
+import { LocalizedText as Text } from "../../features/language/LocalizedText";
+import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
 import { locationFromAddress } from '../../features/delivery-address/mapAddress';
 import { useLocationStore } from '../../store/useLocationStore';
@@ -23,7 +25,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 // With route.params.address it edits that saved address (PATCH) instead.
 
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -53,6 +55,7 @@ type Props = NativeStackScreenProps<AppStackParamList, 'AddressForm'>;
 const ACCENT = '#1447E6';
 
 export function AddressFormScreen({ route, navigation }: Props) {
+  useLanguageRender();
   const customerId = useAuthStore((state) => state.customerId);
   const { latitude, longitude, addressLabel, city, address: editing } = route.params;
   const editingPreset = editing && ['Home', 'Work'].includes(editing.label);
@@ -202,7 +205,7 @@ export function AddressFormScreen({ route, navigation }: Props) {
       <View className="flex-row items-center gap-3 bg-white px-5 pb-3 pt-safe-offset-3">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={translateUI("ui.6aadac2f2b7a6b8e", undefined, "Go back")}
           onPress={() => navigation.goBack()}
           hitSlop={12}
           className="h-11 w-11 items-center justify-center rounded-full border border-[#E6E8EC] bg-white active:opacity-70"
@@ -238,12 +241,11 @@ export function AddressFormScreen({ route, navigation }: Props) {
       >
         <View className="gap-3 rounded-2xl bg-white p-4">
           <Text accessibilityRole="header" className="text-[16px] font-semibold text-black">
-            Who are you ordering for?
-          </Text>
+            {translateUI("ui.7140ae8da7654109", undefined, "Who are you ordering for?")}</Text>
           <OrderingForToggle value={orderingFor} onChange={handleChangeOrderingFor} />
           {orderingFor === 'myself' && accountName ? (
             <Text className="text-[13px] text-ink/45">
-              Delivered to <Text className="font-semibold text-ink/70">{accountName}</Text> ·{' '}
+              {translateUI("ui.a95f37b25931cf01", undefined, "Delivered to ")}<Text className="font-semibold text-ink/70">{accountName}</Text> ·{' '}
               {accountPhone}
             </Text>
           ) : null}
@@ -269,8 +271,7 @@ export function AddressFormScreen({ route, navigation }: Props) {
 
         <View className="gap-3 rounded-2xl bg-white p-4">
           <Text accessibilityRole="header" className="text-[16px] font-semibold text-black">
-            What should we call this place?
-          </Text>
+            {translateUI("ui.6c13b05a889d7e18", undefined, "What should we call this place?")}</Text>
           <AddressTypePicker
             label={label}
             customName={customName}
@@ -322,7 +323,7 @@ export function AddressFormScreen({ route, navigation }: Props) {
           className="flex-row items-center justify-center gap-2 rounded-2xl py-4"
           style={{ backgroundColor: canReview ? ACCENT : `${ACCENT}55` }}
         >
-          <Text className="text-lg font-medium text-white">Confirm address</Text>
+          <Text className="text-lg font-medium text-white">{translateUI("ui.a779f807f3fe0356", undefined, "Confirm address")}</Text>
         </Pressable>
       </KeyboardStickyView>
 
