@@ -78,7 +78,9 @@ export const DEFAULT_VERTICALS = [
   },
   {
     id: 'puja',
-    enabled: true,
+    // Tile removed from Home (2026-12-22). Its products stay in the
+    // catalogue, categories and search; only the header tile is hidden.
+    enabled: false,
     order: 2,
     label: 'Pooja & Flowers',
     shortLabel: 'POOJA & FLOWERS',

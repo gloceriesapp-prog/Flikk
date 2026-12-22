@@ -22,9 +22,10 @@ it('fits all cards without clipping when Meat is unavailable and only four tiles
 
 it('lists the header tiles in order, with Meat & Seafood tied to the Meat tab', () => {
   const items = appTileItems([tab('t-fresh', 'fresh'), tab('t-meat', 'meat')]);
-  expect(items.map(item => item.id)).toEqual(['glo-now', 'meat', 'puja', 'preorder', 'send']);
+  // Pooja & Flowers is switched off: its items stay in the catalogue.
+  expect(items.map(item => item.id)).toEqual(['glo-now', 'meat', 'preorder', 'send']);
   expect(items.find(item => item.id === 'meat')?.tabId).toBe('t-meat');
-  expect(appTileItems([]).map(item => item.id)).toEqual(['glo-now', 'puja', 'preorder', 'send']);
+  expect(appTileItems([]).map(item => item.id)).toEqual(['glo-now', 'preorder', 'send']);
 });
 
 it('shows Puja, Pre order and Send as their own in-place views; Glo Now and Meat use Home tabs', () => {
