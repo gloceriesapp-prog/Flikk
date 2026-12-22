@@ -75,6 +75,8 @@ const RESIZE_MODE_TO_CONTENT_FIT = {
 interface Props extends Omit<ExpoImageProps, 'contentFit'> {
   resizeMode?: keyof typeof RESIZE_MODE_TO_CONTENT_FIT;
   contentFit?: ImageContentFit;
+  /** Optional layout width hint (dp) for `width: '100%'` views so thumbnail sizing picks w160/w400 instead of 800px originals. */
+  hintWidthDp?: number;
 }
 
 // Newer product/store uploads have 160px and 400px copies, picked here from
@@ -85,7 +87,7 @@ interface Props extends Omit<ExpoImageProps, 'contentFit'> {
 // view-sized thumbnail (cached under its own size key). On by default because
 // nearly every image is a small tile; pass false for a view that animates its
 // size, where an early-resized bitmap would look soft once it grows.
-export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy, recyclingKey, enforceEarlyResizing = true, priority, onError, onLoad, ...props }: Props) {
+export function AppImage({ resizeMode, contentFit, hintWidthDp, transition = 200, cachePolicy, recyclingKey, enforceEarlyResizing = true, priority, onError, onLoad, ...props }: Props) {
   // iOS can reuse a small early-resized decode under a larger view's key
   // when the original URL is queried from memory (expo/expo#54408).
   // Disk-only keeps original-byte prefetching useful and decodes for this
@@ -98,7 +100,7 @@ export function AppImage({ resizeMode, contentFit, transition = 200, cachePolicy
   const [failedUri, setFailedUri] = useState<string>();
   const [failedSize, setFailedSize] = useState<string>();
   // A missing copy falls back to the original, then to API recovery below.
-  const sized = sizedImageUri(uri, styleWidth(props.style));
+  const sized = sizedImageUri(uri, styleWidth(props.style) ?? hintWidthDp);
   const usingSize = Boolean(sized && sized !== uri && failedSize !== sized);
   const fallback = publicImageFallback(uri, API_BASE_URL);
   const recovering = Boolean(uri && failedUri === uri && fallback);

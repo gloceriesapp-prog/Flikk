@@ -38,13 +38,17 @@ export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, str
 
 export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id === 'preorder' || id === 'send';
 
+// Tiles temporarily hidden on Home regardless of remote /home/verticals
+// response until the backend redeploy catches up. Products stay in the catalogue.
+const HIDDEN_TILES: ReadonlySet<string> = new Set(['puja']);
+
 // Driven by the unified vertical config (backend GET /home/verticals with
 // bundled DEFAULT_VERTICALS for instant cold start). A vertical linked to a
 // Home tab (e.g. Meat & Seafood -> 'meat') appears only while that tab exists.
 export function appTileItems(tabs: RemoteHomeTab[], verticals: readonly VerticalConfig[] = DEFAULT_VERTICALS): AppTileItem[] {
   const items: AppTileItem[] = [];
   for (const vertical of verticals) {
-    if (!vertical.enabled) continue;
+    if (!vertical.enabled || HIDDEN_TILES.has(vertical.id)) continue;
     const key = vertical.categories.linkedContentKey;
     if (key) {
       const matched = tabs.find(item => item.contentKey === key);

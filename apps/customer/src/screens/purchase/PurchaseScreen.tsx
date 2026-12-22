@@ -9,6 +9,7 @@ import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useIsFocused } from '@react-navigation/native';
 import { ActivityIndicator, AppState, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { FlashList, type FlashListProps } from '@shopify/flash-list';
 import { AppImage as Image } from '../../components/AppImage';
@@ -48,6 +49,7 @@ const AnimatedOrderList = Animated.createAnimatedComponent(
 
 export function PurchaseScreen({ navigation }: Props) {
   useLanguageRender();
+  const insets = useSafeAreaInsets();
   const client = useQueryClient();
   const customerId = useAuthStore(state => state.customerId);
   const emptyTitle = useCopy('orders.empty.title');
@@ -180,7 +182,7 @@ export function PurchaseScreen({ navigation }: Props) {
         data={sortedOrders}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 104 }}
         keyExtractor={(order) => order.orderId}
         onEndReached={!history.isFetchNextPageError ? loadMoreOrders : undefined}
         onEndReachedThreshold={0.4}

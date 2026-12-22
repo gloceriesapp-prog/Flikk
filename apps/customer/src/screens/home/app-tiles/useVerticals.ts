@@ -14,7 +14,8 @@ import {
 import { apiRequest } from '../../../api/client';
 import { DEFAULT_ORDERING_HOURS } from '../../../utils/operatingHours';
 
-const STORAGE_KEY = 'gloceries:home-verticals:v1';
+// Bumped to v2 so devices drop stale cached snapshots that had `puja.enabled: true`.
+const STORAGE_KEY = 'gloceries:home-verticals:v2';
 
 interface VerticalsState {
   verticals: VerticalConfig[];

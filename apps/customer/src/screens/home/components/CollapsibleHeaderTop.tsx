@@ -79,7 +79,7 @@ export function CollapsibleHeaderTop({ scrollY, onChangeLocation, isClosed = fal
   });
 
   return (
-    <Animated.View style={collapse ? animatedStyle : { paddingTop: MAX_TOP_PADDING }} className="gap-1 overflow-hidden">
+    <Animated.View style={collapse ? animatedStyle : { paddingTop: MAX_TOP_PADDING, minHeight: MAX_HEIGHT }} className="gap-1 overflow-hidden">
       {/* <EtaBadge minutes={PLACEHOLDER_ETA_MINUTES} /> */}
       <View className="flex-row items-center justify-between" onLayout={event => {
         const height = Math.max(MAX_HEIGHT, Math.ceil(event.nativeEvent.layout.height + MAX_TOP_PADDING));

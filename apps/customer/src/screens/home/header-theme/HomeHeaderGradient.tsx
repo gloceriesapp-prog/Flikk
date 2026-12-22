@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { HOME_HEADER_COLOR, useHeaderTint, useHomeHeaderThemeStore } from './homeHeaderTheme';
+import { HeaderColorBackdrop } from './HeaderColorBackdrop';
 import { ALL_HEADER_GRADIENT, ALL_HEADER_GRADIENT_LOCATIONS, EMERALD_NIGHT_GRADIENT, EMERALD_NIGHT_LOCATIONS, EMERALD_NIGHT_PALETTE, HOME_TAB_PALETTES, MEAT_HEADER_GRADIENT, MEAT_HEADER_GRADIENT_LOCATIONS, paletteForHeaderColor } from './homeHeaderPalette';
 
 // The ETA, mode switch and search share the same animated top colour.
@@ -20,6 +21,7 @@ export function HomeHeaderGradient() {
       accessible={false}
       style={[StyleSheet.absoluteFill, style]}
     >
+      <HeaderColorBackdrop color={palette.header} />
       {/* Sky palettes fade down to where the category row's gradient starts. */}
       {palette.headerTo && palette.headerTo !== palette.header && <LinearGradient testID="home-header-sky" start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} colors={colors} locations={locations} style={StyleSheet.absoluteFill} />}
     </Animated.View>

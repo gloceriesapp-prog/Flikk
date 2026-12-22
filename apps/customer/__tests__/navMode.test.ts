@@ -9,7 +9,7 @@ it('picks the bottom bar from the Home tile', () => {
 
 it('gives each mode its own bar', () => {
   expect(NAV_MODES.shop).toMatchObject({ callToOrder: true, cart: true });
-  expect(NAV_MODES.shop.tabs.map(tab => tab.label)).toEqual(['Home', 'Categories', 'Deal Zone']);
+  expect(NAV_MODES.shop.tabs.map(tab => tab.label)).toEqual(['Home', 'Categories', 'Deal Zone', 'Orders']);
   expect(NAV_MODES.schedule.tabs.map(tab => tab.label)).toEqual(['Schedule', 'Bookings', 'Account']);
   expect(NAV_MODES.schedule).toMatchObject({ homeTab: 'schedule', callToOrder: false, cart: true });
   expect(NAV_MODES.send.tabs.map(tab => tab.label)).toEqual(['Home', 'My sends', 'Account']);

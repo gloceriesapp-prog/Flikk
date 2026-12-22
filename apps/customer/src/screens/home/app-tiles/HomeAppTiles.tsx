@@ -48,6 +48,7 @@ export function HomeAppTiles() {
   const fade = useAnimatedStyle(() => ({ opacity: 1 - (collapse?.progress.value ?? 0) }));
   return <Animated.View style={[{ zIndex: 1 }, pinned]}><Animated.View style={fade}>
     <ScrollView testID="home-app-tiles" horizontal showsHorizontalScrollIndicator={false}
+      contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingHorizontal: APP_TILE.inset, gap: APP_TILE.gap, paddingTop: ROW_PAD.top, paddingBottom: ROW_PAD.bottom }}>
       {items.map(item => <AppTile key={item.id} item={item} size={size} picked={item.id === selected} onPress={pick} />)}
     </ScrollView>

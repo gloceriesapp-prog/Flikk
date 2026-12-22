@@ -2,7 +2,7 @@ import { GridViewIcon, Home01Icon, Calendar03Icon, PackageIcon, Task01Icon, User
 import type { IconSvgElement } from '@hugeicons/react-native';
 import { findVertical, type VerticalConfig, type VerticalNavIcon } from '../../../../../packages/home-content/verticals.js';
 import type { AppTileId } from '../../screens/home/app-tiles/appTiles';
-import { BOTTOM_NAV_TABS, SCHEDULE_NAV_TABS, SEND_NAV_TABS, type NavTab } from './data';
+import { BOTTOM_NAV_TABS, ORDERS_NAV_TAB, SCHEDULE_NAV_TABS, SEND_NAV_TABS, type NavTab } from './data';
 
 const NAV_ICON_MAP: Record<VerticalNavIcon, IconSvgElement | undefined> = {
   home: Home01Icon,
@@ -44,8 +44,13 @@ export function navConfigForVertical(tile: AppTileId, routeName: string, vertica
   if (routeName !== 'Home') return NAV_MODES.shop;
   const vertical = findVertical(verticals, tile);
   if (!vertical?.nav) return NAV_MODES[navModeFor(tile, routeName)];
+  const tabs: NavTab[] = vertical.nav.tabs.map(tab => ({ id: tab.id, label: tab.label, icon: NAV_ICON_MAP[tab.icon] }));
+  const dealZoneIndex = tabs.findIndex(tab => tab.id === 'deal-zone');
+  if (dealZoneIndex >= 0 && !tabs.some(tab => tab.id === ORDERS_NAV_TAB.id)) {
+    tabs.splice(dealZoneIndex + 1, 0, ORDERS_NAV_TAB);
+  }
   return {
-    tabs: vertical.nav.tabs.map(tab => ({ id: tab.id, label: tab.label, icon: NAV_ICON_MAP[tab.icon] })),
+    tabs,
     homeTab: vertical.nav.homeTab ?? undefined,
     callToOrder: vertical.nav.callToOrder,
     cart: vertical.nav.cart,

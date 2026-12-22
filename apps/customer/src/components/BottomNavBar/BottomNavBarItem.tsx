@@ -4,6 +4,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { AppIcon } from '../AppIcon';
 import { IconlyHome, IconlyStore, IconlyTimer, type IconlyIconProps } from '../icons/iconly';
 import { IconlyDiscount } from '../icons/IconlyDiscount';
+import { IconlyDelivery } from '../icons/IconlyDelivery';
 import { NavCategoryIcon } from '../icons/NavCategoryIcon';
 import type { NavTab } from './data';
 
@@ -20,6 +21,7 @@ const ICON_BY_TAB: Record<string, React.ComponentType<IconlyIconProps>> = {
   'pre-order': IconlyTimer,
   categories: NavCategoryIcon,
   'deal-zone': IconlyDiscount,
+  orders: IconlyDelivery,
   store: IconlyStore,
 };
 
@@ -27,7 +29,7 @@ const ICON_BY_TAB: Record<string, React.ComponentType<IconlyIconProps>> = {
 // (Home reaches ~21.5 units, Categories ~20.5, Store ~19.8, Pre-order ~19.5),
 // so the same size would look uneven. Each is scaled so the visible drawing
 // comes out the same, about 19 pt across.
-const ICON_SIZE: Record<string, number> = { home: 21, categories: 22, 'deal-zone': 23, store: 22.8, 'pre-order': 23 };
+const ICON_SIZE: Record<string, number> = { home: 21, categories: 22, 'deal-zone': 23, orders: 23, store: 22.8, 'pre-order': 23 };
 
 // Filled icon colour of the selected tab (labels stay ink).
 export const ACTIVE_ICON_COLOR = '#F81947';

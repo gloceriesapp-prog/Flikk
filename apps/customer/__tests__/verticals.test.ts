@@ -45,7 +45,7 @@ describe('unified vertical config', () => {
 
     const awayNav = navConfigForVertical('puja', 'Categories', custom);
     expect(awayNav.callToOrder).toBe(true);
-    expect(awayNav.tabs.map(t => t.label)).toEqual(['Home', 'Categories', 'Deal Zone']);
+    expect(awayNav.tabs.map(t => t.label)).toEqual(['Home', 'Categories', 'Deal Zone', 'Orders']);
   });
 
   it('falls back safely when backend returns malformed payload', () => {

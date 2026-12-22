@@ -8,7 +8,7 @@ import { useAuthStore } from '../../../store/useAuthStore';
 import { HomeFeedReadiness } from '../loading/HomeFeedReadiness';
 import { useLocationStore } from '../../../store/useLocationStore';
 import { memo, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactElement, type RefObject } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type ScrollHandlerProcessed } from 'react-native-reanimated';
 import { HomeCategoryContent, homeCategoryKind } from '../category-page/HomeCategoryContent';
 import { useManagedHomeSectionItems } from '../content/ManagedHomeTab';
@@ -80,6 +80,7 @@ function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switchi
     onLayout: onReadyLayout, scrollEnabled: ready, onViewableItemsChanged, viewabilityConfig,
     ListFooterComponent: FOOTER, ListHeaderComponent: spacer, onScroll,
     scrollEventThrottle: 16, bounces: false, overScrollMode: 'never' as const,
+    contentInsetAdjustmentBehavior: 'never' as const,
   };
   // Pin the category row (rows[0]). FlatList counts ListHeaderComponent as
   // index 0, so it needs [1]; FlashList counts data rows only, so [0].
@@ -124,16 +125,22 @@ function SweetsFeed({ tab, ...list }: ListProps & { tab?: RemoteHomeTab }) {
 
 const SWITCHING_ITEMS: HomeBrowseItem[] = [{ key: 'tab-switching', node: <HomeTabSkeleton testID="home-tab-switching" /> }];
 
-export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, udupi, udupiTab, tileView, onSelectCategory, ...list }: FeedProps) {
-  const { copy } = useAppConfig();
-  const tileItems = useMemo(() => tileView ? [{ key: `tile-${tileView}`, node: <TileViewContent view={tileView} /> }] : [], [tileView]);
+interface KeepAliveEntry {
+  key: string;
+  props: FeedProps;
+}
+
+const MAX_KEEP_ALIVE_FEEDS = 2;
+
+function renderFeedContent(
+  { activeTab, sweets, udupi, udupiTab, tileView, onSelectCategory, ...list }: FeedProps,
+  copy: Record<string, string>,
+) {
+  const tileItems = tileView ? [{ key: `tile-${tileView}`, node: <TileViewContent view={tileView} /> }] : [];
   const sourceTab = udupi ? udupiTab : activeTab;
   const banner = quickCategoryBannerImage(copy, sourceTab ?? { id: 'builtin-sweets', name: 'Sweets' });
-  const tab = useMemo(() => sourceTab && banner ? { ...sourceTab, headerImageUrl: banner } : sourceTab, [sourceTab, banner]);
+  const tab = sourceTab && banner ? { ...sourceTab, headerImageUrl: banner } : sourceTab;
   const kind = tab ? homeCategoryKind(tab) : undefined;
-  // Release the old shelves before preparing a different destination. Otherwise
-  // their query/context updates can block the selected tile's first paint.
-  if (list.switching) return <HomeBrowseList key="switching" {...list} items={SWITCHING_ITEMS} />;
   if (tileView) return <HomeBrowseList key={`tile:${tileView}`} {...list} items={tileItems} />;
   if (kind === 'sweets' || (!tab && sweets)) return <SweetsFeed key={tab?.id ?? 'sweets'} {...list} tab={tab ?? (banner ? { id: 'builtin-sweets', name: 'Sweets', headerImageUrl: banner, tiles: [], banners: [] } : undefined)} />;
   const tabKey: HomeContentKey | undefined = tab?.contentKey?.startsWith('custom-')
@@ -149,4 +156,64 @@ export const HomeBrowseFeed = memo(function HomeBrowseFeed({ activeTab, sweets, 
     { key: tab.id, getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeCategoryContent tab={tab} /> },
   ]} />;
   return <AllFeed {...list} onSelectCategory={onSelectCategory} />;
+}
+
+const feedStyles = StyleSheet.create({
+  slot: { flex: 1 },
+  hidden: { display: 'none' },
+});
+
+export const HomeBrowseFeed = memo(function HomeBrowseFeed(props: FeedProps) {
+  const { copy } = useAppConfig();
+  const activeKey = props.readinessKey;
+  const [cache, setCache] = useState<KeepAliveEntry[]>(() => (props.switching ? [] : [{ key: activeKey, props }]));
+  const [seenKey, setSeenKey] = useState(activeKey);
+  const [seenSwitching, setSeenSwitching] = useState(props.switching);
+
+  // Update the bounded LRU cache before painting without mutating refs during render.
+  if (props.switching !== seenSwitching || activeKey !== seenKey) {
+    setSeenSwitching(props.switching);
+    setSeenKey(activeKey);
+    if (!props.switching) {
+      const next = cache.filter(entry => entry.key !== activeKey);
+      next.push({ key: activeKey, props });
+      if (next.length > MAX_KEEP_ALIVE_FEEDS) {
+        const dropIndex = next.findIndex(entry => entry.key !== 'all' && entry.key !== activeKey);
+        next.splice(dropIndex >= 0 ? dropIndex : 0, 1);
+      }
+      setCache(next);
+    }
+  }
+
+  // Release/hide the active feed while a cold destination is still preparing.
+  if (props.switching) return <HomeBrowseList key="switching" {...props} items={SWITCHING_ITEMS} />;
+
+  const entries = cache.some(entry => entry.key === activeKey)
+    ? cache
+    : [...cache.slice(-(MAX_KEEP_ALIVE_FEEDS - 1)), { key: activeKey, props }];
+  if (entries.length === 1) return renderFeedContent(props, copy);
+
+  return (
+    <View style={feedStyles.slot}>
+      {entries.map((entry) => {
+        const active = entry.key === activeKey;
+        const slotProps = active
+          ? props
+          : { ...entry.props, listRef: undefined };
+        return (
+          <View
+            key={entry.key}
+            pointerEvents={active ? 'auto' : 'none'}
+            accessibilityElementsHidden={!active}
+            importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
+            style={[feedStyles.slot, !active && feedStyles.hidden]}
+          >
+            <ImageRequestPriorityBoundary priority={active ? 'normal' : 'low'}>
+              {renderFeedContent(slotProps, copy)}
+            </ImageRequestPriorityBoundary>
+          </View>
+        );
+      })}
+    </View>
+  );
 });

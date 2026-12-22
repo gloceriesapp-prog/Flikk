@@ -1,4 +1,3 @@
-import Svg, { Path } from 'react-native-svg';
 import { ProductTitleLayoutContext, PRODUCT_TITLE_FONT } from './ProductTitleLayout';
 import { productBadge } from './badges/productBadge';
 import { ProductTagStrip } from './badges/ProductTagStrip';
@@ -57,20 +56,10 @@ interface Props {
   availabilityLabel?: string;
 }
 
-// Discount badge (top-left of the photo) and price formatting.
+// Discount badge (top-left corner of the photo) and price formatting.
+// Pure native View instead of per-card <Svg><Path/></Svg> eliminates dozens of
+// native SVG/Path nodes per Home viewport while keeping identical hierarchy.
 const DISCOUNT_BADGE = '#00A650';
-// Discount tag: a block with a zigzag foot (BADGE_TEETH points, BADGE_ZIG
-// deep); its top-left corner is rounded by the photo box's own clipping.
-const BADGE_W = 38;
-const BADGE_H = 34;
-const BADGE_ZIG = 4;
-const BADGE_TEETH = 4;
-const BADGE_PATH = (() => {
-  const step = BADGE_W / BADGE_TEETH;
-  let d = `M0 0H${BADGE_W}V${BADGE_H}`;
-  for (let k = BADGE_TEETH - 1; k >= 0; k--) d += `L${k * step + step / 2} ${BADGE_H + BADGE_ZIG}L${k * step} ${BADGE_H}`;
-  return `${d}Z`;
-})();
 const amount = (value: number) => Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2);
 
 
@@ -186,12 +175,10 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
           {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}
           {discount && discount !== '<1' ? (
             <View pointerEvents="none" accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}
-              className="absolute left-0 top-0 items-center" style={{ width: BADGE_W, height: BADGE_H + BADGE_ZIG, paddingTop: 5 }}>
-              <Svg width={BADGE_W} height={BADGE_H + BADGE_ZIG} style={{ position: 'absolute', left: 0, top: 0 }}>
-                <Path d={BADGE_PATH} fill={DISCOUNT_BADGE} />
-              </Svg>
-              <Text className="text-[12.5px] font-extrabold leading-[14px] text-white">{discount}%</Text>
-              <Text className="text-[11.5px] font-extrabold leading-[13px] text-white">OFF</Text>
+              testID={`discount-badge-${id}`}
+              style={cardText.discountBadge}>
+              <Text style={cardText.discountNum}>{discount}%</Text>
+              <Text style={cardText.discountOff}>OFF</Text>
             </View>
           ) : null}
           {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744', top: 8 }}>
@@ -286,4 +273,19 @@ const cardText = StyleSheet.create({
   tileWeight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 17, height: 17, includeFontPadding: false },
   price: { fontFamily: APP_FONT.bold, fontSize: 16, lineHeight: 21, includeFontPadding: false },
   mrp: { fontFamily: APP_FONT.regular, fontSize: 14, lineHeight: 21, includeFontPadding: false },
+  discountBadge: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 38,
+    paddingHorizontal: 5,
+    paddingTop: 5,
+    paddingBottom: 5,
+    borderBottomRightRadius: 10,
+    backgroundColor: DISCOUNT_BADGE,
+  },
+  discountNum: { fontFamily: APP_FONT.extrabold, fontSize: 12, lineHeight: 13.5, color: '#FFFFFF', includeFontPadding: false },
+  discountOff: { fontFamily: APP_FONT.extrabold, fontSize: 10, lineHeight: 11.5, color: '#FFFFFF', includeFontPadding: false },
 });

@@ -1,7 +1,6 @@
 // Home's header colour follows the picked quick category: red for All, each
 // category's own rich colour (homeHeaderPalette TAB_HEADER_COLORS), white text
 // throughout. Scrolling and selection share one UI-thread colour controller.
-import { Platform } from 'react-native';
 import {
   createContext,
   createElement,
@@ -22,14 +21,11 @@ import {
   DEFAULT_TAB_HEADER,
 } from './homeHeaderPalette';
 import {
-  Easing,
   Extrapolation,
-  ReduceMotion,
   interpolate,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 
@@ -171,28 +167,14 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
       if (requested === next) return;
       requested = next;
       const nextColors = headerColors(next);
-      // Android Reanimated string withTiming from a JS store subscriber can lag
-      // or retain the previous header background across heavy tab/tile mounts
-      // (leaving e.g. burgundy over Pooja's sage search bar). Snap atomically
-      // on Android so status bar, header, search and tabs move in lockstep.
-      if (Platform.OS === 'android') {
-        tint.set(nextColors.tint);
-        bottom.set(nextColors.bottom);
-        deep.set(nextColors.deep);
-        accent.set(nextColors.accent);
-        return;
-      }
-      const config = {
-        duration: HEADER_SWITCH_MS,
-        easing: Easing.out(Easing.cubic),
-        reduceMotion: ReduceMotion.System,
-      };
-      // Schedule native animations directly from the store subscription.
-      // Nested runOnUI dispatch retained the previous background on Android.
-      tint.set(withTiming(nextColors.tint, config));
-      bottom.set(withTiming(nextColors.bottom, config));
-      deep.set(withTiming(nextColors.deep, config));
-      accent.set(withTiming(nextColors.accent, config));
+      // Reanimated string withTiming from a JS store subscriber can lag or
+      // retain the previous header background across heavy tab/tile mounts on
+      // both iOS and Android (leaving e.g. green status strip/search bar over
+      // Meat's red header). Snap atomically so every header slice stays in lockstep.
+      tint.set(nextColors.tint);
+      bottom.set(nextColors.bottom);
+      deep.set(nextColors.deep);
+      accent.set(nextColors.accent);
     };
     const unsubscribe = useHomeHeaderThemeStore.subscribe(update);
     // Subscribe before reconciling: child layout effects may publish a tint.

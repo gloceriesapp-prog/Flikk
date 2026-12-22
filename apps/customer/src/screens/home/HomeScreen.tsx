@@ -23,6 +23,7 @@ import { HomeLoader } from './loading/HomeLoader';
 import { HomeTabSkeleton } from './loading/HomeTabSkeleton';
 import { useHomeStartupCover } from './loading/homeStartupCover';
 import { useHomeReady } from './loading/useHomeReady';
+import { useHomeNotificationPrompt } from '../../features/notifications/useHomeNotificationPrompt';
 import { hasWarmHomeScreen, homeReadinessScope } from './loading/homeReadinessCache';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useLocationStore } from '../../store/useLocationStore';
@@ -39,10 +40,10 @@ import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
 import { headerColorFor, useHeaderTint, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
+import { resolveHeaderTheme } from './header-theme/headerThemeResolver';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { isTileView } from './app-tiles/appTiles';
 import { useVerticalConfig, useVerticals } from './app-tiles/useVerticals';
-import { EMERALD_NIGHT_PALETTE, TILE_HEADER_TINTS } from './header-theme/homeHeaderPalette';
 import { useEmeraldNightHeader } from './header-theme/useEmeraldNightHeader';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import { locationFlowOwnsHomeTheme } from '../../navigation/home/addressSheetUnderlay';
@@ -88,20 +89,22 @@ export function HomeScreen({ navigation, route }: Props) {
   const activeVertical = useVerticalConfig(tile);
   const tileView = isTileView(tile) ? tile : undefined;
   useLayoutEffect(() => {
-    if (isFocused) setMeatHeader(!tileView && !udupi && (activeTab?.contentKey === 'meat'
-      || ['meat', 'non veg', 'meat & fish'].includes(activeTab?.name.trim().toLowerCase() ?? '')));
-  }, [isFocused, tileView, udupi, activeTab?.contentKey, activeTab?.name, setMeatHeader]);
-  useLayoutEffect(() => {
-    if (!activeVertical.enabled) {
-      const fallback = verticals.find(v => v.enabled)?.id ?? 'glo-now';
+    if (!activeVertical.enabled || activeVertical.id === 'puja') {
+      const fallback = verticals.find(v => v.enabled && v.id !== 'puja')?.id ?? 'glo-now';
       if (fallback !== tile) useAppTileStore.getState().select(fallback);
     }
-  }, [activeVertical.enabled, tile, verticals]);
-  const emeraldNight = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader);
+  }, [activeVertical.enabled, activeVertical.id, tile, verticals]);
+  const emeraldNightEligible = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader);
+  const resolvedHeader = useMemo(
+    () => resolveHeaderTheme({ tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader }),
+    [tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader],
+  );
   useLayoutEffect(() => {
-    setHomeVideoVisible(emeraldNight);
+    if (!isFocused) return;
+    setMeatHeader(resolvedHeader.isMeatScope);
+    setHomeVideoVisible(resolvedHeader.showEmeraldNight);
     return () => setHomeVideoVisible(false);
-  }, [emeraldNight, setHomeVideoVisible]);
+  }, [isFocused, resolvedHeader.isMeatScope, resolvedHeader.showEmeraldNight, setMeatHeader, setHomeVideoVisible]);
   const requestedContent = useMemo(() => ({ activeTab, sweets, udupi, tileView }), [activeTab, sweets, udupi, tileView]);
   const [firstDestination] = useState(() => homeBrowseDestination(requestedContent));
   const [startupPending, setStartupPending] = useState(true);
@@ -149,7 +152,8 @@ export function HomeScreen({ navigation, route }: Props) {
   const { isServiceable, serviceability, storeId, refetch: retryCoverage } = useNearestStore();
 
   const prepareHomeTab = useWarmHomeBrowse(isFocused && isServiceable && !udupi && activeTabId === ALL_TAB.id);
-  const homeReady = useHomeReady(isServiceable && !!storeId);
+  const homeReady = useHomeReady(serviceability === 'needs-location' || (isServiceable && !!storeId));
+  useHomeNotificationPrompt(isFocused && homeReady);
 
   // Only cover the shell while its browsing configuration/address resolves.
   // Once the header is usable, feed loading stays below it so navigation and
@@ -162,25 +166,14 @@ export function HomeScreen({ navigation, route }: Props) {
   const { scrollY, navHidden, scrollHandler } = useHomeBrowseScroll();
   const listRef = useRef<HomeListHandle | null>(null);
   const backToTop = useCallback(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), []);
-  // Header colour follows what is shown (homeHeaderTheme.headerColorFor).
-  const baseHeaderColor = headerColorFor({ udupi, preorder: false, tabName: sweets ? 'Sweets' : activeTab?.name,tabKey:sweets?'sweets':activeTab?.contentKey, tabHeaderColor: activeTab?.festival?.headerColor });
-  const sectionHeaderColor = tileView
-    ? (activeVertical.palette.pageHeader ?? TILE_HEADER_TINTS[tileView])
-    : (activeVertical.palette.pageHeader && !udupi && !sweets && (!activeTab || activeTab.contentKey === activeVertical.categories.linkedContentKey)
-      ? activeVertical.palette.pageHeader
-      : baseHeaderColor);
-  const headerColor = emeraldNight ? EMERALD_NIGHT_PALETTE.header : sectionHeaderColor;
+  // Single resolved header colour drives status strip, top header and search row.
+  const headerColor = resolvedHeader.color;
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
   useLayoutEffect(() => {
     if (!ownsHeader) return;
     setHeaderColor(headerColor);
-    return () => {
-      // The returning-shopper sky belongs to All, not retained Store headers.
-      if (headerColor === EMERALD_NIGHT_PALETTE.header && useHomeHeaderThemeStore.getState().color === headerColor)
-        setHeaderColor(sectionHeaderColor);
-    };
-  }, [ownsHeader, headerColor, sectionHeaderColor, setHeaderColor]);
+  }, [ownsHeader, headerColor, setHeaderColor]);
   // Keep the selected tint across routes. Unmounting an older Home instance
   // must not reset the active Store/Home header during a navigation pop.
   const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);

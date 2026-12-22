@@ -39,7 +39,7 @@ export function HomeCompactTiles({ top }: { top: number }) {
   return <Animated.View testID="home-compact-tiles" pointerEvents={shown ? 'box-none' : 'none'}
     accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
     style={[styles.strip, { top }, strip]}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroller} contentContainerStyle={styles.row}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentInsetAdjustmentBehavior="never" style={styles.scroller} contentContainerStyle={styles.row}>
       {items.map(item => <Pill key={item.id} item={item} width={size} picked={item.id === selected} onPress={pick} />)}
     </ScrollView>
   </Animated.View>;
@@ -48,11 +48,22 @@ export function HomeCompactTiles({ top }: { top: number }) {
 function Pill({ item, width, picked, onPress }: { item: AppTileItem; width: number; picked: boolean; onPress: (id: AppTileId) => void }) {
   const vertical = useVerticalConfig(item.id);
   const palette = vertical.palette ?? APP_TILE_PALETTES[item.id];
-  const ink = palette.pillInk ?? (picked ? '#FFFFFF' : palette.accent);
+  const bg = !picked ? '#FFFFFF'
+    : item.id === 'glo-now' ? APP_TILE_PALETTES['glo-now'].selected[1]
+    : item.id === 'meat' ? APP_TILE_PALETTES.meat.selected[1]
+    : palette.selected[1];
+  const ink = item.id === 'meat' ? '#000000' : (palette.pillInk ?? (picked ? '#FFFFFF' : palette.accent));
   return <Pressable testID={`compact-tile-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: picked }}
     accessibilityLabel={item.label} onPress={() => onPress(item.id)} style={({ pressed }) => pressed && styles.pressed}>
-    <Animated.View testID={`compact-pill-${item.id}`} style={[styles.pill, { width, backgroundColor: picked ? palette.selected[1] : '#FFFFFF' }]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: ink }]}>{vertical.shortLabel ?? SHORT[item.id]}</Text>
+    <Animated.View testID={`compact-pill-${item.id}`} style={[styles.pill, { width, backgroundColor: bg }]}>
+      {item.id === 'glo-now' ? (
+        <Text numberOfLines={1} adjustsFontSizeToFit style={styles.label}>
+          <Text style={picked ? styles.gloInkActive : styles.gloInk}>glo </Text>
+          <Text style={picked ? styles.nowInkActive : styles.nowInk}>NOW</Text>
+        </Text>
+      ) : (
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: ink }]}>{vertical.shortLabel ?? SHORT[item.id]}</Text>
+      )}
     </Animated.View>
   </Pressable>;
 }
@@ -64,4 +75,8 @@ const styles = StyleSheet.create({
   pill: { height: PILL, borderRadius: 10, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   pressed: { opacity: 0.8 },
   label: { fontFamily: APP_FONT.extrabold, fontSize: 12.5, lineHeight: 15, includeFontPadding: false, letterSpacing: -0.2 },
+  gloInk: { fontFamily: APP_FONT.extrabold, fontSize: 12.5, lineHeight: 15, includeFontPadding: false, letterSpacing: -0.2, color: '#111111' },
+  nowInk: { fontFamily: APP_FONT.extrabold, fontSize: 12.5, lineHeight: 15, includeFontPadding: false, letterSpacing: -0.2, color: '#D72620' },
+  gloInkActive: { fontFamily: APP_FONT.extrabold, fontSize: 12.5, lineHeight: 15, includeFontPadding: false, letterSpacing: -0.2, color: '#FFFFFF' },
+  nowInkActive: { fontFamily: APP_FONT.extrabold, fontSize: 12.5, lineHeight: 15, includeFontPadding: false, letterSpacing: -0.2, color: '#FFE234' },
 });

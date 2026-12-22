@@ -31,7 +31,7 @@ export const HorizontalProductRail = memo(function HorizontalProductRail({ produ
   return <ProductTitleLayout products={products} cardWidth={titleWidth}><FlatList testID="horizontal-product-rail" horizontal data={products} keyExtractor={keyForProduct} renderItem={renderItem}
     onViewableItemsChanged={onViewableItemsChanged} viewabilityConfig={viewabilityConfig}
     ItemSeparatorComponent={separator} getItemLayout={getItemLayout}
-    initialNumToRender={4} maxToRenderPerBatch={1} windowSize={3} updateCellsBatchingPeriod={50}
+    initialNumToRender={3} maxToRenderPerBatch={1} windowSize={2} updateCellsBatchingPeriod={40}
     removeClippedSubviews={false} showsHorizontalScrollIndicator={false}
     contentContainerStyle={{ alignItems: 'flex-start', paddingHorizontal: 16 }}
     snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP} snapToAlignment="start" decelerationRate="fast" /></ProductTitleLayout>;

@@ -46,22 +46,31 @@ export function MeatCategoryTiles() {
 
 function Ticket({ icon, badge, title, detail, onPress }: { icon: string; badge?: string; title: string; detail: string; onPress?: () => void }) {
   const { width } = useWindowDimensions();
+  // Match the compact notched-ticket proportions so the next card peeks in on the right.
+  const cardWidth = Math.min(Math.round(width * 0.78), 308);
   return <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
-    accessibilityLabel={[badge, title, detail].filter(Boolean).join('. ')} style={[styles.ticket, { width: Math.min(width * 0.8, 340) }]}>
-    <View style={[styles.notch, { left: -9 }]} /><View style={[styles.notch, { right: -9 }]} />
+    accessibilityLabel={[badge, title, detail].filter(Boolean).join('. ')} style={[styles.ticket, { width: cardWidth }]}>
+    <View pointerEvents="none" style={[styles.notch, styles.notchLeft]} />
+    <View pointerEvents="none" style={[styles.notch, styles.notchRight]} />
     <View style={styles.icon}><Text style={styles.iconText}>{icon}</Text></View>
     <View style={styles.ticketBody}>
-      {badge ? <Text style={styles.badge}>{badge}</Text> : null}
       <Text numberOfLines={2} style={styles.ticketTitle}>{title}</Text>
-      <Text numberOfLines={2} style={styles.ticketDetail}>{detail}</Text>
+      <Text numberOfLines={2} style={styles.ticketDetail}>
+        {badge ? <Text style={styles.badgeInline}>{badge} · </Text> : null}
+        {detail}
+      </Text>
     </View>
-    {onPress ? <Chevron color="#5E6670" /> : null}
+    {onPress ? <Chevron color="#4B5563" /> : null}
   </Pressable>;
 }
 
 export function MeatTrustCards() {
   const navigation = useNavigation<Nav>();
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tickets}>
+  const { width } = useWindowDimensions();
+  const snapWidth = Math.min(Math.round(width * 0.78), 308) + 12;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false}
+    decelerationRate="fast" snapToInterval={snapWidth} snapToAlignment="start"
+    contentContainerStyle={styles.tickets}>
     <Ticket icon="🐟" badge="Arrived today" title="Fresh catch, every morning"
       detail="Off the boats at Malpe harbour · arrived 6:40 am" onPress={() => navigation.navigate('MeatGroup', { group: 'fish' })} />
     <Ticket icon="⚖️" title="You pay for the actual weight"
@@ -77,13 +86,46 @@ const styles = StyleSheet.create({
   tileArrow: { marginTop: 7, width: 30, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
   tileImage: { position: 'absolute', right: 6, bottom: 6, width: '68%', height: '48%', borderRadius: 12 },
   tickets: { gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
-  ticket: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingLeft: 18, paddingRight: 16, borderRadius: 14, borderWidth: 1, borderColor: '#DCE7F7', backgroundColor: '#EEF4FD', overflow: 'hidden' },
-  // White half-circles cut into both edges; overflow clips their outer half.
-  notch: { position: 'absolute', top: '50%', marginTop: -9, width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: '#DCE7F7', backgroundColor: '#FFFFFF' },
-  icon: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  iconText: { fontSize: 28, lineHeight: 34 },
-  ticketBody: { flex: 1, minWidth: 0, gap: 2 },
-  badge: { alignSelf: 'flex-start', marginBottom: 2, paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6, overflow: 'hidden', backgroundColor: '#DDF4E3', color: '#1E7A3B', fontFamily: APP_FONT.bold, fontSize: 10.5, lineHeight: 15 },
-  ticketTitle: { fontFamily: APP_FONT.bold, fontSize: 15.5, lineHeight: 20, color: '#141A22' },
-  ticketDetail: { fontFamily: APP_FONT.medium, fontSize: 12.5, lineHeight: 17, color: '#5E6670' },
+  ticket: {
+    height: 82,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    paddingLeft: 18,
+    paddingRight: 18,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#D6E6FC',
+    backgroundColor: '#EEF5FF',
+    overflow: 'hidden',
+  },
+  // Semicircular ticket cutouts along both edges; outer halves clip cleanly.
+  notch: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -10,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#D6E6FC',
+    backgroundColor: '#FFFFFF',
+  },
+  notchLeft: { left: -11 },
+  notchRight: { right: -11 },
+  icon: {
+    width: 50,
+    height: 50,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  iconText: { fontSize: 26, lineHeight: 32 },
+  ticketBody: { flex: 1, minWidth: 0, gap: 2, justifyContent: 'center' },
+  badgeInline: { color: '#1E7A3B', fontFamily: APP_FONT.bold, fontSize: 11.5, lineHeight: 15 },
+  ticketTitle: { fontFamily: APP_FONT.bold, fontSize: 15, lineHeight: 18.5, letterSpacing: -0.2, color: '#111827' },
+  ticketDetail: { fontFamily: APP_FONT.regular, fontSize: 12, lineHeight: 15.5, color: '#525B66' },
 });

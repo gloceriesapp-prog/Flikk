@@ -28,6 +28,12 @@ it('lists the header tiles in order, with Meat & Seafood tied to the Meat tab', 
   expect(appTileItems([]).map(item => item.id)).toEqual(['glo-now', 'preorder', 'send']);
 });
 
+it('keeps Pooja & Flowers hidden even if a remote verticals payload still has enabled: true', () => {
+  const { normalizeVerticals } = require('../../../packages/home-content/verticals.js');
+  const staleRemote = normalizeVerticals([{ id: 'puja', enabled: true }]);
+  expect(appTileItems([tab('t-meat', 'meat')], staleRemote).map(item => item.id)).toEqual(['glo-now', 'meat', 'preorder', 'send']);
+});
+
 it('shows Puja, Pre order and Send as their own in-place views; Glo Now and Meat use Home tabs', () => {
   expect(['glo-now', 'meat', 'puja', 'preorder', 'send'].map(id => isTileView(id as never))).toEqual([false, false, true, true, true]);
 });
@@ -37,9 +43,12 @@ it('lists each puja product once and drops unavailable ones', () => {
   expect(mergePujaResults([[p('a'), p('b')], undefined, [p('b'), p('c', false), p('d')]]).map((x: { id: string }) => x.id)).toEqual(['a', 'b', 'd']);
 });
 
-it('gives destination pages readable pale headers and picked tiles readable deep fills', () => {
+it('gives destination pages readable pale headers and picked tiles readable fills', () => {
   expect(headerForegroundFor(TILE_HEADER_TINTS.puja)).toBe('#101C10');
   expect(headerForegroundFor(TILE_HEADER_TINTS.send)).toBe('#101C10');
   expect(headerForegroundFor(TILE_HEADER_TINTS.preorder)).toBe('#101C10');
-  for (const [, deep] of Object.values(TILE_FILL)) expect(headerForegroundFor(deep)).toBe('#FFFFFF');
+  for (const [id, [, deep]] of Object.entries(TILE_FILL)) {
+    const expected = id === 'meat' ? '#101C10' : '#FFFFFF';
+    expect(headerForegroundFor(deep)).toBe(expected);
+  }
 });

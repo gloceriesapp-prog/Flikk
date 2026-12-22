@@ -8,16 +8,23 @@ import { APP_TILE_PALETTES } from './appTilePalettes';
 import { MeatTileWordmark } from './MeatTileWordmark';
 import { useVerticalConfig } from './useVerticals';
 
-// Every destination has the same white resting face. Only the picked tile
-// takes its destination colour; the amber Send wordmark retains dark ink.
+// Every destination has the same white resting face. Selected faces override
+// backend palette colours for Glo Now (green #1E5B33, inverted mark) and Meat
+// (yellow card, black mark).
+function selectedTileFace(id: AppTileItem['id'], fallback: readonly [string, string]): readonly [string, string] {
+  if (id === 'glo-now') return APP_TILE_PALETTES['glo-now'].selected;
+  if (id === 'meat') return APP_TILE_PALETTES.meat.selected;
+  return fallback;
+}
 export const AppTile = memo(function AppTile({ item, picked, onPress, size = APP_TILE.size }: { item: AppTileItem; picked: boolean; onPress: (item: AppTileItem) => void; size?: number }) {
-  const special = item.id === 'send';
+  const keepOwnInk = item.id === 'send';
   const palette = useVerticalConfig(item.id).palette;
+  const face = picked ? selectedTileFace(item.id, palette.selected) : APP_TILE.face;
   return <Pressable testID={`app-tile-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: picked }} accessibilityLabel={item.label} onPress={() => onPress(item)}
     style={({ pressed }) => [styles.frame, pressed && styles.pressed]}>
-    <LinearGradient colors={picked ? palette.selected : APP_TILE.face} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
+    <LinearGradient colors={face} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
       style={[styles.tile, { width: size, height: size, borderRadius: Math.round(size * APP_TILE.radius / APP_TILE.size) }]}>
-      <Wordmark id={item.id} inverted={picked && !special} />
+      <Wordmark id={item.id} inverted={picked && !keepOwnInk} />
     </LinearGradient>
   </Pressable>;
 });
