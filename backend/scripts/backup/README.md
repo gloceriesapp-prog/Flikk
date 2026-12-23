@@ -7,22 +7,28 @@ contains the large map table. GitHub emails when a run fails.
 
 Not included: Storage files (pictures and documents), and dashboard settings.
 
-Repository secrets `BACKUP_DB_PASSWORD` (database password of glocr-main) and
-`BACKUP_PASSPHRASE`; variable `BACKUP_DB_HOST`. The passphrase is also in the
-founder's Mac: Keychain Access → "Gloceries database backup". **Without it the
-backups cannot be opened.** Changing the database password? Update the secret.
+Each file is locked with `public-key.pem`. GitHub can lock a backup but cannot
+open one. Opening needs both, and neither is on GitHub:
+
+- the private key file `~/Gloceries-backup-key/private-key.pem` on the founder's Mac
+- its passphrase: Keychain Access → "Gloceries database backup"
+
+**Keep a second copy of both, in different places. Without them no backup can be
+opened.** Repository secret `BACKUP_DB_PASSWORD` is the database password of
+glocr-main (update it when that changes); variable `BACKUP_DB_HOST` its address.
 
 ## Open a backup
 
 ```sh
-export BACKUP_PASSPHRASE=$(security find-generic-password -s "Gloceries database backup" -w)
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE \
-  -in gloceries-db.enc | tar -xzf -
+export P=$(security find-generic-password -s "Gloceries database backup" -w)
+openssl cms -decrypt -binary -inform DER -in gloceries-db.enc -out backup.tgz \
+  -inkey ~/Gloceries-backup-key/private-key.pem -passin env:P
+tar -xzf backup.tgz
 pg_restore --list database.dump                          # what is inside
 pg_restore --data-only -t orders -f orders.sql database.dump   # one table as SQL
 ```
 
-`database.dump` and `vault.sql` hold customer data and keys: delete them when done.
+`backup.tgz`, `database.dump` and `vault.sql` hold customer data and keys: delete them when done.
 
 ## Lost data
 

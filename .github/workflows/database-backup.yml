@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 - Node.js 24
-      - name: Copy, encrypt and check
+      - name: Copy, check and encrypt
         env:
           PGHOST: ${{ vars.BACKUP_DB_HOST }}
           PGPORT: "5432"
@@ -26,13 +26,12 @@ jobs:
           PGDATABASE: postgres
           PGSSLMODE: require
           PGPASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
-          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           full=; if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || [ "$(date +%d)" = 01 ]; then full=full; fi
           mkdir out
           # pg_dump must be at least the server's version (17); the runner's is older.
           docker run --rm --network host -v "$PWD:/w" -w /w \
-            -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGSSLMODE -e PGPASSWORD -e BACKUP_PASSPHRASE \
+            -e PGHOST -e PGPORT -e PGUSER -e PGDATABASE -e PGSSLMODE -e PGPASSWORD \
             postgres:17 bash backend/scripts/backup/backup.sh out/gloceries-db.enc $full
           sudo chown "$USER" out/gloceries-db.enc
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
