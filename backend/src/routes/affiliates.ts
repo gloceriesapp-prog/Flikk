@@ -6,8 +6,9 @@
 // POST /affiliate/click         { code, source, platform, visitor }
 // POST /affiliate/lead          { code, phone }  -> always { ok: true }
 //
-// If AFFILIATE_INGEST_SECRET is set, click and lead calls must send it in the
-// x-affiliate-key header (the website does). Set it in production.
+// Click and lead calls must send AFFILIATE_INGEST_SECRET in the x-affiliate-key
+// header (the website does). In production a missing secret closes both
+// endpoints instead of leaving them open to anyone.
 import { timingSafeEqual } from 'node:crypto';
 import { Router, type RequestHandler } from 'express';
 import { supabase } from '../db/supabase.js';
@@ -22,10 +23,14 @@ export const affiliatesRouter = Router();
 // phone can't be spammed onto many links.
 const clickBudget = new TokenBudget(50_000, 20, 20);
 const leadBudget = new TokenBudget(20_000, 5, 5);
+// First lead wins, so one link must not be able to pre-claim a flood of
+// numbers (scripted or not). A real promoter's stall won't hit 60 then 2/min.
+// ponytail: per-process; move to a DB/Redis counter if the API runs >1 replica.
+const leadPerAffiliateBudget = new TokenBudget(20_000, 2, 60);
 
-const requireIngestKey: RequestHandler = (req, _res, next) => {
+export const requireIngestKey: RequestHandler = (req, _res, next) => {
   const secret = process.env.AFFILIATE_INGEST_SECRET;
-  if (!secret) return next();
+  if (!secret) return process.env.NODE_ENV === 'production' ? next(new AppError(503, 'AFFILIATE_DISABLED', 'Not available.')) : next();
   const got = Buffer.from(String(req.get('x-affiliate-key') ?? ''));
   const want = Buffer.from(secret);
   if (got.length !== want.length || !timingSafeEqual(got, want)) return next(new AppError(403, 'FORBIDDEN', 'Not allowed.'));
@@ -79,6 +84,7 @@ affiliatesRouter.post('/lead', requireIngestKey, async (req, res, next) => {
     if (leadBudget.claim(phone) > 0) return ok();
     const affiliate = await findActiveAffiliate(code);
     if (!affiliate || affiliate.phone === phone) return ok();
+    if (leadPerAffiliateBudget.claim(affiliate.id) > 0) return ok();
     // Existing accounts are not new customers: no lead.
     const { data: existing, error: userError } = await supabase
       .from('users').select('id').in('phone', phoneVariants(phone)).limit(1).maybeSingle();
