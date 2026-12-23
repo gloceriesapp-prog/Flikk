@@ -8,6 +8,10 @@
 -- Server-only tables: RLS on with no policies, and no grants to anon or
 -- authenticated. Only the service role (backend + admin) reads or writes.
 
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
+
 create table public.affiliates (
   id uuid primary key default gen_random_uuid(),
   -- 6 chars from an alphabet without 0/O/1/I so codes are easy to read off a sticker.
@@ -118,3 +122,6 @@ alter table public.admin_audit_log enable row level security;
 revoke all on table public.affiliates, public.affiliate_clicks, public.affiliate_leads,
   public.affiliate_attributions, public.admin_audit_log, public.affiliate_stats
   from anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';
+COMMIT;
