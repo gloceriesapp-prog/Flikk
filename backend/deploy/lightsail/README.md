@@ -143,8 +143,10 @@ What is in place (checked 2026-11-01):
 
 - Lightsail automatic snapshots of `gloceries-api`, daily at 05:30 IST, last 7 kept
   (instance → Snapshots tab).
-- Supabase `gloceries-mumbai` is on Pro: daily physical backups, 7 days
-  (Database → Backups). These do not include Storage objects.
+- Database: `glocr-main` is on Supabase Free, which has no backups. The GitHub
+  workflow "Database backup" saves an encrypted copy every night, kept 45 days;
+  GitHub emails on failure. See `backend/scripts/backup/README.md`. It does not
+  include Storage objects.
 - Sentry uptime monitor "Uptime check for api.gloceries.com" (project
   `backend`): GET `https://api.gloceries.com/` every minute, an issue after 3
   consecutive failures, emailed via the backend project's high-priority alert.
@@ -169,5 +171,4 @@ status check, or browser SSH can't connect):
    next CI deploy. Rename instances once stable; delete the broken one last.
 
 Data written to Supabase is unaffected by a host loss. Restoring the database
-itself is a separate decision: Database → Backups → Restore replaces the whole
-database with that day's copy.
+itself is a separate decision: see `backend/scripts/backup/README.md`.

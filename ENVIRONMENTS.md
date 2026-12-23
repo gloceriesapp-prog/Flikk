@@ -116,7 +116,7 @@ Account-wide (Global) variables apply to every environment you tick, so make sur
    - a rider gets the offer, picks up, and delivers with the code;
    - admin sees the order, payout and earnings.
 5. **Promote to production:**
-   1. Back up: Supabase → glocr-main → Database → Backups. Download one, or note the latest daily backup time.
+   1. Back up: GitHub → Actions → Database backup → Run workflow, and wait for the green tick.
    2. Apply the migrations first:
       ```
       DATABASE_URL='<prod URI>' CONFIRM_PRODUCTION=xzaldrqsrvwmxntgrvgc node scripts/db-migrate.mjs --production
