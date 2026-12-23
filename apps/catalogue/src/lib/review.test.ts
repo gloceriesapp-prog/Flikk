@@ -57,3 +57,28 @@ test('validation: several quantities, each size once', () => {
   assert.match(validateInput({ ...base, packs: [] }, own) as string, /quantities/);
   assert.match(validateInput({ ...base, packs: [{ quantity: 1, unitType: 'kg', price: 5 }, { quantity: 0, unitType: 'g', price: 6 }] }, own) as string, /quantity 2/);
 });
+
+const base = {
+  storeId: '00000000-0000-4000-8000-000000000001', categoryId: '00000000-0000-4000-8000-000000000002',
+  name: 'Toor Dal', photos: ['p'],
+};
+const pack = (p: Record<string, unknown>) => validateInput({ ...base, packs: [{ quantity: 1, unitType: 'kg', ...p }] }, () => true);
+
+test('pack prices: store price, MRP and our extra', () => {
+  const ok = pack({ price: '90', mrp: '100', markup: '5' });
+  assert.notEqual(typeof ok, 'string');
+  assert.deepEqual((ok as { packs: unknown[] }).packs[0], { id: null, quantity: 1, unitType: 'kg', price: 90, mrp: 100, markup: 5 });
+});
+
+test('pack prices: blank store price sells at MRP, blank extra is 0', () => {
+  const ok = pack({ price: '', mrp: '60' }) as { packs: { price: number; markup: number }[] };
+  assert.equal(ok.packs[0].price, 60);
+  assert.equal(ok.packs[0].markup, 0);
+});
+
+test('pack prices: refused when unusable', () => {
+  assert.match(pack({ price: '', mrp: '' }) as string, /store price or MRP/);
+  assert.match(pack({ price: '110', mrp: '100' }) as string, /MRP must be at least/);
+  assert.match(pack({ price: '90', markup: '-1' }) as string, /Our extra/);
+  assert.match(pack({ price: '90', markup: '100001' }) as string, /Our extra/);
+});
