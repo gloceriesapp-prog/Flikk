@@ -120,6 +120,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/promotions', label: 'SMS & email campaigns', icon: Megaphone },
       { href: '/promo-codes', label: 'Discount codes', icon: Ticket },
+      { href: '/affiliates', label: 'Affiliates', icon: Users },
       { href: '/referrals', label: 'Referrals', icon: Gift },
       { href: '/notifications', label: 'Messaging templates', icon: Bell },
       { href: '/push-outbox', label: 'Push log', icon: Send },

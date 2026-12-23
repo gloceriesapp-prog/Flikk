@@ -1064,6 +1064,10 @@
     {
       "file": "20261222123000_deal_zone.sql",
       "sha256": "dd499003e6fefa60583b260bc11a6a6281bfae90b2e5bcd4e9af3da5d8960699"
+    },
+    {
+      "file": "20261223100000_affiliates.sql",
+      "sha256": "b340e0c5883859920e053ae59bb2d9fd8fc026424016b88893b964eb9736b873"
     }
   ]
 }
