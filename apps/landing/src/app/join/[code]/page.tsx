@@ -33,6 +33,21 @@ async function inviteFor(code: string): Promise<Invite> {
   }
 }
 
+// The app shows "3 gifts on your first 3 orders" to new customers unless
+// admin turns it off (app_content home.welcomeGifts.enabled, read by the
+// customer app's WelcomeGiftsSection). The page promises it only when the
+// app will show it; if the setting can't be read, it promises nothing.
+async function welcomeGiftsOn(): Promise<boolean> {
+  try {
+    const res = await fetch(backendUrl("/app-config"), { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return false;
+    const body = (await res.json()) as { copy?: Record<string, unknown> };
+    return body.copy?.["home.welcomeGifts.enabled"] !== "false";
+  } catch {
+    return false;
+  }
+}
+
 export default async function JoinPage({
   params,
   searchParams,
@@ -42,46 +57,50 @@ export default async function JoinPage({
 }) {
   const code = normalizeCode((await params).code);
   const assist = (await searchParams).assist === "1";
-  const invite: Invite = code ? await inviteFor(code) : { active: false, inviter: null, reachable: true };
+  const [invite, gifts] = await Promise.all([
+    code ? inviteFor(code) : Promise.resolve<Invite>({ active: false, inviter: null, reachable: true }),
+    welcomeGiftsOn(),
+  ]);
   const live = !!code && (invite.active || !invite.reachable);
   const inviter = live ? invite.inviter : null;
   const appLink = `/app?src=${code ? `aff_${code}` : "affiliate"}`;
 
-  const subtitle = !live ? "Local shops, delivered" : assist ? `Stall mode${inviter ? ` · ${inviter}` : ""}` : inviter ? `Invited by ${inviter}` : "You’re invited";
+  const headline = assist && live ? "Add a customer" : gifts ? "3 welcome gifts on your first 3 orders." : "Groceries from local shops, at your door.";
+  const subtext = assist && live
+    ? "Type their number. They sign up in the app with the same number."
+    : live
+      ? "Groceries, veg, fish and chicken from local shops in Udupi and Mangaluru."
+      : "This invite has ended. You can still shop from local shops in Udupi and Mangaluru.";
 
   return (
-    <main className="relative flex min-h-[100svh] flex-col overflow-hidden bg-white px-6 text-[#0B1220] antialiased">
-      {/* Soft brand glow behind the header. Decorative only. */}
-      <div aria-hidden className="pointer-events-none absolute -top-48 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(21,93,252,0.14),rgba(21,93,252,0))]" />
-
-      <div className="relative mx-auto flex w-full max-w-[420px] flex-1 flex-col pb-8 pt-10 sm:pt-16">
-        <header className="flex items-center gap-3.5">
-          <Image src={SITE.logoPath} alt="" width={52} height={52} className="h-[52px] w-[52px] rounded-[15px] shadow-[0_8px_20px_-6px_rgba(21,93,252,0.5)]" priority />
-          <div className="min-w-0">
-            <p className="text-[20px] font-semibold leading-tight tracking-[-0.01em]">Gloceries</p>
-            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[14px] font-medium text-[#155DFC]">
-              {live && !assist && inviter && <span aria-hidden className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#155DFC]" />}
-              <span className="truncate">{subtitle}</span>
-            </p>
-          </div>
+    <main className="flex min-h-[100svh] flex-col bg-white px-6 text-[#0B1220] antialiased">
+      <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col pb-8 pt-8 sm:pt-14">
+        <header className="flex items-center gap-2.5">
+          <Image src={SITE.logoPath} alt="" width={36} height={36} className="h-9 w-9 rounded-[10px]" priority />
+          <span className="text-[18px] font-semibold tracking-[-0.01em]">Gloceries</span>
         </header>
 
-        <h1 className="mt-11 text-[32px] font-semibold leading-[1.1] tracking-[-0.025em] sm:text-[36px]">
-          {assist && live ? "Add a customer" : "Groceries from local shops, at your door."}
+        {live && (inviter || assist) && (
+          <p className="mt-9 inline-flex max-w-full items-center gap-2 self-start rounded-full bg-[#F4F5F7] py-1.5 pl-1.5 pr-4">
+            <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F7B731] text-[13px] font-bold text-[#3B2A00]">
+              {(inviter ?? "G").charAt(0).toUpperCase()}
+            </span>
+            <span className="truncate text-[14px] font-semibold">
+              {assist ? `Stall mode${inviter ? ` · ${inviter}` : ""}` : `${inviter} invited you`}
+            </span>
+          </p>
+        )}
+
+        <h1 className={`${live && (inviter || assist) ? "mt-4" : "mt-9"} text-[32px] font-bold leading-[1.12] tracking-[-0.025em] sm:text-[36px]`}>
+          {headline}
         </h1>
-        <p className="mt-3 text-[16px] leading-relaxed text-[#5E6675]">
-          {assist && live
-            ? "Type their number. They sign up in the app with the same number."
-            : live
-              ? `Join with your mobile number${inviter ? ` so ${inviter} gets credit for inviting you` : ""}.`
-              : "This invite has ended. You can still shop from stores near you in Udupi and Mangaluru."}
-        </p>
+        <p className="mt-3 text-[16px] leading-relaxed text-[#5E6675]">{subtext}</p>
 
         <div className="mt-8">
           {live ? (
-            <JoinForm code={code} appLink={appLink} inviter={inviter} assist={assist} />
+            <JoinForm code={code} appLink={appLink} inviter={inviter} assist={assist} gifts={gifts} />
           ) : (
-            <a href={appLink} className="flex h-14 items-center justify-center rounded-2xl bg-[#155DFC] text-[16px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(21,93,252,0.7)] transition-colors hover:bg-[#1249CC]">
+            <a href={appLink} className="flex h-14 items-center justify-center rounded-2xl bg-[#155DFC] text-[16px] font-semibold text-white transition-colors hover:bg-[#1249CC]">
               Get the app
             </a>
           )}

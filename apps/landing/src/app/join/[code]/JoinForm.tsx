@@ -9,7 +9,8 @@ import { useEffect, useRef, useState } from "react";
 import { isMobile, prettyPhone, tenDigits } from "@/lib/affiliatePhone";
 
 const BTN =
-  "group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#2B6BFF] to-[#155DFC] text-[16px] font-semibold text-white shadow-[0_12px_28px_-10px_rgba(21,93,252,0.75),inset_0_1px_0_rgba(255,255,255,0.18)] transition active:scale-[0.99] disabled:opacity-60";
+  "group flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#155DFC] text-[16px] font-semibold text-white transition hover:bg-[#1249CC] active:scale-[0.99] disabled:opacity-60";
+const PANEL = "rounded-3xl bg-[#F4F5F7] p-5";
 
 const STEPS = ["Your number", "Get the app", "Sign up"] as const;
 
@@ -22,11 +23,11 @@ function Steps({ current }: { current: 0 | 1 }) {
         return (
           <li key={label} className="relative flex flex-col items-center gap-1.5 text-center" aria-current={active ? "step" : undefined}>
             {i < STEPS.length - 1 && (
-              <span aria-hidden className={`absolute left-[calc(50%+18px)] right-[calc(-50%+18px)] top-3 h-px ${done ? "bg-[#155DFC]" : "bg-[#E6E9EF]"}`} />
+              <span aria-hidden className={`absolute left-[calc(50%+18px)] right-[calc(-50%+18px)] top-3 h-px ${done ? "bg-[#155DFC]" : "bg-[#E3E6EB]"}`} />
             )}
             <span
               className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums ${
-                done || active ? "bg-[#155DFC] text-white" : "bg-[#EEF1F5] text-[#8A919E]"
+                done || active ? "bg-[#155DFC] text-white" : "bg-[#EEF0F3] text-[#8A919E]"
               } ${active ? "ring-4 ring-[#155DFC]/15" : ""}`}
             >
               {done ? "✓" : i + 1}
@@ -47,7 +48,7 @@ function Arrow() {
   );
 }
 
-export function JoinForm({ code, appLink, inviter, assist }: { code: string; appLink: string; inviter: string | null; assist: boolean }) {
+export function JoinForm({ code, appLink, inviter, assist, gifts }: { code: string; appLink: string; inviter: string | null; assist: boolean; gifts: boolean }) {
   const [digits, setDigits] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export function JoinForm({ code, appLink, inviter, assist }: { code: string; app
   useEffect(() => () => { if (redirect.current) clearTimeout(redirect.current); }, []);
 
   const valid = isMobile(digits);
+  const hint = gifts ? "Sign up in the app with this same number to unlock the offer." : "Sign up in the app with this same number.";
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,33 +97,34 @@ export function JoinForm({ code, appLink, inviter, assist }: { code: string; app
     try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* code is on screen */ }
   }
 
-  const card = "rounded-[28px] border border-[#ECEFF4] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_24px_48px_-24px_rgba(16,24,40,0.18)] sm:p-6";
-
   if (state === "done") {
     return (
-      <div className={card}>
+      <>
         <Steps current={1} />
-        <div className="mt-6 rounded-2xl bg-[#F5F8FF] p-4">
+        <div className={`${PANEL} mt-6`}>
           <p className="text-[13px] text-[#5E6675]">Sign up in the app with</p>
-          <p className="mt-1 text-[22px] font-semibold tracking-wide tabular-nums">+91 {prettyPhone(digits)}</p>
-          <p className="mt-1 text-[13px] text-[#5E6675]">{inviter ? `${inviter} gets the credit when you do.` : "Use this same number."}</p>
+          <p className="mt-1 text-[24px] font-semibold tracking-wide tabular-nums">+91 {prettyPhone(digits)}</p>
+          <p className="mt-1 text-[13px] text-[#5E6675]">
+            {gifts ? "Your welcome gifts are waiting." : "Use this same number."}
+            {inviter ? ` ${inviter} gets the credit.` : ""}
+          </p>
+          <a href={appLink} className={`${BTN} mt-5`}>Get the app <Arrow /></a>
+          <p className="mt-3 text-center text-[12.5px] text-[#8A919E]">Opening the app store…</p>
         </div>
-        <a href={appLink} className={`${BTN} mt-5`}>Get the app <Arrow /></a>
-        <p className="mt-3 text-center text-[12.5px] text-[#8A919E]">Opening the app store…</p>
-      </div>
+      </>
     );
   }
 
   return (
     <>
-      <form onSubmit={submit} noValidate className={card}>
-        {!assist && <Steps current={0} />}
-        <label htmlFor="join-phone" className={`${assist ? "" : "mt-6"} block text-[13px] font-medium text-[#3A4250]`}>
+      {!assist && <Steps current={0} />}
+      <form onSubmit={submit} noValidate className={`${PANEL} ${assist ? "" : "mt-6"}`}>
+        <label htmlFor="join-phone" className="block text-[13px] font-semibold text-[#3A4250]">
           {assist ? "Customer’s mobile number" : "Your mobile number"}
         </label>
         <div
           className={`mt-2 flex h-14 items-center rounded-2xl border bg-white px-4 transition focus-within:border-[#155DFC] focus-within:ring-4 focus-within:ring-[#155DFC]/12 ${
-            error ? "border-[#E5484D]" : "border-[#DFE3EA]"
+            error ? "border-[#E5484D]" : "border-transparent"
           }`}
         >
           <span className="mr-3 border-r border-[#E6E9EF] pr-3 text-[17px] font-medium text-[#3A4250]">+91</span>
@@ -146,8 +149,8 @@ export function JoinForm({ code, appLink, inviter, assist }: { code: string; app
             </svg>
           )}
         </div>
-        <p id="join-phone-note" role={error ? "alert" : undefined} className={`mt-2 min-h-[18px] text-[12.5px] ${error ? "text-[#D92D20]" : "text-[#8A919E]"}`}>
-          {error ?? (assist ? (saved ? `${saved} saved. Next customer.` : "Saved numbers are credited when they sign up.") : "Use this same number when you sign up in the app.")}
+        <p id="join-phone-note" role={error ? "alert" : undefined} className={`mt-2.5 min-h-[18px] text-[13px] leading-snug ${error ? "text-[#D92D20]" : "text-[#5E6675]"}`}>
+          {error ?? (assist ? (saved ? `${saved} saved. Next customer.` : "Saved numbers are credited when they sign up.") : hint)}
         </p>
 
         <button type="submit" disabled={state === "saving"} className={`${BTN} mt-4`}>
@@ -159,7 +162,7 @@ export function JoinForm({ code, appLink, inviter, assist }: { code: string; app
         <div className="mt-5 flex items-center justify-between px-1 text-[13.5px]">
           <button type="button" onClick={copyCode} className="flex items-center gap-2 text-[#5E6675]" aria-label={`Copy invite code ${code}`}>
             <span>Invite code</span>
-            <span className="rounded-lg bg-[#F3F5F8] px-2 py-1 font-mono text-[13px] font-semibold tracking-[0.14em] text-[#0B1220]">{code}</span>
+            <span className="rounded-lg bg-[#F4F5F7] px-2 py-1 font-mono text-[13px] font-semibold tracking-[0.14em] text-[#0B1220]">{code}</span>
             <span className="font-medium text-[#155DFC]">{copied ? "Copied" : "Copy"}</span>
           </button>
           <a href={appLink} className="font-medium text-[#5E6675] hover:text-[#0B1220]">Skip</a>
