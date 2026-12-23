@@ -1004,6 +1004,10 @@
     {
       "file": "20261214190000_remove_delivery_codes.sql",
       "sha256": "9d48ad43b4fe4246a8fd3b9be76aeba357c756804553e1fc0f1741e5f3a6db50"
+    },
+    {
+      "file": "20261223100000_affiliates.sql",
+      "sha256": "b340e0c5883859920e053ae59bb2d9fd8fc026424016b88893b964eb9736b873"
     }
   ]
 }

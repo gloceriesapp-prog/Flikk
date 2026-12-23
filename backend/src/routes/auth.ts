@@ -1,5 +1,6 @@
 import { resolveStoreAccess } from '../stores/access.js';
 import { authBudget } from '../customer-experience/authBudget.js';
+import { attributeAffiliateSignup } from '../lib/affiliates.js';
 // Shared across all 4 apps. Source: specs/00-foundation/auth-and-roles.md
 import { Router, type RequestHandler } from 'express';
 import { supabase, supabaseAuth } from '../db/supabase.js';
@@ -128,6 +129,8 @@ const verifyOtpHandler: RequestHandler = async (req, res, next) => {
         .select('is_approved, role, account_type')
         .single();
       userRow = created;
+      // A brand-new customer may have come from an affiliate link; never blocks sign-in.
+      if (created && (want ?? 'customer') === 'customer') await attributeAffiliateSignup(userId, canonical);
     }
     if (app === 'partner_dashboard' && userRow?.role !== 'store_owner') throw partnerDashboardDenied();
     // Failed sign-in/role checks leave the code available for a valid retry.
