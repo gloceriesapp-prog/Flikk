@@ -23,7 +23,7 @@ export async function runtimeDatabase() {
       if (candidate && parsed.SUPABASE_SERVICE_ROLE_KEY) { url = candidate; key = parsed.SUPABASE_SERVICE_ROLE_KEY; break; }
     }
   }
-  if (!url || !key || new URL(url).hostname !== 'cdnfpaolzkpqetmmpyzh.supabase.co') throw new Error('Mumbai project verification failed; nothing changed.');
+  if (!url || !key || new URL(url).hostname !== 'xzaldrqsrvwmxntgrvgc.supabase.co') throw new Error('Mumbai project verification failed; nothing changed.');
   const { createClient } = require('@supabase/supabase-js');
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }

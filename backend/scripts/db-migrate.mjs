@@ -11,16 +11,16 @@
 //
 // Target: DATABASE_URL (Supabase dashboard -> Connect -> "Session pooler" URI).
 // Production is refused unless --production is passed AND
-// CONFIRM_PRODUCTION=<that project's ref> is set (cdnfpaolzkpqetmmpyzh for
-// gloceries-mumbai). --seed is always refused there.
+// CONFIRM_PRODUCTION=<that project's ref> is set (xzaldrqsrvwmxntgrvgc for
+// glocr-main). --seed is always refused there.
 // Needs psql on PATH (macOS: brew install libpq && brew link --force libpq).
 import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-// gloceries-mumbai (production) and the retired Seoul project (Flikk), which
-// holds the same live data until it is deleted.
-const PRODUCTION_REFS = ['cdnfpaolzkpqetmmpyzh', 'bjlknohjdnemxwwoxcsv'];
+// glocr-main (production) and the projects it replaced (gloceries-mumbai, Flikk),
+// which hold real customers' data until they are deleted.
+const PRODUCTION_REFS = ['xzaldrqsrvwmxntgrvgc', 'cdnfpaolzkpqetmmpyzh', 'bjlknohjdnemxwwoxcsv'];
 const args = process.argv.slice(2);
 const flag = name => args.includes(name);
 const option = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };

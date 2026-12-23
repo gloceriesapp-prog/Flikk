@@ -4,7 +4,7 @@ const require=createRequire(new URL('../../apps/admin/package.json',import.meta.
 // Env injection via asm-exec; a local-runtime exception must be explicitly
 // approved by the user before the separate runtime loader may be used.
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
-if(!url || new URL(url).hostname!=='cdnfpaolzkpqetmmpyzh.supabase.co' || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw Error('Mumbai runtime credentials required.');
+if(!url || new URL(url).hostname!=='xzaldrqsrvwmxntgrvgc.supabase.co' || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw Error('Mumbai runtime credentials required.');
 const {createClient}=require('@supabase/supabase-js');
 const db=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const check=(r,label)=>{if(r.error)throw Error(label+' failed ('+(r.error.code??'database')+').');return r.data;};

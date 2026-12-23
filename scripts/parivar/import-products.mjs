@@ -22,7 +22,7 @@ const rows=JSON.parse(await readFile(manifestPath,'utf8'));
 if(rows.length!==104||new Set(rows.map(r=>r.code)).size!==104||new Set(rows.map(r=>r.name.toLowerCase())).size!==104)throw Error('Expected 104 unique Parivar products.');
 if(rows.some(r=>r.unitType!=='kg'||r.quantity!==1||!Number.isSafeInteger(r.price)||r.price<1||!r.imageFile||!['reviewed-region-repaired','visually-no-gemini-logo','visually-reviewed'].includes(r.cleanup)))throw Error('Unreviewed images or invalid pack/price.');
 if(stock!==undefined&&(!/^\d+$/.test(stock)||Number(stock)>100000))throw Error('Stock must be a whole pack count, 0–100000.');
-if(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!=='cdnfpaolzkpqetmmpyzh.supabase.co')throw Error('Mumbai project verification failed; nothing changed.');
+if(new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!=='xzaldrqsrvwmxntgrvgc.supabase.co')throw Error('Mumbai project verification failed; nothing changed.');
 const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const check=result=>{if(result.error)throw Error('Database operation failed: '+result.error.code);return result.data;};
 const store=check(await db.from('stores').select('id,name').eq('id',storeId).single());

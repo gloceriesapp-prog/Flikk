@@ -20,15 +20,24 @@ export interface WorkClaim { name: string; lease_token: string; scheduled_for: s
 export type Job = (scheduledFor: Date, assertActive: () => Promise<void>) => Promise<unknown>;
 export type Jobs = Record<string, Job>;
 
+// How long a lease check stays good. The database leases a job for two minutes
+// and nobody else can claim it in that time, so asking again within seconds
+// only costs a request (riderDispatch alone made three every 10 seconds).
+const LEASE_CHECK_MS = 10_000;
+
 // Durable scheduling and per-job row leases are shared by worker replicas.
 // Lease ownership is renewed before work and fenced again on completion.
 export async function executeClaim(claim: WorkClaim, jobs: Jobs) {
   let lost = false;
   let renewing = false;
+  let checkedAt = Date.now(); // the claim that brought us here
   const assertActive = async () => {
     if (lost) throw new Error('Job lease lost');
+    const startedAt = Date.now();
+    if (startedAt - checkedAt < LEASE_CHECK_MS) return;
     const { data, error } = await supabase.rpc('renew_scheduled_work', { p_name: claim.name, p_token: claim.lease_token });
     if (error || data !== true) { lost = true; throw error ?? new Error('Job lease lost'); }
+    checkedAt = startedAt;
   };
   const heartbeat = setInterval(() => {
     if (renewing || lost) return;
@@ -58,17 +67,21 @@ export async function executeClaim(claim: WorkClaim, jobs: Jobs) {
 // Queue consumers use the existing per-item SKIP LOCKED/lease contracts.
 // Each replica may consume them; parallel replicas increase queue throughput
 // without starting another singleton payout/dispatch/expiry scheduler.
-export function startQueueConsumer(name: string, consume: (shouldStop: () => boolean) => Promise<unknown>) {
-  return startPoller(shouldStop => consume(shouldStop), name);
+// everyMs: pause between passes that leave nothing waiting; a pass that returns
+// more:true is followed at once by the next.
+export function startQueueConsumer(name: string, consume: (shouldStop: () => boolean) => Promise<unknown>, everyMs: number) {
+  return startPoller(shouldStop => consume(shouldStop), name, everyMs);
 }
+// The shortest schedule is 10 seconds (riderDispatch).
+const SCHEDULE_POLL_MS = 4_500;
 export function startWorker(jobs: Jobs): () => Promise<void> {
   return startPoller(async () => {
     const { data, error } = await supabase.rpc('claim_scheduled_work', { p_limit: 1 });
     if (error) throw error;
     for (const claim of (data ?? []) as WorkClaim[]) await executeClaim(claim, jobs);
-  }, 'scheduled-work');
+  }, 'scheduled-work', SCHEDULE_POLL_MS);
 }
-function startPoller(tick: (shouldStop: () => boolean) => Promise<unknown>, name: string): () => Promise<void> {
+function startPoller(tick: (shouldStop: () => boolean) => Promise<unknown>, name: string, everyMs: number): () => Promise<void> {
   let stopped = false;
   let running: Promise<void> | undefined;
   let timer: ReturnType<typeof setTimeout>;
@@ -91,7 +104,7 @@ function startPoller(tick: (shouldStop: () => boolean) => Promise<unknown>, name
       running = undefined;
       metrics.gauge('flikk_worker_running',0,{queue:name});
       metrics.observe('flikk_worker_pass_duration_seconds',(performance.now()-started)/1000,{queue:name});
-      if (!stopped) timer = setTimeout(poll, more && !failures ? 25+Math.random()*75 : Math.min(30000, 1500 * 2 ** Math.min(failures, 4)) + Math.random() * 1500);
+      if (!stopped) timer = setTimeout(poll, more && !failures ? 25+Math.random()*75 : Math.max(everyMs, failures ? Math.min(30000, 1500 * 2 ** Math.min(failures, 4)) : 0) + Math.random() * Math.min(1500, everyMs / 10));
     });
   };
   poll();

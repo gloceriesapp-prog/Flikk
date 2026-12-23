@@ -36,6 +36,11 @@ Repository secrets:
   browser SSH session. Compare `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`
   there before trusting a key obtained over the network.
 
+- `BACKEND_SUPABASE_SERVICE_ROLE_KEY`: secret key of the production Supabase
+  project (`SUPABASE_URL` in the workflow). Each deploy checks it against the
+  project and writes both to the host's `.env` (`set-supabase.sh`). To rotate:
+  replace the secret, then re-run the latest deploy.
+
 Repository variables: `API_DOMAIN=api.gloceries.com`,
 `LIGHTSAIL_INSTANCE_NAME=gloceries-api`, `LIGHTSAIL_AWS_ROLE_ARN` from the access
 stack output and, only after the migration gates below pass,

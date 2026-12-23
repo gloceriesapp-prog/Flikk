@@ -81,7 +81,7 @@ export function startHomeContentSync() {
   if (channel) return;
   cleanupTimer = setInterval(() => {
     if (!cleanupTask) cleanupTask = pruneSignals().finally(() => { cleanupTask = null; });
-  }, 10_000);
+  }, 5 * 60_000); // signals older than 5 minutes; every API replica runs this
   cleanupTimer.unref();
   heartbeat = setInterval(() => broadcast({ type: 'health', healthy, recovery: false }), 20_000);
   heartbeat.unref();
