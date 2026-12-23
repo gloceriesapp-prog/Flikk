@@ -35,11 +35,13 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/affiliates/
     const perUser = new Map<string, { count: number; amount: number; last: string | null }>();
     for (const o of orders ?? []) {
       const uid = o.customer_id as string;
-      if ((o.placed_at as string) < (joinedAt.get(uid) ?? '')) continue; // only orders after they joined via this link
+      // Only orders after they joined via this link. Compare as instants:
+      // timestamp strings vary in fraction length, so string order can lie.
+      if (Date.parse(o.placed_at as string) < Date.parse(joinedAt.get(uid) ?? '')) continue;
       const e = perUser.get(uid) ?? { count: 0, amount: 0, last: null };
       e.count += 1;
       e.amount += Number(o.total ?? 0);
-      if (!e.last || (o.placed_at as string) > e.last) e.last = o.placed_at as string;
+      if (!e.last || Date.parse(o.placed_at as string) > Date.parse(e.last)) e.last = o.placed_at as string;
       perUser.set(uid, e);
     }
 

@@ -48,7 +48,11 @@ export async function POST(request: Request) {
     if (dupe) return NextResponse.json({ error: `This number already has a link (${dupe.code}).`, existingId: dupe.id }, { status: 409 });
 
     // Link to an existing account (e.g. a rider) when the number has one.
-    const { data: user } = await supabaseAdmin.from('users').select('id, role').in('phone', phoneVariants(phone)).limit(1).maybeSingle();
+    // Legacy rows may store the same number as +91…, 91… or bare 10 digits, so
+    // one person can have several rows: prefer the rider row for a rider link.
+    const { data: users, error: usersError } = await supabaseAdmin.from('users').select('id, role').in('phone', phoneVariants(phone)).limit(5);
+    if (usersError) throw usersError;
+    const user = users?.find((u) => u.role === 'rider') ?? users?.[0] ?? null;
     if (kind === 'rider' && user?.role !== 'rider') {
       return NextResponse.json({ error: 'No approved rider uses this number. Check the number or choose another type.' }, { status: 400 });
     }
