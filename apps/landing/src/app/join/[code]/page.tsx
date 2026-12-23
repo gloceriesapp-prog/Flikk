@@ -16,17 +16,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Invite = { active: boolean; inviter: string | null };
+// reachable=false means the API could not be asked (outage, timeout). That is
+// not "this invite ended": the visitor still gets the normal page, and the
+// code still reaches the app through the Play install referrer.
+type Invite = { active: boolean; inviter: string | null; reachable: boolean };
 
 async function inviteFor(code: string): Promise<Invite> {
   try {
     const res = await fetch(backendUrl(`/affiliate/${code}`), { cache: "no-store", signal: AbortSignal.timeout(3000) });
-    if (!res.ok) return { active: false, inviter: null };
+    if (!res.ok) return { active: false, inviter: null, reachable: res.status < 500 };
     const body = (await res.json()) as Partial<Invite>;
     const inviter = typeof body.inviter === "string" && body.inviter.trim() ? body.inviter.trim().slice(0, 40) : null;
-    return { active: body.active === true, inviter };
+    return { active: body.active === true, inviter, reachable: true };
   } catch {
-    return { active: false, inviter: null };
+    return { active: false, inviter: null, reachable: false };
   }
 }
 
@@ -39,8 +42,8 @@ export default async function JoinPage({
 }) {
   const code = normalizeCode((await params).code);
   const assist = (await searchParams).assist === "1";
-  const invite = code ? await inviteFor(code) : { active: false, inviter: null };
-  const live = invite.active && !!code;
+  const invite: Invite = code ? await inviteFor(code) : { active: false, inviter: null, reachable: true };
+  const live = !!code && (invite.active || !invite.reachable);
   const inviter = live ? invite.inviter : null;
   const appLink = `/app?src=${code ? `aff_${code}` : "affiliate"}`;
 
