@@ -32,7 +32,7 @@ vi.mock('../db/supabase.js', () => ({
   },
 }));
 vi.mock('./logger.js', () => ({ logger: { warn: vi.fn() } }));
-import { attributeAffiliateSignup, codeFromInstallReferrer, normalizeAffiliateCode, visitorHash } from './affiliates.js';
+import { attributeAffiliateSignup, codeFromInstallReferrer, inviterName, normalizeAffiliateCode, visitorHash } from './affiliates.js';
 
 const PHONE = '+919876543210';
 const lead = (id: string, affiliatePhone: string, status = 'active') =>
@@ -90,5 +90,14 @@ describe('codeFromInstallReferrer', () => {
     for (const raw of ['utm_source=google-play&utm_medium=organic', 'utm_source=bag&utm_medium=qr', 'utm_source=aff_LTFM9', 'utm_source=aff_LTFM96X', 'utm_source=aff_O0O0O0', '', null, 42]) {
       expect(codeFromInstallReferrer(raw)).toBeNull();
     }
+  });
+});
+
+describe('inviterName', () => {
+  it('shows a shop in full and a person by first name', () => {
+    expect(inviterName({ name: '  Shree   Kirana Stores ', kind: 'shop' })).toBe('Shree Kirana Stores');
+    expect(inviterName({ name: 'Priya Shetty', kind: 'promoter' })).toBe('Priya');
+    expect(inviterName({ name: 'Ravi Kumar', kind: 'rider' })).toBe('Ravi');
+    expect(inviterName({ name: 'x'.repeat(60), kind: 'shop' })).toHaveLength(40);
   });
 });

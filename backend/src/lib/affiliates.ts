@@ -23,10 +23,17 @@ export function visitorHash(raw: unknown): string | null {
   return createHash('sha256').update(`affiliate-visitor:${raw}`).digest('hex');
 }
 
+// Name shown on the invite page. A shop is a business, so its full name;
+// a person (rider/promoter) shows only their first name.
+export function inviterName(a: { name: string; kind: string }): string {
+  const name = a.name.trim().replace(/\s+/g, ' ');
+  return (a.kind === 'shop' ? name : (name.split(' ')[0] ?? name)).slice(0, 40);
+}
+
 export async function findActiveAffiliate(code: string) {
   const { data, error } = await supabase
     .from('affiliates')
-    .select('id, name, phone, status')
+    .select('id, name, kind, phone, status')
     .eq('code', code)
     .maybeSingle();
   if (error) throw error;

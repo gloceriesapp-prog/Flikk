@@ -2,7 +2,7 @@
 // (apps/landing: /r/<CODE> and /join/<CODE>). Nothing here returns personal
 // data. Admin screens read the tables directly with the service role.
 //
-// GET  /affiliate/:code         -> { active, inviter }  (inviter = first name only)
+// GET  /affiliate/:code         -> { active, inviter, kind }  (shop: full name; person: first name)
 // POST /affiliate/click         { code, source, platform, visitor }
 // POST /affiliate/lead          { code, phone }  -> always { ok: true }
 //
@@ -15,7 +15,7 @@ import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { normalizePhone, phoneVariants } from '../lib/phone.js';
 import { TokenBudget } from '../security/admission.js';
-import { CLICK_DEDUPE_MINUTES, findActiveAffiliate, normalizeAffiliateCode, visitorHash } from '../lib/affiliates.js';
+import { CLICK_DEDUPE_MINUTES, findActiveAffiliate, inviterName, normalizeAffiliateCode, visitorHash } from '../lib/affiliates.js';
 
 export const affiliatesRouter = Router();
 
@@ -42,7 +42,7 @@ affiliatesRouter.get('/:code', async (req, res, next) => {
     const code = normalizeAffiliateCode(req.params.code);
     const affiliate = code ? await findActiveAffiliate(code) : null;
     res.set('Cache-Control', 'no-store');
-    res.json({ active: !!affiliate, inviter: affiliate ? affiliate.name.trim().split(/\s+/)[0] : null });
+    res.json({ active: !!affiliate, inviter: affiliate ? inviterName(affiliate) : null, kind: affiliate?.kind ?? null });
   } catch (err) { next(err); }
 });
 
