@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ProductEditor } from './ProductEditor';
 import { api, rupees, type CatalogueProduct, type Options } from './types';
@@ -116,6 +117,7 @@ export function Catalogue() {
               <p className="tabular text-xs text-muted">{total === null ? 'Loading…' : `${total} product${total === 1 ? '' : 's'}`}</p>
             </div>
             <div className="flex items-center gap-2">
+              <Link href="/affiliates" className="flex h-10 items-center rounded-lg border border-line px-3 text-sm">Affiliates</Link>
               <button onClick={() => setEditing('new')} disabled={!options}
                 className="hidden h-10 rounded-lg bg-fg px-4 text-sm font-semibold text-black disabled:opacity-30 sm:block">
                 Add product
