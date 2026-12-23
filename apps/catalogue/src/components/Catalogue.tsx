@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ProductEditor } from './ProductEditor';
 import { api, rupees, type CatalogueProduct, type Options } from './types';
@@ -116,6 +117,7 @@ export function Catalogue() {
               <p className="tabular text-xs text-muted">{total === null ? 'Loading…' : `${total} product${total === 1 ? '' : 's'}`}</p>
             </div>
             <div className="flex items-center gap-2">
+              <Link href="/affiliates" className="flex h-10 items-center rounded-lg border border-line px-3 text-sm">Affiliates</Link>
               <button onClick={() => setEditing('new')} disabled={!options}
                 className="hidden h-10 rounded-lg bg-fg px-4 text-sm font-semibold text-black disabled:opacity-30 sm:block">
                 Add product
@@ -185,7 +187,7 @@ export function Catalogue() {
 }
 
 function ProductCard({ product: p, onOpen }: { product: CatalogueProduct; onOpen: () => void }) {
-  const off = p.mrp && p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0;
+  const off = p.mrp && p.mrp > p.finalPrice ? Math.round(((p.mrp - p.finalPrice) / p.mrp) * 100) : 0;
   const badge = p.status === 'pending' ? ['Awaiting approval', 'text-warn']
     : p.status === 'rejected' ? ['Rejected', 'text-danger']
     : p.pendingName || p.pendingPhotos ? ['Change in review', 'text-warn'] : null;
@@ -206,8 +208,8 @@ function ProductCard({ product: p, onOpen }: { product: CatalogueProduct; onOpen
         </p>
         <p className="truncate text-xs text-muted">{p.storeName}</p>
         <div className="mt-auto flex items-baseline gap-1.5 pt-2">
-          <span className="tabular text-sm font-semibold">{rupees(p.price)}</span>
-          {p.mrp && p.mrp > p.price && <span className="tabular text-xs text-muted line-through">{rupees(p.mrp)}</span>}
+          <span className="tabular text-sm font-semibold">{rupees(p.finalPrice)}</span>
+          {p.mrp && p.mrp > p.finalPrice && <span className="tabular text-xs text-muted line-through">{rupees(p.mrp)}</span>}
         </div>
       </div>
     </button>
