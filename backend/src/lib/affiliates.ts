@@ -33,9 +33,37 @@ export async function findActiveAffiliate(code: string) {
   return data && data.status === 'active' ? data : null;
 }
 
+export type CodeSource = 'install_referrer' | 'invite_code';
+export const CODE_CLAIM_WINDOW_DAYS = 7;
+
+// Play's install referrer arrives as "utm_source=aff_ABC234&utm_medium=qr"
+// (see apps/landing /app). Pulls the affiliate code out, or null.
+export function codeFromInstallReferrer(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const m = /(?:^|[&?])utm_source=aff_([A-Za-z0-9]{6})(?:&|$)/.exec(raw);
+  return m ? normalizeAffiliateCode(m[1]) : null;
+}
+
+async function creditByCode(userId: string, phone: string, code: string, method: CodeSource): Promise<boolean> {
+  const affiliate = await findActiveAffiliate(code);
+  if (!affiliate || affiliate.phone === phone) return false;
+  const { data, error } = await supabase
+    .from('affiliate_attributions')
+    .upsert({ user_id: userId, affiliate_id: affiliate.id, method }, { onConflict: 'user_id', ignoreDuplicates: true })
+    .select('user_id');
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
 // Called from /auth/otp/verify right after a brand-new customer row is
-// created. Never throws: sign-in must not fail because of marketing data.
-export async function attributeAffiliateSignup(userId: string, phone: string): Promise<void> {
+// created. Order: a phone lead from the website wins; otherwise the code the
+// app sent (Play install referrer, or typed in at sign-up). Never throws:
+// sign-in must not fail because of marketing data.
+export async function attributeAffiliateSignup(
+  userId: string,
+  phone: string,
+  hint?: { code: unknown; source: unknown },
+): Promise<void> {
   try {
     const since = new Date(Date.now() - LEAD_WINDOW_DAYS * 86_400_000).toISOString();
     const { data: leads, error } = await supabase
@@ -52,14 +80,38 @@ export async function attributeAffiliateSignup(userId: string, phone: string): P
       const a = l.affiliates as unknown as { phone: string; status: string } | null;
       return a && a.status === 'active' && a.phone !== phone;
     });
-    if (!lead) return;
-    const { error: insertError } = await supabase
-      .from('affiliate_attributions')
-      .upsert({ user_id: userId, affiliate_id: lead.affiliate_id, lead_id: lead.id, method: 'landing_phone' },
-        { onConflict: 'user_id', ignoreDuplicates: true });
-    if (insertError) throw insertError;
-    await supabase.from('affiliate_leads').update({ claimed_at: new Date().toISOString() }).eq('phone', phone).is('claimed_at', null);
+    if (lead) {
+      const { error: insertError } = await supabase
+        .from('affiliate_attributions')
+        .upsert({ user_id: userId, affiliate_id: lead.affiliate_id, lead_id: lead.id, method: 'landing_phone' },
+          { onConflict: 'user_id', ignoreDuplicates: true });
+      if (insertError) throw insertError;
+      await supabase.from('affiliate_leads').update({ claimed_at: new Date().toISOString() }).eq('phone', phone).is('claimed_at', null);
+      return;
+    }
+    const code = normalizeAffiliateCode(hint?.code);
+    const source: CodeSource = hint?.source === 'install_referrer' ? 'install_referrer' : 'invite_code';
+    if (code) await creditByCode(userId, phone, code, source);
   } catch (err) {
     logger.warn({ err }, 'affiliate attribution failed; sign-in continues');
   }
+}
+
+// A customer types an affiliate code after sign-up (the app's invite-code
+// box, POST /referrals/redeem). Only an account made in the last
+// CODE_CLAIM_WINDOW_DAYS with no orders yet counts as "new"; one affiliate
+// per customer, forever.
+export async function claimAffiliateCodeAfterSignup(userId: string, code: string): Promise<'credited' | 'not_affiliate' | 'not_eligible'> {
+  const normalized = normalizeAffiliateCode(code);
+  if (!normalized) return 'not_affiliate';
+  const affiliate = await findActiveAffiliate(normalized);
+  if (!affiliate) return 'not_affiliate';
+  const { data: user, error } = await supabase.from('users').select('phone, created_at').eq('id', userId).single();
+  if (error) throw error;
+  const fresh = Date.now() - Date.parse(user.created_at) <= CODE_CLAIM_WINDOW_DAYS * 86_400_000;
+  if (!fresh) return 'not_eligible';
+  const { count, error: ordersError } = await supabase.from('orders').select('id', { count: 'exact', head: true }).eq('customer_id', userId);
+  if (ordersError) throw ordersError;
+  if (count) return 'not_eligible';
+  return (await creditByCode(userId, user.phone, normalized, 'invite_code')) ? 'credited' : 'not_eligible';
 }
