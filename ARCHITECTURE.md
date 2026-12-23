@@ -1,0 +1,66 @@
+# Architecture — Gloceries
+
+One Express backend serves five clients. Supabase provides Postgres, phone-OTP auth and storage. Keep this file short and true; update it in the same PR as the change it describes.
+
+```
+Customer app (Expo) ──┐
+Partner app (Expo)  ──┤
+Rider app (Expo)    ──┼─→ backend (Express monolith, role-scoped routes) ─→ Supabase Postgres / Auth / Storage
+Admin (Next.js)     ──┤        │  (admin also reads Supabase with the service role, server-side only)
+Website (Next.js)   ──┘        ├─→ Razorpay (customer payments, webhook /payments/webhook)
+                               ├─→ MSG91 via Supabase Send-SMS hook (login OTP)
+                               └─→ Push / WhatsApp notifications
+```
+
+Roles (`users.role`): `customer`, `store_owner` (partner), `rider`, `admin`. Every route checks auth + role (`backend/src/middleware/auth.ts`). Every admin API handler calls `requireAdmin()` (eslint-enforced in `apps/admin`).
+
+## Order lifecycle
+
+1. **Browse** — catalogue, stores, home sections (server-driven content).
+2. **Quote** — `POST /checkout/quote`: the server prices the cart (items, delivery, handling, promo, welcome offer, tip). `backend/src/lib/checkoutQuote*.ts`, `backend/CHECKOUT_QUOTES.md`.
+3. **Checkout attempt** — `create_checkout_attempt` (DB function) atomically creates the order(s) and reserves any offer. Idempotent. `backend/src/lib/checkoutAttempts.ts`.
+4. **Payment** — Razorpay order → app checkout → verify + webhook. `backend/src/payments/`, `backend/PAYMENTS.md`.
+5. **Shop** — partner app accepts and packs.
+6. **Dispatch** — on `packed`, `backend/src/lib/riderDispatch.ts` offers the order to online riders in widening rings (3 → 5 → 8 km); first atomic accept wins; admin can assign manually.
+7. **Delivery** — `out_for_delivery` → `delivered` (or `failed` / `cancelled`). Refunds: `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts`.
+8. **Money out** — shop and rider payouts are recorded in admin (`backend/PAYOUTS.md`).
+
+Order `status`: `placed → packed → out_for_delivery → delivered`, plus `cancelled`, `failed` (check the latest migration before relying on this list).
+
+**Trips:** one cart can span several shops. Each shop gets its own `orders` row; they share a `trip_id`, one payment and one delivery fee. The rider does one multi-stop pickup. (`backend/src/lib/trips.ts`, `routes/trips.ts`.)
+
+## Existing systems — extend, never duplicate
+
+| Feature | Where it lives | Notes |
+|---|---|---|
+| Checkout quote / pricing | `backend/src/lib/checkoutQuote.ts`, `checkoutQuoteService.ts`, `pricing.ts`, `deliveryFees.ts`, `customerPrice.ts` | The only place money is calculated |
+| Checkout attempts | `backend/src/lib/checkoutAttempts.ts` + DB function `create_checkout_attempt` | Atomic, idempotent |
+| Payments (Razorpay) | `backend/src/payments/` | `PAYMENTS.md`, `RAZORPAY_RELEASE.md` |
+| Refunds | `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts` | |
+| Commission / payouts | `backend/src/lib/commission.ts`, `backend/src/payouts/`, `earningsBreakdown.ts` | `PAYOUTS.md` |
+| Welcome offer (first orders) | `backend/src/welcome-delivery/`, `packages/welcome-delivery/`, customer `src/features/welcome-delivery/` | Phone-based; README in the backend folder |
+| Promo codes | `backend/src/lib/promos.ts`, `backend/src/routes/promos.ts` | One redemption per code per customer |
+| Promotions (campaigns) | `backend/src/promotions/`, `packages/promotions/` | |
+| Referrals (customer invites) | `backend/src/routes/referrals.ts` | Tracking only, no reward |
+| Affiliate links | `backend/src/lib/affiliates.ts`, `routes/affiliates.ts`, admin `affiliates/`, landing `/r/[code]` | Marketing; admin-only UI |
+| Login / OTP | `backend/src/auth/loginOtp.ts`, `routes/auth.ts` | `AUTH_TRACKING.md` |
+| Rider dispatch | `backend/src/lib/riderDispatch.ts` | |
+| Server-driven app content | `backend/src/routes/appConfig.ts`, `homeSections.ts`, `homeTabs.ts`, `packages/home-content/` | Prefer config over hard-coding |
+| Notifications | `backend/src/notifications/` | `CUSTOMER_NOTIFICATIONS.md` |
+| Customer experience (cart reminders, care, ratings…) | `backend/src/customer-experience/` | `CUSTOMER_EXPERIENCE.md` |
+| Rate limiting / admission | `backend/src/security/`, `customer-experience/authBudget.ts` | |
+| Order safety (races, claims) | DB functions + `backend/ORDER_SAFETY.md`, SQL tests in `backend/tests/sql/` | |
+| Customer API client | `apps/customer/src/api/client.ts` | All app requests go through it |
+
+Missing a row? Add it in your PR.
+
+## Data rules
+
+- Migrations: `backend/migrations/` (timestamp names) + `manifest.json` checksums. CI rebuilds the full schema from them.
+- RLS on every table. Server-only tables have no client access at all.
+- `order_items` stores the price at order time; never recompute an old order from current prices.
+- Admin reads/writes with the service role on the server only (`apps/admin/src/lib/supabase/admin.ts`).
+
+## Where to read more
+
+`backend/*.md` holds a focused note per subsystem (checkout, payments, payouts, order safety, security…). Read the relevant one before changing that subsystem.
