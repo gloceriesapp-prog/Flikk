@@ -1068,6 +1068,10 @@
     {
       "file": "20261222150000_auth_budget_windows.sql",
       "sha256": "c493e32a308acf74d32d49327448989cfae9ad5806a58d1111adf27a01f896ae"
+    },
+    {
+      "file": "20261223100000_affiliates.sql",
+      "sha256": "d04612053f6269899593ff150844aee4c51292c3d3fe8a559ee3eb76512bbc12"
     }
   ]
 }

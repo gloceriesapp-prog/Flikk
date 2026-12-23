@@ -61,6 +61,7 @@ import { referralsRouter } from './routes/referrals.js';
 import { deliverySettingsRouter } from './routes/deliverySettings.js';
 import { areaUpvotesRouter } from './routes/areaUpvotes.js';
 import { appConfigRouter } from './routes/appConfig.js';
+import { affiliatesRouter } from './routes/affiliates.js';
 import { startServer, startupMessage } from './server/lifecycle.js';
 import { startBackgroundServices } from './server/background.js';
 import { closeDatabaseConnections } from './db/supabase.js';
@@ -193,6 +194,7 @@ app.get('/', (_req, res) => {
 
 app.use('/privacy', privacyRouter);
 app.use('/auth', authRouter);
+app.use('/affiliate', affiliatesRouter);
 app.use('/localization', localizationRouter);
 // Zones change only from admin; the realtime channel invalidates this cache
 // the moment one does (routes/homeContent.ts).
