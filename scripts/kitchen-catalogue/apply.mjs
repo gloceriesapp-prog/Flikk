@@ -5,7 +5,7 @@ const {createClient}=require('@supabase/supabase-js');
 const {samePack}=require('../../packages/kitchen-catalogue/readiness.cjs');
 const {preserveExistingFreshProduct}=require('../../packages/kitchen-catalogue/preservation.cjs');
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
-if(!url||new URL(url).hostname!=='cdnfpaolzkpqetmmpyzh.supabase.co')throw Error('Mumbai project verification failed.');
+if(!url||new URL(url).hostname!=='xzaldrqsrvwmxntgrvgc.supabase.co')throw Error('Mumbai project verification failed.');
 const db=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const check=(r,label)=>{if(r.error)throw Error(label+' failed ('+(r.error.code??'database')+').');return r.data;};
 const manifest=JSON.parse(await readFile(new URL('../../packages/kitchen-catalogue/catalogue.json',import.meta.url)));

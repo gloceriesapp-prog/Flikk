@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 const raw=process.env.DATABASE_URL??process.env.SUPABASE_DB_URL;
 if(!raw)throw Error('Database connection is not configured. No migration applied.');
 const url=new URL(raw);
-if(!url.hostname.includes('cdnfpaolzkpqetmmpyzh')&&!decodeURIComponent(url.username).includes('cdnfpaolzkpqetmmpyzh'))throw Error('Mumbai SQL connection verification failed.');
+if(!url.hostname.includes('xzaldrqsrvwmxntgrvgc')&&!decodeURIComponent(url.username).includes('xzaldrqsrvwmxntgrvgc'))throw Error('Mumbai SQL connection verification failed.');
 const file='20261215090000_customer_catalogue_scope.sql';
 const sql=await readFile(new URL('../../backend/migrations/'+file,import.meta.url),'utf8');
 const hash=createHash('sha256').update(sql).digest('hex');

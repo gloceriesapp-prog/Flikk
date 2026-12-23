@@ -13,7 +13,7 @@ for(const file of ['apps/admin/.env.local','apps/admin/.env','backend/.env.local
  }
 }
 process.env.NEXT_PUBLIC_SUPABASE_URL??=process.env.SUPABASE_URL;
-if(!process.env.NEXT_PUBLIC_SUPABASE_URL||new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!=='cdnfpaolzkpqetmmpyzh.supabase.co')throw Error('Mumbai project verification failed.');
+if(!process.env.NEXT_PUBLIC_SUPABASE_URL||new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname!=='xzaldrqsrvwmxntgrvgc.supabase.co')throw Error('Mumbai project verification failed.');
 const action=process.argv.find(a=>['audit','apply','migrate','verify','layout','server','restore-fresh','taxonomy-audit','chip-check','taxonomy-apply','taxonomy-verify','taxonomy-smoke','cleanup-audit','cleanup-apply','show-selected','show-selected-smoke','eight-pages-smoke'].includes(a));
 if(!action)throw Error('Choose an allowed catalogue operation.');
 if(action==='server') {

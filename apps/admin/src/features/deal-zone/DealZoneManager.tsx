@@ -28,15 +28,10 @@ export function DealZoneManager() {
   const [editing, setEditing] = useState<DealZoneSectionDTO | null | 'new'>(null);
   const [pickingFor, setPickingFor] = useState<DealZoneSectionDTO | null>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const next = await fetchDealZoneAdmin();
-      setData(next);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load Deal Zone.');
-    }
-  }, []);
+  const load = useCallback(() => fetchDealZoneAdmin().then(
+    (next) => { setData(next); setError(null); },
+    (err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load Deal Zone.'),
+  ), []);
 
   useEffect(() => { void load(); }, [load]);
 
