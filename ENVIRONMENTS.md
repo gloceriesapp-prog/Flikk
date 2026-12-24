@@ -1,12 +1,12 @@
 # Environments: local, staging, production
 
-Every change goes **local → staging → production**. Only production has real customers, real money and real SMS. Nothing reaches production without first running on staging, on a real phone.
+The target flow is **local → staging → production**. **There is no staging backend today**: the `flikk-staging` database is paused, so changes go from local to `main`, which deploys to production. Test on a real phone against your local backend first. Only production has real customers, real money and real SMS.
 
 | | Local | Staging | Production |
 |---|---|---|---|
 | Purpose | Build and debug | End-to-end test before release | Real customers |
-| Database (Supabase) | `npm run local:setup` (local Supabase in Docker) | `flikk-staging` (`qgbuvydwcgjthwqxqylk`, Singapore) | `glocr-main` (`xzaldrqsrvwmxntgrvgc`, Mumbai). `gloceries-mumbai` (`cdnfpaolzkpqetmmpyzh`) and the Seoul project `Flikk` (`bjlknohjdnemxwwoxcsv`) are retired: kept as a fallback, never written to |
-| Backend + worker | `pnpm dev` / `pnpm dev:worker` in `backend/` | Railway environment `staging` (branch `staging`) | AWS Lightsail, Mumbai (`backend/deploy/lightsail`, deployed from `main`); Railway until the switch |
+| Database (Supabase) | `npm run local:setup` (local Supabase in Docker) | `flikk-staging` (`qgbuvydwcgjthwqxqylk`, Singapore), paused | `glocr-main` (`xzaldrqsrvwmxntgrvgc`, Mumbai). `gloceries-mumbai` (`cdnfpaolzkpqetmmpyzh`) and the Seoul project `Flikk` (`bjlknohjdnemxwwoxcsv`) are retired: kept as a fallback, never written to |
+| Backend + worker | `pnpm dev` / `pnpm dev:worker` in `backend/` | None yet | AWS Lightsail, Mumbai (`backend/deploy/lightsail`, deployed from `main`) |
 | Mobile apps | Dev build, `.env.local` → your LAN IP | EAS profile `preview` → APK on test phones | EAS profile `production` → Play Store |
 | EAS variables | none (`.env.local`) | EAS environment `preview` | EAS environment `production` |
 | Admin panel | `pnpm dev` in `apps/admin` | Vercel preview pointed at staging | Vercel production |
@@ -81,21 +81,10 @@ Then, each in its own terminal:
 3. Supabase → `flikk-staging` → Authentication → Phone: enable phone sign-in and add test numbers, for example `919100000001` with OTP `123456`.
 4. Storage: create the same public buckets as production (store-images, product-images, banners, etc.) if a migration didn't already create them.
 
-### Railway staging environment (once)
-
-1. Railway → project → **Environments → New Environment → Duplicate `production`**, and name it `staging`.
-2. For both services (API and worker), go to **Settings → Source** and set the branch to `staging`.
-3. Change these **Variables** in staging. Everything else can stay the same:
-   - `SUPABASE_URL=https://qgbuvydwcgjthwqxqylk.supabase.co`
-   - `SUPABASE_SERVICE_ROLE_KEY` = staging service_role key (Supabase → flikk-staging → Settings → API)
-   - `RAZORPAY_ENV=test`, plus test `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` plus a separate `RAZORPAY_WEBHOOK_SECRET`
-   - `PUBLIC_API_URL` = the staging service's Railway domain
-4. **Settings → Networking → Generate domain**, giving something like `flikk-staging.up.railway.app`.
-
 ### EAS preview environment (once)
 
 On expo.dev, open each project → Environment variables → **preview**:
-- `EXPO_PUBLIC_API_URL=https://<staging railway domain>`
+- `EXPO_PUBLIC_API_URL=https://<staging API domain>` (not available until a staging backend exists)
 - `EXPO_PUBLIC_SUPABASE_URL=https://qgbuvydwcgjthwqxqylk.supabase.co`
 - No payment secrets or gateway environment are configured in the app; use the server-returned Razorpay key and environment.
 - `GOOGLE_MAPS_API_KEY` (the same key is fine)
@@ -105,24 +94,15 @@ Account-wide (Global) variables apply to every environment you tick, so make sur
 ## How every change flows
 
 1. **Branch from `main`** and build it locally against local Supabase. Write the migration if the schema changes.
-2. **Open a PR.** CI runs every backend, SQL, app and admin check. Don't merge on red.
-3. **Merge into `staging`.** Railway staging deploys by itself. Apply the new migrations to staging:
-   ```
-   DATABASE_URL='<staging URI>' pnpm db:migrate
-   ```
-4. **Test on phones.** Run `npx eas-cli build --profile preview --platform android` and install the APK, then walk through the full flow:
-   - log in, browse, add to cart, order (COD and sandbox online);
-   - the store accepts and packs it;
-   - a rider gets the offer, picks up, and delivers with the code;
-   - admin sees the order, payout and earnings.
-5. **Promote to production:**
-   1. Back up: Supabase → glocr-main → Database → Backups. Download one, or note the latest daily backup time.
-   2. Apply the migrations first:
+2. **Test on a phone** against your local backend: log in, browse, add to cart, order (COD and test-mode online); the store accepts and packs it; a rider gets the offer, picks up and delivers; admin sees the order, payout and earnings.
+3. **Open a PR.** CI runs backend, SQL, app and admin checks. Don't merge on red.
+4. **Apply new migrations to production before merging** code that needs them:
+   1. Back up: Supabase → glocr-main → Database → Backups. Confirm a recent backup exists, or take a `pg_dump` first.
+   2. Then:
       ```
       DATABASE_URL='<prod URI>' CONFIRM_PRODUCTION=xzaldrqsrvwmxntgrvgc node scripts/db-migrate.mjs --production
       ```
-   3. Then merge `staging` → `main`, and Railway production deploys.
-   4. Watch Railway logs for 10 minutes.
+5. **Merge into `main`.** If backend paths changed, the **Backend → Lightsail** workflow deploys after CI passes. Watch the run and the API and worker logs for 10 minutes.
 6. **Mobile release:** EAS production build → Play internal testing → closed testing → production with a staged rollout (20% → 50% → 100%).
 
 ### Production's migration ledger (one time)
@@ -143,19 +123,19 @@ The backend owns the login code (`backend/src/auth/loginOtp.ts`):
 1. `POST /auth/otp/request` makes a 6-digit code and sends it through MSG91 with the DLT-approved template (`src/lib/msg91.ts`, the same call `pnpm sms:test` makes). It keeps only a hash, valid for 10 minutes and 5 wrong tries. A correct code is used up only once the session exists, so a failed sign-in can be retried with the same code.
 2. `POST /auth/otp/verify` checks the code. Then it asks Supabase for a normal session: it finds or creates the confirmed auth user that holds the phone, gives it a private login address (`login+91XXXXXXXXXX@gloceries.com`, never mailed) and a one-time random password, and signs in with them. An admin account with its own email is never touched; that number gets a clear error instead.
 
-Supabase sends no SMS and needs no SMS provider, test OTPs or Send SMS hook. The path is the same locally and on Railway, and a laptop backend works against local or hosted Supabase alike.
+Supabase sends no SMS and needs no SMS provider, test OTPs or Send SMS hook. The path is the same locally and in production, and a laptop backend works against local or hosted Supabase alike.
 
-- **Backend variables:** `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` (or `MSG91_SMS_TEMPLATE_ID`), in `backend/.env.local` on a laptop and in Railway Variables in production.
-- **Supabase settings:** none needed. Sign-in uses Email + password, which is on by default (the admin panel uses it too); if Email is switched off it falls back to Phone. Phone sign-in and the Send SMS hook can stay off.
-- **Test numbers:** set `LOGIN_TEST_OTPS` on Railway for the Google Play reviewer, e.g. `919100000001=123456`. Supabase's own test numbers no longer apply. Test numbers never send an SMS, so the reviewer login keeps working even if MSG91 is down.
+- **Backend variables:** `MSG91_AUTH_KEY` and `MSG91_OTP_TEMPLATE_ID` (or `MSG91_SMS_TEMPLATE_ID`), in `backend/.env.local` on a laptop and in the server's environment in production.
+- **Supabase settings:** none needed. Sign-in uses Email + password, which is on by default; if Email is switched off it falls back to Phone. Phone sign-in and the Send SMS hook can stay off.
+- **Test numbers:** set `LOGIN_TEST_OTPS` in the production server's environment for the Google Play reviewer, e.g. `919100000001=123456`. Supabase's own test numbers no longer apply. Test numbers never send an SMS, so the reviewer login keeps working even if MSG91 is down.
 - **Where failures show up:** in the backend log, as `Login OTP SMS failed` with MSG91's reason. The app only shows "We couldn't send a code".
 - **Check MSG91 on its own:** `cd backend && pnpm sms:test 98XXXXXXXX` sends one real OTP and prints the code it should contain.
-- **Codes are held in memory** (one API replica). A restart or deploy only means the user taps "Resend".
+- **Codes are stored hashed in Postgres** (`login_otps`), so either API replica can check a code and a deploy does not lose it.
 
 ## Rules to keep in mind
 
 **Database**
-- The database gets its migration **before** the code that needs it, and staging always gets it before production.
+- The database gets its migration **before** the code that needs it: local first, then production.
 - Never edit an applied migration. Write a new one; the ledger refuses edited files.
 - Never run hand-written SQL in the production dashboard. If it matters, it's a migration file in a PR.
 - Migrations add things: new columns get defaults, and nothing is dropped or renamed in the same release that stops using it. Remove old columns a release later, so the old app version keeps working.
@@ -168,7 +148,7 @@ Supabase sends no SMS and needs no SMS provider, test OTPs or Send SMS hook. The
 - Deploy in the morning, not at night, and not before a festival rush.
 
 **Secrets**
-- Secrets live only in Railway variables, EAS secrets, Supabase and local `.env.local` files. They never go in Git, chat, screenshots or `EXPO_PUBLIC_*` variables. Anything `EXPO_PUBLIC_` is readable by anyone who downloads the app.
+- Secrets live only in the server environment, GitHub Actions secrets, Vercel variables, EAS secrets, Supabase and local `.env.local` files. They never go in Git, chat, screenshots or `EXPO_PUBLIC_*` variables. Anything `EXPO_PUBLIC_` is readable by anyone who downloads the app.
 - If a secret is ever pasted somewhere public, rotate it the same day.
 - Staging and production use different keys: Razorpay test vs live keys, and a different Supabase service key.
 
@@ -178,6 +158,6 @@ Supabase sends no SMS and needs no SMS provider, test OTPs or Send SMS hook. The
 - Production data never gets copied into local or staging. Customer phones and addresses stay in production only.
 
 **Watching production**
-- Check Railway logs (errors, crashes) and Supabase logs after every deploy.
+- Check the API and worker logs on the server (errors, crashes) and Supabase logs after every deploy.
 - Admin → Push outbox, Stuck checkouts and Refunds pages each morning.
 - Keep the app's support phone, WhatsApp and email filled in (Admin → App settings).

@@ -19,5 +19,5 @@
 | Dispatch | Offering a packed order to nearby online riders |
 | Handling fee | Separate platform fee shown on the bill |
 | Server-driven content | Home sections, banners, copy and flags delivered by the backend, editable in admin |
-| Staging | `flikk-staging` Supabase project — safe for tests |
-| Production | `gloceries-mumbai` Supabase project — humans only |
+| Staging | `flikk-staging` Supabase project — safe for tests, currently paused |
+| Production | `glocr-main` Supabase project — humans only |
