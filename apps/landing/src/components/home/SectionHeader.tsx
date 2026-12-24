@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ChevronRightIcon } from '@/components/icons/iconly';
 
 export function SectionHeader({ title, href, linkLabel = 'See all' }: { title: string; href?: string; linkLabel?: string }) {
   return (
@@ -6,7 +7,7 @@ export function SectionHeader({ title, href, linkLabel = 'See all' }: { title: s
       <h2>{title}</h2>
       {href && (
         <Link href={href} className="home-section-link">
-          {linkLabel} <span aria-hidden>›</span>
+          {linkLabel} <ChevronRightIcon size={14} />
         </Link>
       )}
     </div>

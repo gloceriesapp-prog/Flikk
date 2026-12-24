@@ -1,0 +1,18 @@
+/* Storefront tokens. Shop components use these instead of raw colours. */
+:root {
+  --shop-action: #155dfc;
+  --shop-action-soft: #f1f6ff;
+  --shop-ink: #101c10;
+  --shop-black: #000000; /* titles and product names */
+  --shop-text: #334155;
+  --shop-muted: #647084;
+  --shop-line: #e6ebf2;
+  --shop-surface: #ffffff;
+  --shop-tile: #f4f6fa;
+  --shop-category-bg: #f4f6fa; /* admin can change this (Website home) */
+  --shop-deal: #007a52;
+  --shop-veg: #159747;
+  --shop-nonveg: #a85028;
+  --shop-radius: 16px;
+  --shop-tabbar: 60px;
+}

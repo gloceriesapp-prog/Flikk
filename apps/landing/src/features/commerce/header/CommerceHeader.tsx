@@ -1,16 +1,17 @@
 'use client';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import LocationModal from '@/components/location/LocationModal';
+import { AppBanner } from '@/components/download/AppBanner';
 import { SITE } from '@/lib/seo/config';
 import { checkServiceability } from '@/lib/serviceability';
 import { commerceApi } from '../api';
 import { useWebCart } from '../CommerceProvider';
 import { useWebSession } from '../auth/WebSessionProvider';
 import { LoginDialog } from './LoginDialog';
-import { AccountIcon, CartIcon, ChevronIcon, PinIcon, SearchIcon } from './HeaderIcons';
+import { AccountIcon, CartIcon, ChevronDownIcon as ChevronIcon, ChevronRightIcon, FlashIcon, PinIcon, SearchIcon } from '@/components/icons/iconly';
 import './header.css';
 // Rotating search hint, like "Search for "milk"". Pauses while typing.
 const SEARCH_HINTS = ['milk', 'fresh fish', 'onion', 'curd', 'atta', 'coconut oil', 'eggs', 'tea powder'];
@@ -19,6 +20,11 @@ interface Pin {
   lat: number;
   lng: number;
 }
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener('scroll', onChange, { passive: true });
+  return () => window.removeEventListener('scroll', onChange);
+}
+
 export function CommerceHeader({ promptLocation = true }: { promptLocation?: boolean }) {
   const router = useRouter(),
     cart = useWebCart(),
@@ -39,6 +45,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
     const id = setInterval(() => setHint((i) => (i + 1) % SEARCH_HINTS.length), HINT_MS);
     return () => clearInterval(id);
   }, [search]);
+  const searchInput = useRef<HTMLInputElement>(null);
   const accountRef = useRef<HTMLDivElement>(null),
     accountButton = useRef<HTMLButtonElement>(null);
   // Page sections (e.g. the home "set your location" prompt) open the same picker.
@@ -151,6 +158,16 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
         : serviceable === true
           ? 'Delivery available'
           : 'Check delivery location';
+  const compact = useSyncExternalStore(
+    subscribeScroll,
+    () => window.scrollY > 120,
+    () => false,
+  );
+  const eta = pin && serviceable && minutes ? minutes : null;
+  function focusSearch() {
+    window.scrollTo({ top: 0 });
+    searchInput.current?.focus({ preventScroll: true });
+  }
   function find(event: FormEvent) {
     event.preventDefault();
     const query = search.trim();
@@ -171,6 +188,18 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
   }
   return (
     <>
+      <AppBanner />
+      {compact && (
+        <div className="gl-header-compact">
+          <div>
+            <strong>Gloceries</strong>
+            <small>{eta ? `${eta} mins delivery` : location}</small>
+          </div>
+          <button type="button" aria-label="Search" onClick={focusSearch}>
+            <SearchIcon />
+          </button>
+        </div>
+      )}
       <header className="gl-commerce-header">
         <div className="gl-commerce-header-row">
           <Link href="/" aria-label="Gloceries home" className="gl-header-brand">
@@ -188,9 +217,33 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
                 : 'Choose your delivery location'
             }
           >
+            <span className="gl-header-eta" aria-hidden="true">
+              {eta ? (
+                <>
+                  <b>{eta}</b>MINS
+                </>
+              ) : (
+                <PinIcon />
+              )}
+            </span>
             <strong>
-              {!pin && <PinIcon />}
-              {deliveryTitle}
+              <span className="wide">
+                {!pin && <PinIcon />}
+                {eta ? (
+                  <>
+                    <FlashIcon size={16} /> {eta} mins delivery to
+                  </>
+                ) : (
+                  deliveryTitle
+                )}
+              </span>
+              <span className="narrow">
+                {!pin
+                  ? 'Add your location'
+                  : serviceable === false
+                    ? 'Outside delivery area'
+                    : 'Delivery to'}
+              </span>
             </strong>
             <span>
               <span>{location}</span>
@@ -199,6 +252,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
           </button>
           <form className="gl-header-search" role="search" onSubmit={find}>
             <input
+              ref={searchInput}
               type="search"
               aria-label="Search groceries"
               placeholder={`Search for "${SEARCH_HINTS[hint]}"`}
@@ -230,7 +284,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
                 <>
                   <AccountIcon />
                   <span className="gl-account-label">
-                    {session.account.name?.split(' ')[0] || 'Account'}
+                    My Account
                   </span>
                   <ChevronIcon />
                 </>
@@ -248,13 +302,13 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
                   <small>Mobile ending {session.account?.phone.slice(-4)}</small>
                 </div>
                 <Link role="menuitem" href="/orders" onClick={() => setMenu(false)}>
-                  My orders <span>→</span>
+                  My orders <span><ChevronRightIcon size={16} /></span>
                 </Link>
                 <Link role="menuitem" href="/checkout" onClick={() => setMenu(false)}>
-                  My cart <span>→</span>
+                  My cart <span><ChevronRightIcon size={16} /></span>
                 </Link>
                 <Link role="menuitem" href="/contact" onClick={() => setMenu(false)}>
-                  Help & support <span>→</span>
+                  Help & support <span><ChevronRightIcon size={16} /></span>
                 </Link>
                 <button role="menuitem" type="button" disabled={signingOut} onClick={logout}>
                   {signingOut ? 'Signing out…' : 'Sign out'}

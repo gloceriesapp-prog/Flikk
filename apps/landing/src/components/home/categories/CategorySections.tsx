@@ -3,7 +3,7 @@
 // filtered to that category.
 import Image from 'next/image';
 import Link from 'next/link';
-import type { HomeCategorySection } from '../useHomeCatalog';
+import type { HomeCategorySection } from '@/features/commerce/catalogue/useCategorySections';
 
 export function CategorySections({ sections }: { sections: HomeCategorySection[] }) {
   if (sections.length === 0) return null;

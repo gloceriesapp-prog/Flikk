@@ -1,13 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  Location01Icon,
-  Search01Icon,
-  Cancel01Icon,
-  Target02Icon,
-} from '@hugeicons/core-free-icons';
+import { CloseIcon, PinIcon, SearchIcon } from '@/components/icons/iconly';
 
 import { geocode, checkServiceability } from '@/lib/serviceability';
 
@@ -180,7 +174,7 @@ export default function LocationModal({
               aria-label="Close location prompt"
               className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              <HugeiconsIcon icon={Cancel01Icon} className="w-4 h-4" />
+              <CloseIcon className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -194,8 +188,7 @@ export default function LocationModal({
             disabled={isLocating}
             className="bg-[#008738] hover:bg-[#00732f] active:scale-[0.99] text-white px-4 py-3 rounded-xl font-medium text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-75"
           >
-            <HugeiconsIcon
-              icon={Target02Icon}
+            <PinIcon
               className={`w-4 h-4 text-white ${isLocating ? 'animate-spin' : ''}`}
             />
             <span>{isLocating ? 'Locating...' : 'Detect my location'}</span>
@@ -211,7 +204,7 @@ export default function LocationModal({
           {/* Search delivery location input */}
           <div className="flex-1 relative">
             <div className="flex items-center bg-white border border-slate-300 focus-within:border-[#008738] rounded-xl px-3.5 h-[44px] transition-all">
-              <HugeiconsIcon icon={Search01Icon} className="w-4 h-4 text-slate-400 shrink-0 mr-2" />
+              <SearchIcon className="w-4 h-4 text-slate-400 shrink-0 mr-2" />
               <input
                 type="text"
                 value={searchQuery}
@@ -254,7 +247,7 @@ export default function LocationModal({
                     className="w-full text-left px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-between transition-colors cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <HugeiconsIcon icon={Location01Icon} className="w-3.5 h-3.5 text-[#008738]" />
+                      <PinIcon className="w-3.5 h-3.5 text-[#008738]" />
                       {item}
                     </span>
                     <span className="text-[10px] text-slate-400 font-medium">Available</span>
@@ -266,7 +259,7 @@ export default function LocationModal({
                     onClick={() => handleConfirmTypedLocation(searchQuery)}
                     className="w-full text-left px-4 py-2.5 text-xs font-extrabold text-[#008738] hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
                   >
-                    <HugeiconsIcon icon={Location01Icon} className="w-3.5 h-3.5" />
+                    <PinIcon className="w-3.5 h-3.5" />
                     Deliver to &quot;{searchQuery}&quot;
                   </button>
                 )}
@@ -280,7 +273,7 @@ export default function LocationModal({
         {unavailableLoc && (
           <div className="flex flex-col items-center text-center gap-3 border-t border-slate-100 pt-6 pb-2 animate-in fade-in duration-200">
             <span className="w-16 h-16 rounded-full bg-[#EEF7DC] flex items-center justify-center">
-              <HugeiconsIcon icon={Location01Icon} className="w-7 h-7 text-[#7CB518]" />
+              <PinIcon className="w-7 h-7 text-[#7CB518]" />
             </span>
             <h3 className="text-lg font-semibold text-slate-900 tracking-tight">
               Not in your lane yet

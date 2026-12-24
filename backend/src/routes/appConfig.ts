@@ -24,6 +24,7 @@ import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { welcomeRolloutEnabled } from '../welcome-delivery/service.js';
 import { getEffectiveFlags } from '../payments/availability.js';
+import { readWebHome } from '../../../packages/home-content/webHome.js';
 
 export interface AppContentRow {
   terms_url?: string | null;
@@ -122,6 +123,18 @@ appConfigRouter.get('/release/:app', async (req, res, next) => {
     if (!RELEASE_APPS.includes(app)) throw new AppError(404, 'UNKNOWN_APP', 'Unknown app.');
     res.set('Cache-Control', 'public, max-age=30');
     res.json(await readRelease(app));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// The website's home page layout (admin "Website home"). A database without the
+// column yet, or nothing saved, gives the default layout.
+appConfigRouter.get('/web-home', async (_req, res, next) => {
+  try {
+    const { data, error } = await supabase.from('app_content').select('web_home').eq('id', true).maybeSingle();
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json(readWebHome(error ? null : data?.web_home));
   } catch (err) {
     next(err);
   }

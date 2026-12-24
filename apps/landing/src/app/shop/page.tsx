@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { ShopHeader } from '@/features/commerce/ShopHeader';
-import { Storefront } from '@/features/commerce/Storefront';
+import { ShopView } from '@/features/commerce/catalogue/ShopView';
 export const metadata = { title: 'Shop groceries online' };
 export default function ShopPage() {
   return (
@@ -8,7 +8,7 @@ export default function ShopPage() {
       <ShopHeader />
       <main className="web-commerce">
         <Suspense fallback={<p>Loading shop…</p>}>
-          <Storefront />
+          <ShopView />
         </Suspense>
       </main>
     </>

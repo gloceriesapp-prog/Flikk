@@ -9,6 +9,7 @@ const routes: [RegExp, string[]][] = [
   [/^categories$/, ['GET']],
   [/^category-sections$/, ['GET']],
   [/^delivery-settings$/, ['GET']],
+  [/^app-config\/web-home$/, ['GET']],
   [/^stores\/(serviceability|products\/catalog)$/, ['GET']],
   [/^browse\/(search|category|catalog)$/, ['GET']],
   [new RegExp(`^browse/product/${uuid}$`), ['GET']],
@@ -26,7 +27,7 @@ export function allowedRoute(path: string, method: string) {
   return routes.some(([pattern, methods]) => pattern.test(path) && methods.includes(method));
 }
 export function publicRoute(path: string) {
-  return /^(auth\/otp\/|browse\/|categories$|category-sections$|delivery-settings$|stores\/|payments\/availability$|checkout\/estimate$)/.test(
+  return /^(auth\/otp\/|browse\/|categories$|category-sections$|delivery-settings$|app-config\/web-home$|stores\/|payments\/availability$|checkout\/estimate$)/.test(
     path,
   );
 }

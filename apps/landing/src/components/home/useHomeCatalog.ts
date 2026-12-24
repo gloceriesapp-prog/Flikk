@@ -6,19 +6,11 @@
 import { useEffect, useState } from 'react';
 import { commerceApi } from '@/features/commerce/api';
 import type { Product } from '@/features/commerce/types';
+import {
+  useCategorySections,
+  type HomeCategory,
+} from '@/features/commerce/catalogue/useCategorySections';
 
-export interface HomeCategory {
-  id: string;
-  name: string;
-  image_url: string | null;
-  source_categories: string[];
-}
-export interface HomeCategorySection {
-  id: string;
-  name: string;
-  show_on_home: boolean;
-  categories: HomeCategory[];
-}
 export type CatalogState =
   | { kind: 'no-location' }
   | { kind: 'loading' }
@@ -38,17 +30,9 @@ function readPin(): { lat: number; lng: number } | null {
 }
 
 export function useHomeCatalog() {
-  const [sections, setSections] = useState<HomeCategorySection[]>([]);
+  const { sections } = useCategorySections();
   const [catalog, setCatalog] = useState<CatalogState>({ kind: 'loading' });
   const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    commerceApi<HomeCategorySection[]>('/category-sections', { signal: controller.signal })
-      .then((rows) => setSections(rows.filter((s) => s.show_on_home && s.categories.length)))
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     let controller: AbortController | null = null;

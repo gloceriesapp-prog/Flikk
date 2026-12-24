@@ -1,4 +1,5 @@
 'use client';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons/iconly';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -80,7 +81,7 @@ export function Orders() {
         <p>{order.stores?.name}</p>
         {pending ? (
           <Link href="/checkout" className="web-link">
-            Check payment status →
+            Check payment status <ChevronRightIcon size={16} className="inline align-middle" />
           </Link>
         ) : order.status === 'placed' ? (
           <p>Your order has reached the store. We’ll update its progress here.</p>
@@ -103,7 +104,7 @@ export function Orders() {
         )}
         {!detail && (
           <Link className="web-link" href={`/orders?order=${order.id}`}>
-            View order →
+            View order <ChevronRightIcon size={16} className="inline align-middle" />
           </Link>
         )}
       </article>
@@ -132,7 +133,7 @@ export function Orders() {
           {record(detail)}
           {detail.orders?.map(record)}
           <Link href="/orders" className="web-link">
-            ← All orders
+            <ChevronLeftIcon size={16} className="inline align-middle" /> All orders
           </Link>
         </>
       ) : items.length ? (

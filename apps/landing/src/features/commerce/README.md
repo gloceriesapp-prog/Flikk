@@ -4,8 +4,11 @@ The marketing website now opens `/shop`, `/checkout` and `/orders`. It shares th
 
 ## Structure
 
-- `apps/landing/src/features/commerce`: public DTOs, cart, storefront, authentication, addresses, bill and order history.
-- `features/commerce/checkout`: persistent attempts, tab coordination, provider loader and payment recovery.
+- `features/commerce/product`: `model.ts` (price, stock and required-choice rules, the only copy), the one `ProductTile`, `QuantityControl` and the `/product/[id]` page.
+- `features/commerce/catalogue`: delivery pin, paged product query, category groups, `/shop` and `/categories`.
+- `features/commerce/cart` and `nav`: cart lines, floating cart bar, phone tab bar. `common`: empty/error/loading, offline and phone title bar.
+- `features/commerce/checkout`: `useCheckout.ts` (checkout state and actions; `Checkout.tsx` is only the screen), persistent attempts, tab coordination, provider loader and payment recovery.
+- `features/commerce/shop.css` and `tokens.css`: storefront styles and colour tokens.
 - `features/commerce/server/policy.ts`: gateway endpoint/method allowlist.
 - `app/api/commerce/[...path]/route.ts`: server-only gateway with customer cookies, origin checks, bounded JSON, timeout and session refresh.
 - `backend/src/customer-experience/productBrowse.ts`: location-scoped catalogue pagination and product deep links.

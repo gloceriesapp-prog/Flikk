@@ -3,8 +3,9 @@
 // arrow buttons on wide screens.
 import { useEffect, useRef, useState } from 'react';
 import type { Product } from '@/features/commerce/types';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/components/icons/iconly';
 import { SectionHeader } from '../SectionHeader';
-import { RailProductCard } from './RailProductCard';
+import { ProductTile } from '@/features/commerce/product/ProductTile';
 
 export function ProductRail({ title, products, href }: { title: string; products: Product[]; href: string }) {
   const track = useRef<HTMLDivElement>(null);
@@ -27,13 +28,13 @@ export function ProductRail({ title, products, href }: { title: string; products
     <section className="home-section" aria-label={title}>
       <SectionHeader title={title} href={href} />
       <div className="home-rail">
-        {overflowing && <button className="home-rail-arrow left" aria-label={`Scroll ${title} left`} onClick={() => scroll(-1)}>‹</button>}
+        {overflowing && <button className="home-rail-arrow left" aria-label={`Scroll ${title} left`} onClick={() => scroll(-1)}><ChevronLeftIcon size={18} /></button>}
         <div ref={track} className="home-rail-track">
           {products.map((product) => (
-            <RailProductCard key={product.id} product={product} />
+            <ProductTile key={product.id} product={product} />
           ))}
         </div>
-        {overflowing && <button className="home-rail-arrow right" aria-label={`Scroll ${title} right`} onClick={() => scroll(1)}>›</button>}
+        {overflowing && <button className="home-rail-arrow right" aria-label={`Scroll ${title} right`} onClick={() => scroll(1)}><ChevronRightIcon size={18} /></button>}
       </div>
     </section>
   );

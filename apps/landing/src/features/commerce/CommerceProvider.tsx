@@ -1,8 +1,9 @@
 'use client';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import Link from 'next/link';
 import { WebSessionProvider } from './auth/WebSessionProvider';
-import { usePathname } from 'next/navigation';
+import { CartBar } from './cart/CartBar';
+import { BottomNav } from './nav/BottomNav';
+import { OfflineNotice } from './common/OfflineNotice';
 import { CART_STORAGE, changeQuantity, restoreCart, lineKey } from './cart';
 import type { CartLine } from './types';
 interface CartState {
@@ -23,7 +24,6 @@ interface CartState {
 }
 const Context = createContext<CartState | null>(null);
 export function CommerceProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -77,22 +77,13 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }
-  const count = lines.reduce((total, line) => total + line.quantity, 0);
   return (
     <WebSessionProvider>
       <Context.Provider value={{ lines, ready, change, consume, clear: () => update([]) }}>
+        <OfflineNotice />
         {children}
-        {ready && count > 0 && pathname !== '/checkout' && pathname !== '/orders' && (
-          <Link href="/checkout" className="web-cart-dock" aria-label={`View cart, ${count} items`}>
-            <span>
-              <strong>
-                {count} {count === 1 ? 'item' : 'items'}
-              </strong>
-              <small>Review your cart</small>
-            </span>
-            <span>Cart →</span>
-          </Link>
-        )}
+        <CartBar />
+        <BottomNav />
       </Context.Provider>
     </WebSessionProvider>
   );

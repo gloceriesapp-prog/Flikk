@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { appFont, shelfFont } from "./fonts";
+import { appFont } from "./fonts";
 import "./globals.css";
 import { CommerceProvider } from "@/features/commerce/CommerceProvider";
 import "@/features/commerce/commerce.css";
+import "@/features/commerce/shop.css";
 import JsonLd from "@/components/seo/JsonLd";
 import { SITE } from "@/lib/seo/config";
 import { organizationSchema, websiteSchema } from "@/lib/seo/schema";
@@ -76,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${appFont.variable} ${shelfFont.variable}`}>
+    <html lang="en" className={appFont.variable}>
       <body className="font-sans antialiased bg-white text-slate-900">
         <JsonLd data={organizationSchema()} />
         <JsonLd data={websiteSchema()} />

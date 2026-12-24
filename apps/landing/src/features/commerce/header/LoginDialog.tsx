@@ -1,4 +1,5 @@
 'use client';
+import { CloseIcon } from '@/components/icons/iconly';
 import { useEffect, useRef } from 'react';
 import { SignIn } from '../SignIn';
 import { useWebSession } from '../auth/WebSessionProvider';
@@ -42,7 +43,7 @@ export function LoginDialog({ onClose }: { onClose: () => void }) {
           aria-label="Close login"
           onClick={onClose}
         >
-          ×
+          <CloseIcon size={20} />
         </button>
         <div className="gl-header-login-brand">
           Gloceries<span>Local shops. One familiar account.</span>

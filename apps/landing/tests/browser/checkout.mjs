@@ -34,9 +34,13 @@ export default async function checkoutFlow(page, scenario = 'online') {
  await page.getByRole('heading',{name:'Market Fresh Tomatoes'}).waitFor();
  const tomato=page.locator('article').filter({has:page.getByRole('heading',{name:'Market Fresh Tomatoes'})});
  const chicken=page.locator('article').filter({has:page.getByRole('heading',{name:'Fresh Chicken'})});
- if(!(await chicken.getByRole('button',{name:'ADD',exact:true}).isDisabled()))throw new Error('Chicken cut size was not mandatory');
- await tomato.getByRole('button',{name:'ADD',exact:true}).click();
- if(scenario==='online'){await chicken.getByRole('combobox').last().selectOption('medium');await chicken.getByRole('button',{name:'ADD',exact:true}).click();}
+ await tomato.getByRole('button',{name:'Add Market Fresh Tomatoes'}).click();
+ if(scenario==='online'){
+  await chicken.getByRole('link',{name:'Choose options for Fresh Chicken'}).click();
+  await page.getByRole('heading',{level:1,name:'Fresh Chicken'}).waitFor();
+  if(!(await page.getByRole('button',{name:'ADD',exact:true}).isDisabled()))throw new Error('Chicken cut size was not mandatory');
+  await page.getByText('Medium',{exact:true}).click();await page.getByRole('button',{name:'ADD',exact:true}).click();
+ }
  await page.setViewportSize({width:1280,height:900});await page.screenshot({path:'output/playwright/web-shop-desktop.png',fullPage:true});
  await page.setViewportSize({width:360,height:800});await page.screenshot({path:'output/playwright/web-shop-mobile.png',fullPage:true});
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);if(overflow)throw new Error('Shop overflows at 360px');

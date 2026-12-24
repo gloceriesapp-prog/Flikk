@@ -74,6 +74,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/catalogue-items', label: 'Pending items', icon: FileText },
       { href: '/inventory-pack-stock', label: 'Pack stock', icon: Package },
       { href: '/categories', label: 'Categories', icon: Tag },
+      { href: '/website-home', label: 'Website home', icon: LayoutGrid },
       { href: '/popular-brands', label: 'Popular Brands', icon: Tag },
     ],
   },
