@@ -66,3 +66,5 @@ credentials.json
 # Claude Code local state
 .claude/state/
 .claude/settings.local.json
+# Personal Claude notes
+CLAUDE.local.md
