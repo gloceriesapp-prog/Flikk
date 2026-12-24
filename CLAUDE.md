@@ -51,7 +51,7 @@ Out of scope until the owner says otherwise: live GPS tracking in the customer a
 
 ## Checks — run before saying "done"
 
-The Stop hook (`.claude/hooks/verify.sh`) runs typecheck + lint + related tests for the apps you changed and won't let you finish while they fail. It is a convenience: it can be turned off locally. **CI (`.github/workflows/ci.yml`, job `ci-gate`) plus branch protection is the real gate.**
+The Stop hook (`.claude/hooks/verify.sh`) runs typecheck + lint + related tests for the apps you changed and won't let you finish while they fail. It is a convenience: skip it once with `CLAUDE_SKIP_VERIFY=1`. Hooks need `jq` (`brew install jq`). Other hooks: `no-main.sh` blocks commits on `main`; `format.sh` runs prettier only on new or already-formatted files. **CI (`.github/workflows/ci.yml`, job `ci-gate`) plus branch protection is the real gate.**
 
 | App | Commands (run inside the app folder) |
 |---|---|
