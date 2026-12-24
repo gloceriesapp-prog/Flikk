@@ -1092,6 +1092,10 @@
     {
       "file": "20261224091000_customer_events.sql",
       "sha256": "8e8cdacc46ac32d66033ae6ac70b868ad7b9131069b5f4ed7912174c30854954"
+    },
+    {
+      "file": "20261224100000_web_home_layout.sql",
+      "sha256": "435091f8ea50cfeb46c4bdb74e4b599bb3bff78101c7d7bbadef0a8996378267"
     }
   ]
 }

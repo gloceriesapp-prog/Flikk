@@ -127,6 +127,7 @@ export interface Tables {
     terms_url: string | null;
     updated_at: string;
     updated_by: string | null;
+    web_home: Json | null;
   };
   app_faqs: {
     answer: string;
