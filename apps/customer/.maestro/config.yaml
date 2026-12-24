@@ -1,0 +1,20 @@
+# Maestro workspace config — runs flows in this order.
+# Run all:   maestro test .maestro/ -e TEST_PHONE=XXXXXXXXXX -e TEST_OTP=XXXXXX
+# STAGING ONLY. Use a number listed in LOGIN_TEST_OTPS on the staging backend.
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-login
+    - 02-login-errors
+    - 03-home-scroll
+    - 04-search
+    - 05-cart
+    - 06-checkout-cod
+    - 07-pay-online-success
+    - 08-pay-online-failure
+    - 09-track-order
+    - 10-cancel-order
+    - 11-offline
+    - 12-resume-after-background

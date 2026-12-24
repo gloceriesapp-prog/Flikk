@@ -1,0 +1,15 @@
+appId: com.gloceries.customer
+name: Cart add, change quantity, bill
+tags: [smoke, cart]
+---
+- launchApp
+- runFlow:
+    file: ../subflows/add-items.yaml
+    env: { ITEMS: 3 }
+- runFlow: ../subflows/open-cart.yaml
+- assertVisible: "Bill details"
+- takeScreenshot: qa/05-cart
+- tapOn: { text: "Increase quantity of.*", index: 0, optional: true }
+- tapOn: { text: "Decrease quantity of.*", index: 0, optional: true }
+- scrollUntilVisible: { element: "(?i).*total.*", direction: DOWN }
+- takeScreenshot: qa/05-cart-bill

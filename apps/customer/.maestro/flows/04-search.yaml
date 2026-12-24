@@ -1,0 +1,20 @@
+appId: com.gloceries.customer
+name: Search, empty result, clear
+tags: [search]
+---
+- launchApp
+- tapOn: "(?i).*search.*"
+- inputText: "onion"
+- extendedWaitUntil: { visible: "(?i).*onion.*", timeout: 15000 }
+- takeScreenshot: qa/04-search-onion
+- tapOn: "Clear search"
+- inputText: "eerulli"
+- waitForAnimationToEnd
+- takeScreenshot: qa/04-search-kannada
+- tapOn: "Clear search"
+- inputText: "zzqxk"
+- extendedWaitUntil:
+    visible: "(?i).*(no results|nothing found|more to explore|try).*"
+    timeout: 15000
+- takeScreenshot: qa/04-search-empty
+- tapOn: "Go back"

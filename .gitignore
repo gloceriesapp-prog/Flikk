@@ -1,6 +1,8 @@
-docs/
+# Private docs stay local; shared team docs are committed.
+docs/plans/
+docs/prompts/
+docs/pricing/
 specs/
-claude.md
 .env
 .env.*
 !.env.example
@@ -59,3 +61,8 @@ credentials.json
 # Python env for workers/image-cutout
 .venv-images/
 .token-savior-cache.json
+
+
+# Claude Code local state
+.claude/state/
+.claude/settings.local.json

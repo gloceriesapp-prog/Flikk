@@ -1,0 +1,27 @@
+appId: com.gloceries.customer
+name: Login errors (bad phone, wrong OTP, back)
+tags: [auth, negative]
+---
+- runFlow: ../subflows/launch-fresh.yaml
+- tapOn: "Enter phone number"
+- inputText: "12345"
+- hideKeyboard
+- tapOn: "Continue"
+# Short number must not reach the OTP screen.
+- assertNotVisible: "OTP Verification"
+- eraseText: 10
+- inputText: ${TEST_PHONE}
+- hideKeyboard
+- tapOn: "Continue"
+- extendedWaitUntil: { visible: "OTP Verification", timeout: 15000 }
+- inputText: "000000"
+- extendedWaitUntil:
+    visible: "(?i).*(invalid|incorrect|wrong|try again).*"
+    timeout: 10000
+- takeScreenshot: qa/02-wrong-otp
+- tapOn: "Go back"
+- assertVisible: "Log in or sign up"
+# Guest browsing works.
+- tapOn: "Skip login and browse as guest"
+- runFlow: ../subflows/set-location.yaml
+- assertNotVisible: "Log in or sign up"

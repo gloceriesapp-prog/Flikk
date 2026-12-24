@@ -1,0 +1,13 @@
+# Run right after 06 or 07. Partner/rider steps are done on their apps.
+appId: com.gloceries.customer
+name: Track the latest order
+tags: [order, tracking]
+---
+- launchApp
+- tapOn: { text: "(?i).*(orders|track order).*", index: 0 }
+- tapOn: { text: "(?i).*(placed at|track|view).*", index: 0, optional: true }
+- extendedWaitUntil: { visible: "(?i).*(order summary|placed at).*", timeout: 20000 }
+- takeScreenshot: qa/09-track-start
+- assertVisible: "(?i).*placed at.*"
+- scrollUntilVisible: { element: "Order summary", direction: DOWN }
+- takeScreenshot: qa/09-track-summary

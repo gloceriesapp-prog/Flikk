@@ -1,0 +1,18 @@
+# Logs in with the staging test number. Needs TEST_PHONE and TEST_OTP.
+appId: com.gloceries.customer
+---
+- extendedWaitUntil:
+    visible: "Log in or sign up"
+    timeout: 20000
+- tapOn: "Enter phone number"
+- inputText: ${TEST_PHONE}
+- hideKeyboard
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "OTP Verification"
+    timeout: 15000
+- inputText: ${TEST_OTP}
+- extendedWaitUntil:
+    visible:
+      text: "(?i).*(choose location|delivering to|search|from local shops).*"
+    timeout: 20000
