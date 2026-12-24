@@ -6,6 +6,7 @@ import { type LayoutChangeEvent } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { useHeaderTint, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
+import { useCustomHeaderTheme } from '../header-theme/useCustomHeaderTheme';
 import { ALL_HEADER_GRADIENT_LOCATIONS, EMERALD_NIGHT_GRADIENT, HOME_TAB_PALETTES, MEAT_HEADER_GRADIENT, MEAT_HEADER_GRADIENT_LOCATIONS } from '../header-theme/homeHeaderPalette';
 import { homeHeaderTranslation, homeSkyFrame } from './homeHeaderLayout';
 import { useAppTileStore } from '../app-tiles/useAppTileStore';
@@ -30,10 +31,12 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
   const tint = useHeaderTint();
   const bottomTint = useHeaderTint('bottom');
   const meatHeader = useHomeHeaderThemeStore(state => state.color === HOME_TAB_PALETTES.meat.header);
+  const customTheme = useCustomHeaderTheme();
+  const customStrip = customTheme.enabled && !sendHeader ? (customTheme.statusStripColor ?? customTheme.topColor) : null;
   const meatGradient = meatHeader && !!HOME_TAB_PALETTES.meat.mid;
   // Keep the status strip in the same palette as the visible header while
   // it scrolls away; Android's solid Meat palette stays solid throughout.
-  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: homeVideo ? EMERALD_NIGHT_GRADIENT[0] : meatGradient ? interpolateColor(
+  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: customStrip ? customStrip : homeVideo ? EMERALD_NIGHT_GRADIENT[0] : meatGradient ? interpolateColor(
     Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height))),
     [...MEAT_HEADER_GRADIENT_LOCATIONS], [...MEAT_HEADER_GRADIENT],
   ) : interpolateColor(

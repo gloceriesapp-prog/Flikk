@@ -1,5 +1,6 @@
 import { ProductTitleLayoutContext, PRODUCT_TITLE_FONT } from './ProductTitleLayout';
 import { productBadge } from './badges/productBadge';
+import { DiscountBadge } from './badges/DiscountBadge';
 import { ProductTagStrip } from './badges/ProductTagStrip';
 import { useContentText } from "../../../features/language/content/ContentText";
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
@@ -56,10 +57,7 @@ interface Props {
   availabilityLabel?: string;
 }
 
-// Discount badge (top-left corner of the photo) and price formatting.
-// Pure native View instead of per-card <Svg><Path/></Svg> eliminates dozens of
-// native SVG/Path nodes per Home viewport while keeping identical hierarchy.
-const DISCOUNT_BADGE = '#00A650';
+// Price formatting helper.
 const amount = (value: number) => Number.isInteger(value) ? value.toLocaleString('en-IN') : value.toFixed(2);
 
 
@@ -174,12 +172,11 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} showShadow={showShadow && photos[0] === imageUrl} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
           {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}
           {discount && discount !== '<1' ? (
-            <View pointerEvents="none" accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}
+            <DiscountBadge
+              discount={discount}
               testID={`discount-badge-${id}`}
-              style={cardText.discountBadge}>
-              <Text style={cardText.discountNum}>{discount}%</Text>
-              <Text style={cardText.discountOff}>OFF</Text>
-            </View>
+              accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')}
+            />
           ) : null}
           {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744', top: 8 }}>
             <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isVeg ? '#00A650' : '#E23744' }} />
@@ -273,19 +270,4 @@ const cardText = StyleSheet.create({
   tileWeight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 17, height: 17, includeFontPadding: false },
   price: { fontFamily: APP_FONT.bold, fontSize: 16, lineHeight: 21, includeFontPadding: false },
   mrp: { fontFamily: APP_FONT.regular, fontSize: 14, lineHeight: 21, includeFontPadding: false },
-  discountBadge: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 38,
-    paddingHorizontal: 5,
-    paddingTop: 5,
-    paddingBottom: 5,
-    borderBottomRightRadius: 10,
-    backgroundColor: DISCOUNT_BADGE,
-  },
-  discountNum: { fontFamily: APP_FONT.extrabold, fontSize: 12, lineHeight: 13.5, color: '#FFFFFF', includeFontPadding: false },
-  discountOff: { fontFamily: APP_FONT.extrabold, fontSize: 10, lineHeight: 11.5, color: '#FFFFFF', includeFontPadding: false },
 });

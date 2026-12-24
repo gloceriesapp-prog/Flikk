@@ -237,11 +237,23 @@ authRouter.get('/me', requireAuth, async (req: AuthedRequest, res, next) => {
       .eq('owner_user_id', req.user!.id);
     if (error) throw error;
 
-    const { data: user, error: userError } = await supabase
+    let userRes = await supabase
       .from('users')
-      .select('phone, name, is_rejected, created_at')
+      .select('phone, name, email, birthday, gender, is_rejected, created_at')
       .eq('id', req.user!.id)
       .single();
+    // Graceful fallback while rolling out migration 20261222160000.
+    if (userRes.error && ['42703', 'PGRST204'].includes(userRes.error.code ?? '')) {
+      const legacy = await supabase
+        .from('users')
+        .select('phone, name, is_rejected, created_at')
+        .eq('id', req.user!.id)
+        .single();
+      userRes = legacy.error
+        ? (legacy as typeof userRes)
+        : { ...legacy, data: { ...legacy.data, email: null, birthday: null, gender: null } };
+    }
+    const { data: user, error: userError } = userRes;
     if (userError) throw userError;
 
     const { data: draft } = await supabase
@@ -307,6 +319,9 @@ authRouter.get('/me', requireAuth, async (req: AuthedRequest, res, next) => {
       rejection_reason: activeDraft?.rejection_reason ?? null,
       phone: user.phone,
       name: user.name,
+      email: user.email ?? null,
+      birthday: user.birthday ?? null,
+      gender: user.gender ?? null,
       // Real users.created_at — PurchaseScreen's order-time filter builds
       // its year list (2024, 2023, ...) down to whichever year this
       // account actually started in, not a hardcoded lookback window.
@@ -317,21 +332,85 @@ authRouter.get('/me', requireAuth, async (req: AuthedRequest, res, next) => {
   }
 });
 
-// Profile edits are name-only. Reject removed and unexpected fields before writing.
+const ALLOWED_PROFILE_FIELDS = new Set(['name', 'email', 'birthday', 'gender']);
+const ALLOWED_GENDERS = new Set(['Female', 'Male', 'Non-binary', 'Prefer not to say']);
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isValidIsoBirthday(value: string): boolean {
+  const match = ISO_DATE_RE.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const now = new Date();
+  if (year < 1900 || year > now.getUTCFullYear()) return false;
+  if (month < 1 || month > 12) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
+  return date.getTime() <= now.getTime();
+}
+
+// Editable customer profile fields. Phone, role, and approval flags stay
+// server-owned and are rejected before any database write.
 authRouter.patch('/me', requireAuth, async (req: AuthedRequest, res, next) => {
   try {
     const body = req.body;
-    if (!body || typeof body !== 'object' || Array.isArray(body)
-      || Object.keys(body).some(key => key !== 'name')) {
-      throw new AppError(400, 'INVALID_PROFILE_FIELDS', 'Only your name can be updated.');
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new AppError(400, 'INVALID_PROFILE_FIELDS', 'Invalid profile update payload.');
     }
-    if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 100) {
-      throw new AppError(400, 'INVALID_NAME', 'Enter a name of 1–100 characters.');
+    const keys = Object.keys(body);
+    if (keys.length === 0 || keys.some(key => !ALLOWED_PROFILE_FIELDS.has(key))) {
+      throw new AppError(400, 'INVALID_PROFILE_FIELDS', 'Only name, email, birthday, and gender can be updated.');
     }
+
+    const update: Record<string, string | null> = {};
+    if ('name' in body) {
+      if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 100) {
+        throw new AppError(400, 'INVALID_NAME', 'Enter a name of 1–100 characters.');
+      }
+      update.name = body.name.trim();
+    }
+    if ('email' in body) {
+      if (body.email === null || (typeof body.email === 'string' && !body.email.trim())) {
+        update.email = null;
+      } else if (typeof body.email === 'string' && body.email.trim().length <= 254 && EMAIL_RE.test(body.email.trim())) {
+        update.email = body.email.trim().toLowerCase();
+      } else {
+        throw new AppError(400, 'INVALID_EMAIL', 'Enter a valid email address, or leave it blank.');
+      }
+    }
+    if ('birthday' in body) {
+      if (body.birthday === null || (typeof body.birthday === 'string' && !body.birthday.trim())) {
+        update.birthday = null;
+      } else if (typeof body.birthday === 'string' && isValidIsoBirthday(body.birthday.trim())) {
+        update.birthday = body.birthday.trim();
+      } else {
+        throw new AppError(400, 'INVALID_BIRTHDAY', 'Enter a valid birthdate in YYYY-MM-DD format.');
+      }
+    }
+    if ('gender' in body) {
+      if (body.gender === null || (typeof body.gender === 'string' && !body.gender.trim())) {
+        update.gender = null;
+      } else if (typeof body.gender === 'string' && ALLOWED_GENDERS.has(body.gender.trim())) {
+        update.gender = body.gender.trim();
+      } else {
+        throw new AppError(400, 'INVALID_GENDER', 'Choose a valid gender option.');
+      }
+    }
+
     const { data, error } = await supabase.from('users')
-      .update({ name: body.name.trim() }).eq('id', req.user!.id).select('name').single();
+      .update(update).eq('id', req.user!.id).select('name, email, birthday, gender').single();
+    if (error && ['42703', 'PGRST204'].includes(error.code ?? '')) {
+      throw new AppError(503, 'PROFILE_SCHEMA_PENDING', 'Profile details migration has not been applied yet.');
+    }
     if (error) throw error;
-    res.json({ name: data.name });
+    res.json({
+      name: data.name,
+      email: data.email ?? null,
+      birthday: data.birthday ?? null,
+      gender: data.gender ?? null,
+    });
   } catch (err) {
     next(err);
   }

@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+
+  --color-lime: #a8d93a;
+  --color-lime-deep: #7cb518;
+  --color-lime-soft: #eef7dc;
+  --color-ink: #101c10;
+  --color-ink-2: rgb(16 28 16 / 0.72);
+  --color-ink-3: rgb(16 28 16 / 0.52);
+  --color-ink-4: rgb(16 28 16 / 0.36);
+  --color-action: #155dfc;
+  --color-action-deep: #0f47c4;
+  --color-action-soft: #eef3ff;
+  --color-mist: #f6faf0;
+  --color-surface: #f3f5f2;
+  --color-line: #e6e8ec;
+  --color-tile: #fafafa;
+  --color-tile-border: #e5e5e6;
+  --color-success: #2e9e77;
+  --color-success-soft: #e6f5ee;
+  --color-danger: #d64545;
+  --color-gold: #d9a441;
+}
+
+html {
+  --top-bar: 62px;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--color-surface);
+}
+
+body {
+  color: var(--color-ink);
+  /* Tighter Figtree tracking reads denser and more premium at UI sizes. */
+  letter-spacing: -0.011em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.025em;
+}
+
+/* Phone-width column on every screen size. */
+.app-shell {
+  max-width: 480px;
+  margin-inline: auto;
+  min-height: 100dvh;
+  background: #fff;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.press {
+  transition: transform 0.1s ease-in;
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 480px;
+  border: 0;
+  padding: 0;
+  border-radius: 20px 20px 0 0;
+  background: #fff;
+  color: inherit;
+  translate: 0 0;
+  transition: translate 0.3s ease-out, overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+}
+dialog.sheet:not([open]) {
+  translate: 0 100%;
+}
+@starting-style {
+  dialog.sheet[open] {
+    translate: 0 100%;
+  }
+}
+dialog.sheet::backdrop {
+  background: rgb(16 28 16 / 0.45);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.rise {
+  animation: rise 0.25s ease-out;
+}
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.tick {
+  animation: tick 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -9,6 +9,7 @@ interface Props {
   scrollY: SharedValue<number>;
   topInset: number;
   collapseAt: number;
+  alwaysVisible?: boolean;
   interactive: boolean;
   onShare: () => void;
   onSearch: () => void;
@@ -16,11 +17,21 @@ interface Props {
 
 export const DEAL_ZONE_STICKY_BAR_HEIGHT = 48;
 
-// Solid white top bar that fades in once the hero scrolls away — no BlurView
+// Solid white top bar that takes over right as the hero exits underneath —
+// tight fade band prevents ghosting over the hero wordmark, and no BlurView
 // or GlassView so iOS never shows intermittent frosted halos.
-export function DealZoneStickyHeader({ scrollY, topInset, collapseAt, interactive, onShare, onSearch }: Props) {
+export function DealZoneStickyHeader({
+  scrollY,
+  topInset,
+  collapseAt,
+  alwaysVisible = false,
+  interactive,
+  onShare,
+  onSearch,
+}: Props) {
   const animatedStyle = useAnimatedStyle(() => {
-    const start = Math.max(40, collapseAt - 60);
+    if (alwaysVisible) return { opacity: 1 };
+    const start = Math.max(0, collapseAt - 24);
     const opacity = interpolate(scrollY.value, [start, collapseAt], [0, 1], Extrapolation.CLAMP);
     return { opacity };
   });

@@ -1,5 +1,6 @@
-import { createHmac } from 'node:crypto';
-import type { RequestHandler } from 'express';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { isIP } from 'node:net';
+import type { Request, RequestHandler } from 'express';
 import { supabase } from '../db/supabase.js';
 import { env } from '../config/env.js';
 import { normalizePhone } from '../lib/phone.js';
@@ -8,7 +9,39 @@ import { TokenBudget } from '../security/admission.js';
 import { logger } from '../lib/logger.js';
 
 type Action = 'send' | 'verify' | 'partner-check' | 'refresh';
-const limits = { send: [30, 1], verify: [120, 5], 'partner-check': [60, 5], refresh: [120, 0] } as const;
+type Window = 'minute' | 'hour' | 'day';
+type Rule = { by: 'ip' | 'phone'; window: Window; limit: number };
+
+// OTP SMS cost money and are the usual abuse target, so `send` is capped per
+// number at the common standard (1/min, 5/hour, 10/day — enough for typos and
+// late SMS, too few for SMS pumping) and per network (30/min, 200/day).
+// Day/hour windows follow India time (migration 20261222150000).
+export const AUTH_LIMITS: Record<Action, Rule[]> = {
+  send: [
+    { by: 'ip', window: 'minute', limit: 30 },
+    { by: 'ip', window: 'day', limit: 200 },
+    { by: 'phone', window: 'minute', limit: 1 },
+    { by: 'phone', window: 'hour', limit: 5 },
+    { by: 'phone', window: 'day', limit: 10 },
+  ],
+  verify: [{ by: 'ip', window: 'minute', limit: 120 }, { by: 'phone', window: 'minute', limit: 5 }],
+  'partner-check': [{ by: 'ip', window: 'minute', limit: 60 }, { by: 'phone', window: 'minute', limit: 5 }],
+  refresh: [{ by: 'ip', window: 'minute', limit: 120 }],
+};
+
+// The mobile website calls the API from its own server, so every shopper
+// would share one IP budget. It forwards the shopper's IP with a shared
+// secret (WEB_CLIENT_IP_SECRET); only then is that IP used. Anyone else
+// sending the header is ignored.
+export function clientIp(req: Pick<Request, 'ip' | 'socket'> & { get?: (name: string) => string | undefined }): string {
+  const secret = process.env.WEB_CLIENT_IP_SECRET;
+  const claimed = req.get?.('x-gloceries-client-ip')?.trim();
+  const key = req.get?.('x-gloceries-web-key');
+  if (secret && claimed && key && isIP(claimed) && key.length === secret.length && timingSafeEqual(Buffer.from(key), Buffer.from(secret))) {
+    return claimed;
+  }
+  return req.ip || req.socket?.remoteAddress || 'unknown';
+}
 
 // A rate-limit counter being unavailable must NEVER take down all sign-in.
 // When the durable `claim_auth_budget` RPC errors (DB blip/outage/missing),
@@ -23,9 +56,14 @@ export function authBucket(action: string, subject: string): string {
 export function authBudget(action: Action): RequestHandler {
   return async (req, res, next) => {
     try {
-      const [ipLimit, phoneLimit] = limits[action];
-      const buckets: { key: string; limit: number }[] = [{ key: authBucket(`${action}:ip`, req.ip || req.socket.remoteAddress || 'unknown'), limit: ipLimit }];
-      if (phoneLimit) buckets.push({ key: authBucket(`${action}:phone`, normalizePhone(req.body?.phone)), limit: phoneLimit });
+      const ip = clientIp(req);
+      const phone = AUTH_LIMITS[action].some((rule) => rule.by === 'phone') ? normalizePhone(req.body?.phone) : '';
+      // Minute buckets keep their original key so live counters carry over.
+      const buckets = AUTH_LIMITS[action].map(({ by, window, limit }) => ({
+        key: authBucket(window === 'minute' ? `${action}:${by}` : `${action}:${by}:${window}`, by === 'ip' ? ip : phone),
+        limit,
+        window,
+      }));
       const { data, error } = await supabase.rpc('claim_auth_budget', { p_buckets: buckets });
       if (error) {
         // Durable counter unreachable → degrade to the in-process limiter and
@@ -35,7 +73,7 @@ export function authBudget(action: Action): RequestHandler {
           lastRpcErrorLog = now;
           logger.warn({ err: error, action }, 'claim_auth_budget unavailable; using in-process rate-limit fallback');
         }
-        const retry = Math.max(0, ...buckets.map((b) => fallbackBudget.claim(b.key)));
+        const retry = Math.max(0, ...buckets.filter((b) => b.window === 'minute').map((b) => fallbackBudget.claim(b.key)));
         if (retry > 0) {
           res.set('Retry-After', String(retry));
           throw new AppError(429, 'AUTH_RATE_LIMITED', 'Too many attempts. Wait a minute and try again.');
@@ -51,7 +89,9 @@ export function authBudget(action: Action): RequestHandler {
       }
       if (data > 0) {
         res.set('Retry-After', String(data));
-        throw new AppError(429, 'AUTH_RATE_LIMITED', 'Too many attempts. Wait a minute and try again.');
+        throw new AppError(429, 'AUTH_RATE_LIMITED', data > 3600
+          ? 'Too many codes requested for this number today. Please try again tomorrow.'
+          : data > 60 ? 'Too many codes requested. Please try again in a little while.' : 'Too many attempts. Wait a minute and try again.');
       }
       next();
     } catch (error) { next(error); }

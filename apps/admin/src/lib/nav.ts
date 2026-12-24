@@ -102,6 +102,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/home-categories', label: 'Quick categories & tabs', icon: Home },
       { href: '/section-headings', label: 'Section headers', icon: LayoutGrid },
       { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
+      { href: '/spotlight-cards', label: 'Spotlight cards', icon: Sparkles },
       { href: '/deal-zone', label: 'Deal Zone', icon: Tag },
       { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
       { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },

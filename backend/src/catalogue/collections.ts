@@ -2,6 +2,7 @@ import { Router, type Request } from 'express';
 import { hasContentSelection, isHomeContentKey, validateContent, type ContentSelection, type HomeContentKey } from '../../../packages/home-content/index.js';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
+import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { PRODUCT_WITH_VARIANTS_SELECT } from '../routes/stores.js';
 import { browsePage, hydrateBrowse, optionalUuid } from '../customer-experience/browse.js';
 
@@ -55,7 +56,7 @@ collectionRouter.get('/:id/home-preview', async (req, res, next) => {
     }
     // Config is bounded by validation. A single RPC selects only requested
     // previews; no application scan over a shop's unbounded product rows.
-    res.json((await products(req.params.id!, String(req.query.tab), rules, null, true)).products);
+    res.json(applyCustomerPrices((await products(req.params.id!, String(req.query.tab), rules, null, true)).products));
   } catch (error) { next(error); }
 });
 collectionRouter.get('/:id/collection-products', async (req, res, next) => {
@@ -72,7 +73,8 @@ collectionRouter.get('/:id/collection-products', async (req, res, next) => {
     const selections = item ? [item.selection] : enabledItems.length ? enabledItems.map(i => i.selection) : section.kind === 'categories' ? [] : [section.selection];
     const rules = selections.filter(selection => section.kind !== 'categories' || hasContentSelection(selection))
       .map(selection => ({ selection, ...(section.kind !== 'categories' ? { base: section.selection } : {}), limit: limit + 1 }));
-    res.json(await products(req.params.id!, String(req.query.tab), rules, after, false, limit));
+    const page = await products(req.params.id!, String(req.query.tab), rules, after, false, limit);
+    res.json({ ...page, products: applyCustomerPrices(page.products) });
   } catch (error) { next(error); }
 });
 
@@ -100,7 +102,7 @@ collectionRouter.get('/:id/products-page', async (req, res, next) => {
     });
     if (error) throw error; // No fallback to an unfiltered catalogue read.
     const rows = (data ?? []) as { id: string; score: number }[]; const selected = rows.slice(0, page.limit);
-    res.json({ products: await hydrateBrowse(selected, [req.params.id!], PRODUCT_WITH_VARIANTS_SELECT),
+    res.json({ products: applyCustomerPrices(await hydrateBrowse(selected, [req.params.id!], PRODUCT_WITH_VARIANTS_SELECT)),
       nextCursor: rows.length > page.limit ? page.cursor(selected.at(-1)!) : null });
   } catch (error) { next(error); }
 });
@@ -182,7 +184,7 @@ collectionRouter.get('/:id/catalogue-products', async (req, res, next) => {
     if (error) throw error;
     const rows = (data ?? []) as { id: string; score: number }[];
     const selected = rows.slice(0, page.limit);
-    res.json({ products: await hydrateBrowse(selected, [storeId], PRODUCT_WITH_VARIANTS_SELECT),
+    res.json({ products: applyCustomerPrices(await hydrateBrowse(selected, [storeId], PRODUCT_WITH_VARIANTS_SELECT)),
       nextCursor: rows.length > page.limit ? page.cursor(selected.at(-1)!) : null });
   } catch (error) { next(error); }
 });

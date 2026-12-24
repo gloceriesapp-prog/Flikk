@@ -15,17 +15,16 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
+import { Store01Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '../../../components/AppIcon';
 import { DismissKeyboardView } from '../../../components/DismissKeyboardView';
 import { colors } from '../../../theme/tokens';
 
-// Pure white onboarding surface — no grey page tint. Fields define
-// themselves with a faint fill instead of sitting on raised white cards,
-// which reads cleaner/more premium on a flat white page.
-export const PAGE_BG = '#FFFFFF';
+// Light grey page; the step's fields sit together on one white rounded card.
+export const PAGE_BG = '#EEEFF3';
 
-// Faint-fill flat input — no border, no white-on-white card. Same class
-// apps/rider's own wizard inputs use, so the two flows look identical.
-export const INPUT_CLASS = 'rounded-2xl bg-[#EEF0F2] px-5 py-4 text-[15px] font-medium text-ink';
+// White outlined field, 16px corners.
+export const INPUT_CLASS = 'rounded-2xl border border-[#D6D8DE] bg-white px-5 py-4 text-[16px] font-medium text-ink';
 
 // Every screen in the wizard's progress bar counts against the same total —
 // StoreDetails(1) → StoreLocation(2) → OwnerDetails(3) → BusinessDocuments(4)
@@ -72,17 +71,22 @@ export function OnboardingScaffold({ step, totalSteps = WIZARD_TOTAL_STEPS, titl
             space. */}
         <ScrollView
           className="flex-1"
-          contentContainerClassName={`gap-6 px-6 pb-6 ${showTopBar ? 'pt-7' : 'pt-safe-offset-8'}`}
+          contentContainerClassName={`gap-6 px-4 pb-6 ${showTopBar ? 'pt-5' : 'pt-safe-offset-8'}`}
           keyboardShouldPersistTaps="handled"
         >
-          <View>
-            <Text className="text-4xl font-medium leading-[42px] tracking-tight text-ink">{title}</Text>
-            <Text className="mt-3 text-[16px] font-medium leading-[22px] text-ink/55">{subheading}</Text>
+          <View className="flex-row items-center gap-4 px-2">
+            <View className="flex-1">
+              <Text className="text-[32px] font-bold leading-[38px] tracking-tight text-ink">{title}</Text>
+              <Text className="mt-2 text-[15px] font-medium leading-[21px] text-ink/55">{subheading}</Text>
+            </View>
+            <View className="h-16 w-16 items-center justify-center rounded-[20px]" style={{ backgroundColor: `${colors.primary}14` }}>
+              <AppIcon icon={Store01Icon} size={32} color={colors.primary} />
+            </View>
           </View>
-          {children}
+          <View className="gap-6 rounded-[28px] border border-[#DCDDE2] bg-white px-5 py-6">{children}</View>
         </ScrollView>
 
-        <View className="bg-white px-6 pb-safe-offset-4 pt-3">{footer}</View>
+        <View className="px-4 pb-safe-offset-4 pt-3" style={{ backgroundColor: PAGE_BG }}>{footer}</View>
       </KeyboardAvoidingView>
     </DismissKeyboardView>
   );
@@ -107,8 +111,8 @@ export function FieldCard({ label, children, required }: { label: string; childr
   return (
     <View className="gap-2.5">
       <View className="flex-row items-center gap-1">
-        <Text className="text-[15px] font-semibold text-ink/80">{label}</Text>
-        {required && <Text className="text-[15px] font-bold leading-none text-danger">*</Text>}
+        <Text className="text-[14px] font-semibold text-ink/70">{label}</Text>
+        {required && <Text className="text-[14px] font-bold leading-none text-danger">*</Text>}
       </View>
       {children}
     </View>

@@ -209,7 +209,10 @@ export function CartScreen({ navigation, route }: Props) {
     || !(availabilityQuery.data?.eligible || (closedButSchedulable && preorder));
 
   function addAddressAtLocation() {
-    if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
+    if (!accessToken) {
+      navigation.navigate('LocationSearch', { fromGps: true });
+      return;
+    }
     navigation.navigate('LocationSearch', { fromGps: true, intent: 'address-book' });
   }
   // Missing: pick/confirm the pin, then fill the form. Incomplete: edit that

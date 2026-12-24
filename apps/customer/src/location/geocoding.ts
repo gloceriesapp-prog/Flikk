@@ -8,7 +8,7 @@ import * as Location from 'expo-location';
 import { Alert, Linking } from 'react-native';
 import { apiRequest } from '../api/client';
 import { withDeadline } from '../utils/deadline';
-import { getDeviceLocationFix } from './deviceLocation';
+import { getDeviceLocationFix, getQuickLocationSeed } from './deviceLocation';
 
 export interface Coordinates {
   latitude: number;
@@ -60,6 +60,11 @@ export async function getCurrentCoordinates(): Promise<Coordinates> {
   // exact point, so it's worth the extra second+battery over a coarser fix.
   const fix = await getDeviceLocationFix();
   return { latitude: fix.latitude, longitude: fix.longitude };
+}
+
+export async function getInitialLocationSeed(): Promise<Coordinates | null> {
+  const seed = await getQuickLocationSeed();
+  return seed ? { latitude: seed.latitude, longitude: seed.longitude } : null;
 }
 
 export interface ReverseGeocodeResult {

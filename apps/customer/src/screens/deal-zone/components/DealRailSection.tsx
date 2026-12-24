@@ -2,6 +2,8 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { IconlyChevronRight } from '../../../components/icons/iconly';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { APP_FONT } from '../../../theme/fonts';
+import { actionColors } from '../../../theme/tokens';
+import { HORIZONTAL_PRODUCT_CARD_GAP } from '../../home/products/horizontalProductLayout';
 import type { DealZoneItem, DealZoneSection } from '../useDealZone';
 import { DealProductCard } from './DealProductCard';
 
@@ -32,7 +34,7 @@ export function DealRailSection({ section, cardWidth, onViewAll, onPressItem }: 
           style={styles.viewAll}
         >
           <Text style={styles.viewAllText}>View All</Text>
-          <IconlyChevronRight size={14} color="#E11D48" />
+          <IconlyChevronRight size={14} color={actionColors.fill} />
         </Pressable>
       </View>
 
@@ -45,6 +47,9 @@ export function DealRailSection({ section, cardWidth, onViewAll, onPressItem }: 
         contentContainerStyle={styles.rail}
         initialNumToRender={4}
         windowSize={3}
+        snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP}
+        snapToAlignment="start"
+        decelerationRate="fast"
         renderItem={({ item }) => (
           <DealProductCard item={item} width={cardWidth} onPress={onPressItem} />
         )}
@@ -73,16 +78,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontFamily: APP_FONT.bold,
-    fontSize: 18,
-    lineHeight: 22,
-    color: '#111827',
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: -0.4,
+    color: '#000000',
+    includeFontPadding: false,
   },
   subtitle: {
-    marginTop: 2,
-    fontFamily: APP_FONT.regular,
-    fontSize: 12.5,
-    lineHeight: 16,
-    color: '#6B7280',
+    marginTop: 4,
+    fontFamily: APP_FONT.medium,
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: '#6E7178',
+    includeFontPadding: false,
   },
   viewAll: {
     flexDirection: 'row',
@@ -92,10 +100,11 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontFamily: APP_FONT.semibold,
     fontSize: 13.5,
-    color: '#E11D48',
+    color: actionColors.fill,
+    includeFontPadding: false,
   },
   rail: {
     paddingHorizontal: 16,
-    gap: 10,
+    gap: HORIZONTAL_PRODUCT_CARD_GAP,
   },
 });

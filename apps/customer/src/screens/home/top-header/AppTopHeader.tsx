@@ -19,7 +19,9 @@ import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
 import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { HomeAppTiles } from '../app-tiles/HomeAppTiles';
+import { APP_TILE } from '../app-tiles/appTiles';
 import { useAppTileStore } from '../app-tiles/useAppTileStore';
+import { LocationDistancePill } from '../components/LocationDistancePill';
 
 export function AppTopHeader({ scrollWithPage = false, videoBackground = false }: { scrollWithPage?: boolean; videoBackground?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -64,6 +66,11 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
             isClosed={isClosed}
           />
         </Animated.View>}
+        {routeName === 'Home' && !sendPage && !isClosed && (
+          <Animated.View style={deliveryStyle}>
+            <LocationDistancePill onPress={() => navigation.navigate('SelectLocation')} />
+          </Animated.View>
+        )}
         {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={usesHomePalette} />}
       </View>
     </Animated.View>
@@ -72,4 +79,4 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
 
 // Paint the actual header surface, rather than a flattened absolute child.
 // Android must invalidate the delivery row's background on every tint change.
-const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: 24 } });
+const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: APP_TILE.inset } });

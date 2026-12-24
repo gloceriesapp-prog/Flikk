@@ -5,10 +5,15 @@
 //   pending / rejected   saved; rejected -> 'pending'   saved
 //   approved (live)      queued for admin Approvals     saved live, no review
 //
+// Pack prices follow admin: store price (blank = sells at MRP), MRP, our
+// extra; the customer pays pricing.ts customerUnitPrice.
+//
 // Queued name -> products.pending_changes.name (admin "Edits", migration 115).
 // Queued photos -> pending_image_url (cover) + pending_extra_image_urls (the
 // rest), admin "Photo changes". Customers keep the approved name and photos
 // until admin approves. Sending the live value again withdraws a queued change.
+
+import { MAX_MARKUP, round2 } from './pricing.ts';
 
 export const MAX_PHOTOS = 5;
 export const MAX_PACKS = 8;
@@ -22,8 +27,9 @@ export interface PackInput {
   id: string | null;
   quantity: number;
   unitType: UnitType;
-  price: number;
+  price: number; // store price, already resolved from MRP when left blank
   mrp: number | null;
+  markup: number; // our extra (₹) on top of the store price
 }
 
 export interface ProductInput {
@@ -62,12 +68,17 @@ export function validateInput(raw: unknown, isOwnPhoto: (url: string) => boolean
     const quantity = Number(p.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100_000) return `Enter a valid quantity${n}.`;
     if (!UNIT_TYPES.includes(p.unitType as UnitType)) return `Choose a unit${n}.`;
-    const price = Number(p.price);
-    if (!Number.isFinite(price) || price <= 0 || price > 1_000_000) return `Enter a valid selling price${n}.`;
-    const mrp = p.mrp === null || p.mrp === '' || p.mrp === undefined ? null : Number(p.mrp);
-    if (mrp !== null && (!Number.isFinite(mrp) || mrp < price || mrp > 1_000_000)) return `MRP must be at least the selling price${n}.`;
+    const mrp = blank(p.mrp) ? null : Number(p.mrp);
+    if (mrp !== null && (!Number.isFinite(mrp) || mrp <= 0 || mrp > 1_000_000)) return `Enter a valid MRP${n}.`;
+    // A blank store price sells at MRP, as in admin.
+    const price = blank(p.price) ? mrp : Number(p.price);
+    if (price === null) return `Enter a store price or MRP${n}.`;
+    if (!Number.isFinite(price) || price <= 0 || price > 1_000_000) return `Enter a valid store price${n}.`;
+    if (mrp !== null && mrp < price) return `MRP must be at least the store price${n}.`;
+    const markup = blank(p.markup) ? 0 : Number(p.markup);
+    if (!Number.isFinite(markup) || markup < 0 || markup > MAX_MARKUP) return `Our extra must be ₹0 to ₹${MAX_MARKUP}${n}.`;
     const id = typeof p.id === 'string' && /^[0-9a-f-]{36}$/i.test(p.id) ? p.id : null;
-    packs.push({ id, quantity, unitType: p.unitType as UnitType, price: round2(price), mrp: mrp === null ? null : round2(mrp) });
+    packs.push({ id, quantity, unitType: p.unitType as UnitType, price: round2(price), mrp: mrp === null ? null : round2(mrp), markup: round2(markup) });
   }
   if (new Set(packs.map((p) => `${p.quantity} ${p.unitType}`)).size !== packs.length) return 'Each quantity can only be added once.';
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,7 +91,7 @@ export function validateInput(raw: unknown, isOwnPhoto: (url: string) => boolean
   };
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const blank = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && !v.trim());
 
 export function unitLabel(quantity: number, unitType: UnitType): string {
   return `${quantity} ${unitType === 'l' ? 'L' : unitType}`;

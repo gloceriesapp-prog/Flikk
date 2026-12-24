@@ -129,7 +129,7 @@ export function AppNavigator() {
       <Stack.Screen name="AllBrands" component={AllBrandsScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="Store" component={StoreListScreen} options={{ animation: 'none' }} />
-      <Stack.Screen name="Purchase" component={PurchaseScreen} />
+      <Stack.Screen name="Purchase" component={PurchaseScreen} options={{ animation: 'none' }} />
       <Stack.Screen name="Reorder" component={ReorderScreen} options={{ animation: 'none' }} />
       <Stack.Screen name="RefundPolicy" component={ConsumerPolicyScreen} />
       <Stack.Screen name="PreOrder" component={PreOrderScreen} />

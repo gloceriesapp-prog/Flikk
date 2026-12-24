@@ -5,7 +5,7 @@ import { useHomeTabs } from '../data/useHomeTabs';
 import { useHeaderTint, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { TopHeaderScrollContext } from '../top-header/topHeaderScroll';
 import { AppTile } from './AppTile';
-import { APP_TILE, appTileItems, appTileSize, type AppTileItem } from './appTiles';
+import { APP_TILE, appTileDimensions, appTileItems, type AppTileItem } from './appTiles';
 import { useAppTileStore } from './useAppTileStore';
 import { useVerticalsStore } from './useVerticals';
 import { useTileCollapseContext } from './useTileCollapse';
@@ -20,14 +20,22 @@ export function useAppTileRow() {
   const verticals = useVerticalsStore(state => state.verticals);
   const items = useMemo(() => appTileItems(tabs.data, verticals), [tabs.data, verticals]);
   const { width } = useWindowDimensions();
-  const size = appTileSize(width, items.length);
-  return { items, size, height: size + ROW_PAD.top + ROW_PAD.bottom, padTop: ROW_PAD.top };
+  const tile = appTileDimensions(width, items.length);
+  return {
+    items,
+    size: tile.width,
+    tileWidth: tile.width,
+    tileHeight: tile.height,
+    tileRadius: tile.radius,
+    height: tile.height + ROW_PAD.top + ROW_PAD.bottom,
+    padTop: ROW_PAD.top,
+  };
 }
 
 // Home header, above the delivery time: a sideways row of section tiles.
 // A tap only picks the tile; HomeScreen shows its content below, in place.
 export function HomeAppTiles() {
-  const { items, size } = useAppTileRow();
+  const { items, tileWidth, tileHeight, tileRadius } = useAppTileRow();
   const selected = useAppTileStore(state => state.selected);
   const select = useAppTileStore(state => state.select);
   const pick = useCallback((item: AppTileItem) => {
@@ -50,7 +58,7 @@ export function HomeAppTiles() {
     <ScrollView testID="home-app-tiles" horizontal showsHorizontalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingHorizontal: APP_TILE.inset, gap: APP_TILE.gap, paddingTop: ROW_PAD.top, paddingBottom: ROW_PAD.bottom }}>
-      {items.map(item => <AppTile key={item.id} item={item} size={size} picked={item.id === selected} onPress={pick} />)}
+      {items.map(item => <AppTile key={item.id} item={item} width={tileWidth} height={tileHeight} radius={tileRadius} picked={item.id === selected} onPress={pick} />)}
     </ScrollView>
   </Animated.View></Animated.View>;
 }

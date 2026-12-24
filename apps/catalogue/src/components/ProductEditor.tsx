@@ -2,15 +2,16 @@
 
 import { useRef, useState } from 'react';
 import { CameraCapture } from './CameraCapture';
-import { api, type CatalogueProduct, type Options } from './types';
+import { packPrice, parseAmount } from '@/lib/pricing';
+import { api, rupees, type CatalogueProduct, type Options } from './types';
 
 const MAX_PHOTOS = 5;
 const MAX_PACKS = 8;
 const UNITS = [['g', 'g'], ['kg', 'kg'], ['ml', 'ml'], ['l', 'L'], ['pc', 'pc']] as const;
 
-interface PackDraft { key: string; id: string | null; quantity: string; unitType: string; price: string; mrp: string; stock: number | null }
+interface PackDraft { key: string; id: string | null; quantity: string; unitType: string; price: string; mrp: string; markup: string; stock: number | null }
 let nextKey = 0;
-const blankPack = (unitType = 'g'): PackDraft => ({ key: `n${nextKey++}`, id: null, quantity: '', unitType, price: '', mrp: '', stock: null });
+const blankPack = (unitType = 'g'): PackDraft => ({ key: `n${nextKey++}`, id: null, quantity: '', unitType, price: '', mrp: '', markup: '', stock: null });
 
 // Camera shots and big gallery photos are shrunk in the browser first, so the
 // upload is quick on mobile data; the server makes the final product image.
@@ -41,7 +42,7 @@ export function ProductEditor({ product, options, defaultStoreId, onClose, onSav
   const [categoryId, setCategoryId] = useState(options.categories.find((c) => c.name === product?.category)?.id ?? '');
   const [subCategoryId, setSubCategoryId] = useState(product?.subCategoryId ?? '');
   const [packs, setPacks] = useState<PackDraft[]>(() => product?.packs.length
-    ? product.packs.map((p) => ({ key: p.id, id: p.id, quantity: String(p.quantity), unitType: p.unitType, price: String(p.price), mrp: p.mrp == null ? '' : String(p.mrp), stock: p.stock }))
+    ? product.packs.map((p) => ({ key: p.id, id: p.id, quantity: String(p.quantity), unitType: p.unitType, price: String(p.price), mrp: p.mrp == null ? '' : String(p.mrp), markup: p.markup ? String(p.markup) : '', stock: p.stock }))
     : [blankPack()]);
   const [uploading, setUploading] = useState(0);
   const [camera, setCamera] = useState(false);
@@ -89,7 +90,7 @@ export function ProductEditor({ product, options, defaultStoreId, onClose, onSav
     try {
       const body = JSON.stringify({
         storeId, name, photos, categoryId, subCategoryId: subCategoryId || null,
-        packs: packs.map((p) => ({ id: p.id, quantity: p.quantity, unitType: p.unitType, price: p.price, mrp: p.mrp || null })),
+        packs: packs.map((p) => ({ id: p.id, quantity: p.quantity, unitType: p.unitType, price: p.price, mrp: p.mrp || null, markup: p.markup || null })),
       });
       if (isNew) {
         await api('/api/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
@@ -196,7 +197,7 @@ export function ProductEditor({ product, options, defaultStoreId, onClose, onSav
                       <button type="button" onClick={() => setPacks((list) => list.filter((x) => x.key !== p.key))} className="h-7 px-1 text-danger">Remove</button>
                     )}
                   </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_88px_1fr_1fr]">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_88px]">
                     <label>
                       <span className={label}>Quantity</span>
                       <input required inputMode="decimal" value={p.quantity} onChange={(e) => setPack(p.key, { quantity: e.target.value })} placeholder="500" className={`${field} tabular`} />
@@ -207,15 +208,22 @@ export function ProductEditor({ product, options, defaultStoreId, onClose, onSav
                         {UNITS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                     </label>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
                     <label>
-                      <span className={label}>Price (₹)</span>
-                      <input required inputMode="decimal" value={p.price} onChange={(e) => setPack(p.key, { price: e.target.value })} placeholder="0" className={`${field} tabular`} />
+                      <span className={label}>Store price (₹)</span>
+                      <input inputMode="decimal" value={p.price} onChange={(e) => setPack(p.key, { price: e.target.value })} placeholder="Or MRP" className={`${field} tabular`} />
                     </label>
                     <label>
                       <span className={label}>MRP (₹)</span>
                       <input inputMode="decimal" value={p.mrp} onChange={(e) => setPack(p.key, { mrp: e.target.value })} placeholder="Optional" className={`${field} tabular`} />
                     </label>
+                    <label>
+                      <span className={label}>Our extra (₹)</span>
+                      <input inputMode="decimal" value={p.markup} onChange={(e) => setPack(p.key, { markup: e.target.value })} placeholder="0" className={`${field} tabular`} />
+                    </label>
                   </div>
+                  <PackPriceLine pack={p} />
                 </div>
               ))}
             </div>
@@ -264,6 +272,31 @@ function StatusLine({ product }: { product: CatalogueProduct | null }) {
     : product.status === 'rejected' ? ['Rejected. Edit and save to send it again.', 'text-danger']
     : product.pendingName || product.pendingPhotos ? ['Live · a change is in review', 'text-warn'] : ['Live in the app', 'text-muted'];
   return <p className={`truncate text-xs ${tone}`}>{text}</p>;
+}
+
+// What the customer sees for this pack, updated as the fields change.
+function PackPriceLine({ pack }: { pack: PackDraft }) {
+  const price = parseAmount(pack.price);
+  const mrp = parseAmount(pack.mrp);
+  const markup = parseAmount(pack.markup);
+  const result = packPrice(price, mrp, markup);
+  if (!result) return <p className="mt-2 text-xs text-muted">Enter a store price or MRP to see the final price.</p>;
+  const problem = mrp != null && mrp > 0 && price != null && price > mrp ? 'MRP must be at least the store price.' : null;
+  return (
+    <div className="mt-2 rounded-lg bg-black/60 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className="text-muted">Final price <span className="tabular text-sm font-semibold text-fg">{rupees(result.finalPrice)}</span></span>
+        <span className="text-muted">MRP{' '}
+          {result.mrp == null ? <span>not set</span>
+            : <span className={`tabular text-sm ${result.mrp > result.finalPrice ? 'line-through' : 'text-fg'}`}>{rupees(result.mrp)}</span>}
+        </span>
+      </div>
+      <p className={`mt-1 tabular ${problem || result.capped ? 'text-danger' : 'text-muted'}`}>
+        {problem ?? `Store gets ${rupees(result.storePrice)} · we keep ${rupees(result.kept)}${result.capped ? ' (capped at MRP)' : ''}`}
+        {!problem && !(price != null && price > 0) && ' · store price blank, sells at MRP'}
+      </p>
+    </div>
+  );
 }
 
 function ReviewTag() {

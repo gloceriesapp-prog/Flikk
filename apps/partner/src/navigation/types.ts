@@ -75,6 +75,9 @@ export type AuthStackParamList = {
   // own WelcomeScreen/RootNavigator pattern), before either stack ever
   // mounts. Login is this stack's real first screen now.
   Login: undefined;
+  // What setting up the store involves; Proceed opens StoreDetails. The
+  // first screen after OTP for a store-less account.
+  OnboardingOverview: undefined;
   // The live OTP response keeps this compatibility flag false.
   OtpVerification: { phone: string; devMode: boolean };
   // Step 1 of the onboarding wizard and its entry point (the old

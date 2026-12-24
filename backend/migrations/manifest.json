@@ -1064,6 +1064,14 @@
     {
       "file": "20261222123000_deal_zone.sql",
       "sha256": "dd499003e6fefa60583b260bc11a6a6281bfae90b2e5bcd4e9af3da5d8960699"
+    },
+    {
+      "file": "20261222150000_auth_budget_windows.sql",
+      "sha256": "c493e32a308acf74d32d49327448989cfae9ad5806a58d1111adf27a01f896ae"
+    },
+    {
+      "file": "20261222160000_customer_profile_details.sql",
+      "sha256": "623bf9cbaa5701c93ba8ce155e454589f35649ec02a2165aacc00dbf7bc408dc"
     }
   ]
 }

@@ -25,9 +25,41 @@ export const APP_TILE = {
 export function appTileSize(viewportWidth: number, count: number): number {
   if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || count <= 0) return APP_TILE.size;
   const overflowing = count > 4;
-  const gaps = overflowing ? 4 : count - 1;
+  // Keep tiles at a normal 4-column proportion when fewer than 4 are visible
+  // (e.g. while optional verticals are temporarily hidden).
+  const layoutCount = Math.max(4, count);
+  const gaps = overflowing ? 4 : layoutCount - 1;
   const insets = APP_TILE.inset * (overflowing ? 1 : 2);
-  return Math.max(48, Math.floor((viewportWidth - insets - gaps * APP_TILE.gap) / (overflowing ? 4.2 : count)));
+  return Math.max(48, Math.floor((viewportWidth - insets - gaps * APP_TILE.gap) / (overflowing ? 4.2 : layoutCount)));
+}
+
+export const WIDE_TILE_HEIGHT = 64;
+export const WIDE_TILE_RADIUS = 18;
+
+// When 1–3 tiles are visible (e.g. glo NOW + Meat & Seafood), spread them
+// equally across the full header width at a sleek horizontal height instead
+// of leaving half the row blank or creating giant squares.
+export function appTileDimensions(
+  viewportWidth: number,
+  count: number,
+): { width: number; height: number; radius: number } {
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || count <= 0) {
+    return { width: APP_TILE.size, height: APP_TILE.size, radius: APP_TILE.radius };
+  }
+  if (count <= 3) {
+    const usable = viewportWidth - APP_TILE.inset * 2 - (count - 1) * APP_TILE.gap;
+    return {
+      width: Math.max(88, Math.floor(usable / count)),
+      height: WIDE_TILE_HEIGHT,
+      radius: WIDE_TILE_RADIUS,
+    };
+  }
+  const size = appTileSize(viewportWidth, count);
+  return {
+    width: size,
+    height: size,
+    radius: Math.round((size * APP_TILE.radius) / APP_TILE.size),
+  };
 }
 export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, string]> = {
   'glo-now': APP_TILE_PALETTES['glo-now'].selected,
@@ -39,8 +71,8 @@ export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, str
 export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id === 'preorder' || id === 'send';
 
 // Tiles temporarily hidden on Home regardless of remote /home/verticals
-// response until the backend redeploy catches up. Products stay in the catalogue.
-const HIDDEN_TILES: ReadonlySet<string> = new Set(['puja']);
+// response until re-enabled. All code, views, and catalogue products stay intact.
+export const HIDDEN_TILES: ReadonlySet<string> = new Set(['puja', 'preorder', 'send']);
 
 // Driven by the unified vertical config (backend GET /home/verticals with
 // bundled DEFAULT_VERTICALS for instant cold start). A vertical linked to a

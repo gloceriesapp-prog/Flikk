@@ -47,15 +47,21 @@ const SKY_HEADER = {
   row: { colors: [ALL_HEADER_GRADIENT[2], ALL_HEADER_GRADIENT[2]], locations: [0, 1] },
   bottom: ALL_HEADER_GRADIENT[2], strip: ALL_HEADER_GRADIENT[0], accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: true,
 } as const;
-export const MEAT_HEADER_GRADIENT = ['#A8152C', '#C32235', '#D83841'] as const;
+export const MEAT_HEADER_COLOR = '#C8102E';
+export const MEAT_HEADER_GRADIENT = [MEAT_HEADER_COLOR, MEAT_HEADER_COLOR, MEAT_HEADER_COLOR] as const;
 export const MEAT_HEADER_GRADIENT_LOCATIONS = [0, 0.5, 1] as const;
-export function meatHeaderPalette(platform: string): HomeHeaderPalette {
-  const solid = platform === 'android';
-  const header = solid ? MEAT_HEADER_GRADIENT[1] : MEAT_HEADER_GRADIENT[0];
-  const bottom = solid ? MEAT_HEADER_GRADIENT[1] : MEAT_HEADER_GRADIENT[2];
-  return { header, mid: solid ? undefined : MEAT_HEADER_GRADIENT[1], headerTo: solid ? undefined : bottom,
-    row: { colors: [bottom, bottom], locations: [0, 1] }, bottom, strip: header,
-    accent: MEAT_HEADER_GRADIENT[0], sectionTint: '#FFFFFF', whiteText: true };
+export function meatHeaderPalette(_platform: string): HomeHeaderPalette {
+  return {
+    header: MEAT_HEADER_COLOR,
+    mid: undefined,
+    headerTo: undefined,
+    row: { colors: [MEAT_HEADER_COLOR, MEAT_HEADER_COLOR], locations: [0, 1] },
+    bottom: MEAT_HEADER_COLOR,
+    strip: MEAT_HEADER_COLOR,
+    accent: MEAT_HEADER_COLOR,
+    sectionTint: '#FFFFFF',
+    whiteText: true,
+  };
 }
 export const HOME_TAB_PALETTES = {
   all: SKY_HEADER,

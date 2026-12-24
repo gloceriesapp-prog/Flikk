@@ -42,7 +42,7 @@ import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
 import { headerColorFor, useHeaderTint, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { resolveHeaderTheme } from './header-theme/headerThemeResolver';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
-import { isTileView } from './app-tiles/appTiles';
+import { HIDDEN_TILES, isTileView } from './app-tiles/appTiles';
 import { useVerticalConfig, useVerticals } from './app-tiles/useVerticals';
 import { useEmeraldNightHeader } from './header-theme/useEmeraldNightHeader';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
@@ -89,8 +89,8 @@ export function HomeScreen({ navigation, route }: Props) {
   const activeVertical = useVerticalConfig(tile);
   const tileView = isTileView(tile) ? tile : undefined;
   useLayoutEffect(() => {
-    if (!activeVertical.enabled || activeVertical.id === 'puja') {
-      const fallback = verticals.find(v => v.enabled && v.id !== 'puja')?.id ?? 'glo-now';
+    if (!activeVertical.enabled || HIDDEN_TILES.has(activeVertical.id)) {
+      const fallback = verticals.find(v => v.enabled && !HIDDEN_TILES.has(v.id))?.id ?? 'glo-now';
       if (fallback !== tile) useAppTileStore.getState().select(fallback);
     }
   }, [activeVertical.enabled, activeVertical.id, tile, verticals]);
