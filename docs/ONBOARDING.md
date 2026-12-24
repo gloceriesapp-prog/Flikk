@@ -33,9 +33,9 @@ See the table in `CLAUDE.md`, or ask Claude to run the `pre-push` skill.
 ## 6. Claude Code
 - Shared settings, hooks, skills and agents are in `.claude/` and load automatically.
 - Personal notes: `CLAUDE.local.md` (git-ignored). Personal settings: `.claude/settings.local.json` (git-ignored by Claude Code).
-- Skills: `new-migration`, `new-screen`, `new-api-route`, `pre-push`, `release`. Agents: `reviewer`, `security`.
-- Hooks need `bash`, `node` and `git` on your PATH.
+- Skills: `new-migration`, `new-screen`, `new-api-route`, `pre-push`, `release`. Agents: `explorer`, `reviewer`, `security`.
+- Hooks need `bash`, `jq`, `node` and `git` on your PATH.
 
 ## Troubleshooting
 - **`hooks/error-capture.sh: No such file or directory`** after commands: a hook in your personal `~/.claude/settings.json` points at a file that doesn't exist. Open that file and remove the hook (or fix its path). The shared hooks in this repo live in `.claude/hooks/`.
-- **Stop hook keeps failing:** read its message; it lists the failing command. To bypass for one session (e.g. no dependencies installed), set `GLOCERIES_SKIP_VERIFY=1`. CI still runs everything.
+- **Stop hook keeps failing:** read its message; it lists the failing command. To bypass for one session (e.g. no dependencies installed), set `CLAUDE_SKIP_VERIFY=1`. CI still runs everything.

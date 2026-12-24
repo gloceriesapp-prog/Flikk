@@ -88,6 +88,8 @@
       "Bash(git push origin main:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
       "Bash(git checkout main:*)",
       "Bash(git switch main:*)",
       "Bash(*db-migrate*--production*)",
@@ -116,7 +118,9 @@
       "Bash(eas build:*)",
       "Bash(eas submit:*)",
       "Bash(eas update:*)",
-      "Bash(npx supabase stop --no-backup:*)"
+      "Bash(npx supabase stop --no-backup:*)",
+      "mcp__*__execute_sql",
+      "mcp__*__apply_migration"
     ]
   },
   "hooks": {
