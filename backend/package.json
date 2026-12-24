@@ -15,6 +15,9 @@
     "start:worker": "node dist/workers/index.js",
     "db:status": "node scripts/db-migrate.mjs --status",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "money:build": "node ../packages/shared/money/build.mjs",
+    "schemas:types": "node ../packages/shared/schemas/generate-types.mjs",
+    "db:types": "node scripts/generate-db-types.mjs",
     "db:seed": "node scripts/db-migrate.mjs --seed",
     "test:partner:db": "node scripts/test-partner-order-lifecycle.mjs",
     "test:partner:management:db": "node scripts/test-partner-management.mjs",
@@ -42,6 +45,7 @@
     "@typescript-eslint/eslint-plugin": "^7.16.0",
     "@typescript-eslint/parser": "^7.16.0",
     "eslint": "^8.57.0",
+    "fast-check": "^5.0.1",
     "tsx": "^4.16.0",
     "typescript": "^5.5.0",
     "vitest": "^2.0.0"

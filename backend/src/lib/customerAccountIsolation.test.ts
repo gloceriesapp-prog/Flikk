@@ -3,6 +3,9 @@ const storage = vi.hoisted(() => new Map<string, string>());
 vi.mock('../../../apps/customer/node_modules/expo-secure-store/build/SecureStore.js', () => ({ getItemAsync: vi.fn(async (key: string) => storage.get(key) ?? null), setItemAsync: vi.fn(async (key: string, value: string) => { storage.set(key, value); }), deleteItemAsync: vi.fn(async (key: string) => { storage.delete(key); }) }));
 vi.mock('../../../apps/customer/src/api/baseUrl', () => ({ API_BASE_URL: 'https://api.test' }));
 vi.mock('@gloceries/shared', async () => import('../../../packages/shared/src/auth/client'));
+const deviceKey = vi.hoisted(() => '3f2504e0-4f89-41d3-9a0c-0305e82c3301');
+// Reads native modules; covered by the customer app's own tests.
+vi.mock('../../../apps/customer/src/features/welcome-offer/deviceKey', () => ({ welcomeDeviceKey: async () => deviceKey }));
 // These native browse observers are outside the auth/session contract.
 vi.mock('../../../apps/customer/src/components/media/browseDiagnostics', () => ({ trackBrowseRequest: () => undefined }));
 import { useAuthStore } from '../../../apps/customer/src/store/useAuthStore';
@@ -160,14 +163,17 @@ it('does not expose account B or restore account A after a failed account-switch
  expect(JSON.parse(storage.get('gloceries_customer_session_v2')!).accessToken).toBeNull();
 });
 
-it('does not attach account A device proof to account B requests', async () => {
- const { setWelcomeDeviceSession } = await import('../../../apps/customer/src/features/welcome-delivery/session');
+it('sends the device key only with signed-in checkout calls, and keeps it across accounts', async () => {
  await useAuthStore.getState().setSession(token(a), 'refresh-a');
- setWelcomeDeviceSession(useAuthStore.getState().sessionEpoch, 'private-device-proof');
  const fetch = vi.fn(async (_url: unknown, _options?: RequestInit) => Response.json([])); vi.stubGlobal('fetch', fetch);
- await apiRequest('/orders');
- expect(fetch.mock.calls[0]?.[1]?.headers).toMatchObject({ 'X-Welcome-Device': 'private-device-proof' });
+ const sent = async (path: string, options?: Parameters<typeof apiRequest>[1]) => {
+  await apiRequest(path, options);
+  return (fetch.mock.calls.at(-1)?.[1]?.headers as Record<string, string>)['X-Welcome-Device'];
+ };
+ expect(await sent('/checkout/quote', { method: 'POST', body: {} })).toBe(deviceKey);
+ expect(await sent('/orders')).toBeUndefined();
+ expect(await sent('/checkout/quote', { auth: false })).toBeUndefined();
+ // It names the device, not the person: a second account on this phone sends the same one.
  await useAuthStore.getState().setSession(token(b), 'refresh-b');
- await apiRequest('/orders');
- expect(fetch.mock.calls[1]?.[1]?.headers).not.toHaveProperty('X-Welcome-Device');
+ expect(await sent('/orders', { method: 'POST', body: {} })).toBe(deviceKey);
 });

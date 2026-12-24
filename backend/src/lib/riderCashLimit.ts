@@ -5,6 +5,7 @@
 // Admin manual assignment is not gated, so ops can still override.
 //
 // RIDER_CASH_LIMIT is rupees; unset means the default, 0 turns the limit off.
+import { sumRupees } from '../../../packages/shared/money/index.js';
 import { supabase } from '../db/supabase.js';
 import { AppError } from './errors.js';
 
@@ -33,7 +34,7 @@ export async function unsettledCash(riderId: string): Promise<{ held: number; it
     .order('collected_at', { ascending: false });
   if (error) throw error;
   const items = ((data ?? []) as (Omit<CashCollection, 'amount'> & { amount: number | string })[]).map((row) => ({ ...row, amount: Number(row.amount) || 0 }));
-  const held = Math.round(items.reduce((sum, row) => sum + row.amount, 0) * 100) / 100;
+  const held = sumRupees(items.map((row) => row.amount));
   return { held, items };
 }
 

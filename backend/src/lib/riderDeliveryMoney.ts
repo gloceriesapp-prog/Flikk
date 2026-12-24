@@ -10,6 +10,7 @@ import { supabase } from '../db/supabase.js';
 import { getRiderPaySettings } from './deliverySettings.js';
 import { extraStopCount, riderDeliveryPayout, type RiderPaySettings, type RiderPayout } from './earningsBreakdown.js';
 import { round2 } from './pricing.js';
+import { cashToCollect } from '../../../packages/shared/money/index.js';
 import { logger } from './logger.js';
 
 type Money = number | string | null | undefined;
@@ -62,8 +63,8 @@ export function deliveryMoney(order: DeliveryMoneyOrder, legs: TripLeg[], settin
   let cash = 0;
   if (paymentMethod === 'cod') {
     cash = order.trip_id
-      ? num(order.trips?.total) - tripLegs.filter((leg) => leg.status === 'cancelled').reduce((sum, leg) => sum + num(leg.total), 0)
-      : num(order.total);
+      ? cashToCollect(num(order.trips?.total), tripLegs.filter((leg) => leg.status === 'cancelled').map((leg) => num(leg.total)))
+      : cashToCollect(num(order.total));
   }
   let payout: RiderPayout;
   let tip = 0;
@@ -84,7 +85,7 @@ export function deliveryMoney(order: DeliveryMoneyOrder, legs: TripLeg[], settin
   }
   return {
     payment_method: paymentMethod,
-    cash_to_collect: round2(Math.max(0, cash)),
+    cash_to_collect: cash,
     rider_payout: payout.amount,
     rider_payout_base: payout.base,
     rider_payout_extra_stop: payout.extraStop,

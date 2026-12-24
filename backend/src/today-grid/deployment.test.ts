@@ -9,8 +9,10 @@ function runtimeFiles(folder: string): string[] {
 it('includes every shared runtime package in the backend container build context', () => {
   const docker = readFileSync(join(root, 'backend/Dockerfile'), 'utf8');
   const packages = new Set(runtimeFiles(join(root, 'backend/src')).flatMap(file =>
-    [...readFileSync(file, 'utf8').matchAll(/from\s+['"][^'"]*packages\/([^/'"]+)\//g)].map(match => match[1])));
+    [...readFileSync(file, 'utf8').matchAll(/from\s+['"][^'"]*packages\/((?:shared\/)?[^/'"]+)\//g)].map(match => match[1])));
   const missing = [...packages].filter(name => !docker.includes(`COPY packages/${name} packages/${name}`));
   expect(missing).toEqual([]);
   expect(readFileSync(join(root, '.github/workflows/backend-lightsail.yml'), 'utf8')).toContain('packages/today-grid/**');
+  expect(readFileSync(join(root, '.github/workflows/backend-lightsail.yml'), 'utf8')).toContain('packages/shared/money/**');
+  expect(readFileSync(join(root, '.github/workflows/backend-lightsail.yml'), 'utf8')).toContain('packages/shared/analytics/**');
 });

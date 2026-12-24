@@ -10,17 +10,13 @@
 // customer product feed) and stores only ever see store prices
 // (toStorePrices / partner order mapping), so neither side learns the markup.
 
-import { flavourPriceOverride, type FlavourPrices } from './flavourPricing.js';
-import { round2 } from './pricing.js';
+import { flavourPriceOverride, packsFor, type FlavourPrices } from './flavourPricing.js';
+import { customerUnitPrice } from '../../../packages/shared/money/index.js';
 
-export function customerUnitPrice(storePrice: number, markup: number | null | undefined, mrp: number | null | undefined): number {
-  const withMarkup = round2(storePrice + Math.max(Number(markup ?? 0), 0));
-  if (mrp == null || !(Number(mrp) > 0)) return withMarkup;
-  return Math.max(storePrice, Math.min(withMarkup, Number(mrp)));
-}
+export { customerUnitPrice };
 
 interface PricedVariant {
-  id?: string; unit_type?: string; quantity?: number;
+  id?: string; unit_type?: string; quantity?: number; option_id?: string | null; stock_quantity?: number | null;
   price: number;
   original_price: number | null;
   is_default?: boolean;
@@ -37,22 +33,37 @@ interface PricedProduct {
 // product's own price/MRP taken from its default pack, markup removed.
 function customerProduct<T extends PricedProduct>(product: T): T {
   if (!Array.isArray(product.product_variants) && !Array.isArray(product.product_options)) return product;
-  const originals = product.product_variants ?? [];
-  const variants = originals.map(({ platform_markup, ...variant }) => ({
+  const all = product.product_variants ?? [];
+  const originals = packsFor(all);
+  const priced = ({ platform_markup, option_id: _option, ...variant }: PricedVariant) => ({
     ...variant,
     price: customerUnitPrice(Number(variant.price), Number(platform_markup ?? 0), variant.original_price),
-  }));
+  });
+  const variants = originals.map(priced);
   const main = variants.find((v) => v.is_default) ?? variants[0];
   const shown = { ...product, product_variants: variants, ...(main ? { price: main.price, original_price: main.original_price } : {}) } as unknown as Record<string, unknown>;
   if (product.product_options) shown.product_options = product.product_options.map(({ price_overrides, ...option }) => {
-    const packs: (PricedVariant | null)[] = originals.length ? originals : [null];
-    const customer_prices = Object.fromEntries(packs.map(variant => {
+    const available = (sold: boolean) => option.is_available === undefined ? {} : { is_available: sold && option.is_available !== false };
+    const own = all.filter(variant => variant.option_id && variant.option_id === option.id);
+    if (own.length) {
+      // The type's own sizes. customer_prices is for app builds that only know
+      // the product's sizes: those of the same weight carry the type's price,
+      // and checkout sells the type's own row (resolvePack).
+      const packs = own.map(priced);
+      const customer_prices = Object.fromEntries(originals.flatMap(shared => {
+        const same = packs.find(pack => pack.unit_type === shared.unit_type && Number(pack.quantity) === Number(shared.quantity));
+        return same ? [[shared.id, { price: same.price, original_price: same.original_price ?? null }]] : [];
+      }));
+      const stock = own.reduce((total, pack) => total + (pack.stock_quantity ?? 0), 0);
+      return { ...option, ...available(stock > 0), stock_quantity: stock, packs, customer_prices };
+    }
+    const customer_prices = Object.fromEntries((originals.length ? originals : [null]).map(variant => {
       const override = flavourPriceOverride(price_overrides, variant);
       const storePrice = Number(override?.price ?? variant?.price ?? product.price);
       const mrp = override?.original_price ?? variant?.original_price ?? product.original_price;
       return [variant?.id ?? 'base', { price: variant ? customerUnitPrice(storePrice, Number(variant.platform_markup ?? 0), mrp) : storePrice, original_price: mrp ?? null }];
     }));
-    return { ...option, ...(option.is_available === undefined ? {} : { is_available: option.is_available !== false && option.stock_quantity !== 0 }), customer_prices };
+    return { ...option, ...available(option.stock_quantity !== 0), customer_prices };
   });
   delete shown.waive_commission;
   // Strip admin/review-only fields that customer apps never read (keeps
@@ -79,13 +90,14 @@ export function applyCustomerPrices<T>(rows: T): T {
   return product as T;
 }
 
-// A store's own product rows without the markup column.
+// A store's own product rows without the markup column. Types' own sizes are
+// managed in admin, so the store's size list stays the product's own.
 export function withoutMarkup<T>(rows: T): T {
   if (Array.isArray(rows)) return rows.map((row) => withoutMarkup(row)) as T;
   if (!rows || typeof rows !== 'object') return rows;
   const row = rows as Record<string, unknown>;
   if (!Array.isArray(row.product_variants)) return rows;
-  return { ...row, product_variants: row.product_variants.map(({ platform_markup: _markup, ...variant }) => variant) } as T;
+  return { ...row, product_variants: packsFor(row.product_variants).map(({ platform_markup: _markup, option_id: _option, ...variant }) => variant) } as T;
 }
 
 interface StoreFacingOrder {

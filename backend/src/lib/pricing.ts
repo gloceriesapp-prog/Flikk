@@ -1,3 +1,5 @@
+import { calcCommission as commissionOf } from '../../../packages/shared/money/index.js';
+
 // Money math. Source: specs/00-foundation/data-model.md, PRD Section 22 (commission 12-18%, delivery fee flat ₹20-30).
 // All amounts in rupees, 2dp. Never derive a total from live product prices —
 // callers pass in unit_price_at_order values already locked at order-creation time.
@@ -21,38 +23,13 @@
 // still has a real, sane default if that row is ever somehow missing.
 export const DEFAULT_COMMISSION_RATE = 0.06;
 
-export interface CartLine {
-  unitPrice: number;
-  quantity: number;
-}
-
-export function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-export function calcItemTotal(lines: CartLine[]): number {
-  const total = lines.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0);
-  return round2(total);
-}
+// The arithmetic lives in packages/shared/money; this file keeps the names the
+// backend already imports.
+export { calcItemTotal, calcNetPayout, calcOrderTotal, round2, type CartLine } from '../../../packages/shared/money/index.js';
 
 export function calcCommission(itemTotal: number, commissionRate: number): number {
   if (commissionRate < 0 || commissionRate > 1) {
     throw new Error(`commissionRate out of range: ${commissionRate}`);
   }
-  return round2(itemTotal * commissionRate);
-}
-
-// discountAmount/handlingFee both default to 0 — every existing call site
-// (no promo applied, or written before the admin-editable handling fee
-// existed) behaves exactly as before. handlingFee is a 4th param, not
-// inserted before discountAmount, specifically so no existing positional
-// call silently starts passing its discount where a handling fee is now
-// read. Floored at 0: a discount can never make a total negative, no
-// matter how it was computed upstream.
-export function calcOrderTotal(itemTotal: number, deliveryFee: number, discountAmount = 0, handlingFee = 0): number {
-  return round2(Math.max(itemTotal + deliveryFee + handlingFee - discountAmount, 0));
-}
-
-export function calcNetPayout(grossAmount: number, commissionDeducted: number): number {
-  return round2(grossAmount - commissionDeducted);
+  return commissionOf([{ unitPrice: itemTotal, quantity: 1, rate: commissionRate }]);
 }

@@ -17,9 +17,9 @@ VALUES ('00000000-0000-4000-a000-000000000001', 'Kaup, Udupi (test)', 'kaup-udup
 ON CONFLICT (id) DO UPDATE SET name = excluded.name, is_active = true;
 
 -- Two fake store owners. They never log in; real owner logins come from the partner app.
-INSERT INTO public.users (id, phone, name, role, is_approved) VALUES
-  ('00000000-0000-4000-a000-000000000101', '+910000000101', 'Test Owner One', 'store_owner', true),
-  ('00000000-0000-4000-a000-000000000102', '+910000000102', 'Test Owner Two', 'store_owner', true)
+INSERT INTO public.users (id, phone, name, role, account_type, is_approved) VALUES
+  ('00000000-0000-4000-a000-000000000101', '+910000000101', 'Test Owner One', 'store_owner', 'store_owner', true),
+  ('00000000-0000-4000-a000-000000000102', '+910000000102', 'Test Owner Two', 'store_owner', 'store_owner', true)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.stores (id, owner_user_id, zone_id, name, category, district, city, state, country,

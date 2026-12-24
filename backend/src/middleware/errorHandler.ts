@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { logger } from '../lib/logger.js';
 import { metrics } from '../observability/metrics.js';
+import { recordAlertEvent } from '../observability/alerts.js';
 import { AppError, toErrorBody } from '../lib/errors.js';
 
 // Issue #26: payment integrity mismatches are never persisted as an order
@@ -14,6 +15,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   if (err instanceof AppError) {
     if (MONEY_REVIEW_CODES.has(err.code)) {
       metrics.increment('flikk_payment_review_required_total', { code: err.code.toLowerCase() });
+      recordAlertEvent('payment_errors');
       logger.warn({ code: err.code }, 'Payment integrity review required');
     }
     return res.status(err.status).json(toErrorBody(err));

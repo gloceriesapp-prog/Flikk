@@ -60,7 +60,9 @@ import { wishlistRouter } from './routes/wishlist.js';
 import { referralsRouter } from './routes/referrals.js';
 import { deliverySettingsRouter } from './routes/deliverySettings.js';
 import { areaUpvotesRouter } from './routes/areaUpvotes.js';
+import { customerEventsRouter } from './routes/customerEvents.js';
 import { appConfigRouter } from './routes/appConfig.js';
+import { readPublicWelcomeOffer } from './welcome-delivery/service.js';
 import { affiliatesRouter } from './routes/affiliates.js';
 import { startServer, startupMessage } from './server/lifecycle.js';
 import { startBackgroundServices } from './server/background.js';
@@ -243,6 +245,9 @@ app.use('/wishlist', wishlistRouter);
 app.use('/referrals', referralsRouter);
 app.use('/delivery-settings', shortCache(5000), deliverySettingsRouter);
 app.use('/app-config', shortCache(60000), appConfigRouter);
+// Welcome steps and amounts for the website and logged-out screens.
+app.get('/public/welcome-offer', shortCache(60_000), async (_req, res) => { res.json(await readPublicWelcomeOffer()); });
+app.use('/events', customerEventsRouter);
 app.use('/area-upvotes', areaUpvotesRouter);
 app.use('/product-requests', productRequestsRouter);
 // Mounted before partnerRouter — its two routes (/store-application,

@@ -1,11 +1,13 @@
 import { AppError } from './errors.js';
-import { flavourPriceOverride, type FlavourPrices } from './flavourPricing.js';
+import { flavourPriceOverride, resolvePack, type FlavourPrices } from './flavourPricing.js';
 import { customerUnitPrice } from './customerPrice.js';
 import { CUT_SIZES, SERVINGS, type CartItem, type CartProduct, type CutSize, type Serving } from './orderValidation.js';
 import { isChickenProduct } from '../../../packages/product-options/chicken.cjs';
 
 export interface CheckoutVariant {
   id: string;
+  // The type this size belongs to; null = the product's own size.
+  option_id?: string | null;
   unit_type: string;
   quantity: number;
   price: number;
@@ -103,17 +105,16 @@ export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[
     if (!product) throw new AppError(400, 'PRODUCT_NOT_FOUND', 'A product is no longer available. Remove it and try again.');
     if (purpose === 'checkout' && !product.is_in_stock) throw new AppError(409, 'STOCK_UNAVAILABLE', 'A selected product is out of stock.');
     const variants = product.product_variants;
-    const variant = item.variant_id ? variants.find((v) => v.id === item.variant_id)
-      : variants.find((v) => v.is_default) ?? (variants.length === 1 ? variants[0] : undefined);
+    const optionId = item.option_id ?? null;
+    const variant = resolvePack(variants, item.variant_id, optionId);
     if ((item.variant_id || variants.length > 0) && !variant) {
       throw new AppError(400, 'VARIANT_UNAVAILABLE', 'The selected pack is no longer available. Choose a pack again.');
     }
     const options = product.product_options ?? [];
-    const optionId = item.option_id ?? null;
     if (optionId) {
       const option = options.find((o) => o.id === optionId);
-      if (!option) throw new AppError(400, 'FLAVOUR_UNAVAILABLE', 'That flavour is no longer offered. Remove it and add it again.');
-      if (purpose === 'checkout' && (!option.is_available || option.stock_quantity === 0)) throw new AppError(409, 'FLAVOUR_UNAVAILABLE', 'That flavour is out of stock. Choose another flavour.');
+      if (!option) throw new AppError(400, 'FLAVOUR_UNAVAILABLE', 'That option is no longer offered. Remove it and add it again.');
+      if (purpose === 'checkout' && (!option.is_available || option.stock_quantity === 0)) throw new AppError(409, 'FLAVOUR_UNAVAILABLE', 'That option is out of stock. Choose another one.');
     }
     const override = flavourPriceOverride(options.find(option => option.id === optionId)?.price_overrides, variant);
     const storePrice = Number(override?.price ?? variant?.price ?? product.price);
@@ -153,7 +154,7 @@ export function priceCheckoutItems(items: CartItem[], products: CheckoutProduct[
   for (const line of priced) if (line.option_id) flavourTotals.set(line.option_id, (flavourTotals.get(line.option_id) ?? 0) + line.quantity);
   for (const [optionId, quantity] of flavourTotals) {
     const option = products.flatMap(p => p.product_options ?? []).find(o => o.id === optionId);
-    if (purpose === 'checkout' && option?.stock_quantity != null && quantity > option.stock_quantity) throw new AppError(409, 'STOCK_UNAVAILABLE', `Only ${option.stock_quantity} of this flavour available. Reduce the quantity.`);
+    if (purpose === 'checkout' && option?.stock_quantity != null && quantity > option.stock_quantity) throw new AppError(409, 'STOCK_UNAVAILABLE', `Only ${option.stock_quantity} of this option available. Reduce the quantity.`);
   }
   if (purpose === 'checkout') assertPreorderCart(priced, catalogue);
   // Bulk is per product across its packs and cuts: 3 x 1 kg small + 2 x 1 kg

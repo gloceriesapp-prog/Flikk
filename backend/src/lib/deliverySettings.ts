@@ -8,8 +8,6 @@
 // routes/orders.ts and routes/trips.ts already follow for everything else
 // (item prices, promo discounts).
 
-import { readStoredWelcomeOffer } from '../welcome-delivery/service.js';
-import type { WelcomeOfferConfig } from '../../../packages/welcome-delivery/config.cjs';
 import { supabase } from '../db/supabase.js';
 import { DEFAULT_DELIVERY_RADIUS_KM, DEFAULT_EXTRA_STOP_FEE, DEFAULT_ROAD_DISTANCE_FACTOR, distanceDeliveryFee, nonNegative, parseFeeTiers, positive, type DeliveryFeeTier } from './deliveryFees.js';
 import type { RiderPaySettings } from './earningsBreakdown.js';
@@ -23,7 +21,6 @@ export function orderingHoursFields(opens: unknown, closes: unknown) {
 export { distanceDeliveryFee, parseFeeTiers, type DeliveryFeeTier };
 
 export interface DeliverySettings {
-  welcomeOffer?: WelcomeOfferConfig;
   flatDeliveryFee: number;
   freeDeliveryEnabled: boolean;
   freeDeliveryThreshold: number;
@@ -61,7 +58,6 @@ export async function getDeliverySettings(): Promise<DeliverySettings> {
   // number (e.g. `450 + "25"` -> `"45025"`, not `475`) — this is the one
   // real defense against that for every order/trip this feeds.
   return {
-    welcomeOffer: readStoredWelcomeOffer(data.welcome_offer),
     flatDeliveryFee: Number(data.flat_delivery_fee),
     freeDeliveryEnabled: data.free_delivery_enabled,
     freeDeliveryThreshold: Number(data.free_delivery_threshold),

@@ -1,4 +1,5 @@
 import { metrics } from '../observability/metrics.js';
+import { recordAlertEvent } from '../observability/alerts.js';
 import { recordUnmatchedCapture } from './captureInbox.js';
 import type { Request, Response, NextFunction } from 'express';
 import { supabase } from '../db/supabase.js';
@@ -83,7 +84,9 @@ export async function handleWebhook(req: Request, res: Response, next: NextFunct
     }
     // payment.failed moves no money. Recovery reads the provider and reports
     // "failed, retry" itself (reconcileProviderSnapshot lastAttemptFailed);
-    // acknowledging keeps Razorpay from retrying the delivery.
+    // acknowledging keeps Razorpay from retrying the delivery. Many at once can
+    // mean a bank or UPI outage, so they are counted for an alert.
+    if (event.event === 'payment.failed') recordAlertEvent('payment_declines');
     if (event.event === 'refund.processed' || event.event === 'refund.failed') {
       const refund = event.payload?.refund?.entity;
       if (refund?.id && refund.payment_id) {

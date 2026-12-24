@@ -7,7 +7,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { env, paymentsConfigured } from '../config/env.js';
 import { AppError } from '../lib/errors.js';
-import { getCheckoutControls, type CheckoutControls } from '../lib/platformSettings.js';
+import { getCheckoutControls, getFeatureFlags, type CheckoutControls, type FeatureFlags } from '../lib/platformSettings.js';
 
 export interface PaymentAvailability {
   cod: boolean;
@@ -27,11 +27,26 @@ export function resolvePaymentAvailability(
 }
 
 export async function getPaymentAvailability(): Promise<PaymentAvailability> {
-  return resolvePaymentAvailability(await getCheckoutControls(), {
-    codDisabled: env.codDisabled,
-    onlinePaymentsDisabled: env.onlinePaymentsDisabled,
-    paymentsConfigured,
-  });
+  return resolvePaymentAvailability(await getCheckoutControls(), envKill());
+}
+
+const envKill = () => ({ codDisabled: env.codDisabled, onlinePaymentsDisabled: env.onlinePaymentsDisabled, paymentsConfigured });
+
+// The flags as an app should see them (GET /app-config): the admin switches,
+// with the env's hard kill applied to the payment methods.
+export async function getEffectiveFlags(): Promise<FeatureFlags> {
+  const flags = await getFeatureFlags();
+  const { cod, online } = resolvePaymentAvailability({ codEnabled: flags.cod, onlinePaymentsEnabled: flags.onlinePayments, minOrderValue: 0 }, envKill());
+  return { ...flags, cod, onlinePayments: online };
+}
+
+// Guard for placing a NEW order or trip. Replayed attempts are answered before
+// this, and paying, settling, refunding or cancelling an order that already
+// exists is never blocked by the checkout switch.
+export async function assertNewOrderAllowed(method: 'cod' | 'online'): Promise<void> {
+  const flags = await getEffectiveFlags();
+  if (!flags.checkout) throw new AppError(409, 'CHECKOUT_PAUSED', 'Ordering is paused for a short while. Your cart is saved. Please try again soon.');
+  if (!(method === 'cod' ? flags.cod : flags.onlinePayments)) throw paymentMethodUnavailable(method);
 }
 
 export function paymentMethodUnavailable(method: 'cod' | 'online'): AppError {

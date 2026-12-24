@@ -1,6 +1,7 @@
 import { roadKm } from '../utils/geo.js';
 import { DEFAULT_ORDERING_HOURS, formatIstMinute, istMinutes, platformIsOpen, type OrderingHours } from './orderingHours.js';
 import type { CartItem } from './orderValidation.js';
+import { resolvePack } from './flavourPricing.js';
 import type { CheckoutProduct } from './checkoutItems.js';
 
 export const DEFAULT_CHECKOUT_RADIUS_KM = 12;
@@ -106,6 +107,7 @@ export function checkoutAvailability(items: CartItem[], products: EligibilityPro
     const available = tracked && p?.stock_quantity != null ? Number(p.stock_quantity) : null;
     const option = item.option_id ? p?.product_options?.find(o => o.id === item.option_id) : undefined;
     const flavourStock = option?.stock_quantity;
+    const pack = p ? resolvePack(p.product_variants, item.variant_id, item.option_id) : undefined;
     let issue: AvailabilityIssue | null = null;
     if (!p || p.approval_status !== 'approved') issue = { code: 'PRODUCT_UNAVAILABLE', message: 'This product is unavailable.' };
     else if (p.stock_tracking_enabled === false) issue = { code: 'STOCK_UNCONFIRMED', message: 'The shop is updating stock. Try again shortly.' };
@@ -113,15 +115,14 @@ export function checkoutAvailability(items: CartItem[], products: EligibilityPro
       issue = { code: 'OUT_OF_STOCK', message: 'Out of stock' };
     else if (available != null && (requested.get(p.id) ?? 0) > available)
       issue = { code: 'INSUFFICIENT_STOCK', message: `Only ${available} available. Reduce the quantity.` };
-    else if ((item.variant_id && !p.product_variants.some((v) => v.id === item.variant_id))
-      || (!item.variant_id && p.product_variants.length > 1 && !p.product_variants.some((v) => v.is_default)))
+    else if (!pack && (item.variant_id || p.product_variants.length > 1))
       issue = { code: 'PACK_UNAVAILABLE', message: 'This pack is unavailable. Choose another pack.' };
-    else if (item.variant_id && p.product_variants.some(v => v.id === item.variant_id && (v.stock_quantity === 0 || (p.product_variants.length > 1 && v.stock_quantity == null))))
+    else if ((item.variant_id || pack?.option_id) && pack && (pack.stock_quantity === 0 || (p.product_variants.length > 1 && pack.stock_quantity == null)))
       issue = { code: 'OUT_OF_STOCK', message: 'This pack is out of stock or stock is being updated.' };
-    else if (item.variant_id && p.product_variants.some(v => v.id === item.variant_id && v.stock_quantity != null && v.stock_quantity < item.quantity))
+    else if ((item.variant_id || pack?.option_id) && pack?.stock_quantity != null && pack.stock_quantity < item.quantity)
       issue = { code: 'INSUFFICIENT_STOCK', message: 'Reduce the quantity of this pack.' };
-    else if (item.option_id && (!option || !option.is_available || flavourStock === 0)) issue = { code: 'OUT_OF_STOCK', message: 'This flavour is out of stock.' };
-    else if (item.option_id && flavourStock != null && (flavourTotals.get(item.option_id) ?? 0) > flavourStock) issue = { code: 'INSUFFICIENT_STOCK', message: `Only ${flavourStock} of this flavour available.` };
+    else if (item.option_id && (!option || !option.is_available || flavourStock === 0)) issue = { code: 'OUT_OF_STOCK', message: 'This option is out of stock.' };
+    else if (item.option_id && flavourStock != null && (flavourTotals.get(item.option_id) ?? 0) > flavourStock) issue = { code: 'INSUFFICIENT_STOCK', message: `Only ${flavourStock} of this option available.` };
     else if (!store || !activeZoneIds.has(store.zone_id)) issue = { code: 'STORE_UNAVAILABLE', message: 'This shop is unavailable.' };
     else if (options.scheduled ? store.admin_suspended === true : !storeIsOpen(store, date)) issue = { code: 'STORE_CLOSED', message: 'Shop closed' };
     else if (!validPin(store.lat, store.lng)) issue = { code: 'STORE_UNAVAILABLE', message: 'Delivery from this shop is unavailable.' };

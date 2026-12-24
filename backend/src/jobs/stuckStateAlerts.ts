@@ -1,14 +1,8 @@
 import { supabase } from '../db/supabase.js';
 import { logger } from '../lib/logger.js';
 import { metrics } from '../observability/metrics.js';
+import { OperatorAlert } from '../lib/operatorAlert.js';
 
-// logger.error only reaches Sentry when the line carries an `err`
-// (lib/logger.ts). These states mean money is owed to a customer or a store,
-// so they must page someone, not only sit in the log. Named so each class
-// groups as its own Sentry issue.
-export class OperatorAlert extends Error {
-  constructor(message: string) { super(message); this.name = 'OperatorAlert'; }
-}
 
 // Issue #26: a loud, pipeline-friendly alert on money/dispatch states that
 // have gone stuck. No paid SaaS — just a metric the founder's Prometheus can
