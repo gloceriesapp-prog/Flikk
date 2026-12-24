@@ -28,7 +28,7 @@ Next.js apps: this is NOT the Next.js you know. Read `node_modules/next/dist/doc
 ## Hard rules (never break)
 
 1. **Extend, don't duplicate.** Before building a feature, check the Existing systems table in `ARCHITECTURE.md`. If a system exists (welcome offer, promos, checkout quote, payments…), extend it.
-2. **Production is off-limits.** Never run SQL, migrations or scripts against production Supabase (`cdnfpaolzkpqetmmpyzh`). Staging or a disposable local Postgres only. A human applies production migrations.
+2. **Production is off-limits.** Never run SQL, migrations or scripts against production Supabase `glocr-main` (`xzaldrqsrvwmxntgrvgc`). The retired projects `gloceries-mumbai` (`cdnfpaolzkpqetmmpyzh`) and `Flikk` (`bjlknohjdnemxwwoxcsv`) are never written to either. Use staging (`qgbuvydwcgjthwqxqylk`) or local Supabase. A human applies production migrations. Source of truth: `ENVIRONMENTS.md`.
 3. **Money is computed on the server only**, inside the quote → checkout-attempt flow. Never trust an amount from a client. Every money change needs a test.
 4. **Every table has RLS on.** Server-only tables: RLS on, no policies, `revoke all … from anon, authenticated`. Views: `with (security_invoker = true)`.
 5. **Payments: Razorpay, test mode** for any development. Contract in `backend/PAYMENTS.md`.

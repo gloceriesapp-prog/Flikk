@@ -8,7 +8,7 @@ Partner app (Expo)  ──┤
 Rider app (Expo)    ──┼─→ backend (Express monolith, role-scoped routes) ─→ Supabase Postgres / Auth / Storage
 Admin (Next.js)     ──┤        │  (admin also reads Supabase with the service role, server-side only)
 Website (Next.js)   ──┘        ├─→ Razorpay (customer payments, webhook /payments/webhook)
-                               ├─→ MSG91 via Supabase Send-SMS hook (login OTP)
+                               ├─→ MSG91 called by the backend (login OTP, codes hashed in Postgres)
                                └─→ Push / WhatsApp notifications
 ```
 
