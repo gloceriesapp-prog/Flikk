@@ -1,4 +1,5 @@
 // Public DTOs from the existing customer API. Money is always quoted on the server.
+import type { OrderDetail, OrderRow, Quote as ApiQuote, TripRow } from '../../../../../packages/shared/schemas/types';
 export interface Variant {
   id: string;
   unit_type: string;
@@ -31,6 +32,8 @@ export interface Product {
     name: string;
     is_available: boolean;
     stock_quantity?: number | null;
+    // This flavour's own sizes; absent = the product's sizes.
+    packs?: Variant[];
     customer_prices?: Record<string, { price: number; original_price?: number | null }>;
   }[];
   serving_options?: string[];
@@ -72,34 +75,10 @@ export interface Onboarding {
   name: string | null;
   age: number | null;
 }
-export interface Quote {
-  token: string;
-  expiresAt: number;
-  minimumOrder?: { value: number; shortfall: number };
-  items: {
-    product_id: string;
-    variant_id: string | null;
-    store_id: string;
-    quantity: number;
-    unit_price_at_order: number;
-    unit_at_order: string;
-    cut_size?: string | null;
-    option_id?: string | null;
-    serving?: string | null;
-  }[];
-  bill: {
-    itemTotal: number;
-    originalItemTotal: number;
-    deliveryFee: number;
-    handlingFee: number;
-    discountAmount: number;
-    total: number;
-    originalBaseDeliveryFee?: number;
-    originalHandlingFee?: number;
-    deliveryFeeShowFree?: boolean;
-    handlingFeeShowFree?: boolean;
-  };
-}
+// Quote and order shapes: packages/shared/schemas. Order is the part this site
+// reads from GET /orders, GET /orders/:id and GET /trips/:id, so a key that any
+// of the three leaves out is optional.
+export type Quote = Pick<ApiQuote, 'token' | 'expiresAt' | 'items' | 'bill'> & Partial<Pick<ApiQuote, 'minimumOrder'>>;
 export type Target = { orderId: string; tripId?: never } | { tripId: string; orderId?: never };
 export interface PaymentOrder {
   keyId: string;
@@ -113,25 +92,14 @@ export interface Recovery {
   state: 'paid' | 'unpaid' | 'pending' | 'reconciling' | 'expired' | 'cancelled';
   record: { id: string; total: number; status: string; provider_payment_id: string | null };
 }
-export interface Order {
-  id: string;
-  order_number?: string;
-  status: string;
-  total: number;
-  payment_method?: string;
-  provider_payment_id: string | null;
-  placed_at?: string;
-  created_at?: string;
-  estimated_delivery_minutes?: number | null;
-  refund_status?: string;
+type Line = Pick<OrderDetail['order_items'][number], 'quantity' | 'unit_price_at_order'> &
+  Partial<Pick<OrderDetail['order_items'][number], 'id' | 'unit_at_order'>> & { products?: { name: string } | null };
+export interface Order extends Pick<OrderRow, 'id' | 'total'>,
+  Partial<Pick<OrderRow, 'order_number' | 'payment_method' | 'provider_payment_id' | 'placed_at' | 'estimated_delivery_minutes' | 'refund_status'>>,
+  Partial<Pick<TripRow, 'created_at'>> {
+  status: OrderRow['status'] | TripRow['status'];
   stores?: { name: string } | null;
-  riders?: { name: string; phone: string } | null;
-  order_items?: {
-    id: string;
-    quantity: number;
-    unit_at_order?: string;
-    unit_price_at_order: number;
-    products?: { name: string } | null;
-  }[];
+  riders?: Pick<NonNullable<OrderDetail['riders']>, 'name' | 'phone'> | null;
+  order_items?: Line[];
   orders?: Order[];
 }

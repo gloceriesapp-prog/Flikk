@@ -9,10 +9,10 @@ import { planEdit, unitLabel, type ApprovalStatus, type PackInput, type ProductI
 
 const COLUMNS = 'id,store_id,name,unit,price,original_price,category,sub_category_id,image_url,extra_image_urls,approval_status,'
   + 'pending_changes,pending_image_url,pending_extra_image_urls,stock_quantity,stock_status,created_at,stores(name),'
-  + 'product_variants(id,unit_type,quantity,price,original_price,platform_markup,is_default,stock_quantity,created_at)';
+  + 'product_variants(*)';
 export const PAGE_SIZE = 30;
 
-interface VariantRow { id: string; unit_type: UnitType; quantity: number; price: number; original_price: number | null; platform_markup: number | string | null; is_default: boolean; stock_quantity: number | null; created_at: string }
+interface VariantRow { id: string; unit_type: UnitType; quantity: number; price: number; original_price: number | null; platform_markup: number | string | null; is_default: boolean; stock_quantity: number | null; created_at: string; option_id?: string | null }
 type Row = ReviewState & {
   id: string; store_id: string; unit: string | null; price: number; original_price: number | null; category: string;
   sub_category_id: string | null; stock_quantity: number | null; stock_status: string | null;
@@ -32,8 +32,9 @@ export interface CatalogueProduct {
   stockQuantity: number | null; inStock: boolean;
 }
 
-// Default pack first, then the order they were added.
-const sortedVariants = (row: Row) => [...(row.product_variants ?? [])]
+// The product's own packs (a type's own sizes are edited in admin): default
+// pack first, then the order they were added.
+const sortedVariants = (row: Row) => (row.product_variants ?? []).filter((v) => !v.option_id)
   .sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.created_at.localeCompare(b.created_at));
 
 function map(row: Row): CatalogueProduct {
@@ -114,9 +115,10 @@ const packFields = (input: ProductInput, category: string) => ({
 // Our extra per pack sits outside save_catalogue_product (partner saves never
 // touch it), matched by size like admin's saveVariantMarkups.
 async function saveMarkups(productId: string, packs: PackInput[]): Promise<void> {
+  const saved = (await getProduct(productId))?.packs;
   for (const p of packs) {
-    const { error } = await db.from('product_variants').update({ platform_markup: p.markup })
-      .eq('product_id', productId).eq('unit_type', p.unitType).eq('quantity', p.quantity);
+    const pack = saved?.find((s) => s.unitType === p.unitType && s.quantity === p.quantity);
+    const { error } = pack ? await db.from('product_variants').update({ platform_markup: p.markup }).eq('id', pack.id) : { error: true };
     if (error) throw new Error('Product saved, but our extra price was not. Open it and save again.');
   }
 }
@@ -153,7 +155,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<{ 
   const row = data as unknown as Row;
   const category = await categoryName(input);
   // Only this product's own pack ids are kept; anything else is a new pack.
-  const own = new Set((row.product_variants ?? []).map((v) => v.id));
+  const own = new Set(sortedVariants(row).map((v) => v.id));
   const packs = input.packs.map((p) => ({ ...p, id: p.id && own.has(p.id) ? p.id : null }));
   await save(id, packFields(input, category), variants(packs));
   await saveMarkups(id, packs);

@@ -60,6 +60,8 @@ export interface ApiOrder {
   // Pre-order: deliver in this window (null = quick delivery).
   deliver_from?: string | null;
   deliver_until?: string | null;
+  // Welcome-offer reward; a gift goes in this order's bag at no charge.
+  welcome_reward?: { type: string; giftItem: string | null } | null;
   packed_at: string | null;
   delivered_at: string | null;
   order_items: ApiOrderItem[];

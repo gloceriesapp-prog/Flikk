@@ -33,20 +33,24 @@ async function inviteFor(code: string): Promise<Invite> {
   }
 }
 
-// The app shows "3 gifts on your first 3 orders" to new customers unless
-// admin turns it off (app_content home.welcomeGifts.enabled, read by the
-// customer app's WelcomeGiftsSection). The page promises it only when the
-// app will show it; if the setting can't be read, it promises nothing.
-async function welcomeGiftsOn(): Promise<boolean> {
+// The live welcome steps, exactly as checkout applies them. If the offer is
+// off, spent or can't be read, the page promises nothing.
+type WelcomeStep = { step: number; type: "flat_off" | "free_delivery" | "gift"; amount?: number | null; giftItem: string | null; minCart: number };
+
+async function welcomeSteps(): Promise<WelcomeStep[]> {
   try {
-    const res = await fetch(backendUrl("/app-config"), { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
-    if (!res.ok) return false;
-    const body = (await res.json()) as { copy?: Record<string, unknown> };
-    return body.copy?.["home.welcomeGifts.enabled"] !== "false";
+    const res = await fetch(backendUrl("/public/welcome-offer"), { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
+    if (!res.ok) return [];
+    const body = (await res.json()) as { active?: boolean; steps?: WelcomeStep[] };
+    return body.active === true && Array.isArray(body.steps) ? body.steps : [];
   } catch {
-    return false;
+    return [];
   }
 }
+
+const reward = (step: WelcomeStep) =>
+  step.type === "flat_off" ? `₹${step.amount} off` : step.type === "free_delivery" ? "Free delivery" : `Free ${(step.giftItem ?? "gift").toLowerCase()}`;
+const giftCount = (total: number) => (total === 1 ? "1 welcome gift on your first order" : `${total} welcome gifts on your first ${total} orders`);
 
 export default async function JoinPage({
   params,
@@ -57,15 +61,15 @@ export default async function JoinPage({
 }) {
   const code = normalizeCode((await params).code);
   const assist = (await searchParams).assist === "1";
-  const [invite, gifts] = await Promise.all([
+  const [invite, steps] = await Promise.all([
     code ? inviteFor(code) : Promise.resolve<Invite>({ active: false, inviter: null, reachable: true }),
-    welcomeGiftsOn(),
+    welcomeSteps(),
   ]);
   const live = !!code && (invite.active || !invite.reachable);
   const inviter = live ? invite.inviter : null;
   const appLink = `/app?src=${code ? `aff_${code}` : "affiliate"}`;
 
-  const headline = assist && live ? "Add a customer" : gifts ? "3 welcome gifts on your first 3 orders." : "Groceries from local shops, at your door.";
+  const headline = assist && live ? "Add a customer" : steps.length ? giftCount(steps.length) : "Groceries from local shops, at your door.";
   const subtext = assist && live
     ? "Type their number. They sign up in the app with the same number."
     : live
@@ -96,15 +100,31 @@ export default async function JoinPage({
         </h1>
         <p className="mt-3 text-[16px] leading-relaxed text-[#5E6675]">{subtext}</p>
 
+        {steps.length > 0 && !assist && (
+          <ol className="mt-6 divide-y divide-[#EEF0F3] rounded-3xl border border-[#EEF0F3] px-5" aria-label="Welcome gifts">
+            {steps.map((step) => (
+              <li key={step.step} className="flex items-center gap-3 py-3.5">
+                <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EAF1FF] text-[13px] font-semibold tabular-nums text-[#155DFC]">{step.step}</span>
+                <span className="flex-1 text-[15px] font-semibold">{reward(step)}</span>
+                {step.minCart > 0 && <span className="text-[13px] tabular-nums text-[#5E6675]">on orders from ₹{step.minCart}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+
         <div className="mt-8">
           {live ? (
-            <JoinForm code={code} appLink={appLink} inviter={inviter} assist={assist} gifts={gifts} />
+            <JoinForm code={code} appLink={appLink} inviter={inviter} assist={assist} gifts={steps.length} />
           ) : (
             <a href={appLink} className="flex h-14 items-center justify-center rounded-2xl bg-[#155DFC] text-[16px] font-semibold text-white transition-colors hover:bg-[#1249CC]">
               Get the app
             </a>
           )}
         </div>
+
+        {steps.length > 0 && !assist && (
+          <p className="mt-5 text-[12.5px] leading-relaxed text-[#5E6675]">For new customers. One welcome offer per phone and device.</p>
+        )}
 
         <p className="mt-auto pt-12 text-center text-[12px] leading-relaxed text-[#8A919E]">
           {live && (assist ? "Numbers are used only to credit invites. " : "We use your number only to credit your invite. ")}

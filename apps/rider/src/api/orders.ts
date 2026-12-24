@@ -37,6 +37,8 @@ interface RawAssignment {
   // checkout. RiderOrder's own note explains what this drives.
   trip_id: string | null;
   order_items: RawOrderItem[];
+  // Welcome-offer reward on this order; a gift is packed by this shop.
+  welcome_reward?: { type: string; giftItem: string | null } | null;
   stores: { name: string; phone: string | null; lat: number | null; lng: number | null; manual_address: string | null; address_line: string | null; zones: { name: string } | null } | null;
   users: { name: string | null; phone: string | null } | null;
   // The address frozen at checkout (backend lib/orderDropAddress.ts): the
@@ -123,6 +125,7 @@ export function toRiderOrder(row: RawAssignment): RiderOrder | null {
     unit: oi.unit_at_order ?? oi.products?.unit ?? undefined,
     imageUrl: oi.products?.image_url ?? undefined,
   }));
+  if (row.welcome_reward?.type === 'gift') items.push({ name: row.welcome_reward.giftItem ?? 'Gift', quantity: 1, unit: 'Free gift from Gloceries · ₹0' });
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   // Trip legs all share the one trip-level payout (same value on every
   // leg's card, not multiplied per leg) — MultiStopJobCard's own note on

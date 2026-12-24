@@ -140,6 +140,7 @@ export default function DeleteAccountPage() {
           items={[
             "Order, invoice, payment and refund records, including the delivery address used for each past order. Indian tax and accounting laws require us to keep these, for up to 8 years from the end of the financial year in which the order was placed. They are no longer linked to your name or phone number.",
             "Records we need to resolve a dispute, prevent fraud or meet a legal request, for as long as that need lasts.",
+            "Whether a welcome offer was used, linked only to one-way coded versions of your phone number and device, so the offer cannot be claimed again by making a new account.",
           ]}
         />
         <p>

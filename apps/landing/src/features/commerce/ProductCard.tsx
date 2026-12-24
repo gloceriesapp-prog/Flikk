@@ -13,9 +13,10 @@ export function ProductCard({ product }: { product: Product }) {
   const [optionId, setOptionId] = useState(''),
     [cut, setCut] = useState<'' | 'small' | 'medium' | 'large'>(''),
     [serving, setServing] = useState('');
-  const variant = product.product_variants.find((v) => v.id === variantId);
   const options = product.product_options ?? [];
   const option = options.find((o) => o.id === optionId);
+  const packs = option?.packs ?? product.product_variants;
+  const variant = packs.find((v) => v.id === variantId) ?? (option?.packs ? packs[0] : undefined);
   const override = option?.customer_prices?.[variantId || 'default'];
   const price = override?.price ?? variant?.price ?? product.price;
   const mrp = override?.original_price ?? variant?.original_price ?? product.original_price;
@@ -35,7 +36,7 @@ export function ProductCard({ product }: { product: Product }) {
       (product.stock_quantity != null && product.stock_quantity > 0)) &&
     (!variant ||
       (variant.stock_quantity !== 0 &&
-        !(product.product_variants.length > 1 && variant.stock_quantity == null)));
+        !(packs.length > 1 && variant.stock_quantity == null)));
   const incomplete =
     (chicken && !cut) || (options.length > 0 && !optionId) || (servings.length > 1 && !serving);
   const line: CartLine = {
@@ -80,15 +81,15 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="web-product-content">
         <small>{product.stores?.name}</small>
         <h2>{product.name}</h2>
-        {product.product_variants.length > 1 ? (
+        {packs.length > 1 ? (
           <label className="web-select-label">
             Pack
             <select
               aria-label={`Pack for ${product.name}`}
-              value={variantId}
+              value={variant?.id ?? ''}
               onChange={(e) => setVariantId(e.target.value)}
             >
-              {product.product_variants.map((v) => (
+              {packs.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.quantity} {v.unit_type}
                   {v.stock_quantity === 0 ? ' — out of stock' : ''}

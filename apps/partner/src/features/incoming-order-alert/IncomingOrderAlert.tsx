@@ -16,6 +16,7 @@ import { AutoRejectChip } from './components/AutoRejectChip';
 import { DeliverToSection } from './components/DeliverToSection';
 import { ItemsSection } from './components/ItemsSection';
 import { OrderInfoRow } from './components/OrderInfoRow';
+import { GiftLine } from '../../screens/orders/components/GiftLine';
 
 export function IncomingOrderAlert() {
   useOrderPolling();
@@ -56,6 +57,7 @@ export function IncomingOrderAlert() {
                 <DeliverToSection customerName={activeOrder.customerName} />
                 <View className="border-t border-black/5" />
                 <ItemsSection items={activeOrder.items} />
+                <GiftLine item={activeOrder.giftItem} />
               </View>
 
               <View className="gap-2">
