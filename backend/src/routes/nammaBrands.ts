@@ -39,7 +39,7 @@ nammaBrandsRouter.get('/', async (req, res, next) => {
     const { data: productRows, error: productsError } = await supabase.from('products')
       .select('*, product_variants(*), stores!inner(is_active)')
       .in('brand_id', cards.map(card => card.brand_id)).in('store_id', stores)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false).is('quick_tab_key', null)
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false).is('quick_tab_key', null)
       .eq('is_in_stock', true).neq('stock_status', 'out_of_stock').eq('stores.is_active', true);
     if (productsError) throw productsError;
     const products = applyCustomerPrices(productRows ?? []) as unknown as ProductRow[];

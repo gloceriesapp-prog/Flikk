@@ -468,6 +468,9 @@ export interface Product {
   // Add/EditProductModal; always present on anything read back via
   // mapRowToProduct.
   approvalStatus?: 'pending' | 'approved' | 'rejected';
+  // Separate from merchant approval and stock; false keeps this listing in
+  // Admin while the temporary customer catalogue selection is active.
+  customerVisible?: boolean;
   // Contact shadow in the customer app (migration 20261212090000): the cover
   // photo is a real cut-out, the product's own toggle, and the photo from
   // before background removal (to switch back).
@@ -479,6 +482,10 @@ export interface Product {
   // the Approvals screen's Products tab (app/api/products/[id]/image-review).
   // null = nothing pending; undefined only for rows read before the column existed.
   pendingImageUrl?: string | null;
+  // Approvals only: photos after the cover in a queued catalogue-site photo set,
+  // and the catalogue editor email that added the product.
+  pendingExtraImageUrls?: string[] | null;
+  submittedBy?: string | null;
   // A partner's name / pack-price edit to this LIVE product awaiting review
   // (products.pending_changes, migration 115). The fields above stay the
   // approved values customers see until the Approvals screen approves it

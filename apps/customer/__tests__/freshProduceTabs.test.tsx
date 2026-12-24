@@ -1,8 +1,12 @@
-import { fireEvent, render } from '@testing-library/react-native';
-import { DEFAULT_CONTENT, createSection } from '../src/screens/home/content/contracts';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
+import { createSection } from '../src/screens/home/content/contracts';
 import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
 import { freshChoiceItemCount, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
+// Explicit legacy fixture: new-install seeds intentionally changed, but old
+// published documents still partition by these IDs when placement is absent.
+const legacySections = [createSection('products','everyday-fresh'), createSection('products','everyday-vegetables'), createSection('products','fruit-favourites'), createSection('hero','home-grown-nearby'), createSection('footer','footer')];
 
 it('has three full-width choices with accessible selection', async () => {
   const onChange = jest.fn();
@@ -24,7 +28,7 @@ it('has three full-width choices with accessible selection', async () => {
   expect(view.getByRole('tab', { name: 'Village Fresh', selected: true })).toBeTruthy();
 });
 it('keeps Everyday Fresh above the selector and separates fruit and village content', () => {
-  const parts = partitionFreshSections(DEFAULT_CONTENT.fresh.sections);
+  const parts = partitionFreshSections(legacySections);
   expect(parts.intro.at(-1)?.id).toBe('everyday-fresh');
   expect(parts.everyday.some(section => section.id === 'everyday-vegetables')).toBe(true);
   expect(parts.everyday.some(section => section.id === 'home-grown-nearby')).toBe(false);
@@ -34,7 +38,7 @@ it('keeps Everyday Fresh above the selector and separates fruit and village cont
   expect(parts.footer.every(section => section.kind === 'footer')).toBe(true);
 });
 it('respects Admin visibility and keeps reordered village content out of the shared intro', () => {
-  const sections = structuredClone(DEFAULT_CONTENT.fresh.sections);
+  const sections = structuredClone(legacySections);
   const village = sections.find(section => section.id === 'home-grown-nearby')!;
   const reordered = [village, ...sections.filter(section => section !== village)];
   expect(partitionFreshSections(reordered).intro.some(section => section.id === village.id)).toBe(false);
@@ -44,7 +48,7 @@ it('respects Admin visibility and keeps reordered village content out of the sha
 });
 
 it('uses explicit placements for new, renamed and reordered sections', () => {
-  const sections = structuredClone(DEFAULT_CONTENT.fresh.sections);
+  const sections = structuredClone(legacySections);
   const shelf = { ...sections[0], id: 'village-vegetables', title: 'Local harvest', freshPlacement: 'village' as const };
   const shared = { ...sections[0], id: 'shared-picks', freshPlacement: 'both' as const };
   const mango = { ...sections[0], id: 'mango-season', freshPlacement: 'fruits' as const };
@@ -73,4 +77,14 @@ it('counts each nearby product of a choice once and shows it under the title', a
   expect(view.getByText('12 items')).toBeTruthy();
   expect(view.getByText('1 item')).toBeTruthy();
   expect(view.getByText('0 items')).toBeTruthy();
+});
+
+it('bounds every outline to its own tab instead of translating a shared canvas', async () => {
+  const view = await render(<FreshProduceTabs value="fruits" onChange={jest.fn()} images={{ everyday: 'https://example.com/veg.png', fruits: 'https://example.com/fruits.png', village: 'https://example.com/village.png' }} />);
+  for (const [name, id] of [['Vegetables', 'everyday'], ['Fruits', 'fruits'], ['Village Fresh', 'village']]) {
+    const tab = view.getByRole('tab', { name });
+    const outline = within(tab).getByTestId(`fresh-choice-outline-${id}`);
+    expect(outline.props).toMatchObject({ minX: 0, minY: 0, vbWidth: 200, vbHeight: 96 });
+    expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ overflow: 'hidden', height: 112 });
+  }
 });

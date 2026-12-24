@@ -1,132 +1,149 @@
+/* Header at the storefront's proportions: a 1000px row, 90px tall, with the
+   brand, a two-line location, a 304px search, Sign in and a cart button. */
 .gl-commerce-header {
   position: sticky;
   top: 0;
   z-index: 50;
   background: #fff;
-  border-bottom: 1px solid #eceef2;
-  color: #18212c;
+  color: rgba(2, 6, 12, 0.75);
 }
 .gl-commerce-header-row {
-  max-width: 1920px;
+  max-width: 1000px;
   margin: auto;
   display: grid;
-  grid-template-columns: 216px 250px minmax(240px, 1fr) 98px 145px;
+  grid-template-columns: 148px 236px 304px auto 136px;
+  justify-content: space-between;
   align-items: center;
-  gap: 24px;
-  min-height: 96px;
-  padding: 0 30px;
+  min-height: 90px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e9e9eb;
 }
 .gl-header-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 96px;
-  border-right: 1px solid #eceef2;
+  gap: 8px;
+  height: 50px;
+  padding-right: 16px;
+  border-right: 1px solid #e2e2e7;
   color: #155dfc;
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -1.2px;
+  letter-spacing: -0.8px;
   text-decoration: none;
 }
 .gl-header-brand img {
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   flex-shrink: 0;
 }
 .gl-header-location {
   text-align: left;
   min-width: 0;
   cursor: pointer;
-  padding: 12px 0;
+  padding: 4px 0 4px 4px;
 }
 .gl-header-location strong {
-  display: block;
-  font-size: 17px;
-  line-height: 1.35;
-  font-weight: 700;
-  letter-spacing: -0.35px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 21px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(2, 6, 12, 0.92);
+}
+.gl-header-location.empty strong {
+  font-weight: 500;
+  color: #155dfc;
+}
+.gl-header-location strong svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 .gl-header-location > span {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  margin-top: 5px;
+  gap: 4px;
+  margin-top: 2px;
   min-width: 0;
-  color: #4a515b;
+  font-size: 13px;
+  line-height: 17px;
+  letter-spacing: -0.33px;
+  color: rgba(2, 6, 12, 0.6);
 }
 .gl-header-location > span > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.gl-header-location svg {
-  width: 15px;
-  height: 15px;
+.gl-header-location > span svg {
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
-  color: #18212c;
 }
 .gl-header-search {
   display: flex;
   align-items: center;
-  height: 54px;
+  height: 48px;
   min-width: 0;
-  border: 1px solid #ededf0;
-  border-radius: 15px;
-  background: #f7f7f9;
+  border: 1px solid #e2e2e7;
+  border-radius: 12px;
+  background: #efefef;
   transition:
     border-color 0.15s,
-    box-shadow 0.15s;
+    background 0.15s;
 }
 .gl-header-search:focus-within {
   border-color: #a9c2ff;
-  box-shadow: 0 0 0 3px #155dfc0b;
   background: #fff;
-}
-.gl-header-search button {
-  display: grid;
-  place-items: center;
-  height: 52px;
-  width: 54px;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-.gl-header-search svg {
-  width: 23px;
-  height: 23px;
 }
 .gl-header-search input {
   min-width: 0;
   width: 100%;
   height: 100%;
-  padding: 0 15px 0 0;
+  padding: 0 0 0 16px;
   border: 0;
   outline: 0;
   background: transparent;
-  font-size: 16px;
-  font-weight: 400;
-  color: #242c38;
+  font-size: 14px;
+  color: rgba(2, 6, 12, 0.92);
 }
 .gl-header-search input::placeholder {
-  color: #95969d;
+  color: rgba(2, 6, 12, 0.45);
+}
+.gl-header-search button {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  width: 46px;
+  flex-shrink: 0;
+  color: rgba(2, 6, 12, 0.6);
+  cursor: pointer;
+}
+.gl-header-search svg {
+  width: 20px;
+  height: 20px;
 }
 .gl-header-account {
   position: relative;
-  justify-self: center;
   min-width: 0;
 }
 .gl-header-account-button {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 48px;
-  min-width: 72px;
-  max-width: 110px;
-  padding: 8px 4px;
-  border-radius: 12px;
-  font-size: 19px;
-  font-weight: 500;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: rgba(2, 6, 12, 0.75);
   cursor: pointer;
 }
 .gl-header-account-button:disabled {
@@ -134,23 +151,20 @@
   cursor: wait;
 }
 .gl-header-account-button:hover {
-  background: #f7f9fd;
-}
-.gl-header-account-button.signed-in {
-  font-size: 15px;
+  background: #f5f5f7;
 }
 .gl-header-account-button svg:first-child {
   width: 22px;
   height: 22px;
   flex-shrink: 0;
 }
-.gl-header-account-button svg:last-child {
+.gl-header-account-button.signed-in svg:last-child {
   width: 12px;
   height: 12px;
   flex-shrink: 0;
 }
 .gl-account-label {
-  max-width: 65px;
+  max-width: 70px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -159,28 +173,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
-  min-height: 52px;
+  gap: 8px;
+  height: 48px;
   position: relative;
-  border-radius: 13px;
-  background: #f0f1f4;
-  color: #77808f;
-  padding: 10px 16px;
+  border-radius: 8px;
+  background: #e2e2e7;
+  color: rgba(2, 6, 12, 0.3);
+  padding: 0 14px;
   transition:
     background 0.15s,
     color 0.15s;
   text-decoration: none;
 }
 .gl-header-cart > svg {
-  width: 23px;
-  height: 23px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 .gl-header-cart strong {
   display: block;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.4px;
 }
 .gl-header-cart small {
   display: block;
@@ -345,54 +360,12 @@
   outline: 3px solid #aac4ff;
   outline-offset: 3px;
 }
-@media (min-width: 1700px) {
-  .gl-commerce-header-row {
-    grid-template-columns: 240px 290px minmax(300px, 1fr) 125px 155px;
-    gap: 32px;
-  }
-  .gl-header-brand {
-    font-size: 31px;
-  }
-  .gl-header-location strong {
-    font-size: 19px;
-  }
-  .gl-header-location > span {
-    font-size: 15px;
-  }
-}
-@media (max-width: 1250px) {
-  .gl-commerce-header-row {
-    grid-template-columns: 180px 225px minmax(200px, 1fr) 78px 128px;
-    gap: 18px;
-    padding: 0 22px;
-  }
-  .gl-header-brand {
-    font-size: 25px;
-    gap: 7px;
-  }
-  .gl-header-brand img {
-    width: 38px;
-    height: 38px;
-  }
-  .gl-header-location strong {
-    font-size: 16px;
-  }
-  .gl-header-location > span {
-    font-size: 13px;
-  }
-  .gl-header-account-button {
-    font-size: 17px;
-  }
-  .gl-header-cart {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-}
 @media (max-width: 1050px) {
   .gl-commerce-header-row {
     grid-template-columns: 46px minmax(0, 1fr) auto auto;
     grid-template-areas: 'brand location account cart' 'search search search search';
     gap: 5px 14px;
+    justify-content: stretch;
     padding: 12px 22px 14px;
     min-height: 130px;
   }
@@ -483,6 +456,9 @@
   }
   .gl-header-account-button.signed-in .gl-account-label,
   .gl-header-account-button.signed-in svg:last-child {
+    display: none;
+  }
+  .gl-header-account-button:not(.signed-in) > span {
     display: none;
   }
   .gl-header-cart {

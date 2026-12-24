@@ -81,3 +81,32 @@ visibility; inserts missing named shelves before the footer; and is idempotent.
 Published empty or custom layouts are never overwritten automatically. The
 customer uses this publication contract for both generic and seasonal festival
 destinations, so admin controls affect the production renderer.
+
+Premium Fresh / Non Veg layouts use optional `style` and `bandTheme` settings.
+`BAND_THEMES` and `BAND_THEME_NAMES` are shared by Admin and customer rendering.
+`resolveSectionStyles` is a pure, display-only resolver for one Fresh choice or
+one tab. Unknown counts remain unknown during loading. Adjacent, thin and
+repeated-theme bands downgrade to plain without changing the saved section.
+`orderSectionProducts` supplies the scoped stock filtering and stable stock order.
+
+`createPremiumSections` seeds exact manual-only headings with no products or
+images. `addMissingPremiumSections` is an explicit Admin **draft** action; it
+only adds missing IDs before the footer. It never publishes, renames an existing
+section, replaces product selections or changes existing order. The four legacy
+Fresh band IDs retain their presentation intent through `sectionDesign` until an
+explicit Admin style overrides them. Older documents still validate.
+
+The public API carries section designs outside the strict legacy document,
+allowing older installed clients to keep reading it. New clients reconstruct and
+validate the design fields. No table or migration is required.
+
+Admin preview calls the same resolver using explicit delivery-area count
+scenarios. Counts are not persisted. It cannot promise the exact inventory of an
+unknown customer's address; the app resolves its actual nearby stock. Upload a
+transparent banner designed for a dark background; no image renders as gradient,
+dots and heading only. The tiny adjustment to the teal subtitle (#E3F8F5) gives
+AA contrast against its lighter gradient endpoint.
+
+Checks: `node --test packages/home-content/premiumSections.test.mjs` and the
+premium Home content backend/customer tests. See `docs/premium-bands.md` for the
+visual preview, changed files and verification limits.

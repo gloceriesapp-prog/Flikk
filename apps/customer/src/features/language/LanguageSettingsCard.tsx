@@ -2,16 +2,15 @@ import { LocalizedText as Text } from './LocalizedText';
 import { translateUI, useLanguageRender } from './translate';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { LOCALES } from '../../../../../packages/localization/config.cjs';
 import { TranslateLanguageIcon } from '../../components/icons/TranslateLanguageIcon';
 import { useAuthStore } from '../../store/useAuthStore';
-import { LanguagePopover, type LanguageAnchor } from './LanguagePopover';
+import { LANGUAGE_OPTIONS, LanguagePopover, type LanguageAnchor } from './LanguagePopover';
 import { useLanguageStore } from './store';
 export function LanguageSettingsCard() {
   useLanguageRender();
   const locale = useLanguageStore((s) => s.locale);
   const [anchor, setAnchor] = useState<LanguageAnchor | null>(null);
-  const selected = LOCALES.find((row) => row.code === locale)!;
+  const selected = LANGUAGE_OPTIONS.find((row) => row.code === locale) ?? LANGUAGE_OPTIONS[0];
   return (
     <View className="rounded-3xl bg-white px-4 py-2">
       <Pressable

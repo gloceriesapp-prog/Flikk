@@ -28,6 +28,16 @@ it('removes out-of-stock lines only on a fresh check, then lists them until dism
   await hook.rerender({ fresh: true });
   expect(useCartStore.getState().items.map(i => i.name)).toEqual(['Milk']);
   expect(hook.result.current.removed).toEqual(['Pepsi 1L', 'Rice']);
+  expect(hook.result.current.removedItems).toMatchObject([{id:'pepsi',price:10,weight:'1 pc'},{id:'rice',price:10}]);
   await act(() => hook.result.current.dismiss());
   expect(hook.result.current.removed).toEqual([]);
+});
+
+it('retains removed product details even when the cart becomes empty', async () => {
+  useCartStore.setState({items:[item('milk','Milk')]});
+  const hook=await renderHook(()=>useRemoveOutOfStock(availability([line('milk','OUT_OF_STOCK')]),true));
+  expect(useCartStore.getState().items).toEqual([]);
+  expect(hook.result.current.removedItems[0]).toMatchObject({id:'milk',name:'Milk',price:10});
+  await act(()=>hook.result.current.dismiss());
+  expect(hook.result.current.removedItems).toEqual([]);
 });

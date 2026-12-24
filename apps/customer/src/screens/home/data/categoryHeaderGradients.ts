@@ -1,4 +1,4 @@
-import { MID_STOP, paletteForTab, UDUPI_HEADER_COLOR } from '../header-theme/homeHeaderPalette';
+import { HOME_TAB_PALETTES, MID_STOP, paletteForTab, UDUPI_HEADER_COLOR } from '../header-theme/homeHeaderPalette';
 
 // Legacy header entry points share the same solid Home palettes. Only the
 // existing regional/bakery artwork and Admin festival styling are retained.
@@ -16,7 +16,7 @@ export function gradientForTabName(
   festivalHeaderColor?: string,
 ): CategoryHeaderGradient {
   const palette = paletteForTab(name);
-  if (palette?.mid) return { colors: [palette.header, palette.mid, palette.bottom, palette.bottom], stops: [0, MID_STOP, 1, 1], bottomColor: palette.bottom };
+  if (palette?.mid) return { colors: [palette.header, palette.mid, palette.bottom, palette.bottom], stops: [0, palette === HOME_TAB_PALETTES.meat ? 0.5 : MID_STOP, 1, 1], bottomColor: palette.bottom };
   if (palette) return gradient([palette.header, palette.header, palette.bottom, palette.bottom]);
   if (festivalHeaderColor && /^#[0-9a-f]{6}$/i.test(festivalHeaderColor)) {
     return gradient([

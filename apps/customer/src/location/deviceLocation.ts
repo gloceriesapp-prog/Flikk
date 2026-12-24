@@ -33,6 +33,12 @@ export function getRecentDeviceFix(): RawFix | null {
     ? { ...recentFix } : null;
 }
 
+// Read-only live distance checks can tolerate 50 m accuracy. Recentring keeps
+// its stricter, separate 25 m / 2 second cache policy above.
+export function getLiveDeviceFix(): RawFix | null {
+  return recentFix && isUsableDeviceFix(recentFix) ? { ...recentFix } : null;
+}
+
 function nativeFix(position: Location.LocationObject | null): RawFix | null {
   return position && { latitude: position.coords.latitude, longitude: position.coords.longitude,
     accuracy: position.coords.accuracy, speed: position.coords.speed, timestamp: position.timestamp };

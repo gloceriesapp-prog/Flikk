@@ -28,7 +28,7 @@ export function CancellationNoteCard() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   return (
     <View className="gap-1.5 rounded-2xl bg-white px-4 py-4">
-      <Text className="text-[16px] font-semibold text-ink">{translateUI("ui.8d41eb41c75f01df", undefined, "Cancellation Policy")}</Text>
+      <Text className="text-[16px] font-semibold text-ink">{translateUI("cart.cancellation.heading", undefined, "Changes & cancellations")}</Text>
       <Text className="text-[14px] leading-[21px] text-ink/60 font-medium">
        {translateUI("policy.cancellation", undefined, CONSUMER_POLICY.cancellation)}</Text>
       <Pressable accessibilityRole="link" onPress={() => navigation.navigate('RefundPolicy')} className="min-h-11 justify-center">

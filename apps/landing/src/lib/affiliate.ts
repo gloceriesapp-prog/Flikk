@@ -10,7 +10,8 @@ export function normalizeCode(raw: string | undefined | null): string | null {
 }
 
 export function backendUrl(path: string): string {
-  const base = new URL(process.env.COMMERCE_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000");
+  const fallback = process.env.NODE_ENV === "production" ? "https://api.gloceries.com" : "http://localhost:4000";
+  const base = new URL(process.env.COMMERCE_API_URL?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim() || fallback);
   return new URL(path, base.origin).toString();
 }
 

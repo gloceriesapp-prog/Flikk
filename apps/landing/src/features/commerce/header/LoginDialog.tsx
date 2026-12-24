@@ -35,7 +35,7 @@ export function LoginDialog({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <div data-lenis-prevent>
+      <div>
         <button
           type="button"
           className="gl-header-login-close"

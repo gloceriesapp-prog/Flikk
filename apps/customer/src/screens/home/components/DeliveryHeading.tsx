@@ -45,7 +45,7 @@ function DeliveryEstimate({ minutes, maxMinutes, light, settled, onIntroComplete
   const color = light ? '#000000' : '#FFFFFF';
   const minuteLabel = maxMinutes && maxMinutes > minutes ? `${minutes}–${maxMinutes}` : minutes;
   const shortLabel = `in ${minuteLabel} min`;
-  const fullLabel = `In ${minuteLabel} minutes`;
+  const fullLabel = translateUI('home.delivery.justMinutesAway', { minutes: minuteLabel }, 'Just {minutes} mins away');
 
 
   useEffect(() => {
@@ -90,7 +90,7 @@ function DeliveryEstimate({ minutes, maxMinutes, light, settled, onIntroComplete
   };
 
   return (
-    <View testID="home-delivery-heading" accessible accessibilityLabel={translateUI("ui.7b88ce865e7cd665", {value1: minuteLabel}, "Delivery in {value1} minutes")}
+    <View testID="home-delivery-heading" accessible accessibilityLabel={fullLabel}
       onLayout={event => measure('available', event.nativeEvent.layout.width)} style={styles.container}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measurements}>
         <Text style={styles.text} onLayout={event => measure('brand', event.nativeEvent.layout.width)}>{translateUI("ui.2360c6072a08b4ce", undefined, "Gloceries ")}</Text>

@@ -4,13 +4,12 @@ import Animated, { FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useQueryClient, notifyManager } from '@tanstack/react-query';
-import { IconBounceLoader, LOADER_BACKGROUND } from '../../../components/loading/IconBounceLoader';
 import { ScreenImageReadinessContext } from '../../../components/loading/ScreenImageReadiness';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 
 export const HOME_DATA_WAIT_MS = 10_000;
-export const HOME_IMAGE_WAIT_MS = 2_000;
+export const HOME_IMAGE_WAIT_MS = 450;
 /** Mount the feed beneath its loading cover so requests and native images can
  * finish. Never wait for offscreen pages, prefetches or cached background refresh.
  */
@@ -60,11 +59,14 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
     setReady(true);
   }, [snapshot, scopeKey, cache]);
 
+  // "Taking longer than usual" is only for data that has not arrived. Once
+  // the queries are done, slow photos have their own cap (HOME_IMAGE_WAIT_MS)
+  // and the skeleton stays up instead of flashing the retry screen.
   useEffect(() => {
     if (ready) return;
-    const timer = setTimeout(() => setTimedOut(true), HOME_DATA_WAIT_MS);
+    const timer = setTimeout(() => { if (snapshot() > 0) setTimedOut(true); }, HOME_DATA_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [ready, attempt]);
+  }, [ready, attempt, snapshot]);
   useEffect(() => {
     if (ready) return;
     if (!laidOut || pendingQueries > 0) { imageWaitStarted.current = null; return; }
@@ -76,9 +78,8 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
       const timer = setTimeout(finish, remaining);
       return () => clearTimeout(timer);
     }
-    let second: number | undefined;
-    const first = requestAnimationFrame(() => { second = requestAnimationFrame(finish); });
-    return () => { cancelAnimationFrame(first); if (second !== undefined) cancelAnimationFrame(second); };
+    const frame = requestAnimationFrame(finish);
+    return () => cancelAnimationFrame(frame);
   }, [ready, laidOut, pendingQueries, pendingImages, finish]);
 
   const retry = () => {
@@ -90,7 +91,7 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
   return <ScreenImageReadinessContext.Provider value={register}>
     <View style={styles.root}>
       {children(ready, onLayout)}
-      {!ready && <Animated.View exiting={FadeOut.duration(160).reduceMotion(ReduceMotion.System)} testID="home-readiness-cover" style={[styles.cover, { top, backgroundColor: startup ? LOADER_BACKGROUND : '#FFFFFF' }]}>
+      {!ready && <Animated.View exiting={FadeOut.duration(90).reduceMotion(ReduceMotion.System)} testID="home-readiness-cover" style={[styles.cover, { top }]}>
         {timedOut ? <View style={styles.retry}>
           <Text className="text-center text-[18px] font-semibold text-ink">{translateCopy('Taking longer than usual')}</Text>
           <Text className="text-center text-[14px] text-ink/60">{translateCopy('Check your connection and try again.')}</Text>
@@ -100,14 +101,13 @@ export function HomeFeedReadiness({ children, top = 0, scopeKey, startup = false
           <Pressable accessibilityRole="button" onPress={() => { finished.current = true; setReady(true); }} style={{ padding: 12 }}>
             <Text className="font-semibold text-[#155DFC]">{translateCopy('Show available content')}</Text>
           </Pressable>
-        </View> : startup ? <IconBounceLoader testID="home-startup-loading" style={styles.root} label={translateCopy('Loading home products')} />
-          : <HomeTabSkeleton testID="home-tab-loading" label={translateCopy('Loading home products')} />}
+        </View> : <HomeTabSkeleton testID={startup ? 'home-startup-loading' : 'home-tab-loading'} label={translateCopy('Loading home products')} />}
       </Animated.View>}
     </View>
   </ScreenImageReadinessContext.Provider>;
 }
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  cover: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: LOADER_BACKGROUND, zIndex: 2 },
+  cover: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', zIndex: 2 },
   retry: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 24 },
 });

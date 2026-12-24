@@ -1,3 +1,4 @@
+import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
 import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
@@ -26,6 +27,8 @@ export function KajuRoyaleSection() {
       style={{ paddingTop: 23, paddingBottom: 18, marginBottom: 28 }}
     >
       <View className="mb-4 px-4">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
         <Text className="text-[25px] font-bold leading-[30px] text-[#FFD353]">
           {translateCopy('Kaju Royale')}
         </Text>
@@ -33,6 +36,9 @@ export function KajuRoyaleSection() {
           <Text className="flex-1 text-[13px] font-medium leading-[18px] text-[#F5DBDF]">
             {translateCopy('Cashew classics, handmade')}
           </Text>
+        </View>
+      </View>
+          <SectionHeadingAction />
         </View>
       </View>
         <ScrollView

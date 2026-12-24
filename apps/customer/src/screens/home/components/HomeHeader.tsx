@@ -59,9 +59,7 @@ import { translateUI, useLanguageRender } from "../../../features/language/trans
 // from a useAnimatedReaction), not this file; this component only ever
 // renders the visual header itself.
 
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { GlassView } from 'expo-glass-effect';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -158,25 +156,9 @@ export function HomeHeader({
           keep the background exactly as it already was. pointerEvents=
           "none" so it never steals a touch meant for whatever's beneath
           it. */}
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, frostedStyle]}>
-        {Platform.OS === 'android' ? (
-          // Android: expo-blur's dimezisBlurView falls back to "none" (no real
-          // blur), which left scrolled content bleeding through behind the
-          // search bar. Use a solid white backing instead — it fades in on
-          // scroll via frostedStyle, so the header reads clean + white. Per
-          // request, Android-only; iOS keeps the real blur + liquid glass.
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF' }]} />
-        ) : (
-          <>
-            {/* intensity caps at 100 — stronger blur comes from (1) the native
-                Gaussian method and (2) a second stacked pass re-blurring the
-                already-blurred output for a visibly deeper frost. */}
-            <BlurView intensity={100} tint="light" blurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
-            <BlurView intensity={100} tint="light" blurMethod="dimezisBlurView" style={StyleSheet.absoluteFill} />
-            <GlassView glassEffectStyle="regular" colorScheme="light" style={StyleSheet.absoluteFill} />
-          </>
-        )}
-      </Animated.View>
+      {/* Clean solid white backing fades in on scroll — no BlurView or
+          GlassView layers so iOS never renders intermittent frosted halos. */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, frostedStyle, { backgroundColor: '#FFFFFF' }]} />
 
       <View className="pt-safe">
         {onBack && (

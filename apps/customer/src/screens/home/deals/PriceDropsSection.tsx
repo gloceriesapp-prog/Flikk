@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../products/ProductTitleLayout';
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../products/horizontalProductLayout';
 // "Biggest Price Drops" — the price-drop row (highest
 // % / ₹ off, first 4 of the nearest-store discounted feed). Renamed from the
@@ -20,7 +21,7 @@ export function PriceDropsSection({ products, title, subtitle }: Props) {
   const offers = products.slice(0, MAX_OFFERS);
   if (offers.length === 0) return null;
   return (
-    <View className="mb-4 bg-white pt-6">
+    <ProductTitleLayout products={offers}><View className="mb-4 bg-white pt-6">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: HORIZONTAL_PRODUCT_CARD_GAP }}
         snapToInterval={cardWidth + HORIZONTAL_PRODUCT_CARD_GAP} snapToAlignment="start" decelerationRate="fast">
@@ -31,6 +32,6 @@ export function PriceDropsSection({ products, title, subtitle }: Props) {
           </View>
         ))}
       </ScrollView>
-    </View>
+    </View></ProductTitleLayout>
   );
 }

@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { withOnionBadgePreview } from '../../products/merchandisingBadge';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../../features/language/translate";
@@ -50,7 +51,7 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
   const products = withOnionBadgePreview(previewOnly ? previewProducts.slice(0, previewCount ?? maxProducts) : realProducts, title);
 
   return (
-    <View className="mb-10 pt-10">
+    <ProductTitleLayout products={products}><View className="mb-10 pt-10">
       <SectionTitle subtitle={subtitle}>{title}</SectionTitle>
 
       {products.length > 0 ? (
@@ -115,6 +116,6 @@ export function GroceryCollectionSection({ title, subtitle, groups, maxProducts 
           )}
         </View>
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

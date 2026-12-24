@@ -1,0 +1,963 @@
+{
+  "version": 1,
+  "sections": [
+    {
+      "id": "rice-atta-flours",
+      "title": "Rice, Atta & Flours",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-001",
+          "name": "Chandrika Kaje Boiled Rice",
+          "unit": "10 kg",
+          "price": 560.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-002",
+          "name": "Sona Masuri Rice",
+          "unit": "10 kg",
+          "price": 800.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-003",
+          "name": "Aashirvaad Atta",
+          "unit": "10 kg",
+          "price": 638.0,
+          "aliases": [
+            "Aashirvaad Superior MP Whole Wheat Atta"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-004",
+          "name": "Aashirvaad Atta",
+          "unit": "5 kg",
+          "price": 355.0,
+          "aliases": [
+            "Aashirvaad Superior MP Whole Wheat Atta"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-005",
+          "name": "Elite Chakki Atta",
+          "unit": "500 g",
+          "price": 38.0,
+          "aliases": [
+            "Elite Whole Wheat Chakki Atta"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-006",
+          "name": "Natural Chakki Atta",
+          "unit": "1 kg",
+          "price": 70.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-007",
+          "name": "Pattabhi Rice Flour",
+          "unit": "500 g",
+          "price": 40.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-008",
+          "name": "Kohinoor Rozana Basmati",
+          "unit": "1 kg",
+          "price": 119.0,
+          "aliases": [
+            "Kohinoor Rozana"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-009",
+          "name": "Daawat Dubar Basmati",
+          "unit": "1 kg",
+          "price": 152.0,
+          "aliases": [
+            "Daawat Dubar Basmati Rice, 1 kg Pouch"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-010",
+          "name": "Jaykisan Ragi Atta",
+          "unit": "500 g",
+          "price": 45.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-011",
+          "name": "BS Maida",
+          "unit": "500 g",
+          "price": 40.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-012",
+          "name": "BS Besan",
+          "unit": "500 g",
+          "price": 80.0,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "dals-pulses",
+      "title": "Dals & Pulses",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-013",
+          "name": "Toor Dal",
+          "unit": "1 kg",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-014",
+          "name": "Urad Dal",
+          "unit": "500 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-015",
+          "name": "Chana Dal",
+          "unit": "500 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-016",
+          "name": "Moong Dal",
+          "unit": "500 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-017",
+          "name": "Elite Soya Chunks",
+          "unit": "200 g",
+          "price": 47.0,
+          "aliases": [
+            "Elite Soya Chunks (Soyabean Chunks)"
+          ],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "rava-poha-vermicelli",
+      "title": "Rava, Poha & Vermicelli",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-018",
+          "name": "BS Idli Rava",
+          "unit": "1 kg",
+          "price": 72.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-019",
+          "name": "BS Rice Rava",
+          "unit": "500 g",
+          "price": 40.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-020",
+          "name": "Pattabhi Upma Sooji",
+          "unit": "500 g",
+          "price": 38.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-021",
+          "name": "BS Chiroti Rava",
+          "unit": "500 g",
+          "price": 34.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-022",
+          "name": "BS Avalakki",
+          "unit": "500 g",
+          "price": 65.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-023",
+          "name": "Tata Sampann Poha",
+          "unit": "500 g",
+          "price": 61.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-024",
+          "name": "Bambino Roasted Vermicelli",
+          "unit": "500 g",
+          "price": 70.0,
+          "aliases": [
+            "Bambino Roasted Vermicelli, 500 g"
+          ],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "oil-ghee",
+      "title": "Oil & Ghee",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-025",
+          "name": "Freedom Sunflower Oil",
+          "unit": "500 ml",
+          "price": 95.0,
+          "aliases": [
+            "Freedom Refined Sunflower Oil"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-026",
+          "name": "Gold Winner Sunflower Oil",
+          "unit": "1.8 l",
+          "price": 370.0,
+          "aliases": [
+            "Gold Winner Refined Sunflower Oil"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-027",
+          "name": "Patanjali Sunflower Oil",
+          "unit": "1 l",
+          "price": 175.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-028",
+          "name": "Pure Natural Sunflower Oil",
+          "unit": "500 ml",
+          "price": 120.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-029",
+          "name": "Pure Natural Coconut Oil",
+          "unit": "500 ml",
+          "price": 180.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-030",
+          "name": "Skanda Coconut Oil",
+          "unit": "1 l",
+          "price": 290.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-031",
+          "name": "GC Coconut Oil",
+          "unit": "400 ml",
+          "price": 165.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-032",
+          "name": "Groundnut Oil",
+          "unit": "1 l",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-033",
+          "name": "Nandini Pure Ghee",
+          "unit": "500 ml",
+          "price": 435.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-034",
+          "name": "Amul Cow Ghee",
+          "unit": "100 ml",
+          "price": 80.0,
+          "aliases": [
+            "Amul Cow Ghee/Tuppa, 100 ml Jar"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-035",
+          "name": "Amul Cow Ghee",
+          "unit": "200 ml",
+          "price": 145.0,
+          "aliases": [
+            "Amul Cow Ghee/Tuppa, 100 ml Jar"
+          ],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "masalas-spices",
+      "title": "Masalas & Spices",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-036",
+          "name": "Aruna Turmeric Powder",
+          "unit": null,
+          "price": null,
+          "aliases": [
+            "Aruna A-1 Turmeric Powder"
+          ],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-037",
+          "name": "MTR Chilli Powder",
+          "unit": null,
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-038",
+          "name": "Beena Kashmiri Chilli Powder",
+          "unit": "100 g",
+          "price": 120.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-039",
+          "name": "MTR Coriander Powder",
+          "unit": null,
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-040",
+          "name": "RK Sambar Powder",
+          "unit": null,
+          "price": null,
+          "aliases": [
+            "RK Superfine Sambar Powder"
+          ],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-041",
+          "name": "MTR Sambar Powder",
+          "unit": "200 g",
+          "price": 158.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-042",
+          "name": "RK Rasam Powder",
+          "unit": null,
+          "price": null,
+          "aliases": [
+            "RK Superfine Rasam Powder"
+          ],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-043",
+          "name": "MTR Bisibele Bath Masala",
+          "unit": "200 g",
+          "price": 165.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-044",
+          "name": "E Super Garam Masala",
+          "unit": "100 g",
+          "price": 60.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-045",
+          "name": "MTR Hing",
+          "unit": "100 g",
+          "price": 198.0,
+          "aliases": [
+            "MTR Hing Powder"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-046",
+          "name": "Everest Black Pepper Powder",
+          "unit": null,
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-047",
+          "name": "Elakki (Cardamom)",
+          "unit": "15 g",
+          "price": 63.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-048",
+          "name": "Whole Jeera",
+          "unit": "100 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-049",
+          "name": "Mustard Seeds",
+          "unit": "100 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-050",
+          "name": "Methi Seeds",
+          "unit": "100 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-051",
+          "name": "Byadagi Whole Chilli",
+          "unit": "250 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "fish-meat-masalas",
+      "title": "Fish & Meat Masalas",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-052",
+          "name": "Bon Fish Masala",
+          "unit": null,
+          "price": 10.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-053",
+          "name": "Eastern Fish Fry Masala",
+          "unit": "20 g",
+          "price": 10.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-054",
+          "name": "Eastern Fish Masala",
+          "unit": null,
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-055",
+          "name": "RS Fish Masala",
+          "unit": "250 g",
+          "price": 130.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-056",
+          "name": "EMUNAH Kundapura Chicken Sukka",
+          "unit": null,
+          "price": null,
+          "aliases": [
+            "EMUNAH Kundapura Chicken Sukka Masala Powder"
+          ],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-057",
+          "name": "Chandu Ghee Roast Masala",
+          "unit": "250 g",
+          "price": 200.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-058",
+          "name": "Mangalorean Ghee Roast Masala Paste",
+          "unit": "200 g",
+          "price": 120.0,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "salt-sugar-jaggery",
+      "title": "Salt, Sugar & Jaggery",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-059",
+          "name": "Tata Salt",
+          "unit": "1 kg",
+          "price": 20.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-060",
+          "name": "Annapurna Salt",
+          "unit": "1 kg",
+          "price": 25.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-061",
+          "name": "Parrys Sugar",
+          "unit": "1 kg",
+          "price": 70.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-062",
+          "name": "Barkur Bella",
+          "unit": "900 g",
+          "price": 110.0,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "cooking-essentials",
+      "title": "Cooking Essentials",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-063",
+          "name": "Bon Ginger Garlic Paste",
+          "unit": "500 g",
+          "price": 112.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-064",
+          "name": "Aruna Ginger Garlic Paste",
+          "unit": "300 g",
+          "price": 65.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-065",
+          "name": "Sarwar Coconut Milk",
+          "unit": "400 ml",
+          "price": 140.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-066",
+          "name": "Anu Kokum",
+          "unit": "200 g",
+          "price": 210.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-067",
+          "name": "Tamarind",
+          "unit": "250 g",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-068",
+          "name": "Bon White Vinegar",
+          "unit": null,
+          "price": null,
+          "aliases": [
+            "Bon Distilled White Vinegar"
+          ],
+          "needsUnitReview": true
+        },
+        {
+          "code": "KS-069",
+          "name": "Bolas Cashew",
+          "unit": "100 g",
+          "price": 149.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-070",
+          "name": "MTR Rice Idli Mix",
+          "unit": "200 g",
+          "price": 80.0,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "pickles-papad",
+      "title": "Pickles & Papad",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-071",
+          "name": "Hebbar Mango Slice Pickle",
+          "unit": "250 g",
+          "price": 80.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-072",
+          "name": "Hebbar Mix Pickle",
+          "unit": "250 g",
+          "price": 70.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-073",
+          "name": "Deethya Ambade Pickle",
+          "unit": "250 g",
+          "price": 75.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-074",
+          "name": "Deethya Karandekai Pickle",
+          "unit": "250 g",
+          "price": 75.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-075",
+          "name": "IN Lemon Pickle",
+          "unit": "300 g",
+          "price": 55.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-076",
+          "name": "Sri Laxmi Plain Papad",
+          "unit": null,
+          "price": 37.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-077",
+          "name": "Halasina Happala",
+          "unit": null,
+          "price": 100.0,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "breakfast-spreads",
+      "title": "Breakfast & Spreads",
+      "department": "Kitchen Staples",
+      "items": [
+        {
+          "code": "KS-078",
+          "name": "Maggi Tomato Ketchup",
+          "unit": "190 g",
+          "price": 70.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-079",
+          "name": "Kissan Mixed Fruit Jam",
+          "unit": "700 g",
+          "price": 250.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-080",
+          "name": "Dabur Honey",
+          "unit": "500 g",
+          "price": 240.0,
+          "aliases": [
+            "Dabur Honey Brand with No Sugar Adulteration, 500 gm"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-081",
+          "name": "Quaker Oats",
+          "unit": "850 g",
+          "price": 170.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-082",
+          "name": "Maggi 2-Min Masala Noodles",
+          "unit": "280 g",
+          "price": 57.0,
+          "aliases": [
+            "Maggi 2-Minute Noodles"
+          ],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "dairy-eggs",
+      "title": "Dairy & Eggs",
+      "department": "Fresh",
+      "items": [
+        {
+          "code": "KS-083",
+          "name": "Nandini Toned Milk",
+          "unit": "500 ml",
+          "price": null,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-084",
+          "name": "Hatsun Curd",
+          "unit": "500 g",
+          "price": 39.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-085",
+          "name": "Milky Mist Curd",
+          "unit": "400 g",
+          "price": 45.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-086",
+          "name": "Hatsun Curd",
+          "unit": "1 kg",
+          "price": 130.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-087",
+          "name": "White Eggs",
+          "unit": "1 pc",
+          "price": 8.5,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-088",
+          "name": "Nati Eggs",
+          "unit": "1 pc",
+          "price": 12.0,
+          "aliases": [
+            "Nati Eggs (Country eggs)"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-089",
+          "name": "Amul Butter",
+          "unit": "50 g",
+          "price": 35.0,
+          "aliases": [
+            "Amul Butter 50g",
+            "Amul Butter, 50g"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-090",
+          "name": "Amul Malai Paneer",
+          "unit": "200 g",
+          "price": 95.0,
+          "aliases": [
+            "Amul Fresh Malai Paneer, 200 g"
+          ],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "title": "Bakery",
+      "department": "Fresh",
+      "items": [
+        {
+          "code": "KS-091",
+          "name": "Nandini Sandwich Bread",
+          "unit": null,
+          "price": 55.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-092",
+          "name": "Narans Milk Bread",
+          "unit": null,
+          "price": 50.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-093",
+          "name": "Narans Brown Bread",
+          "unit": null,
+          "price": 55.0,
+          "aliases": [],
+          "needsUnitReview": false
+        }
+      ]
+    },
+    {
+      "id": "tea-coffee-health-drinks",
+      "title": "Tea, Coffee & Health Drinks",
+      "department": "Snacks & Drinks",
+      "items": [
+        {
+          "code": "KS-094",
+          "name": "3 Roses Dust Tea",
+          "unit": "250 g",
+          "price": 225.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-095",
+          "name": "Taj Mahal Tea",
+          "unit": "250 g",
+          "price": 210.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-096",
+          "name": "Pai Mark Tea",
+          "unit": "250 g",
+          "price": 85.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-097",
+          "name": "Tata Tea Agni",
+          "unit": "100 g",
+          "price": 40.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-098",
+          "name": "BRU Instant Coffee",
+          "unit": "50 g",
+          "price": 120.0,
+          "aliases": [
+            "BRU Instant Coffee Powder"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-099",
+          "name": "BRU Super Strong",
+          "unit": "200 g",
+          "price": 225.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-100",
+          "name": "Cothas Coffee Extra Strong",
+          "unit": null,
+          "price": 146.0,
+          "aliases": [],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-101",
+          "name": "Boost",
+          "unit": "500 g",
+          "price": 235.0,
+          "aliases": [
+            "Boost Chocolate Health Drink"
+          ],
+          "needsUnitReview": false
+        },
+        {
+          "code": "KS-102",
+          "name": "Horlicks",
+          "unit": "500 g",
+          "price": 264.0,
+          "aliases": [
+            "Horlicks Classic Malt Health Drink"
+          ],
+          "needsUnitReview": false
+        }
+      ]
+    }
+  ]
+}

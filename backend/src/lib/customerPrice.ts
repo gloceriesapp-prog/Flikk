@@ -55,6 +55,12 @@ function customerProduct<T extends PricedProduct>(product: T): T {
     return { ...option, ...(option.is_available === undefined ? {} : { is_available: option.is_available !== false && option.stock_quantity !== 0 }), customer_prices };
   });
   delete shown.waive_commission;
+  // Strip admin/review-only fields that customer apps never read (keeps
+  // responses leaner and avoids leaking pending partner edits).
+  delete shown.pending_changes;
+  delete shown.pending_changes_at;
+  delete shown.rejection_reason;
+  delete shown.submitted_by;
   return shown as T;
 }
 

@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 import { ScrollView, View , useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -31,7 +32,7 @@ export function FestivalProductRow({ collection, limit = 6, layout = 'horizontal
     </View>
   ));
   return (
-    <View className="pt-8">
+    <ProductTitleLayout products={products}><View className="pt-8">
       <SectionTitle>{title}</SectionTitle>
       {products.length > 0 ? (
         <>
@@ -51,6 +52,6 @@ export function FestivalProductRow({ collection, limit = 6, layout = 'horizontal
       ) : (
         <ContentState hasLocation={hasLocation} isLoading={isLoading} isError={isError} retry={retry} emptyMessage={collection === 'festival-offers' ? 'No festival offers listed yet.' : 'Not listed nearby yet.'} />
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

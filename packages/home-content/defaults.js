@@ -1,3 +1,4 @@
+import { createPremiumSections } from './premiumSections.js';
 import { createSection, createItem, createSelection as selection } from './model.js';
 import { createFestivalSections } from './festival.js';
 
@@ -16,27 +17,18 @@ const item = (id, title, includes, backgroundColor = '#EEF4E5') => ({
   backgroundColor,
   selection: { ...selection(), includeTerms: terms(includes) },
 });
-const produceExclusions = terms(
-  'powder,paste,sauce,ketchup,pickle,chips,juice,biscuit,cookie,bread,cake,oil,dried,dehydrated,seed',
-);
 const vegetables =
   'onion,tomato,potato,brinjal,eggplant,carrot,beans,peas,cauliflower,cabbage,capsicum,okra,bhindi,gourd,beetroot';
 const fruits =
   'banana,apple,orange,mango,grapes,papaya,pineapple,watermelon,pomegranate,guava,pear,lemon,lime';
-const greens = 'spinach,palak,lettuce,amaranth,methi,fenugreek leaves,leafy greens,soppu';
 const herbs = 'coriander,cilantro,mint,pudina,curry leaves,basil,parsley,dill,rosemary,thyme';
 const regional =
   'snack,chips,murukku,chakli,chakkuli,kodubale,namkeen,mixture,sev,chivda,sweet,mithai,laddu,laddoo,barfi,burfi,halwa,mysore pak,peda,chikki,pickle,achar,masala,spice,jaggery,coconut oil,rice,atta,dal,juice,kokum,kashaya';
-const imageBase = 'https://cdnfpaolzkpqetmmpyzh.supabase.co/storage/v1/object/public/Images/';
+const imageBase = 'https://xzaldrqsrvwmxntgrvgc.supabase.co/storage/v1/object/public/Images/';
 const footer = () =>
   section('footer', 'brand-footer', 'Gloceries', '', {
     subtitle: 'Made with ♥ in Udupi (Tulunadu), India',
   });
-const freshSection = (id, title, includes, overrides = {}) => {
-  const s = section('products', id, title, includes, overrides);
-  s.selection.excludeTerms = produceExclusions;
-  return s;
-};
 export const DEFAULT_CONTENT = {
   grocery: {
     schemaVersion: 1,
@@ -114,62 +106,7 @@ export const DEFAULT_CONTENT = {
     schemaVersion: 1,
     tabTitle: 'Fruit & Veg',
     enabled: true,
-    sections: [
-      freshSection(
-        'everyday-fresh',
-        'Everyday Fresh',
-        'onion,tomato,potato,banana,lemon,coriander',
-      ),
-      section('categories', 'shop-fresh', 'Shop Fresh', '', {
-        layout: 'grid',
-        limit: 6,
-        items: [
-          item('vegetables', 'Vegetables', vegetables),
-          item('fruits', 'Fruits', fruits, '#FFF2DD'),
-          item('leafy-greens', 'Leafy Greens', greens),
-          item('herbs', 'Herbs', herbs, '#E9F3EE'),
-          item(
-            'exotic-produce',
-            'Exotic Produce',
-            'broccoli,zucchini,avocado,asparagus,cherry tomatoes,dragon fruit,kiwi,blueberry,strawberry,mushroom',
-            '#F0EBF7',
-          ),
-          item('fresh-cuts', 'Fresh Cuts', 'cut,chopped,peeled,sliced,diced', '#F8EAE0'),
-        ].map((i) => ({ ...i, selection: { ...i.selection, excludeTerms: produceExclusions } })),
-      }),
-      freshSection('everyday-vegetables', 'Everyday vegetables', vegetables, {
-        layout: 'grid',
-        limit: 6,
-        buttonEnabled: true,
-      }),
-      freshSection('fruit-favourites', 'Fruit favourites', fruits, {
-        layout: 'grid',
-        limit: 6,
-        buttonEnabled: true,
-      }),
-      section('hero', 'home-grown-nearby', 'Your Neighbourhood\nHarvest', '', {
-        backgroundColor: '#E2E9CE',
-        imageUrl: imageBase + 'fresh1.png',
-        imageAspectRatio: 1,
-        imageFade: true,
-        limit: 4,
-        buttonEnabled: true,
-        buttonLabel: 'Explore local produce',
-        selection: { ...selection(), mode: 'manual' },
-      }),
-      section(
-        'stores',
-        'fresh-nearby-shops',
-        'Fresh From Nearby Shops',
-        vegetables + ',' + fruits + ',' + herbs + ',' + greens,
-        { limit: 4, buttonEnabled: true, buttonLabel: 'View store' },
-      ),
-      freshSection('seasonal-picks', 'Seasonal picks', '', {
-        selection: { ...selection(), mode: 'manual' },
-      }),
-      freshSection('greens-and-herbs', 'Greens & herbs', greens + ',' + herbs),
-      footer(),
-    ],
+    sections: [...createPremiumSections('fresh'), footer()],
   },
   regional: {
     schemaVersion: 1,
@@ -266,11 +203,7 @@ export const DEFAULT_CONTENT = {
     schemaVersion: 1,
     tabTitle: 'Meat',
     enabled: true,
-    sections: [
-      section('products', 'fresh-meat', 'Fresh meat & fish', 'chicken,mutton,fish,prawn,egg,meat'),
-      section('stores', 'meat-shops', 'From nearby shops', 'chicken,mutton,fish,prawn,egg,meat'),
-      footer(),
-    ],
+    sections: [...createPremiumSections('meat'), footer()],
   },
 };
 DEFAULT_CONTENT.regional.sections.find((s) => s.id === 'coconut-oil').selection.excludeTerms =

@@ -1,3 +1,5 @@
+import { headerBannerBackground } from '../../header-theme/homeHeaderPalette';
+import { useBannerImageLayout } from '../../../../components/media/useBannerImageLayout';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -5,7 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { AppImage } from '../../../../components/AppImage';
 
 export const UDUPI_WELCOME_IMAGE = 'https://images.gloceries.com/banners/ca0cdb9c-4682-4fd8-90c2-c93ab7f8e2ac.webp';
-const BASE_COLOR = '#700713';
+const BASE_COLOR = headerBannerBackground({ name: 'Udupi', contentKey: 'regional' });
 const IMAGE_RATIO = 1672 / 941;
 const EDGE_WIDTH = 400;
 const EDGE_HEIGHT = 14;
@@ -31,20 +33,22 @@ export function UdupiWelcomeBanner({ imageUrl }: { imageUrl?: string }) {
 
 function UdupiWelcomeArtwork({ uri }: { uri: string }) {
   const [failed, setFailed] = useState(false);
+  const { aspectRatio, onLoad } = useBannerImageLayout(failed ? 'asset:udupi-placeholder' : uri, IMAGE_RATIO);
   return (
     <View testID="udupi-welcome-banner" className="w-full bg-white">
       <View style={{ backgroundColor: BASE_COLOR }}>
-        <View style={{ width: '100%', aspectRatio: IMAGE_RATIO }}>
+        <View style={{ width: '100%', aspectRatio, overflow: 'hidden' }}>
           <AppImage
             source={failed ? require('../../../../../assets/illustrations/Village-section.webp') : { uri }}
             onError={() => setFailed(true)}
+            onLoad={onLoad}
             style={{ width: '100%', height: '100%' }}
             resizeMode="contain"
             priority="high"
             transition={0}
             accessible={false}
           />
-          <LinearGradient pointerEvents="none" colors={['#70071300', BASE_COLOR]}
+          <LinearGradient pointerEvents="none" colors={[`${BASE_COLOR}00`, BASE_COLOR]}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 24 }} />
         </View>
         <View style={{ height: 10 }} />

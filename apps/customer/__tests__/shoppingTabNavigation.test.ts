@@ -1,7 +1,7 @@
 import { StackRouter } from '@react-navigation/routers';
 import { shoppingTabAction, type ShoppingTabRoute } from '../src/navigation/home/shoppingTabAction';
 
-const routeNames: ShoppingTabRoute[] = ['Home', 'Store', 'Categories', 'Reorder', 'PreOrder'];
+const routeNames: ShoppingTabRoute[] = ['Home', 'Store', 'Categories', 'Reorder', 'PreOrder', 'Purchase'];
 const options = { routeNames, routeParamList: {}, routeGetIdList: {} };
 
 it('keeps repeated bottom-tab switches bounded and preserves the original Home route', () => {
@@ -9,7 +9,7 @@ it('keeps repeated bottom-tab switches bounded and preserves the original Home r
   let state = router.getInitialState(options);
   const homeKey = state.routes[0]!.key;
   for (let cycle = 0; cycle < 20; cycle++) {
-    for (const name of ['Store', 'Home', 'Categories', 'Home', 'Reorder', 'Home', 'PreOrder', 'Home'] as const) {
+    for (const name of ['Store', 'Home', 'Categories', 'Home', 'Reorder', 'Home', 'PreOrder', 'Home', 'Purchase', 'Home'] as const) {
       const action = shoppingTabAction(state, name);
       if (action) {
         const next = router.getStateForAction(state, action, options);

@@ -77,7 +77,7 @@ export function RotatingSearchHint() {
       importantForAccessibility="no-hide-descendants"
     >
       <Text className="text-base font-medium text-ink/55" style={{ lineHeight: LINE_HEIGHT, includeFontPadding: false }}>{translateUI("ui.49c266baaaa70981", undefined, "Search")}</Text>
-      <View className="flex-1" style={{ height: itemHeight, overflow: 'hidden' }}>
+      <View collapsable={false} className="flex-1" style={{ height: itemHeight, overflow: 'hidden' }}>
         <Animated.View style={animatedStyle}>
           {LOOP_HINTS.map((hint, index) => (
             <Text

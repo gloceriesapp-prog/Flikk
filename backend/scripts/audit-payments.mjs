@@ -1,6 +1,6 @@
 // Runtime-only credentials (asm-exec); aggregate/schema queries, never row data.
 import { execFileSync } from 'node:child_process';
-const expected=process.env.EXPECTED_SUPABASE_PROJECT||'cdnfpaolzkpqetmmpyzh';
+const expected=process.env.EXPECTED_SUPABASE_PROJECT||'xzaldrqsrvwmxntgrvgc';
 try {
  const connection=new URL(process.env.DATABASE_URL||'');
  if (!['postgresql:','postgres:'].includes(connection.protocol) || ![connection.hostname,decodeURIComponent(connection.username)].some(value=>value.includes(expected))) throw new Error('target');

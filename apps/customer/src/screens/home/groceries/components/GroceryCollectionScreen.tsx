@@ -39,7 +39,7 @@ export function GroceryCollectionScreen({ title, groups, previewProducts = [] }:
           numColumns={2}
           keyExtractor={(product) => product.id}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32 }}
-          renderItem={({ item }) => <View className="flex-1 px-1 pb-6"><GroceryProductTile product={item} previewOnly={previewOnly} /></View>}
+          renderItem={({ item }) => <View className="flex-1 px-1 pb-6"><GroceryProductTile product={item} previewOnly={previewOnly} imageAction="add" /></View>}
         />
       ) : (
         <View className="flex-1 items-center justify-center gap-4 px-6">

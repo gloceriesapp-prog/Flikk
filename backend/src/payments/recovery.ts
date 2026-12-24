@@ -2,7 +2,8 @@ import type { Response, NextFunction } from 'express';
 import type { AuthedRequest } from '../middleware/auth.js';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
-import { checkoutReceipt, createProviderOrder as createRazorpayOrder, findProviderOrder, getProviderOrder, getOrderPayments, toPaise, type RazorpayOrder } from './razorpayClient.js';
+import { captureProviderPayment, checkoutReceipt, createProviderOrder as createRazorpayOrder, findProviderOrder, getProviderOrder, getProviderPayment, getOrderPayments, toPaise, type RazorpayOrder, type RazorpayPayment } from './razorpayClient.js';
+import { logger } from '../lib/logger.js';
 import { settleCheckoutPayment } from './settleCheckoutPayment.js';
 import type { OrderIdBody } from './types.js';
 import { isValidUpiIntentUrl } from './upiIntentUrl.js';
@@ -77,7 +78,41 @@ export async function ensureProviderOrder(target: Target, customerId: string): P
   const order = checkProviderOrder(target, await createRazorpayOrder({ receipt: checkoutReceipt(target.id), amountPaise: toPaise(claim.total), notes }), claim.total);
   return attachProviderOrder(target, order, claim.total);
 }
-export interface ReconciledPayment { state: 'paid' | 'cancelled' | 'pending' | 'unpaid'; canResumeUpiIntent: boolean; }
+export interface ReconciledPayment { state: 'paid' | 'cancelled' | 'pending' | 'unpaid'; canResumeUpiIntent: boolean; lastAttemptFailed?: boolean; }
+
+// Capture safety net. Dashboard auto-capture normally captures within 12
+// minutes; if it did not (setting changed, provider delay), capture the ONE
+// authorized payment ourselves, but only while the checkout can still settle:
+// unpaid, not rejected, every leg placed and more than a minute left. Two
+// authorized payments are never both captured (that would charge twice);
+// Razorpay auto-refunds uncaptured ones. A capture racing expiry is still
+// safe: settle_checkout_payment rejects it and the refund path takes over.
+const CAPTURE_MARGIN_MS = 60_000;
+async function stillPayable(target: Target, now = Date.now()): Promise<boolean> {
+  const [record, legs] = await Promise.all([
+    supabase.from(target.table).select('checkout_payment_rejected,provider_payment_id').eq('id', target.id).maybeSingle(),
+    supabase.from('orders').select('status,payment_method,reservation_expires_at').eq(target.kind === 'trip' ? 'trip_id' : 'id', target.id),
+  ]);
+  if (record.error) throw record.error;
+  if (legs.error) throw legs.error;
+  const rows = (legs.data ?? []) as { status: string; payment_method: string; reservation_expires_at: string }[];
+  return !!record.data && !record.data.checkout_payment_rejected && !record.data.provider_payment_id && rows.length > 0
+    && rows.every(leg => leg.status === 'placed' && leg.payment_method === 'online' && Date.parse(leg.reservation_expires_at) > now + CAPTURE_MARGIN_MS);
+}
+async function captureIfPayable(target: Target, payments: RazorpayPayment[]): Promise<void> {
+  const authorized = payments.filter(payment => payment.status === 'authorized' && payment.captured !== true);
+  if (authorized.length !== 1 || payments.some(payment => payment.captured === true) || !(await stillPayable(target))) return;
+  const payment = authorized[0]!;
+  let after: RazorpayPayment;
+  try { after = await captureProviderPayment(payment.id, payment.amount); }
+  // A parallel capture (auto-capture or another reconciler) wins: read the truth.
+  catch { after = await getProviderPayment(payment.id); }
+  if (after.id !== payment.id || after.order_id !== payment.order_id || after.amount !== payment.amount || after.currency !== 'INR') return;
+  if (after.status === 'captured' && after.captured === true)
+    logger.warn({ paymentId: payment.id }, 'Captured an authorized payment that auto-capture had not; check Razorpay capture settings');
+  payment.status = after.status;
+  payment.captured = after.captured;
+}
 // The same provider snapshot determines status and whether reopening the SAME
 // created UPI instruction is safe. This adds no second provider read per lease.
 export async function reconcileProviderSnapshot(target: Target, providerOrderId: string, total: number, openIsPending = true): Promise<ReconciledPayment> {
@@ -93,6 +128,7 @@ export async function reconcileProviderSnapshot(target: Target, providerOrderId:
     if (payment.order_id !== providerOrderId || payment.currency !== 'INR' || payment.amount !== toPaise(total))
       throw new AppError(409, 'PAYMENT_REVIEW_REQUIRED', 'Payment amount or order could not be verified. Contact support.');
   }
+  await captureIfPayable(target, payments);
   const captured = payments.filter(payment => payment.status === 'captured' && payment.captured === true);
   let accepted = false;
   for (const payment of captured) {
@@ -108,7 +144,11 @@ export async function reconcileProviderSnapshot(target: Target, providerOrderId:
   const canResumeUpiIntent = pending && session.upi_state === 'ready'
     && activePayment?.status === 'created' && activePayment.captured === false && activePayment.id === session.upi_payment_id
     && isValidUpiIntentUrl(session.upi_link, toPaise(total));
-  return { state: pending ? 'pending' : 'unpaid', canResumeUpiIntent };
+  // The newest attempt failed and nothing else is open: the customer can be
+  // told at once to retry, instead of waiting for polling to time out.
+  const newest = [...payments].sort((a, b) => (b.created_at ?? 0) - (a.created_at ?? 0))[0];
+  const lastAttemptFailed = !pending && newest?.status === 'failed';
+  return { state: pending ? 'pending' : 'unpaid', canResumeUpiIntent, ...(lastAttemptFailed ? { lastAttemptFailed } : {}) };
 }
 export async function reconcileProvider(target: Target, providerOrderId: string, total: number, openIsPending = true) {
   return (await reconcileProviderSnapshot(target, providerOrderId, total, openIsPending)).state;
@@ -144,6 +184,9 @@ export async function getPaymentRecovery(req: AuthedRequest, res: Response, next
     let state = record.checkout_payment_rejected || record.status === 'cancelled' || record.status === 'failed' ? 'cancelled'
       : record.provider_payment_id || await paysOnDelivery(target, record) ? 'paid' : 'unpaid';
     let canResumeUpiIntent = false;
+    // New attempt failed and nothing is open: newer apps offer retry at once.
+    // A separate flag, not a new state, so installed older apps keep working.
+    let lastAttemptFailed = false;
     if (!record.provider_payment_id && state !== 'paid') {
       if (session) {
         const { data: lease, error: leaseError } = await supabase.rpc('claim_payment_reconciliation', { p_kind: target.kind, p_target_id: target.id });
@@ -153,17 +196,23 @@ export async function getPaymentRecovery(req: AuthedRequest, res: Response, next
           if (providerId) {
             const snapshot = await reconcileProviderSnapshot(target, providerId, record.total);
             state = snapshot.state; canResumeUpiIntent = snapshot.canResumeUpiIntent;
+            lastAttemptFailed = snapshot.lastAttemptFailed === true;
           } else state = 'reconciling';
-          await saveSession(target, { reconcile_state: state, upi_resume_allowed: canResumeUpiIntent,
+          await saveSession(target, { reconcile_state: lastAttemptFailed && state === 'unpaid' ? 'failed' : state, upi_resume_allowed: canResumeUpiIntent,
             upi_resume_verified_at: new Date().toISOString() });
         } else {
-          state = lease.state;
+          // reconcile_state 'failed' is the cached form of unpaid + lastAttemptFailed.
+          lastAttemptFailed = lease.state === 'failed';
+          state = lastAttemptFailed ? 'unpaid' : lease.state;
           canResumeUpiIntent = canResumeCachedUpiIntent(session, record.total);
         }
       } else {
         // A session is required to identify the provider; legacy rows require support.
         const provider = await recoverProviderOrder(target, record.total);
-        if (provider) state = await reconcileProvider(target, provider.id, record.total);
+        if (provider) {
+          const snapshot = await reconcileProviderSnapshot(target, provider.id, record.total);
+          state = snapshot.state; lastAttemptFailed = snapshot.lastAttemptFailed === true;
+        }
       }
       if (state !== 'paid' && (record.checkout_payment_rejected || record.status === 'cancelled' || record.status === 'failed')) state = 'cancelled';
     }
@@ -178,7 +227,8 @@ export async function getPaymentRecovery(req: AuthedRequest, res: Response, next
     res.setHeader('Cache-Control', 'no-store');
     canResumeUpiIntent = canResumeUpiIntent && state === 'pending' && current.status === 'placed'
       && Number.isFinite(Date.parse(current.reservation_expires_at)) && Date.parse(current.reservation_expires_at) > Date.now();
-    res.json({ target: target.target, state, record: current, canResumeUpiIntent });
+    res.json({ target: target.target, state, record: current, canResumeUpiIntent,
+      ...(lastAttemptFailed && state === 'unpaid' ? { lastAttemptFailed: true } : {}) });
   } catch (error) { next(error); }
 }
 export async function getPendingPayments(req: AuthedRequest, res: Response, next: NextFunction) {

@@ -95,7 +95,7 @@ authRouter.post('/otp/partner-check', authBudget('partner-check'), async (req, r
 
 const verifyOtpHandler: RequestHandler = async (req, res, next) => {
   try {
-    const { phone, code, app } = req.body as { phone?: string; code?: string; app?: string };
+    const { phone, code, app, affiliateCode, affiliateSource } = req.body as { phone?: string; code?: string; app?: string; affiliateCode?: unknown; affiliateSource?: unknown };
     if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new AppError(400, 'INVALID_OTP', 'phone and code are required.');
     const canonical = normalizePhone(phone);
     if (!(await checkLoginOtp(canonical, code))) throw new AppError(401, 'OTP_INVALID', 'Invalid or expired code.');
@@ -130,7 +130,7 @@ const verifyOtpHandler: RequestHandler = async (req, res, next) => {
         .single();
       userRow = created;
       // A brand-new customer may have come from an affiliate link; never blocks sign-in.
-      if (created && (want ?? 'customer') === 'customer') await attributeAffiliateSignup(userId, canonical);
+      if (created && (want ?? 'customer') === 'customer') await attributeAffiliateSignup(userId, canonical, { code: affiliateCode, source: affiliateSource });
     }
     if (app === 'partner_dashboard' && userRow?.role !== 'store_owner') throw partnerDashboardDenied();
     // Failed sign-in/role checks leave the code available for a valid retry.

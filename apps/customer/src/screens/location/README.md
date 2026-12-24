@@ -69,6 +69,16 @@ are embedded identifiers; package/certificate and API restrictions protect them.
   The cache contains native readings rather than filtered display anchors.
   Explicit recentering reanchors the blue dot and delivery pin together,
   preferring a newer precise watch reading over an older acquisition result.
+- The live device dot stays visible while GPS follow is active, with a white
+  border and one accuracy circle whose radius uses reported metres. The black
+  delivery pin remains separate. A provider that stops reporting loses its
+  live dot after 15 seconds.
+- Device-mode Home/Store browsing watches foreground movement with a 15-second,
+  25-metre native watch. A move of at least 50 metres (and twice the reported
+  uncertainty) refreshes coordinates and reverse-geocoded header text together.
+  Backgrounding stops the watch; resume requests a fresh fix. Manual and saved
+  delivery addresses remain fixed. Late geocoder/account results cannot replace
+  a newly chosen address, and jitter does not repeatedly reset the catalogue.
 - Request gates discard stale reverse-geocoding results after a newer map
   movement. Nearby repeated camera settles reuse in-flight address lookups.
   Dragging or searching stops GPS follow; newer readings cannot overwrite a
@@ -159,3 +169,22 @@ with an 8 dp gap. Layout updates allow both growth and shrinkage. The callout
 anchors by its bottom edge just above the pin, so translated or wrapped copy
 does not change that gap. The pulse respects reduced motion and stops when the
 screen is unfocused or the app is backgrounded.
+
+### Header delivery-location selector
+
+`SelectLocationScreen` is presented as a transparent modal over the current
+screen. `selection/LocationSelectionSheet` owns the safe-area sheet layout;
+`LocationSelectionActions` owns the three address action tiles. The controller
+keeps debounced place search, GPS acquisition and saved-address navigation.
+Saved addresses still open the existing map confirmation flow before applying
+the delivery pin. Distance labels appear only with a real device fix.
+
+Share and Request open the native share sheet only after an explicit tap.
+`selection/shareAddress` includes address text and coordinates, excluding
+recipient names and phones. Request sends a plain request message through the
+user-selected app; it does not claim an in-app address inbox or automatic import.
+
+Address sheets use the native stack's transparent-modal route as their only
+presentation layer. Do not wrap these routes in another React Native `Modal`:
+nested modal dismissal can retain a native surface that intercepts all touches.
+The sheet renders no touch surface when its route is unfocused.

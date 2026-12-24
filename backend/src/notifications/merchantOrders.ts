@@ -2,7 +2,7 @@ import { supabase } from '../db/supabase.js';
 import { ORDER_PUSH } from '../lib/pushNotifications.js';
 import { formatDeliveryWindow } from '../lib/preorders.js';
 
-type AlertKind = 'new' | 'store_open' | 'slot_reminder';
+type AlertKind = 'new' | 'store_open' | 'slot_reminder' | 'accept_reminder';
 // kind/store_open/deliver_* come from claim_merchant_order_push (migration
 // 20261208140000); absent on an older database, the alert rings as before.
 type Job = { id: string; order_id: string; user_id: string; lease_token: string; attempts: number; ticket_id: string | null; token: string | null; amount: number;
@@ -30,6 +30,9 @@ export function merchantAlert(job: Pick<Job, 'kind' | 'store_open' | 'deliver_fr
   const loud = { sound: 'default', ...ORDER_PUSH };
   if (job.kind === 'slot_reminder') {
     return { title: 'Pack scheduled order', body: slot ? `Delivery ${slot}. Pack it now so the rider can pick it up.` : 'A scheduled order is due soon. Pack it now.', ...loud };
+  }
+  if (job.kind === 'accept_reminder') {
+    return { title: 'Order still waiting', body: 'Accept it now. It will be cancelled in a few minutes if nobody answers.', ...loud };
   }
   if (job.kind === 'store_open') {
     return { title: 'Scheduled order waiting', body: slot ? `Accept it now for delivery ${slot}.` : 'Accept the scheduled order now.', ...loud };
@@ -117,6 +120,16 @@ export async function runMerchantOrderReceipts() {
     else await finish(job, 'receipt_pending', null, 'Receipt unavailable');
   }
   return { more: jobs.length === 50 };
+}
+
+// Unanswered orders with 5 minutes of the accept window left get one more
+// alert (migration 20261222090000). Before that migration the function does
+// not exist yet; skip quietly instead of failing every poll.
+export async function enqueueAcceptReminders() {
+  const { data, error } = await supabase.rpc('enqueue_accept_reminders', { p_limit: 100 });
+  if (error?.code === 'PGRST202') return { more: false };
+  if (error) throw error;
+  return { more: data === 100 };
 }
 
 // Accepted scheduled orders due within the hour get a reminder alert.

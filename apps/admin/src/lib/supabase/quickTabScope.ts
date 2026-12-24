@@ -5,11 +5,16 @@ export let slotDeliveryColumn = true;
 // False once Postgres reports the contact-shadow columns missing (migration
 // 20261212090000 not applied yet): the product list still loads, without them.
 export let shadowColumns = true;
+export let customerVisibilityColumn = true;
 
 export async function withQuickTabScope<T extends { error: DatabaseError | null }>(
   read: (scoped: boolean) => PromiseLike<T>,
 ) {
   let result = await read(true);
+  if (result.error?.code === '42703' && /\bcustomer_visible\b/.test(result.error.message)) {
+    customerVisibilityColumn = false;
+    result = await read(true);
+  }
   // Fish delivery type (migration 20261207120000) may not be applied yet:
   // read without it rather than failing the whole product list.
   if (result.error?.code === '42703' && /\bslot_delivery\b/.test(result.error.message)) {

@@ -1,6 +1,6 @@
 import { LocalizedText as Text } from "../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../features/language/translate";
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,8 +20,9 @@ export function LocationPermissionScreen({ navigation }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const requesting = useRef(false);
+  const autoRequested = useRef(false);
 
-  async function handleAllow() {
+  const handleAllow = useCallback(async () => {
     if (requesting.current) return;
     requesting.current = true;
     setError(null);
@@ -30,7 +31,7 @@ export function LocationPermissionScreen({ navigation }: Props) {
       const granted = await requestLocationPermission();
       if (!navigation.isFocused()) return;
       if (!granted) {
-        navigation.replace('LocationSearch');
+        navigation.replace('LocationSearch', { skipPermissionPrompt: true });
         return;
       }
       const coords = await getCurrentCoordinates();
@@ -42,7 +43,13 @@ export function LocationPermissionScreen({ navigation }: Props) {
       requesting.current = false;
       if (navigation.isFocused()) setLoading(false);
     }
-  }
+  }, [navigation]);
+
+  useEffect(() => {
+    if (autoRequested.current) return;
+    autoRequested.current = true;
+    void handleAllow();
+  }, [handleAllow]);
 
   return (
     <View className="flex-1 bg-white pt-safe">

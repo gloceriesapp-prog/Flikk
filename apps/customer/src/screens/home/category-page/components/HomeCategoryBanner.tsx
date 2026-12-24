@@ -1,7 +1,7 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useBannerImageLayout } from '../../../../components/media/useBannerImageLayout';
+import { StyleSheet, View } from 'react-native';
 import { useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppImage } from '../../../../components/AppImage';
 import { storageUrl } from '../../../../utils/storageUrl';
 
@@ -41,19 +41,21 @@ export function HomeCategoryBanner({
   bottomEdge?: keyof typeof bannerEdges | 'straight';
 }) {
   const [failedUri, setFailedUri] = useState<string>();
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const source = imageUri && imageUri !== failedUri ? { uri: imageUri } : imageAsset ?? { uri: fallbackImageUri };
+  const sourceKey = typeof source === 'number' ? `asset:${source}` : source.uri;
+  const { aspectRatio, onLoad } = useBannerImageLayout(sourceKey, 16 / 7);
   const edge = bottomEdge && bottomEdge !== 'straight' ? bannerEdges[bottomEdge] : undefined;
   return (
     <View className="overflow-hidden" style={{
-      height: Math.max(width * 7 / 16, 60) + insets.top,
+      width: '100%', aspectRatio,
       backgroundColor,
       marginBottom: seamless ? 0 : 12,
       borderBottomLeftRadius: seamless || bottomEdge ? 0 : 24,
       borderBottomRightRadius: seamless || bottomEdge ? 0 : 24,
     }}>
       <AppImage
-        source={imageUri && imageUri !== failedUri ? { uri: imageUri } : imageAsset ?? { uri: fallbackImageUri }}
+        source={source}
+        onLoad={onLoad}
         onError={() => { if (imageUri) setFailedUri(imageUri); }}
         style={{ width: '100%', height: '100%' }}
         resizeMode={imageFit}

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
+import { registerAccountReset } from '../../../features/account-session/accountCache';
 import type { CartAvailability } from '../../../api/checkout';
 import { cartIdentity } from '../../../store/cartIdentity';
 import { useCartStore, type CartItem } from '../../../store/useCartStore';
@@ -36,26 +37,27 @@ export function outOfStockNotice(names: string[]) {
   return `${names.length} items are out of stock and were removed from your cart: ${names.join(', ')}.`;
 }
 
-// Names of lines removed this session, kept until the customer dismisses the
-// notice (it survives leaving and reopening the cart).
-const useRemovedNotice = create<{ names: string[]; add: (names: string[]) => void; clear: () => void }>((set) => ({
-  names: [],
-  add: (names) => set((state) => ({ names: [...new Set([...state.names, ...names])] })),
-  clear: () => set({ names: [] }),
+// Retain display snapshots before removal so the modal can show photo, pack and price.
+const useRemovedNotice = create<{ items: CartItem[]; add: (items: CartItem[]) => void; clear: () => void }>((set) => ({
+  items: [],
+  add: (items) => set(state => ({items:[...new Map([...state.items,...items].map(item=>[item.id,{...item}])).values()]})),
+  clear: () => set({ items: [] }),
 }));
+
+registerAccountReset(() => useRemovedNotice.getState().clear());
 
 // Removes out-of-stock lines once a fresh check (not the previous cart's
 // placeholder result) confirms them, and remembers their names for the notice.
 export function useRemoveOutOfStock(data: CartAvailability | undefined, fresh: boolean) {
-  const removed = useRemovedNotice((state) => state.names);
+  const removedItems = useRemovedNotice((state) => state.items);
   const dismiss = useRemovedNotice((state) => state.clear);
   useEffect(() => {
     if (!data || !fresh) return;
     const gone = outOfStockItems(useCartStore.getState().items, data.lines);
     if (!gone.length) return;
     const { removeItem } = useCartStore.getState();
+    useRemovedNotice.getState().add(gone);
     gone.forEach(item => removeItem(item.id));
-    useRemovedNotice.getState().add(gone.map(item => item.name));
   }, [data, fresh]);
-  return { removed, dismiss };
+  return { removed: removedItems.map(item => item.name), removedItems, dismiss };
 }

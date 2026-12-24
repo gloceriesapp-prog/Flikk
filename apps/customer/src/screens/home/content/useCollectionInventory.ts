@@ -40,6 +40,7 @@ export function useCollectionInventory(tab: HomeContentKey, section: string, ite
     refetchOnReconnect: false,
   });
   const visibleProducts = useMemo(() => [...new Map((query.data?.pages.flatMap(page => page.flatMap(p => p.products)) ?? []).map(p => [p.id, p])).values()], [query.data?.pages]);
+
   return {
     ...query,
     hasLocation: !!location,

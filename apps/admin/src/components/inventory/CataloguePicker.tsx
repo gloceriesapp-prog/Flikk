@@ -5,7 +5,7 @@
 // customer app's category browse; its category is the product's category
 // (commission rate, chicken and veg options), which the database also keeps
 // in step (migration 20261104140000). Picking a category that has no
-// sub-categories yet creates a "General" sub-category under it and files the
+// sub-categories yet creates an internal assignment named after the category and files the
 // product there. "Add sub-category" creates a new one by name (pick its
 // category, type the name) and selects it; its photo is added later on the
 // Categories page.
@@ -75,7 +75,7 @@ export function CataloguePicker({
     }
   }
 
-  const pickEmptyCategory = (category: CatalogueTreeCategory) => createSubCategory(category, 'General');
+  const pickEmptyCategory = (category: CatalogueTreeCategory) => createSubCategory(category, category.name);
 
   // Inline "Add sub-category" form; defaults to the selected product's category.
   const [adding, setAdding] = useState(false);
@@ -126,7 +126,7 @@ export function CataloguePicker({
           category.subCategories.length ? (
             <optgroup key={category.id} label={category.name}>
               {category.subCategories.map((sub) => (
-                <option key={sub.id} value={sub.id}>{category.name} › {sub.name}</option>
+                <option key={sub.id} value={sub.id}>{sub.name === category.name ? category.name : `${category.name} › ${sub.name}`}</option>
               ))}
             </optgroup>
           ) : (

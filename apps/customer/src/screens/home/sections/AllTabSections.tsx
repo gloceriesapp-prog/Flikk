@@ -36,10 +36,21 @@ import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { SeasonalSection } from '../seasonal/SeasonalSection';
 import { HomeCategoryButton, HomeProductCollectionButton } from '../components/HomeSectionButton';
 import { HomeSectionBanner } from '../components/HomeSectionBanner';
+import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
-import { TodayGridSection } from '../today-grid/TodayGridSection';
+import { WelcomeGiftsSection } from '../welcome-gifts/WelcomeGiftsSection';
+import { CategoryCardRow } from '../category-cards/CategoryCardRow';
+import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
 import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
+import { BuyAgainSection } from '../buy-again/BuyAgainSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { AppStackParamList } from '../../../navigation/types';
+import { DesignedProductBand } from '../content/DesignedProductBand';
+import { ContentProducts } from '../content/ContentProducts';
+import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE } from '../../../../../../packages/home-content/recommendedSection.js';
+import type { HomeContentSection } from '../content/contracts';
 
 export type HomeSectionItem = HomeBrowseItem;
 
@@ -155,7 +166,33 @@ const HomeSection = memo(function HomeSection({
   shortcutsBackground: string;
 }) {
   useLanguageRender();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const sectionKey = config.key;
+  // A product section shown as a band uses the same band and white cards as
+  // the Grocery/Fresh tabs; its banner image becomes the band's header art.
+  const bandProducts = config.band
+    ? (ctx.picks[sectionKey]?.length ? ctx.picks[sectionKey] : ctx.rows[sectionKey as ProductRowKey] ?? EMPTY_PRODUCTS)
+      .filter((product) => product.isAvailable !== false)
+    : EMPTY_PRODUCTS;
+  if (config.band && bandProducts.length) {
+    const layout = layoutFor(config);
+    const preview = bandProducts.slice(0, homePreviewLimit(layout));
+    const section = {
+      id: sectionKey, kind: 'products', title: copy.title, subtitle: copy.subtitle ?? '', imageUrl: config.bannerImageUrl ?? '',
+      imageAspectRatio: 390 / 118, backgroundColor: bgColor ?? '', textColor: config.textColor ?? undefined, viewAllColor: config.viewAllColor ?? undefined,
+      bandTheme: config.bandTheme ?? undefined, style: 'band', layout, columns: 3, showProductImages: true,
+    } as unknown as HomeContentSection;
+    // A band always ends in View All (the full grid), even when every
+    // product already fits in the row.
+    const openAll = () => config.sourceCategoryId
+      ? navigation.navigate('CategoryDetail', { categoryId: config.sourceCategoryId, label: copy.title })
+      : navigation.navigate('HomeSectionCollection', { title: copy.title, products: bandProducts });
+    return <SectionHeadingScope scope="all" id={sectionKey}>
+      <DesignedProductBand section={section} productCount={bandProducts.length} onSeeAll={openAll}>
+        <ContentProducts products={preview} section={section} />
+      </DesignedProductBand>
+    </SectionHeadingScope>;
+  }
   const node = renderSection(ctx, copy, config);
   const collectionLabel = !config.sourceCategoryId && COLLECTION_LABELS[sectionKey];
   if (!node) {
@@ -164,15 +201,8 @@ const HomeSection = memo(function HomeSection({
     // genuinely empty (loaded, no data), render nothing.
     return loading ? <View><SectionSkeleton /></View> : null;
   }
-  return (
-    <SectionHeadingScope scope="all" id={config.key}>
-    <View style={isQuickLeading ? {
-      backgroundColor: shortcutsBackground,
-      borderBottomLeftRadius: 28,
-      borderBottomRightRadius: 28,
-      overflow: 'hidden',
-      paddingBottom: 24,
-    } : bgColor ? { backgroundColor: bgColor } : undefined}>
+  const body = (
+    <>
       {sectionKey !== 'preorders' && supportsHomeBanner(sectionKey) && (
         <HomeSectionBanner imageUrl={config.bannerImageUrl} title={copy.title} />
       )}
@@ -186,6 +216,24 @@ const HomeSection = memo(function HomeSection({
           showDiscountBadge
         />
       )}
+    </>
+  );
+  if (config.band) return (
+    <SectionHeadingScope scope="all" id={config.key}>
+      <HomeSectionBand theme={config.bandTheme} backgroundColor={bgColor} textColor={config.textColor}
+        title={copy.title} subtitle={copy.subtitle}>{body}</HomeSectionBand>
+    </SectionHeadingScope>
+  );
+  return (
+    <SectionHeadingScope scope="all" id={config.key}>
+    <View style={isQuickLeading ? {
+      backgroundColor: shortcutsBackground,
+      borderBottomLeftRadius: 28,
+      borderBottomRightRadius: 28,
+      overflow: 'hidden',
+      paddingBottom: 24,
+    } : bgColor ? { backgroundColor: bgColor } : undefined}>
+      {body}
     </View>
     </SectionHeadingScope>
   );
@@ -251,8 +299,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const map: Record<string, SectionCopy> = {};
     for (const cfg of sections) {
       map[cfg.key] = {
-        title: cfg.title?.trim() || t(`${copyPrefix(cfg.key)}.title`),
-        subtitle: cfg.subtitle?.trim() || t(`${copyPrefix(cfg.key)}.subtitle`) || null,
+        title: cfg.title?.trim() || (cfg.key === RECOMMENDED_SECTION_KEY ? RECOMMENDED_SECTION_TITLE : t(`${copyPrefix(cfg.key)}.title`)),
+        subtitle: cfg.subtitle?.trim() || (cfg.key === RECOMMENDED_SECTION_KEY ? null : t(`${copyPrefix(cfg.key)}.subtitle`) || null),
       };
     }
     return map;
@@ -274,10 +322,25 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // doesn't change a given section's inputs reuses its element (React skips the
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
-    // "Today on Gloceries" leads Home.
-    const items: HomeSectionItem[] = [{ key: 'today-grid', node: <TodayGridSection /> },
+    // The welcome gift journey replaces the bento grid on All.
+    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <WelcomeGiftsSection /> }];
+    const recommendation = sections.find(section => section.key === RECOMMENDED_SECTION_KEY);
+    // Empty/disabled shelves leave no heading or blank gap. Preserve the
+    // founder's selected order and use the normal live product-card pipeline.
+    if (recommendation && (picks[RECOMMENDED_SECTION_KEY] ?? []).some(product => product.isAvailable !== false)) {
+      items.push({ key: RECOMMENDED_SECTION_KEY,
+        getImageUrls: () => (picks[RECOMMENDED_SECTION_KEY] ?? []).slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl),
+        node: <HomeSection renderSection={renderPickedSection} config={recommendation} ctx={ctx} copy={copyByKey[RECOMMENDED_SECTION_KEY]}
+          loading={false} bgColor={recommendation.bgColor} isQuickLeading={false} shortcutsBackground={shortcutsBackground} />,
+      });
+    }
+    items.push(
+      // Category cards always follow the curated recommendations.
+      { key: 'category-cards', node: <CategoryCardRow /> },
       // Admin's "Bestsellers in your area" tabs, right under the Today grid.
-      { key: 'area-bestsellers', node: <AreaBestsellersSection /> }];
+      { key: 'area-bestsellers', node: <AreaBestsellersSection /> },
+      // Returning signed-in customers see repeat buys; hidden when empty/guest.
+      { key: 'buy-again', node: <BuyAgainSection /> });
     if (welcomeOn) items.push({
       key: 'welcome-banner',
       getImageUrls: () => [welcomeImage],
@@ -293,6 +356,7 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       ),
     });
     for (const cfg of sections) {
+      if (cfg.key === RECOMMENDED_SECTION_KEY) continue;
       const usesPicks = cfg.custom || !!cfg.sourceCategoryId;
       const render = usesPicks ? renderPickedSection : SECTION_REGISTRY[cfg.key];
       if (!render) continue; // config key with no code section yet
@@ -315,6 +379,10 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
         ),
       });
     }
+    // Today's best deals sit right under the admin category grid; without
+    // that grid on Home, under the category cards.
+    const dealsAfter = items.findIndex(item => item.key === 'category-sections');
+    items.splice(dealsAfter >= 0 ? dealsAfter + 1 : items.findIndex(item => item.key === 'category-cards') + 1, 0, { key: 'deals-showcase', node: <DealsShowcaseSection /> });
     return items;
-  }, [sections, ctx, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
+  }, [sections, ctx, picks, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
 }

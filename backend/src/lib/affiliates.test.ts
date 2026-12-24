@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Affiliate attribution rules (migration 20261223100000_affiliates.sql):
 // first valid lead wins, the affiliate's own number never counts, paused
@@ -32,7 +32,7 @@ vi.mock('../db/supabase.js', () => ({
   },
 }));
 vi.mock('./logger.js', () => ({ logger: { warn: vi.fn() } }));
-import { attributeAffiliateSignup, normalizeAffiliateCode, visitorHash } from './affiliates.js';
+import { attributeAffiliateSignup, codeFromInstallReferrer, inviterName, normalizeAffiliateCode, visitorHash } from './affiliates.js';
 
 const PHONE = '+919876543210';
 const lead = (id: string, affiliatePhone: string, status = 'active') =>
@@ -79,4 +79,25 @@ it('never throws, so sign-in continues when the database fails', async () => {
   db.leadsError = new Error('db down');
   await expect(attributeAffiliateSignup('user-1', PHONE)).resolves.toBeUndefined();
   expect(db.upserts).toEqual([]);
+});
+
+describe('codeFromInstallReferrer', () => {
+  it('reads the affiliate code the website sends to Google Play', () => {
+    expect(codeFromInstallReferrer('utm_source=aff_LTFM96&utm_medium=qr')).toBe('LTFM96');
+    expect(codeFromInstallReferrer('utm_medium=qr&utm_source=aff_ltfm96')).toBe('LTFM96');
+  });
+  it('ignores organic installs, printed QR codes and junk', () => {
+    for (const raw of ['utm_source=google-play&utm_medium=organic', 'utm_source=bag&utm_medium=qr', 'utm_source=aff_LTFM9', 'utm_source=aff_LTFM96X', 'utm_source=aff_O0O0O0', '', null, 42]) {
+      expect(codeFromInstallReferrer(raw)).toBeNull();
+    }
+  });
+});
+
+describe('inviterName', () => {
+  it('shows a shop in full and a person by first name', () => {
+    expect(inviterName({ name: '  Shree   Kirana Stores ', kind: 'shop' })).toBe('Shree Kirana Stores');
+    expect(inviterName({ name: 'Priya Shetty', kind: 'promoter' })).toBe('Priya');
+    expect(inviterName({ name: 'Ravi Kumar', kind: 'rider' })).toBe('Ravi');
+    expect(inviterName({ name: 'x'.repeat(60), kind: 'shop' })).toHaveLength(40);
+  });
 });

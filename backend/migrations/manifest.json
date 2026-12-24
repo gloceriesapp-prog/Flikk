@@ -1006,8 +1006,72 @@
       "sha256": "9d48ad43b4fe4246a8fd3b9be76aeba357c756804553e1fc0f1741e5f3a6db50"
     },
     {
+      "file": "20261215090000_customer_catalogue_scope.sql",
+      "sha256": "8c29412181bea9bec3bd3293d2e01961d1040634f3e4c17da6fc062fd214c42a"
+    },
+    {
+      "file": "20261215100000_catalogue_scope_safe_updates.sql",
+      "sha256": "3887ec938f33d709eb262bd4f01470a4b1b6746067e789370f89e3473106bd65"
+    },
+    {
+      "file": "20261215120000_combined_meat_classification.sql",
+      "sha256": "e28e32a45d898d7ad1978850901d09408714381782ed0c5065a5538773b7930f"
+    },
+    {
+      "file": "20261215130000_selected_catalogue_without_photos.sql",
+      "sha256": "ac2d0e22508b6ff354396f7ae1bbad065bc60444e83ce878f08c8dcac655d7fa"
+    },
+    {
+      "file": "20261216200000_home_section_view_all_color.sql",
+      "sha256": "f66d043f9d2e88e5f6f1f57746550dcb38214a804fc4cf6cdd509069caaf3b20"
+    },
+    {
+      "file": "20261217100000_fresh_produce_kannada_titles.sql",
+      "sha256": "8ff52324648a7d7b50039ef151804ede3145fdf97a12fbb5e4126bd800a2d15c"
+    },
+    {
+      "file": "20261217110000_fresh_tab_show_all_produce.sql",
+      "sha256": "384280972adc2104803aa8cfec03696acf11d3d8af185508ab4dbc3f7623e645"
+    },
+    {
+      "file": "20261217120000_meat_everyday_chicken_filter.sql",
+      "sha256": "ab1f217b4b1d08fa52849bba75ad39dbd1f1f9491637d0cd9b5e4eaca62b7d87"
+    },
+    {
+      "file": "20261218100000_building_footprints.sql",
+      "sha256": "40eb8f03af9b9ebe40f2a556d6de6e0dcfdc4786c0f2332f6ee1f9fa8fc5c9e2"
+    },
+    {
+      "file": "20261221100000_catalogue_editor_site.sql",
+      "sha256": "f53bfeb424f275455e94eea985811a475eb5c6eecb05043df4c3cb2e52ba1e88"
+    },
+    {
+      "file": "20261221110000_catalogue_editors.sql",
+      "sha256": "2c0a9d3f9027dbb565e57188878dce67da8b3270e6cb31f54037f8ac027f25e3"
+    },
+    {
+      "file": "20261221120000_customer_name_email_onboarding.sql",
+      "sha256": "ce63816e81ddc3898bb598732643f97281b40e1c477c6a7c669aa6e63aceb10f"
+    },
+    {
+      "file": "20261221220000_grouped_category_browse_draft.sql",
+      "sha256": "ed11ad1bf66cd6a1955e477e3a8fe807deb5e509cc73e56b074e145a283a0647"
+    },
+    {
+      "file": "20261222090000_store_accept_reminder.sql",
+      "sha256": "0e972926f309f68faac73a3e7ee449ae3357f2f51c59dbebd9682860312eb2b7"
+    },
+    {
+      "file": "20261222123000_deal_zone.sql",
+      "sha256": "dd499003e6fefa60583b260bc11a6a6281bfae90b2e5bcd4e9af3da5d8960699"
+    },
+    {
+      "file": "20261222150000_auth_budget_windows.sql",
+      "sha256": "c493e32a308acf74d32d49327448989cfae9ad5806a58d1111adf27a01f896ae"
+    },
+    {
       "file": "20261223100000_affiliates.sql",
-      "sha256": "64364ea28e288675c70b1deb7fdadf6d1f833f27af3bcbae25dbc925dc023f39"
+      "sha256": "d04612053f6269899593ff150844aee4c51292c3d3fe8a559ee3eb76512bbc12"
     }
   ]
 }

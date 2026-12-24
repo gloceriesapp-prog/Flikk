@@ -31,7 +31,8 @@ describe('env', () => {
   });
 
   it.each([
-    ['gloceries-mumbai (production)', 'https://cdnfpaolzkpqetmmpyzh.supabase.co'],
+    ['glocr-main (production)', 'https://xzaldrqsrvwmxntgrvgc.supabase.co'],
+    ['gloceries-mumbai (replaced)', 'https://cdnfpaolzkpqetmmpyzh.supabase.co'],
     ['retired Seoul project', 'https://bjlknohjdnemxwwoxcsv.supabase.co'],
   ])('refuses the %s from a non-production backend', async (_name, prod) => {
     await expect(loadEnv({ NODE_ENV: 'development', SUPABASE_URL: prod })).rejects.toThrow(/PRODUCTION/);

@@ -42,6 +42,7 @@ export function useHomeContent() {
             ...(row.freshTabs ? { freshTabs: row.freshTabs } : {}),
             ...(row.freshTabImages ? { freshTabImages: row.freshTabImages } : {}),
             sections: row.content.sections.map(section => ({ ...section,
+              ...row.sectionDesigns?.[section.id],
               ...(row.freshSectionPlacements?.[section.id] ? { freshPlacement: row.freshSectionPlacements[section.id] } : {}),
             })),
           });

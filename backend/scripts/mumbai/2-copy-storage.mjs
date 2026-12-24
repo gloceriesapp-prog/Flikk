@@ -1,5 +1,6 @@
-// Copies every Supabase Storage file from Flikk (Seoul) to gloceries-mumbai,
-// bucket by bucket, same path, same content type. Seoul is only read.
+// Copies every Supabase Storage file from one project to another, bucket by
+// bucket, same path, same content type. The old project is only read. Written for
+// Flikk (Seoul) -> gloceries-mumbai; glocr-main/copy-files.sh reuses it.
 // Buckets themselves (public/private, size and MIME limits) arrive with the
 // database copy (storage.buckets); any bucket still missing is created here
 // with the same settings. Re-running is safe: files are uploaded with upsert.
@@ -22,8 +23,11 @@ const env = (name) => {
 };
 const oldUrl = env('OLD_SUPABASE_URL');
 const newUrl = env('NEW_SUPABASE_URL');
-if (!oldUrl.includes('bjlknohjdnemxwwoxcsv')) { console.error('OLD_SUPABASE_URL is not the Seoul project.'); process.exit(1); }
-if (!newUrl.includes('cdnfpaolzkpqetmmpyzh')) { console.error('NEW_SUPABASE_URL is not gloceries-mumbai.'); process.exit(1); }
+// The two moves this has been used for; any other pair is refused.
+const MOVES = [['bjlknohjdnemxwwoxcsv', 'cdnfpaolzkpqetmmpyzh'], ['cdnfpaolzkpqetmmpyzh', 'xzaldrqsrvwmxntgrvgc']];
+if (!MOVES.some(([a, b]) => new URL(oldUrl).hostname === `${a}.supabase.co` && new URL(newUrl).hostname === `${b}.supabase.co`)) {
+  console.error('OLD_SUPABASE_URL / NEW_SUPABASE_URL are not a known move. Nothing was copied.'); process.exit(1);
+}
 
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 const from = createClient(oldUrl, env('OLD_SERVICE_KEY'), options);
@@ -76,12 +80,12 @@ for (const bucket of buckets) {
     copied += 1;
   }
   const after = await listAll(to.storage, bucket.id);
-  summary.push(`${bucket.id}: ${files.length} in Seoul, ${after.length} in Mumbai`);
+  summary.push(`${bucket.id}: ${files.length} in the old project, ${after.length} in the new one`);
 }
 
 console.log(summary.join('\n'));
 console.log(`Copied ${copied} files, ${failed} failed.`);
-if (failed > 0 || summary.some((line) => { const [, a, b] = line.match(/: (\d+) in Seoul, (\d+) in Mumbai/); return a !== b; })) {
+if (failed > 0 || summary.some((line) => { const [, a, b] = line.match(/: (\d+) in the old project, (\d+) in the new one/); return a !== b; })) {
   console.error('Storage copy is NOT complete; fix the errors above and run again (safe to repeat).');
   process.exit(1);
 }

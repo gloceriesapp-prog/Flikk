@@ -1,6 +1,7 @@
 import { isHomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 import { isRealCategoryId } from '../../category-detail/filters/productFilters';
 import type { HomeSectionConfig } from '../useHomeSections';
+import { BAND_THEMES, type BandTheme } from './contracts';
 
 // Reject an unusable response so React Query retains the last known-good layout.
 // Unknown section keys remain safe: the renderer ignores unsupported sections.
@@ -26,6 +27,10 @@ export function parseHomeSections(value: unknown): HomeSectionConfig[] {
       ...(typeof s.sourceCategoryId === 'string' && isRealCategoryId(s.sourceCategoryId) ? { sourceCategoryId: s.sourceCategoryId } : {}),
       bannerImageUrl, custom: s.custom === true, pinnedOnly: s.pinnedOnly === true,
       ...(s.displayLayout === undefined ? {} : { displayLayout: isHomeProductLayout(s.displayLayout) ? s.displayLayout : null }),
+      ...(s.band === true ? { band: true,
+        bandTheme: typeof s.bandTheme === 'string' && Object.hasOwn(BAND_THEMES, s.bandTheme) ? s.bandTheme as BandTheme : null,
+        textColor: typeof s.textColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.textColor) ? s.textColor : null,
+        viewAllColor: typeof s.viewAllColor === 'string' && /^#[0-9a-f]{6}$/i.test(s.viewAllColor) ? s.viewAllColor : null } : {}),
     };
   });
 }

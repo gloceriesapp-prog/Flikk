@@ -8,6 +8,7 @@ import { HomeBroker, parseScope, type HomeEvent, type InventorySignal } from '..
 
 import { StreamAdmission, streamLimit, writeStreamFrame } from '../home-sync/admission.js';
 import { metrics } from '../observability/metrics.js';
+import {invalidateNavigationCopy} from '../customer-experience/categoryPages.js';
 
 const admission = new StreamAdmission(streamLimit(process.env.SSE_MAX_CONNECTIONS, 2000), streamLimit(process.env.SSE_MAX_CONNECTIONS_PER_IP, 100));
 
@@ -32,6 +33,7 @@ function broadcast(event: HomeEvent) {
   for (const res of broker.recipients(event)) send(res, event);
 }
 function contentChanged(type: 'content' | 'settings' | 'config') {
+  if(type==='config'){invalidateNavigationCopy();invalidateShortCache('/categories');invalidateShortCache('/category-sections');}
   if (type === 'content') { invalidateShortCache('/stores'); invalidateShortCache('/categories'); invalidateShortCache('/category-sections'); invalidateShortCache('/home/content'); invalidateShortCache('/browse/search'); }
   if (type === 'config') invalidateShortCache('/app-config');
   invalidateShortCache(type === 'content' ? '/home-tabs' : '/delivery-settings');
@@ -79,7 +81,7 @@ export function startHomeContentSync() {
   if (channel) return;
   cleanupTimer = setInterval(() => {
     if (!cleanupTask) cleanupTask = pruneSignals().finally(() => { cleanupTask = null; });
-  }, 10_000);
+  }, 5 * 60_000); // signals older than 5 minutes; every API replica runs this
   cleanupTimer.unref();
   heartbeat = setInterval(() => broadcast({ type: 'health', healthy, recovery: false }), 20_000);
   heartbeat.unref();

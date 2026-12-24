@@ -1,0 +1,31 @@
+// The user explicitly requested all selected food items, including ₹1 prices
+// and photo-pending listings. Retain the reviewed taxonomy and commercial data.
+import {readFile,writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+const require=createRequire(new URL('../../apps/admin/package.json',import.meta.url));
+const {createClient}=require('@supabase/supabase-js');
+const db=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+const check=(r,label)=>{if(r.error)throw Error(label+' failed ('+r.error.code+')');return r.data;};
+const plan=JSON.parse(await readFile('/private/tmp/catalogue-cleanup-plan.json'));
+const before=check(await db.from('products').select('*'),'Read products');
+const packs=check(await db.from('product_variants').select('*'),'Read packs');
+const selection=check(await db.from('customer_catalogue_selection').select('*'),'Read selection');
+const categories=check(await db.from('categories').select('*'),'Read categories');
+const selected=plan.rows.filter(r=>!plan.tests.includes(r.id)&&!plan.duplicates.some(d=>d.source===r.id)).map(r=>r.id);
+if(selected.some(id=>!before.some(p=>p.id===id&&Number(p.price)>0)))throw Error('Missing product or price; review before publication');
+const backup='/private/tmp/catalogue-show-all-backup-'+Date.now()+'.json';
+await writeFile(backup,JSON.stringify({products:before,packs,selection,categories},null,2),{mode:0o600});
+check(await db.from('products').update({approval_status:'approved'}).in('id',selected),'Approve user-selected listings');
+const visible=check(await db.rpc('set_customer_catalogue_scope',{p_products:selected}),'Show selected catalogue');
+const active=categories.filter(c=>c.is_active).map(c=>c.id);
+check(await db.from('categories').update({show_on_home:true}).in('id',active),'Show active categories in sections');
+const after=check(await db.from('products').select('*'),'Verify products');
+const afterPacks=check(await db.from('product_variants').select('*'),'Verify packs');
+const stable=['name','unit','price','original_price','image_url','stock_quantity','stock_tracking_enabled','store_id','category','sub_category_id'];
+if(before.length!==after.length||after.some(p=>stable.some(k=>p[k]!==before.find(b=>b.id===p.id)?.[k])))throw Error('Product preservation check failed');
+const packValue=p=>JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k])=>k!=='updated_at').sort(([a],[b])=>a.localeCompare(b))));
+if(packs.length!==afterPacks.length||afterPacks.some(p=>packValue(p)!==packValue(packs.find(b=>b.id===p.id)) ))throw Error('Pack preservation check failed');
+if(after.some(p=>p.customer_visible!==selected.includes(p.id))||visible!==selected.length)throw Error('Selected items did not all become visible');
+const result={visible,oneRupee:after.filter(p=>p.customer_visible&&Number(p.price)===1).length,photoPending:after.filter(p=>p.customer_visible&&!p.image_url?.trim()).length,mainSections:3,activeCategories:active.length,pricesUnitsImagesStock:'unchanged; verified',backup};
+await writeFile('/private/tmp/catalogue-show-all-result.json',JSON.stringify(result,null,2),{mode:0o600});
+console.log(JSON.stringify(result));

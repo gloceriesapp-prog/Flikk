@@ -4,7 +4,7 @@ const props = () => ({ coverage: 'available' as const, title: 'Delivery building
 it('adds receiver details only after confirming an available address', async () => {
   const actions = props(); const view = await render(<MapDeliveryPanel {...actions} distance="2 km" />);
   expect(view.getByText('Pin is 2 km away from your current location')).toBeTruthy();
-  await fireEvent.press(view.getByRole('button', { name: 'Add address details' }));
+  await fireEvent.press(view.getByRole('button', { name: 'Continue' }));
   expect(actions.onConfirm).toHaveBeenCalledTimes(1);
 });
 it('offers search instead of confirmation outside coverage', async () => {
@@ -26,8 +26,8 @@ it('blocks confirmation while coverage is pending or confirmation is in progress
   await fireEvent.press(view.getByTestId('map-confirm-action')); expect(actions.onConfirm).not.toHaveBeenCalled();
 });
 
-it('keeps the address subtitle to one readable line and the primary action blue', async () => {
+it('allows a readable multiline address and keeps the Continue action blue', async () => {
   const actions = props(); const view = await render(<MapDeliveryPanel {...actions} />);
-  expect(view.getByText('Udupi, Karnataka').props.numberOfLines).toBe(1);
-  expect(view.getByRole('button', { name: 'Add address details' })).toHaveStyle({ backgroundColor: '#155DFC' });
+  expect(view.getByText('Udupi, Karnataka').props.numberOfLines).toBe(3);
+  expect(view.getByRole('button', { name: 'Continue' })).toHaveStyle({ backgroundColor: '#155DFC' });
 });

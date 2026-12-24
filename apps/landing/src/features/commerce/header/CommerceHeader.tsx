@@ -10,8 +10,11 @@ import { commerceApi } from '../api';
 import { useWebCart } from '../CommerceProvider';
 import { useWebSession } from '../auth/WebSessionProvider';
 import { LoginDialog } from './LoginDialog';
-import { AccountIcon, CartIcon, ChevronIcon, SearchIcon } from './HeaderIcons';
+import { AccountIcon, CartIcon, ChevronIcon, PinIcon, SearchIcon } from './HeaderIcons';
 import './header.css';
+// Rotating search hint, like "Search for "milk"". Pauses while typing.
+const SEARCH_HINTS = ['milk', 'fresh fish', 'onion', 'curd', 'atta', 'coconut oil', 'eggs', 'tea powder'];
+const HINT_MS = 2500;
 interface Pin {
   lat: number;
   lng: number;
@@ -20,7 +23,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
   const router = useRouter(),
     cart = useWebCart(),
     session = useWebSession();
-  const [location, setLocation] = useState('Select delivery location'),
+  const [location, setLocation] = useState('To see items in your area'),
     [pin, setPin] = useState<Pin | null>(null),
     [picker, setPicker] = useState(false),
     [serviceable, setServiceable] = useState<boolean | null>(null),
@@ -29,9 +32,21 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
     [login, setLogin] = useState(false),
     [menu, setMenu] = useState(false),
     [signingOut, setSigningOut] = useState(false),
-    [accountError, setAccountError] = useState('');
+    [accountError, setAccountError] = useState(''),
+    [hint, setHint] = useState(0);
+  useEffect(() => {
+    if (search) return;
+    const id = setInterval(() => setHint((i) => (i + 1) % SEARCH_HINTS.length), HINT_MS);
+    return () => clearInterval(id);
+  }, [search]);
   const accountRef = useRef<HTMLDivElement>(null),
     accountButton = useRef<HTMLButtonElement>(null);
+  // Page sections (e.g. the home "set your location" prompt) open the same picker.
+  useEffect(() => {
+    const open = () => setPicker(true);
+    window.addEventListener('gloceries:open-location', open);
+    return () => window.removeEventListener('gloceries:open-location', open);
+  }, []);
   useEffect(() => {
     const restore = () => {
       try {
@@ -49,7 +64,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
           setLocation(localStorage.getItem('gloceries_user_location') || 'Your delivery location');
         } else {
           setPin(null);
-          setLocation('Select delivery location');
+          setLocation('To see items in your area');
         }
       } catch {
         setPin(null);
@@ -128,7 +143,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
   }, [menu]);
   const count = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
   const deliveryTitle = !pin
-    ? 'Delivery to your door'
+    ? 'Add your location'
     : serviceable === false
       ? 'Outside delivery area'
       : serviceable === true && minutes
@@ -163,7 +178,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
             <span>Gloceries</span>
           </Link>
           <button
-            className="gl-header-location"
+            className={`gl-header-location ${pin ? '' : 'empty'}`}
             type="button"
             onClick={() => setPicker(true)}
             aria-label={`Delivery location: ${location}. Change location`}
@@ -173,25 +188,28 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
                 : 'Choose your delivery location'
             }
           >
-            <strong>{deliveryTitle}</strong>
+            <strong>
+              {!pin && <PinIcon />}
+              {deliveryTitle}
+            </strong>
             <span>
               <span>{location}</span>
               <ChevronIcon />
             </span>
           </button>
           <form className="gl-header-search" role="search" onSubmit={find}>
-            <button type="submit" aria-label="Search products">
-              <SearchIcon />
-            </button>
             <input
               type="search"
               aria-label="Search groceries"
-              placeholder={'Search "milk, bread, groceries"'}
+              placeholder={`Search for "${SEARCH_HINTS[hint]}"`}
               autoComplete="off"
               maxLength={100}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
+            <button type="submit" aria-label="Search products">
+              <SearchIcon />
+            </button>
           </form>
           <div className="gl-header-account" ref={accountRef}>
             <button
@@ -199,7 +217,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
               className={`gl-header-account-button ${session.account && !session.profile ? 'signed-in' : ''}`}
               disabled={session.loading}
               type="button"
-              aria-label={session.account && !session.profile ? 'My account' : 'Login'}
+              aria-label={session.account && !session.profile ? 'My account' : 'Sign in'}
               aria-haspopup={session.account && !session.profile ? 'menu' : 'dialog'}
               aria-expanded={session.account && !session.profile ? menu : login}
               onClick={() => {
@@ -217,7 +235,10 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
                   <ChevronIcon />
                 </>
               ) : (
-                <span>{'Login'}</span>
+                <>
+                  <AccountIcon />
+                  <span>Sign in</span>
+                </>
               )}
             </button>
             {menu && (

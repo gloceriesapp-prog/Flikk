@@ -10,10 +10,13 @@ it('reads the reopening time only from the server message', () => {
   expect(reopeningTime(undefined)).toBeUndefined();
 });
 
-it('shows the hanging sign instead of the delivery clock while closed', async () => {
+it('shows the mechanical closed board at the delivery-clock size while closed', async () => {
   await render(<CheckoutHeader {...base} statusLabel="Store closed" closed={{ reopensAt: 'Opens at 7:00 AM' }} />);
-  expect(screen.getByLabelText("Sorry, we're closed. Opens at 7:00 AM")).toBeTruthy();
-  expect(screen.getByText('Opens at 7:00 AM')).toBeTruthy();
+  expect(screen.getByLabelText("Sorry, we're closed")).toBeTruthy();
+  expect(screen.queryByText('Opens at 7:00 AM')).toBeNull();
+  expect(screen.getByTestId('store-closed-board')).toHaveStyle({ width: 74, height: 150 * 74 / 182 });
+  expect(screen.queryByText("We're taking a little break!")).toBeNull();
+  expect(screen.queryByTestId('checkout-eta-badge')).toBeNull();
 });
 
 it('shows no reopening time when none is known', async () => {

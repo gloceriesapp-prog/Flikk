@@ -61,6 +61,25 @@ try {
         RAISE EXCEPTION 'Completion did not persist'; END IF;
     END $$;
   `);
+  sql('ALTER TABLE public.users ADD COLUMN email text;');
+  sql(readFileSync(new URL('../migrations/20261221120000_customer_name_email_onboarding.sql', import.meta.url), 'utf8'));
+  sql(`
+    INSERT INTO public.users(id,role,account_type,name) VALUES
+      ('00000000-0000-0000-0000-000000000006','customer','customer',NULL);
+    SELECT public.complete_customer_profile_onboarding('00000000-0000-0000-0000-000000000006','  New Customer  ',' person@example.com ',true);
+    SELECT public.complete_customer_profile_onboarding('00000000-0000-0000-0000-000000000006','Must not overwrite','different@example.com',true);
+    DO $$ BEGIN
+      IF NOT EXISTS(SELECT 1 FROM public.customer_onboarding WHERE user_id='00000000-0000-0000-0000-000000000006' AND completed_at IS NOT NULL AND age IS NULL) THEN
+        RAISE EXCEPTION 'Name/email setup did not complete without age'; END IF;
+      IF NOT EXISTS(SELECT 1 FROM public.users WHERE id='00000000-0000-0000-0000-000000000006' AND name='New Customer' AND email='person@example.com') THEN
+        RAISE EXCEPTION 'Profile fields or idempotency failed'; END IF;
+      IF has_function_privilege('anon','public.complete_customer_profile_onboarding(uuid,text,text,boolean)','EXECUTE') OR
+         has_function_privilege('authenticated','public.complete_customer_profile_onboarding(uuid,text,text,boolean)','EXECUTE') THEN
+        RAISE EXCEPTION 'Completion exposed to client roles'; END IF;
+      IF NOT has_function_privilege('service_role','public.complete_customer_profile_onboarding(uuid,text,text,boolean)','EXECUTE') THEN
+        RAISE EXCEPTION 'Backend cannot complete setup'; END IF;
+    END $$;
+  `);
   console.log('Customer onboarding migration passed on isolated PostgreSQL.');
 } catch (error) {
   console.error(error.stderr?.toString() || error.message);

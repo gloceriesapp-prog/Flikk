@@ -17,8 +17,8 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// gloceries-mumbai (production) and the retired Seoul project (Flikk).
-const PRODUCTION_REFS = ['cdnfpaolzkpqetmmpyzh', 'bjlknohjdnemxwwoxcsv'];
+// glocr-main (production) and the projects it replaced (gloceries-mumbai, Flikk).
+const PRODUCTION_REFS = ['xzaldrqsrvwmxntgrvgc', 'cdnfpaolzkpqetmmpyzh', 'bjlknohjdnemxwwoxcsv'];
 const LOCAL_TEST_STORE = '00000000-0000-4000-a000-000000000201';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fail = (message) => { console.error(`\n✗ ${message}`); process.exit(1); };
@@ -46,7 +46,7 @@ const TABLES = [
 ];
 
 const source = process.env.SOURCE_DATABASE_URL;
-if (!source) fail("Set SOURCE_DATABASE_URL to production's Session pooler URI (Supabase -> gloceries-mumbai -> Connect). It is only read.");
+if (!source) fail("Set SOURCE_DATABASE_URL to production's Session pooler URI (Supabase -> glocr-main -> Connect). It is only read.");
 
 let target = process.env.DATABASE_URL;
 if (!target) {

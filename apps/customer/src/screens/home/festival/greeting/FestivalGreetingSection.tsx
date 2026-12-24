@@ -1,3 +1,4 @@
+import { ProductTitleLayout } from '../../products/ProductTitleLayout';
 import { LocalizedText as Text } from "../../../../features/language/LocalizedText";
 import { HORIZONTAL_PRODUCT_CARD_GAP, horizontalProductCardWidth } from '../../products/horizontalProductLayout';
 // Navratri banner, category boxes and product rail, owned by FestivalTab.
@@ -72,7 +73,7 @@ export function FestivalGreetingSection({ products, categories }: Props) {
 
       {/* 3. Real product cards — identical to every other Home row. */}
       {visibleProducts.length > 0 && (
-        <ScrollView
+        <ProductTitleLayout products={visibleProducts} cardWidth={cardWidth}><ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerClassName="items-start px-5 pt-4"
@@ -86,7 +87,7 @@ export function FestivalGreetingSection({ products, categories }: Props) {
               <ProductCard product={product} widthClassName="w-full" showDiscountBadge compact />
             </View>
           ))}
-        </ScrollView>
+        </ScrollView></ProductTitleLayout>
       )}
     </View>
   );

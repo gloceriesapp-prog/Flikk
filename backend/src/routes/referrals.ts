@@ -8,6 +8,7 @@ import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
+import { claimAffiliateCodeAfterSignup } from '../lib/affiliates.js';
 import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 
 export const referralsRouter = Router();
@@ -67,7 +68,14 @@ referralsRouter.post('/redeem', requireAuth, requireRole('customer'), async (req
       .eq('code', code.trim().toUpperCase())
       .maybeSingle();
     if (codeErr) throw codeErr;
-    if (!referralCode) throw new AppError(400, 'REFERRAL_CODE_NOT_FOUND', "This invite code doesn't exist.");
+    if (!referralCode) {
+      // Not a friend's code: maybe a promoter/rider/shop code from an
+      // affiliate link (lib/affiliates.ts), credited for new accounts only.
+      const result = await claimAffiliateCodeAfterSignup(req.user!.id, code);
+      if (result === 'credited') return res.status(201).json({ ok: true });
+      if (result === 'not_eligible') throw new AppError(400, 'INVITE_CODE_TOO_LATE', 'Invite codes work only on a new account, before the first order.');
+      throw new AppError(400, 'REFERRAL_CODE_NOT_FOUND', "This invite code doesn't exist.");
+    }
     if (referralCode.user_id === req.user!.id) {
       throw new AppError(400, 'SELF_REFERRAL', "You can't use your own invite code.");
     }

@@ -1,6 +1,6 @@
-// Which Home the customer is browsing: the full Gloceries catalogue or the
-// Udupi-local picks (the admin "regional" tab content). Shared by the header
-// switch and HomeScreen, which are siblings, so it lives in a store.
+// Shared Udupi selection intent for the Home quick category, existing bento
+// shortcuts and the delivery header. The former top mode switch is no longer
+// mounted; choosing another quick category returns to the main catalogue.
 import { create } from 'zustand';
 import { useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 
@@ -25,8 +25,5 @@ export const useHomeModeStore = create<HomeModeState>((set, get) => ({
   },
 }));
 
-// The admin's "Udupi" Home tab is reached through this switch, not the
-// category row.
-export function isUdupiTab(tab: { name: string }) {
-  return tab.name.trim().toLowerCase() === 'udupi';
-}
+// Compatibility for existing Udupi shortcuts; the category row owns navigation.
+export { isUdupiTab } from '../data/udupiTab';

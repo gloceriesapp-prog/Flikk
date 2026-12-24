@@ -9,8 +9,8 @@ function validPin(pin: Coordinates) {
   return Number.isFinite(pin.latitude) && Number.isFinite(pin.longitude)
     && Math.abs(pin.latitude) <= 90 && Math.abs(pin.longitude) <= 180;
 }
-export function matchSavedAddress(addresses: ApiAddress[], pin: Coordinates): ApiAddress | null {
-  if (!validPin(pin)) return null;
+export function savedAddressesAtPin(addresses: ApiAddress[], pin: Coordinates): ApiAddress[] {
+  if (!validPin(pin)) return [];
   const matches = addresses.flatMap(address => {
     if (address.latitude == null || address.longitude == null) return [];
     const point = { latitude: address.latitude, longitude: address.longitude };
@@ -21,7 +21,10 @@ export function matchSavedAddress(addresses: ApiAddress[], pin: Coordinates): Ap
   // Multiple recipients can share one apartment pin; preserve the account's
   // chosen default among matches. Change still opens the full address book.
   matches.sort((a, b) => Number(b.address.is_default) - Number(a.address.is_default) || a.distance - b.distance);
-  return matches[0]?.address ?? null;
+  return matches.map(match => match.address);
+}
+export function matchSavedAddress(addresses: ApiAddress[], pin: Coordinates): ApiAddress | null {
+  return savedAddressesAtPin(addresses, pin)[0] ?? null;
 }
 export function cartAddressForLocation(addresses: ApiAddress[], pin: Coordinates | null): ApiAddress | null {
   return pin ? matchSavedAddress(addresses, pin) : addresses.find(address => address.is_default) ?? addresses[0] ?? null;

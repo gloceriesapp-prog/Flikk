@@ -45,7 +45,14 @@ function invalidateMatchingCache(matchesKey: (key: string) => boolean) {
   }
 }
 
+const inventoryInvalidators = new Set<() => void>();
+export function onInventoryCacheInvalidate(listener: () => void) {
+  inventoryInvalidators.add(listener);
+  return () => { inventoryInvalidators.delete(listener); };
+}
+
 export function invalidateInventoryCache(storeId: string, storeChanged: boolean) {
+  for (const listener of inventoryInvalidators) listener();
   invalidateMatchingCache(key => {
     const path = key.split('?')[0]!;
     if (path === `/stores/${storeId}` || path.startsWith(`/stores/${storeId}/`)) return true;

@@ -16,9 +16,11 @@ import type { AppStackParamList } from '../types';
 import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
 import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrollingHeader';
-import { HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
+import { HOME_TILE_STRIP, HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
 import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
+import { useHomeStartupCover } from '../../screens/home/loading/homeStartupCover';
+import { HomeStartupSkeleton } from '../../screens/home/loading/HomeStartupSkeleton';
 
 interface Props {
   children: ReactNode;
@@ -32,14 +34,14 @@ interface Props {
 const DELIVERY_RATING_PROMPT_ON = false;
 
 export function HomeNavigationShell({ children, route, navigation }: Props) {
-  useHomeLocationRefresh(route.name === 'Home' || route.name === 'HomeCategory');
+  useHomeLocationRefresh(route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'Store');
   const hidden = useSharedValue(0);
   const insets = useSafeAreaInsets();
   const cartQuantity = useCartStore(selectCartTotalQuantity);
   const [activeOrderHeight, setActiveOrderHeight] = useState(0);
   const [navigationBarHeight, setNavigationBarHeight] = useState(Platform.OS === 'android' ? 74 : 66);
   const { isServiceable } = useNearestStore();
-  const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'PreOrder');
+  const showBar = isServiceable && (route.name === 'Home' || route.name === 'HomeCategory' || route.name === 'PreOrder' || route.name === 'Purchase' || route.name === 'DealZone');
   // Home and Store share one header instance, so a tab switch keeps it.
   const showHomeHeader = isServiceable && (route.name === 'Home' || route.name === 'Store');
   const [homeHeaderHeight, setHomeHeaderHeight] = useState(0);
@@ -47,7 +49,11 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
     const height = Math.ceil(event.nativeEvent.layout.height);
     if (height > 0) setHomeHeaderHeight(previous => previous === height ? previous : height);
   };
+  // Home's tiles fold into a pinned strip; its content starts below it and
+  // reserves only the part of the header that scrolls away.
+  const tileStrip = showHomeHeader && route.name === 'Home' ? HOME_TILE_STRIP : 0;
   const headerScroll = useSharedValue(0);
+  const startupCovered = useHomeStartupCover(state => state.covered) && route.name === 'Home';
   const showCart = showStandaloneCart(route.name, showBar, cartQuantity);
   const reserveCartSpace = showCart && !usesFloatingCollectionCart(route.name);
   const canPromptForRating = route.name === 'Home' || route.name === 'HomeCategory' ||
@@ -66,8 +72,8 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
         {/* The space reserved under the content for the floating cart must be
             painted: unpainted, the root window colour (the blue splash colour)
             showed as a full-width blue strip behind the Cart pill. */}
-        <HomeHeaderHeightContext.Provider value={homeHeaderHeight}>
-          <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: showHomeHeader ? insets.top : 0, paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
+        <HomeHeaderHeightContext.Provider value={Math.max(0, homeHeaderHeight - tileStrip)}>
+          <View style={{ flex: 1, backgroundColor: '#FFFFFF', paddingTop: showHomeHeader ? insets.top + tileStrip : 0, paddingBottom: reserveCartSpace ? insets.bottom + STANDALONE_CART_CLEARANCE : 0 }}>{children}</View>
         </HomeHeaderHeightContext.Provider>
         </HomeRevealSurface>
         {showCart && (
@@ -87,10 +93,11 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
               {/* Floats just above the nav bar: live order card, then the
                   rate-delivery card once delivered. Only mounted where the
                   bar shows so its background poll doesn't run off-surface. */}
-              {showBar && <OrderDock navigationBarHeight={navigationBarHeight} onHeightChange={setActiveOrderHeight} />}
+              {showBar && route.name !== 'Purchase' && <OrderDock navigationBarHeight={navigationBarHeight} onHeightChange={setActiveOrderHeight} />}
             </NavigationRouteContext.Provider>
           </NavigationContext.Provider>
         </View>
+        {startupCovered && <HomeStartupSkeleton />}
       </View>
     </TopHeaderScrollContext.Provider>
     </HomeNavigationProgressContext.Provider>

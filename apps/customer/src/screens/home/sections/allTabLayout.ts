@@ -1,4 +1,5 @@
 import { withNewForYouSection } from '../../../../../../packages/home-content/newForYouSection.js';
+import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE, withRecommendedSection } from '../../../../../../packages/home-content/recommendedSection.js';
 import type { HomeSectionConfig } from '../useHomeSections';
 
 const TASTE_KEY = 'custom-tasteofudupi';
@@ -16,9 +17,12 @@ const DEFAULT_SECTIONS: { key: string; title?: string }[] = [
 ];
 
 export function resolveAllTabSections(config: HomeSectionConfig[] = []): HomeSectionConfig[] {
-  const addPromo = (sections: HomeSectionConfig[]) => withNewForYouSection(sections, () => ({
+  const addPromo = (sections: HomeSectionConfig[]) => withRecommendedSection(withNewForYouSection(sections, () => ({
     key: 'new-for-you', title: null, subtitle: null, enabled: true,
     sortIndex: 0, bgColor: null, displayLayout: 'horizontal' as const,
+  })), () => ({
+    key: RECOMMENDED_SECTION_KEY, title: RECOMMENDED_SECTION_TITLE, subtitle: null,
+    enabled: true, sortIndex: 0, bgColor: null, displayLayout: 'horizontal' as const, custom: true, pinnedOnly: true,
   }));
   const ordered = [...config].sort((a, b) => a.sortIndex - b.sortIndex);
   // A layout-aware API sends displayLayout even for sections with a fixed design.

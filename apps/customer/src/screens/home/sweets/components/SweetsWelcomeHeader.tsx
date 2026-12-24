@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { sweetsPalette } from '../sweetsPalette';
+import { HOME_TAB_PALETTES } from '../../header-theme/homeHeaderPalette';
 import { SweetsWelcomeBanner } from './SweetsWelcomeBanner';
 import { SweetsWelcomeRibbon } from './SweetsWelcomeRibbon';
 import { SweetsBannerEdge } from './SweetsBannerEdge';
@@ -14,7 +14,7 @@ export function SweetsWelcomeHeader({
   return (
     <View
       testID="sweets-welcome-header"
-      style={{ backgroundColor: sweetsPalette.background, paddingBottom: 26 }}
+      style={{ backgroundColor: HOME_TAB_PALETTES.sweets.bottom, paddingBottom: 26 }}
     >
       <SweetsWelcomeBanner imageUrl={imageUrl} />
       <SweetsWelcomeRibbon imageUrl={iconUrl} />

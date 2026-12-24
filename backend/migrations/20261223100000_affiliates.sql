@@ -62,7 +62,7 @@ create table public.affiliate_attributions (
   user_id uuid primary key references public.users(id) on delete cascade,
   affiliate_id uuid not null references public.affiliates(id) on delete restrict,
   lead_id uuid references public.affiliate_leads(id) on delete set null,
-  method text not null default 'landing_phone' check (method in ('landing_phone', 'admin')),
+  method text not null default 'landing_phone' check (method in ('landing_phone', 'install_referrer', 'invite_code', 'admin')),
   created_at timestamptz not null default now()
 );
 create index affiliate_attributions_affiliate on public.affiliate_attributions (affiliate_id, created_at desc);

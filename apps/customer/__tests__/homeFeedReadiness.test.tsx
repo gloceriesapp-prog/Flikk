@@ -61,6 +61,17 @@ it('bounds the wait for a photo that never sends a completion event', async () =
  await act(async()=>jest.advanceTimersByTime(HOME_IMAGE_WAIT_MS+50));
  expect(view.queryByTestId('home-readiness-cover')).toBeNull();
 });
+it('does not flash the retry screen when only photos are still loading', async () => {
+ jest.useFakeTimers();
+ let resolve!: (value: string) => void;
+ const load = jest.fn(() => new Promise<string>(done => { resolve = done; }));
+ const view = await render(scene(load, true)); await layout(view);
+ await act(async()=>jest.advanceTimersByTime(HOME_DATA_WAIT_MS-500));
+ await act(async()=>resolve('Real products'));
+ await act(async()=>jest.advanceTimersByTime(600));
+ expect(view.queryByText('Taking longer than usual')).toBeNull();
+ expect(view.getByTestId('home-readiness-cover')).toBeTruthy();
+});
 it('offers retry and an escape to available content if data is stuck', async () => {
  jest.useFakeTimers();
  const load=jest.fn(()=>new Promise<string>(()=>{}));
@@ -100,15 +111,17 @@ it('shows initial readiness again if the actual query cache has been evicted', a
  expect(again.getByTestId('home-readiness-cover')).toBeTruthy();
 });
 
-it('reserves the animated icons for the initial app opening', async () => {
+it('shows the Home skeleton, never animated icons, for app opening and new tabs', async () => {
  const load=()=>new Promise<string>(()=>{});
  const view=await render(scene(load,false,'opening',true));
  expect(view.getByTestId('home-startup-loading')).toBeTruthy();
+ expect(view.getByTestId('skeleton-home')).toBeTruthy();
+ expect(view.queryAllByTestId(/^loading-icon-/, {includeHiddenElements:true})).toHaveLength(0);
  expect(view.queryByTestId('home-tab-loading')).toBeNull();
  await view.unmount();
  const tab=await render(scene(load,false,'new-tab'));
  expect(tab.getByTestId('home-tab-loading')).toBeTruthy();
- expect(tab.getByTestId('skeleton-products')).toBeTruthy();
+ expect(tab.getByTestId('skeleton-home')).toBeTruthy();
  expect(tab.queryByTestId('home-startup-loading')).toBeNull();
  expect(tab.queryAllByTestId(/^loading-icon-/, {includeHiddenElements:true})).toHaveLength(0);
 });

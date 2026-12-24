@@ -1,3 +1,4 @@
+import { SectionHeadingScope } from '../section-heading/SectionHeadingScope';
 import { selectSweetsShelf, type SweetsShelf } from './catalogue/shelves';
 import { SweetsCatalogueContext } from './catalogue/SweetsCatalogue';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
@@ -131,7 +132,7 @@ export function useSweetsSectionItems({
     items.splice(stockIndex + 1, 0, ...rows);
   }
   const shelfImages: Record<string, SweetsShelf> = { 'kaju-royale':'kaju','jalebi-junction':'jalebi','laddu-favourites':'laddu','kolkata-cooler':'bengali','crunch-corner':'namkeen','burfi-box':'burfi','top-five':'top','sweets-collections':collection };
-  return items.map(item => ({ ...item, getImageUrls: item.getImageUrls ?? (() => shelfImages[item.key] ? selectSweetsShelf(sweetsProducts,shelfImages[item.key],6).flatMap(p => p.imageUrl ? [p.imageUrl] : []) : []), node: <SweetsCatalogueContext.Provider value={sweetsProducts}>{item.node}</SweetsCatalogueContext.Provider> }));
+  return items.map(item => ({ ...item, getImageUrls: item.getImageUrls ?? (() => shelfImages[item.key] ? selectSweetsShelf(sweetsProducts,shelfImages[item.key],6).flatMap(p => p.imageUrl ? [p.imageUrl] : []) : []), node: <SweetsCatalogueContext.Provider value={sweetsProducts}><SectionHeadingScope scope="sweets" id={item.key}>{item.node}</SectionHeadingScope></SweetsCatalogueContext.Provider> }));
 }
 
 // Dedicated-page entry point shares the same section definitions as Home.

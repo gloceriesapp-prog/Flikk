@@ -1,73 +1,61 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeOut, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+import { Platform, StyleSheet, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateUI, useLanguageRender } from '../../../features/language/translate';
-import { APP_FONT } from '../../../theme/fonts';
 
-// Hanging "Sorry, we're closed" sign for the checkout header, drawn on a
-// 280 x 170 reference canvas and scaled to `width`. The pin stays put; the
-// cords and board swing together around it, then rest at -3deg.
-const CANVAS = { w: 280, h: 170 };
-const PIN = { x: 140, y: 14, r: 6 };
-const BOARD = { x: 25, y: 50, w: 230, h: 113, r: 15, frame: 7, innerR: 9, inset: 1.4 };
-const CORD = 4;
+// Same canvas, native typography and dimensions as CheckoutEtaBadge. Only the
+// two clipped red faces rotate; the housing, seam and hinges stay stationary.
+const C = { w: 182, h: 150, pad: 9, panelH: 102, radius: 22, panelR: 11 };
 const INK = '#292B2B';
 const RED = '#CF2928';
-const REST = -3;
-// Damped pendulum: each swing smaller, slower near the turn (sine easing).
-const SWING = [[10, 330], [-7, 300], [4, 270], [-4, 240], [REST, 260]] as const; // ~1.4 s
+const FONT = { fontFamily: Platform.OS === 'ios' ? 'System' : 'sans-serif-black', fontWeight: '900' as const, fontStyle: 'italic' as const, includeFontPadding: false };
 
-export function StoreClosedSign({ width = 180, reopensAt }: { width?: number; reopensAt?: string }) {
+export function StoreClosedSign({ width = 74 }: { width?: number }) {
   useLanguageRender();
-  const reduceMotion = useReducedMotion();
-  const angle = useSharedValue(reduceMotion ? REST : -14);
+  const reduced = useReducedMotion();
+  const progress = useSharedValue(reduced ? 180 : 0);
   useEffect(() => {
-    if (reduceMotion) return;
-    angle.set(withSequence(...SWING.map(([to, duration]) =>
-      withTiming(to, { duration, easing: Easing.inOut(Easing.sin), reduceMotion: ReduceMotion.System }))));
-  }, [angle, reduceMotion]);
-  const scale = width / CANVAS.w;
-  const height = CANVAS.h * scale;
-  // Rotate around the pin, not the canvas centre.
-  const swingStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.get()}deg` }] }));
-  const pinOrigin = `${PIN.x * scale}px ${PIN.y * scale}px`;
+    if (reduced) { progress.set(180); return; }
+    progress.set(0);
+    progress.set(withDelay(150, withSequence(
+      withTiming(90, { duration: 220, easing: Easing.in(Easing.quad), reduceMotion: ReduceMotion.System }),
+      withTiming(178, { duration: 230, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }),
+      withTiming(180, { duration: 100, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }),
+    )));
+    return () => { cancelAnimation(progress); };
+  }, [progress, reduced]);
+  const upper = useAnimatedStyle(() => ({
+    opacity: progress.get() < 90 ? 1 : 0,
+    transform: [{ perspective: 400 }, { rotateX: `${-Math.min(90, progress.get())}deg` }],
+  }));
+  const lower = useAnimatedStyle(() => ({
+    opacity: progress.get() >= 90 ? 1 : 0,
+    transform: [{ perspective: 400 }, { rotateX: `${180 - Math.max(90, progress.get())}deg` }],
+  }));
+  const shade = useAnimatedStyle(() => ({ opacity: progress.get() < 90 ? progress.get() / 300 : (180 - progress.get()) / 300 }));
+  const s = width / C.w, h = C.panelH * s, half = h / 2;
   const closed = translateUI('ui.store_closed_sign', undefined, "Sorry, we're closed");
-  const board = { x: BOARD.x + BOARD.frame / 2, y: BOARD.y + BOARD.frame / 2, w: BOARD.w - BOARD.frame, h: BOARD.h - BOARD.frame };
-  const inner = { x: BOARD.x + BOARD.frame + 5, y: BOARD.y + BOARD.frame + 5, w: BOARD.w - 2 * BOARD.frame - 10, h: BOARD.h - 2 * BOARD.frame - 10 };
-
-  return <Animated.View exiting={FadeOut.duration(200)} style={styles.root}
-    accessible accessibilityRole="text" accessibilityLabel={reopensAt ? `${closed}. ${reopensAt}` : closed}>
-    <View style={{ width, height }}>
-      <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: pinOrigin }, swingStyle]}>
-        <Svg width={width} height={height} viewBox={`0 0 ${CANVAS.w} ${CANVAS.h}`}>
-          <Line x1={PIN.x} y1={PIN.y} x2={BOARD.x + 38} y2={BOARD.y + 2} stroke={INK} strokeWidth={CORD} strokeLinecap="round" />
-          <Line x1={PIN.x} y1={PIN.y} x2={BOARD.x + BOARD.w - 38} y2={BOARD.y + 2} stroke={INK} strokeWidth={CORD} strokeLinecap="round" />
-          {/* Frame drawn as a centred stroke, so the board is exactly 230 x 113. */}
-          <Rect x={board.x} y={board.y} width={board.w} height={board.h} rx={BOARD.r - BOARD.frame / 2} fill={RED} stroke={INK} strokeWidth={BOARD.frame} />
-          <Rect x={inner.x} y={inner.y} width={inner.w} height={inner.h} rx={BOARD.innerR} fill="none" stroke="#FFFFFF" strokeOpacity={0.65} strokeWidth={BOARD.inset} />
-          <SvgText x={PIN.x + 2} y={BOARD.y + 36} textAnchor="middle" fill="#FFFFFF" fontFamily={APP_FONT.extrabold} fontSize={13} letterSpacing={4}>
-            {translateUI('ui.store_closed_sign_top', undefined, "SORRY, WE'RE")}
-          </SvgText>
-          {/* Figtree italic is not bundled: slant ExtraBold around the text's own baseline. */}
-          <G transform={`translate(${PIN.x} ${BOARD.y + 90}) skewX(-12)`}>
-            <SvgText x={0} y={0} textAnchor="middle" fill="#FFFFFF" fontFamily={APP_FONT.extrabold} fontSize={46}>
-              {translateUI('ui.store_closed_sign_word', undefined, 'CLOSED')}
-            </SvgText>
-          </G>
-        </Svg>
-      </Animated.View>
-      {/* The pin never moves: drawn over the swinging layer. */}
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={width} height={height} viewBox={`0 0 ${CANVAS.w} ${CANVAS.h}`}>
-        <Circle cx={PIN.x} cy={PIN.y} r={PIN.r} fill={INK} />
-      </Svg>
+  const word = translateUI('ui.store_closed_sign_word', undefined, 'CLOSED');
+  const face = (part: 'top' | 'bottom', text: boolean) => <View style={{ height: half, overflow: 'hidden', backgroundColor: RED }}>
+    {text && <Text numberOfLines={1} style={[FONT, { position: 'absolute', left: 0, right: 0, top: part === 'top' ? 0 : -half, height: h, lineHeight: h, fontSize: 37 * s, color: '#FFFFFF', textAlign: 'center' }]}>{word}</Text>}
+  </View>;
+  return <View style={styles.root} accessible accessibilityRole="text" accessibilityLabel={closed}>
+    <View testID="store-closed-board" style={{ width, height: C.h * s, padding: C.pad * s, borderRadius: C.radius * s, backgroundColor: INK }}>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: h, borderRadius: C.panelR * s, overflow: 'hidden' }}>
+        {face('top', true)}
+        {face('bottom', false)}
+        <Animated.View style={[styles.flap, { top: 0, height: half, transformOrigin: 'bottom' }, upper]}>{face('top', false)}<Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} /></Animated.View>
+        <Animated.View style={[styles.flap, { top: half, height: half, transformOrigin: 'top' }, lower]}>{face('bottom', true)}<Animated.View style={[StyleSheet.absoluteFill, styles.shade, shade]} /></Animated.View>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: half - s, height: 2 * s, backgroundColor: INK }} />
+        {[true, false].map(left => <View key={String(left)} style={{ position: 'absolute', ...(left ? { left: 0 } : { right: 0 }), top: half - 9 * s, width: 5 * s, height: 18 * s, borderRadius: 2 * s, backgroundColor: INK }} />)}
+      </View>
+      <Text numberOfLines={1} style={[FONT, { fontSize: 15 * s, lineHeight: 30 * s, letterSpacing: 3 * s, color: '#FFFFFF', textAlign: 'center' }]}>{translateUI('ui.store_status', undefined, 'STORE STATUS')}</Text>
     </View>
-    {reopensAt ? <Text style={styles.reopens}>{reopensAt}</Text> : null}
-  </Animated.View>;
+  </View>;
 }
-
 const styles = StyleSheet.create({
   root: { alignItems: 'center' },
-  reopens: { marginTop: 2, fontFamily: APP_FONT.bold, fontSize: 13, lineHeight: 17, color: '#25352E', textAlign: 'center' },
+  flap: { position: 'absolute', left: 0, right: 0, backfaceVisibility: 'hidden' },
+  shade: { backgroundColor: '#000000' },
 });

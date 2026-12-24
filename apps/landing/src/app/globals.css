@@ -2,9 +2,9 @@
 
 /* All font utilities resolve to the same locally hosted family. */
 @theme inline {
-  --font-sans: var(--font-inter-tight), sans-serif;
-  --font-serif: var(--font-inter-tight), sans-serif;
-  --font-mono: var(--font-inter-tight), sans-serif;
+  --font-sans: var(--font-app), sans-serif;
+  --font-serif: var(--font-app), sans-serif;
+  --font-mono: var(--font-app), sans-serif;
 }
 
 @utility font-regular {
@@ -12,37 +12,12 @@
 }
 
 @layer base {
-  html {
-    scroll-behavior: initial !important;
-  }
-
   html,
   body {
-    font-family: var(--font-inter-tight), sans-serif;
+    font-family: var(--font-app), sans-serif;
     font-synthesis: none;
     font-optical-sizing: auto;
     background-color: #ffffff !important;
     color: #0f172a;
-  }
-
-  html.lenis,
-  html.lenis body {
-    height: auto;
-  }
-
-  .lenis.lenis-smooth {
-    scroll-behavior: auto !important;
-  }
-
-  .lenis.lenis-smooth [data-lenis-prevent] {
-    overscroll-behavior: contain;
-  }
-
-  .lenis.lenis-stopped {
-    overflow: hidden;
-  }
-
-  .lenis.lenis-scrolling iframe {
-    pointer-events: none;
   }
 }

@@ -34,6 +34,9 @@ export function CategoryDetailScreen({ navigation, route }: Props) {
 
 interface ContentProps {
   initialSubcategoryId?: string;
+  // A fixed sidebar (no All) in place of the category's own, e.g. a Meat tile.
+  groups?: DetailSubCategory[];
+  groupsLoading?: boolean;
   showFilters?: boolean;
   productColumns?: number;
   productBottomPadding?: number;
@@ -44,23 +47,31 @@ interface ContentProps {
 }
 
 export function CategoryDetailContent({
-  categoryId, label, initialSubcategoryId, onBack, onSearch, showFilters = true, productColumns, productBottomPadding,
+  categoryId, label, initialSubcategoryId, groups, groupsLoading = false, onBack, onSearch, showFilters = true, productColumns, productBottomPadding,
 }: ContentProps) {
   useLanguageRender();
   const [selectedSubId, setSelectedSubId] = useState(initialSubcategoryId ?? 'all');
   const isReal = isRealCategoryId(categoryId);
   const [filters, setFilters] = useState<ProductFilters>({ ...DEFAULT_FILTERS });
-  const subCategories = useRealSubCategories(categoryId);
+  const subCategories = useRealSubCategories(groups ? '' : categoryId);
   const realSubCategories = subCategories.data ?? [];
+  const sidebarLoading = groups ? groupsLoading : subCategories.isPending;
 
-  const sidebarItems = [ALL_TAB, ...realSubCategories];
-  // If an admin removes a selected subcategory, fall back to All immediately.
-  const activeSubId = (subCategories.isPending && selectedSubId !== 'all') || sidebarItems.some((item) => item.id === selectedSubId)
-    ? selectedSubId
-    : sidebarItems[0]?.id ?? 'all';
-  const categoryProducts = useCategoryProducts(isReal && activeSubId === 'all' ? categoryId : '', filters);
-  const subProducts = useSubCategoryProducts(isReal && activeSubId !== 'all' ? activeSubId : undefined, filters);
-  const activeQuery = activeSubId === 'all' ? categoryProducts : subProducts;
+  const sidebarItems: DetailSubCategory[] = groups ?? [
+    {...ALL_TAB,imageUrl:realSubCategories[0]?.pageImageUrl},
+    ...realSubCategories,
+  ];
+  // Honour a direct subgroup link while its labels load. Once loaded, a
+  // removed/ineligible subgroup falls back to All without another screen.
+  const selectedItem=sidebarItems.find(item=>item.id===selectedSubId||item.legacyIds?.includes(selectedSubId));
+  const activeSubId = sidebarLoading ? selectedSubId : selectedItem?.id ?? sidebarItems[0]?.id ?? 'all';
+  const browsingCategory = !groups && activeSubId === 'all';
+  const appliedFilters = filters;
+  const categoryProducts = useCategoryProducts(isReal && browsingCategory ? categoryId : '', appliedFilters);
+  const subProducts = useSubCategoryProducts(isReal && !browsingCategory ? activeSubId : undefined, appliedFilters);
+  const activeQuery = browsingCategory ? categoryProducts : subProducts;
+  const changeFilters = (next: ProductFilters) => setFilters(next);
+  const selectSubcategory = (id: string) => setSelectedSubId(id);
   const products = useMemo(() => [...new Map((activeQuery.data?.pages.flatMap(page => page.products) ?? []).map(product => [product.id, product])).values()], [activeQuery.data?.pages]);
   const facets = activeQuery.data?.pages[0]?.facets;
   const retry = () => {
@@ -72,25 +83,27 @@ export function CategoryDetailContent({
   return (
     <View className="flex-1 bg-white pt-safe">
       <StatusBar style="dark" />
-      <CategoryDetailHeader title={label} onBack={onBack} onSearch={onSearch} />
+      <CategoryDetailHeader title={groups ? label : realSubCategories[0]?.pageLabel??label} onBack={onBack} onSearch={onSearch} />
       <View className="flex-1 flex-row">
-        <SubCategorySidebar items={sidebarItems} selectedId={activeSubId} onSelect={setSelectedSubId} />
+        {(sidebarItems.length > 1||(isReal&&sidebarLoading)) && <SubCategorySidebar items={sidebarItems} selectedId={activeSubId} onSelect={selectSubcategory} bottomPadding={productBottomPadding} loading={sidebarLoading} />}
         <CategoryProductPane
           key={activeSubId}
           products={products}
-          isLoading={isReal && activeQuery.isPending && activeQuery.fetchStatus !== 'idle'}
+          isLoading={(groups && groupsLoading) || (isReal && activeQuery.isPending && activeQuery.fetchStatus !== 'idle')}
           isError={isReal && (activeQuery.isError || subCategories.isError)}
           onRetry={retry}
           previewOnly={false}
-          filters={filters}
+          filters={appliedFilters}
           showFilters={showFilters}
           columns={productColumns}
           bottomPadding={productBottomPadding}
-          onFiltersChange={setFilters}
+          onFiltersChange={changeFilters}
           serverTypes={facets?.types}
           serverBrands={facets?.brands}
           onLoadMore={() => { if (activeQuery.hasNextPage && !activeQuery.isFetching && !activeQuery.isFetchNextPageError) void activeQuery.fetchNextPage({ cancelRefetch: false }); }}
           loadingMore={activeQuery.isFetchingNextPage}
+          loadMoreError={activeQuery.isFetchNextPageError}
+          onRetryMore={() => { if (!activeQuery.isFetching) void activeQuery.fetchNextPage({ cancelRefetch: false }); }}
         />
       </View>
     </View>

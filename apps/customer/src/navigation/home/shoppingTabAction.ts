@@ -1,6 +1,6 @@
 import { CommonActions, StackActions, type NavigationState } from '@react-navigation/native';
 
-export type ShoppingTabRoute = 'Home' | 'Store' | 'Categories' | 'Reorder' | 'PreOrder';
+export type ShoppingTabRoute = 'Home' | 'Store' | 'Categories' | 'Reorder' | 'PreOrder' | 'Purchase' | 'DealZone';
 
 // These are destinations, not new browse sessions. React Navigation 7's plain
 // navigate() appends another route when a matching screen is behind this one.

@@ -208,7 +208,7 @@ ordersRouter.get('/buy-it-again', requireAuth, requireRole('customer'), async (r
       .is('quick_tab_key', null)
       .in('store_id', storeIds)
       .eq('is_in_stock', true)
-      .eq('approval_status', 'approved').eq('preorder_enabled', false)
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false)
       .eq('stores.is_active', true)
       .neq('stock_status', 'out_of_stock');
     if (productsErr) throw productsErr;
@@ -245,7 +245,7 @@ ordersRouter.get('/reorder-items', requireAuth, requireRole('customer'), async (
     if (productIds.length === 0) return res.json([]);
     const { data: products, error: productsError } = await supabase.from('products').select(PRODUCT_WITH_VARIANTS_SELECT)
       .in('id', productIds).in('store_id', storeIds).is('quick_tab_key', null)
-      .eq('approval_status', 'approved').eq('stores.is_active', true);
+      .eq('approval_status', 'approved').eq('customer_visible', true).eq('stores.is_active', true);
     if (productsError) throw productsError;
     res.json(applyCustomerPrices(reorderByRank(productIds, products ?? [])));
   } catch (err) {

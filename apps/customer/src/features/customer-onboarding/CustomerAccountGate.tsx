@@ -11,6 +11,6 @@ export function CustomerAccountGate({ state, failed, onRetry, onSignOut, childre
   children: ReactNode;
 }) {
   if (!state) return <ProfileSetupStatus failed={failed} onRetry={onRetry} onSignOut={onSignOut} />;
-  if (state.required) return <CustomerOnboardingNavigator step={state.step === 'age' ? 'age' : 'name'} />;
+  if (state.required) return <CustomerOnboardingNavigator />;
   return children;
 }

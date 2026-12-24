@@ -38,6 +38,6 @@ export function CheckoutScrollLayout({ header, children }: { header: CheckoutHea
 }
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  body: { gap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 },
+  body: { gap: 16, paddingHorizontal: 12, paddingTop: 0, paddingBottom: 16 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
 });

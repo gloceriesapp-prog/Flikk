@@ -12,6 +12,10 @@ export interface DetailSubCategory {
   // fallback content leave this unset, which SubCategorySidebarItem.tsx
   // already falls back to the shared placeholder image for.
   imageUrl?: string;
+  itemCount?: number;
+  pageLabel?: string;
+  pageImageUrl?: string;
+  legacyIds?: string[];
 }
 
 export interface CategoryDetailData {

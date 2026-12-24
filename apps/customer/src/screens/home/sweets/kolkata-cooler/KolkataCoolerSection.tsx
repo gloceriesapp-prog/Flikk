@@ -1,3 +1,4 @@
+import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
 import { CatalogueSweetImage, CatalogueSweetButton, useSweetsShelf } from '../catalogue/SweetsCatalogue';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -147,6 +148,8 @@ export function KolkataCoolerSection() {
         ))}
       </Svg>
       <View className="mb-5 px-4">
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
         <View className="flex-row items-center" style={{ gap: 8 }}>
           <Text
             accessibilityRole="header"
@@ -159,6 +162,9 @@ export function KolkataCoolerSection() {
         <Text className="mt-2 text-[14px] font-medium leading-[19px] text-[#E8F5FF]">
           {translateCopy('Soft, spongy, served chilled')}
         </Text>
+      </View>
+          <SectionHeadingAction />
+        </View>
       </View>
       <ScrollView
         horizontal

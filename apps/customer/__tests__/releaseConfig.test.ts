@@ -97,7 +97,7 @@ describe('customer release safeguards', () => {
     `);
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual({
-      version: '1.0.6', packageVersion: '1.0.6', runtime: '1.0.6-android-native-4',
+      version: '1.0.6', packageVersion: '1.0.6', runtime: '1.0.6-android-native-5',
     });
   });
 

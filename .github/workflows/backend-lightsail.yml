@@ -7,13 +7,15 @@
 #              LIGHTSAIL_AWS_ROLE_ARN, LIGHTSAIL_INSTANCE_NAME=gloceries-api
 #   secrets:   LIGHTSAIL_HOST (static IP), LIGHTSAIL_SSH_KEY (private key of a
 #              key pair whose public half is in ~ubuntu/.ssh/authorized_keys),
-#              LIGHTSAIL_KNOWN_HOSTS (verified SSH host key, never blind keyscan)
+#              LIGHTSAIL_KNOWN_HOSTS (verified SSH host key, never blind keyscan),
+#              BACKEND_SUPABASE_SERVICE_ROLE_KEY (secret key of the project in
+#              SUPABASE_URL below; written to the server's .env on each deploy)
 name: Backend → Lightsail
 
 on:
   push:
     branches: [main]
-    paths: [backend/**, packages/server-media/**, packages/home-content/**, packages/promotions/**, packages/today-grid/**, packages/welcome-delivery/**, packages/localization/**, .github/workflows/backend-lightsail.yml]
+    paths: [backend/**, packages/server-media/**, packages/home-content/**, packages/promotions/**, packages/today-grid/**, packages/welcome-delivery/**, packages/localization/**, packages/product-options/**, packages/category-navigation/**, .github/workflows/backend-lightsail.yml]
   pull_request:
     paths: [backend/deploy/lightsail/**, .github/workflows/backend-lightsail.yml]
   workflow_dispatch:
@@ -33,8 +35,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 - Node.js 24
       - name: Validate deployment scripts
         run: |
-          bash -n backend/deploy/lightsail/setup.sh backend/deploy/lightsail/deploy.sh
+          bash -n backend/deploy/lightsail/setup.sh backend/deploy/lightsail/deploy.sh backend/deploy/lightsail/set-supabase.sh
           bash backend/deploy/lightsail/test-deploy.sh
+          bash backend/deploy/lightsail/test-set-supabase.sh
           python3 backend/deploy/lightsail/test-ci-ssh-access.py
       - name: Validate deployment role template
         run: |
@@ -141,9 +144,15 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SENTRY_DSN: ${{ secrets.BACKEND_SENTRY_DSN }}
+          AFFILIATE_INGEST_SECRET: ${{ secrets.AFFILIATE_INGEST_SECRET }}
+          # glocr-main, the production project. To move or rotate: change this
+          # line and/or the secret, then deploy.
+          SUPABASE_URL: https://xzaldrqsrvwmxntgrvgc.supabase.co
+          SUPABASE_KEY: ${{ secrets.BACKEND_SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
           [[ -n "$SSH_KEY" && -n "$KNOWN_HOSTS" && "$HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          [[ -n "$SUPABASE_KEY" ]] || { echo '::error::Add the repository secret BACKEND_SUPABASE_SERVICE_ROLE_KEY (Settings -> Secrets and variables -> Actions)'; exit 1; }
           key_dir=$(mktemp -d)
           trap 'rm -rf "$key_dir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$key_dir/key"
@@ -159,7 +168,7 @@ jobs:
           done
           "$connected" || { echo 'SSH connection could not be verified'; exit 1; }
           ssh "${opts[@]}" ubuntu@"$HOST" "mkdir -p /opt/gloceries/releases/$TAG"
-          scp "${opts[@]}" backend/deploy/lightsail/{docker-compose.yml,Caddyfile,deploy.sh} "ubuntu@$HOST:/opt/gloceries/releases/$TAG/"
+          scp "${opts[@]}" backend/deploy/lightsail/{docker-compose.yml,Caddyfile,deploy.sh,set-supabase.sh} "ubuntu@$HOST:/opt/gloceries/releases/$TAG/"
           # Backend Sentry DSN lives in the BACKEND_SENTRY_DSN repo secret and is
           # written into the host's .env (replacing any older line) before the
           # containers restart. Sent on stdin, never in the command or logs.
@@ -167,6 +176,16 @@ jobs:
             printf '%s' "$SENTRY_DSN" | ssh "${opts[@]}" ubuntu@"$HOST" \
               "set -eu; read -r dsn || true; [[ \"\$dsn\" =~ ^https://[A-Za-z0-9]+@[A-Za-z0-9.-]+/[0-9]+\$ ]] || { echo 'BACKEND_SENTRY_DSN is not a Sentry DSN'; exit 1; }; umask 077; f=/opt/gloceries/.env; { grep -v '^SENTRY_DSN=' \"\$f\" || true; printf 'SENTRY_DSN=%s\\n' \"\$dsn\"; } > \"\$f.next\"; mv \"\$f.next\" \"\$f\""
           fi
+          # Shared with the website (Vercel env AFFILIATE_INGEST_SECRET) so only
+          # it can record affiliate clicks and leads. Without it the API keeps
+          # those endpoints closed in production (routes/affiliates.ts).
+          if [[ -n "${AFFILIATE_INGEST_SECRET:-}" ]]; then
+            printf '%s' "$AFFILIATE_INGEST_SECRET" | ssh "${opts[@]}" ubuntu@"$HOST" \
+              "set -eu; read -r key || true; [[ \"\$key\" =~ ^[A-Za-z0-9_-]{32,128}\$ ]] || { echo 'AFFILIATE_INGEST_SECRET must be 32-128 letters, digits, - or _'; exit 1; }; umask 077; f=/opt/gloceries/.env; { grep -v '^AFFILIATE_INGEST_SECRET=' \"\$f\" || true; printf 'AFFILIATE_INGEST_SECRET=%s\\n' \"\$key\"; } > \"\$f.next\"; mv \"\$f.next\" \"\$f\""
+          else
+            echo '::warning::AFFILIATE_INGEST_SECRET is not set: affiliate clicks and leads stay off in production.'
+          fi
+          printf '%s' "$SUPABASE_KEY" | ssh "${opts[@]}" ubuntu@"$HOST" "bash /opt/gloceries/releases/$TAG/set-supabase.sh $SUPABASE_URL"
           # Ephemeral job token: no persistent registry PAT on the host.
           # The token is sent on stdin, never in the remote command or logs.
           printf '%s' "$GHCR_TOKEN" | ssh "${opts[@]}" ubuntu@"$HOST" \

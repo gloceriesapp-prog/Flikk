@@ -33,7 +33,7 @@ export function mapRowToCategory(row: CategoryRow): Category {
 }
 
 export async function fetchCategories(): Promise<Category[]> {
-  const { data, error } = await supabase.from('categories').select(CATEGORY_SELECT).order('sort_order').order('name');
+  const { data, error } = await supabase.from('categories').select(CATEGORY_SELECT).eq('is_active',true).order('sort_order').order('name');
   if (error) throw error;
   return (data as CategoryRow[]).map(mapRowToCategory);
 }

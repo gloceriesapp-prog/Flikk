@@ -1,7 +1,7 @@
-import { beforeEach, expect, it, vi } from 'vitest';
-const m = vi.hoisted(()=>({rpc:vi.fn(),from:vi.fn(),create:vi.fn(),get:vi.fn(),find:vi.fn(),payments:vi.fn(),settle:vi.fn()}));
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const m = vi.hoisted(()=>({rpc:vi.fn(),from:vi.fn(),create:vi.fn(),get:vi.fn(),find:vi.fn(),payments:vi.fn(),settle:vi.fn(),capture:vi.fn(),payment:vi.fn()}));
 vi.mock('../db/supabase.js',()=>({supabase:{rpc:m.rpc,from:m.from}}));
-vi.mock('./razorpayClient.js',async load=>({...await load<typeof import('./razorpayClient.js')>(),createProviderOrder:m.create,getProviderOrder:m.get,findProviderOrder:m.find,getOrderPayments:m.payments}));
+vi.mock('./razorpayClient.js',async load=>({...await load<typeof import('./razorpayClient.js')>(),createProviderOrder:m.create,getProviderOrder:m.get,findProviderOrder:m.find,getOrderPayments:m.payments,captureProviderPayment:m.capture,getProviderPayment:m.payment}));
 vi.mock('./settleCheckoutPayment.js',()=>({settleCheckoutPayment:m.settle}));
 import { paymentTarget, ensureProviderOrder, reconcileProvider, requirePaymentRetrySafe, claimPayment, reconcileProviderSnapshot, canResumeCachedUpiIntent } from './recovery.js';
 const id='00000000-0000-4000-8000-000000000100'; const target=paymentTarget({orderId:id});
@@ -84,4 +84,53 @@ it('never resumes authorized, unknown, multiple or foreign pending payment flows
  }
  m.payments.mockResolvedValue([payment]);session.upi_state='creating';expect((await reconcileProviderSnapshot(target,'order_one',30)).canResumeUpiIntent).toBe(false);
  session.upi_state='ready';session.upi_link=session.upi_link.replace('am=30','am=1');expect((await reconcileProviderSnapshot(target,'order_one',30)).canResumeUpiIntent).toBe(false);
+});
+
+describe('capture safety net', () => {
+ const authorized={id:'pay_one',order_id:'order_one',currency:'INR',amount:3000,status:'authorized',captured:false};
+ function payable(legs: {status:string;payment_method:string;reservation_expires_at:string}[], record={checkout_payment_rejected:false,provider_payment_id:null as string|null}) {
+  m.from.mockImplementation((table:string)=>{
+   const q:Record<string,unknown>={};
+   Object.assign(q,{select:vi.fn(()=>q),eq:vi.fn(()=>q),limit:vi.fn(()=>q),
+    maybeSingle:vi.fn(async()=>({data:table==='checkout_payment_sessions'?session:record,error:null})),
+    then:(resolve:(v:unknown)=>unknown)=>resolve({data:table==='orders'?legs:null,error:null})});
+   return q;
+  });
+ }
+ const soon=(ms:number)=>new Date(Date.now()+ms).toISOString();
+ it('captures the one authorized payment while the checkout can still settle, then settles it',async()=>{
+  payable([{status:'placed',payment_method:'online',reservation_expires_at:soon(600000)}]);
+  m.payments.mockResolvedValue([{...authorized}]);m.capture.mockResolvedValue({...authorized,status:'captured',captured:true});
+  expect(await reconcileProvider(target,'order_one',30)).toBe('paid');
+  expect(m.capture).toHaveBeenCalledWith('pay_one',3000);
+  expect(m.settle).toHaveBeenCalledWith({orderId:id},'pay_one',3000,'INR','order_one');
+ });
+ it('never captures when expiring within a minute, already rejected, or not placed',async()=>{
+  m.payments.mockResolvedValue([{...authorized}]);
+  for (const [legs,record] of [
+   [[{status:'placed',payment_method:'online',reservation_expires_at:soon(30000)}],undefined],
+   [[{status:'placed',payment_method:'online',reservation_expires_at:soon(600000)}],{checkout_payment_rejected:true,provider_payment_id:null}],
+   [[{status:'cancelled',payment_method:'online',reservation_expires_at:soon(600000)}],undefined],
+  ] as const) {
+   payable([...legs],record ?? undefined);
+   expect(await reconcileProvider(target,'order_one',30)).toBe('pending');
+  }
+  expect(m.capture).not.toHaveBeenCalled();expect(m.settle).not.toHaveBeenCalled();
+ });
+ it('never captures two authorized payments for one checkout',async()=>{
+  payable([{status:'placed',payment_method:'online',reservation_expires_at:soon(600000)}]);
+  m.payments.mockResolvedValue([{...authorized},{...authorized,id:'pay_two'}]);
+  expect(await reconcileProvider(target,'order_one',30)).toBe('pending');expect(m.capture).not.toHaveBeenCalled();
+ });
+ it('reads the provider when a parallel capture won',async()=>{
+  payable([{status:'placed',payment_method:'online',reservation_expires_at:soon(600000)}]);
+  m.payments.mockResolvedValue([{...authorized}]);m.capture.mockRejectedValue(new Error('already captured'));
+  m.payment.mockResolvedValue({...authorized,status:'captured',captured:true});
+  expect(await reconcileProvider(target,'order_one',30)).toBe('paid');
+ });
+ it('reports a failed newest attempt so the app can offer retry at once',async()=>{
+  m.payments.mockResolvedValue([{...authorized,id:'pay_old',status:'failed',created_at:1},{...authorized,id:'pay_new',status:'failed',created_at:2}]);
+  expect(await reconcileProviderSnapshot(target,'order_one',30)).toMatchObject({state:'unpaid',lastAttemptFailed:true});
+  expect(await reconcileProvider(target,'order_one',30)).toBe('unpaid');
+ });
 });

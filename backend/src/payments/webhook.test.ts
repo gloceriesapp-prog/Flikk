@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-const m=vi.hoisted(()=>({from:vi.fn(),verify:vi.fn(),order:vi.fn(),payment:vi.fn(),refunds:vi.fn(),validate:vi.fn(),settle:vi.fn(),recover:vi.fn(),unmatched:vi.fn(),configured:{value:true}}));
+const m=vi.hoisted(()=>({from:vi.fn(),verify:vi.fn(),order:vi.fn(),payment:vi.fn(),refunds:vi.fn(),validate:vi.fn(),settle:vi.fn(),recover:vi.fn(),reconcile:vi.fn(),unmatched:vi.fn(),configured:{value:true}}));
 vi.mock('../db/supabase.js',()=>({supabase:{from:m.from}}));
 vi.mock('./razorpayClient.js',async load=>({...await load<typeof import('./razorpayClient.js')>(),get paymentsConfigured(){return m.configured.value;},verifyWebhookSignature:m.verify,getProviderOrder:m.order,getProviderPayment:m.payment,getPaymentRefunds:m.refunds}));
 vi.mock('./validateCapturedPayment.js',()=>({validateCapturedPayment:m.validate}));vi.mock('./settleCheckoutPayment.js',()=>({settleCheckoutPayment:m.settle}));
-vi.mock('./recovery.js',async load=>({...await load<typeof import('./recovery.js')>(),recoverProviderOrder:m.recover}));
+vi.mock('./recovery.js',async load=>({...await load<typeof import('./recovery.js')>(),recoverProviderOrder:m.recover,reconcileProvider:m.reconcile}));
 vi.mock('./captureInbox.js',()=>({recordUnmatchedCapture:m.unmatched}));
 import { handleWebhook } from './webhook.js';
 const id='00000000-0000-4000-8000-000000000100';let update:ReturnType<typeof vi.fn>;
@@ -37,4 +37,15 @@ it('fails webhook delivery when unmatched capture evidence cannot be saved',asyn
  const q={select:vi.fn(()=>q),eq:vi.fn(()=>q),maybeSingle:vi.fn(async()=>({data:null,error:null}))};m.from.mockReturnValue(q);
  m.unmatched.mockRejectedValue(new Error('storage unavailable'));
  const {res,next}=await run(capture);expect(next).toHaveBeenCalled();expect(res.status).not.toHaveBeenCalledWith(200);expect(m.settle).not.toHaveBeenCalled();
+});
+it('reconciles an authorized payment through the shared capture-and-settle path',async()=>{
+ m.reconcile.mockResolvedValue('paid');
+ const {res,next}=await run({event:'payment.authorized',payload:{payment:{entity:{id:'pay_one',order_id:'order_one'}}}});
+ expect(next).not.toHaveBeenCalled();expect(m.recover).toHaveBeenCalled();
+ expect(m.reconcile).toHaveBeenCalledWith(expect.objectContaining({id,kind:'order'}),'order_one',30);
+ expect(m.settle).not.toHaveBeenCalled();expect(res.status).toHaveBeenCalledWith(200);
+});
+it('acknowledges payment.failed without moving money',async()=>{
+ const {res,next}=await run({event:'payment.failed',payload:{payment:{entity:{id:'pay_one',order_id:'order_one'}}}});
+ expect(next).not.toHaveBeenCalled();expect(m.settle).not.toHaveBeenCalled();expect(m.reconcile).not.toHaveBeenCalled();expect(res.status).toHaveBeenCalledWith(200);
 });

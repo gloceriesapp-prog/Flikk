@@ -51,10 +51,15 @@ export function useImageLookahead<T>(items: readonly T[], imagesFor: (item: T) =
 export function useAdjacentImagePreload(uris: readonly string[]) {
   const priority = useContext(ImageRequestPriorityContext);
   const [owner] = useState(() => Symbol('adjacent-images'));
-  const key = JSON.stringify(uris.slice(0, 2));
+  const first = uris[0] ?? '';
+  const second = uris[1] ?? '';
+  const key = second ? `${first}\0${second}` : first;
   useEffect(() => {
-    if (priority !== 'low') imageWarmQueue.setWindow(owner, JSON.parse(key) as string[], 0);
-    else imageWarmQueue.release(owner);
+    if (!key || priority === 'low') {
+      imageWarmQueue.release(owner);
+      return;
+    }
+    imageWarmQueue.setWindow(owner, second ? [first, second] : [first], 0);
     return () => imageWarmQueue.release(owner);
-  }, [key, priority, owner]);
+  }, [key, first, second, priority, owner]);
 }

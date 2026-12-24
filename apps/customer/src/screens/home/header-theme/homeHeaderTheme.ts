@@ -1,8 +1,6 @@
-// Home's header colour follows what the customer is browsing: sky blue
-// (HOME_HEADER_COLOR) for All, its own colour for each category tab and for Udupi. The colour runs
-// from the top switch down through the search sheet and the category row,
-// eases to the new colour on a switch, and fades the sticky parts to white
-// over FADE_DISTANCE of scroll. Selection intent starts one shared UI-thread transition.
+// Home's header colour follows the picked quick category: red for All, each
+// category's own rich colour (homeHeaderPalette TAB_HEADER_COLORS), white text
+// throughout. Scrolling and selection share one UI-thread colour controller.
 import {
   createContext,
   createElement,
@@ -18,29 +16,43 @@ import {
   paletteForTab,
   paletteForHeaderColor,
   isLightHeaderColor,
+  HOME_HEADER_BACKGROUND,
+  TAB_HEADER_COLORS,
+  DEFAULT_TAB_HEADER,
 } from './homeHeaderPalette';
 import {
-  Easing,
   Extrapolation,
-  ReduceMotion,
   interpolate,
   interpolateColor,
   useAnimatedStyle,
-  useDerivedValue,
-  runOnUI,
   useSharedValue,
-  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 
 // Light palettes use ink text; regional/festival colours retain white text.
 export const HEADER_COLORS = {
-  all: HOME_TAB_PALETTES.all.header,
+  all: HOME_HEADER_BACKGROUND,
   udupi: UDUPI_HEADER_COLOR,
   preorder: '#0E7490',
 } as const;
 export const HOME_HEADER_COLOR = HEADER_COLORS.all;
 export const FADE_DISTANCE = 120;
+// Per-tab colours (below) stay available; off = one header colour for all tabs.
+const SHARED_TAB_HEADER = true;
+// Tab colours live in homeHeaderPalette (TAB_HEADER_COLORS). Matched on key or
+// name: known aliases (Non-Veg -> meat, Festivals -> christmas) first, then
+// letters only, so custom tabs like Snacks and Ice Cream match too.
+export function ownTabHeaderColor(...names: (string | null | undefined)[]) {
+  for (const name of names) {
+    if (!name) continue;
+    const palette = paletteForTab(name);
+    const alias = (Object.keys(HOME_TAB_PALETTES) as (keyof typeof HOME_TAB_PALETTES)[]).find((key) => HOME_TAB_PALETTES[key] === palette);
+    const color = TAB_HEADER_COLORS[alias ?? name.toLowerCase().replace(/[^a-z]/g, '')];
+    if (color) return color;
+  }
+  return undefined;
+}
+export const HEADER_SURFACE_MIX = 0.86;
 export const HEADER_SWITCH_MS = 220;
 
 // Stable content keys work even when a tab's displayed title is translated.
@@ -66,6 +78,9 @@ export function headerColorFor({
 }) {
   if (udupi) return HEADER_COLORS.udupi;
   if (preorder) return HEADER_COLORS.preorder;
+  // All is red; each quick category has its own colour; others steel blue.
+  const isAll = [tabKey, tabName].every(name => !name || /^all$/i.test(name.trim()));
+  if (SHARED_TAB_HEADER) return isAll ? HEADER_COLORS.all : ownTabHeaderColor(tabKey, tabName) ?? DEFAULT_TAB_HEADER;
   if (
     paletteForTab(tabKey ?? tabName ?? '') === HOME_TAB_PALETTES.christmas ||
     paletteForTab(tabName ?? '') === HOME_TAB_PALETTES.christmas
@@ -92,6 +107,8 @@ export function headerStripColor(color: string) {
 }
 
 interface HeaderThemeState {
+  homeVideoVisible: boolean;
+  setHomeVideoVisible: (visible: boolean) => void;
   // null: no tint (Home not showing), the header falls back to HOME_HEADER_COLOR.
   color: string | null;
   gloceriesColor: string;
@@ -100,6 +117,8 @@ interface HeaderThemeState {
 }
 
 export const useHomeHeaderThemeStore = create<HeaderThemeState>((set) => ({
+  homeVideoVisible: false,
+  setHomeVideoVisible: (homeVideoVisible) => set(state => state.homeVideoVisible === homeVideoVisible ? state : { homeVideoVisible }),
   color: null,
   gloceriesColor: HOME_HEADER_COLOR,
   setColor: (color) =>
@@ -127,7 +146,7 @@ type HeaderTint = {
 const HeaderTintContext = createContext<HeaderTint | null>(null);
 
 // One controller for the shell, search sheet and category row. Subscribe to
-// intent directly: schedule the UI-thread animation before heavy content renders,
+// intent directly: schedule native animations before heavy content renders,
 // rather than waiting for a separate React effect in every header component.
 function headerColors(color: string) {
   const palette = paletteForHeaderColor(color);
@@ -136,23 +155,10 @@ function headerColors(color: string) {
 
 export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
   const initial = headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR);
-  const from = useSharedValue(initial);
-  const to = useSharedValue(initial);
-  const progress = useSharedValue(1);
-  // One numeric clock drives every surface. Independent string animations
-  // could leave the mode strip on an old palette while React painted the ETA.
-  const tint = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.tint, to.value.tint]),
-  );
-  const bottom = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.bottom, to.value.bottom]),
-  );
-  const deep = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.deep, to.value.deep]),
-  );
-  const accent = useDerivedValue(() =>
-    interpolateColor(progress.value, [0, 1], [from.value.accent, to.value.accent]),
-  );
+  const tint = useSharedValue(initial.tint);
+  const bottom = useSharedValue(initial.bottom);
+  const deep = useSharedValue(initial.deep);
+  const accent = useSharedValue(initial.accent);
   const value = useMemo(() => ({ tint, bottom, deep, accent }), [tint, bottom, deep, accent]);
   useLayoutEffect(() => {
     let requested = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
@@ -160,34 +166,25 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
       const next = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
       if (requested === next) return;
       requested = next;
-      runOnUI((colors: ReturnType<typeof headerColors>) => {
-        'worklet';
-        from.value = {
-          tint: tint.value,
-          bottom: bottom.value,
-          deep: deep.value,
-          accent: accent.value,
-        };
-        to.value = colors;
-        progress.value = 0;
-        progress.value = withTiming(1, {
-          duration: HEADER_SWITCH_MS,
-          easing: Easing.out(Easing.cubic),
-          reduceMotion: ReduceMotion.System,
-        });
-      })(headerColors(next));
+      const nextColors = headerColors(next);
+      // Reanimated string withTiming from a JS store subscriber can lag or
+      // retain the previous header background across heavy tab/tile mounts on
+      // both iOS and Android (leaving e.g. green status strip/search bar over
+      // Meat's red header). Snap atomically so every header slice stays in lockstep.
+      tint.set(nextColors.tint);
+      bottom.set(nextColors.bottom);
+      deep.set(nextColors.deep);
+      accent.set(nextColors.accent);
     };
     const unsubscribe = useHomeHeaderThemeStore.subscribe(update);
-    // Reconcile retained shared values on Fast Refresh/app remount. Subscribe
-    // before reading so a child publishing its selected tab cannot be missed.
-    runOnUI((colors: ReturnType<typeof headerColors>) => {
-      'worklet';
-      from.value = colors;
-      to.value = colors;
-      progress.value = 1;
-    })(headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR));
+    // Subscribe before reconciling: child layout effects may publish a tint.
+    const nextColors = headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR);
+    tint.set(nextColors.tint);
+    bottom.set(nextColors.bottom);
+    deep.set(nextColors.deep);
+    accent.set(nextColors.accent);
     return unsubscribe;
-  }, [from, to, progress, tint, bottom, deep, accent]);
+  }, [tint, bottom, deep, accent]);
   return createElement(HeaderTintContext.Provider, { value }, children);
 }
 

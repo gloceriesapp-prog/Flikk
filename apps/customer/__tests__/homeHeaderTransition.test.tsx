@@ -19,17 +19,15 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-it('all header pieces share one tint and start one coordinated transition per intent', async () => {
+it('all header pieces share one tint and snap to the new colour together', async () => {
   const { result } = await renderHook(() => [useHeaderTint(), useHeaderTint(), useHeaderTint(true), useHeaderTint('bottom')], { wrapper: HomeHeaderThemeProvider });
   expect(result.current[0]).toBe(result.current[1]);
   await act(() => { useHomeHeaderThemeStore.getState().setColor('#C4ECB0'); });
   expect(result.current[0]!.value).toBe('#C4ECB0');
   expect(result.current[2]!.value).toBe(headerStripColor('#C4ECB0'));
   expect(result.current[3]!.value).toBe('#C4ECB0');
-  expect(withTiming).toHaveBeenCalledTimes(1);
-  expect(withTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: 220, reduceMotion: 'system' }));
-  await act(() => { useHomeHeaderThemeStore.getState().setColor('#C4ECB0'); });
-  expect(withTiming).toHaveBeenCalledTimes(1);
+  // An animated colour could leave one piece on the previous tab's background.
+  expect(withTiming).not.toHaveBeenCalled();
 });
 
 it('sets the tint before mode subscribers render and restores the selected Gloceries category', () => {

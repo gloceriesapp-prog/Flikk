@@ -3,6 +3,7 @@
 // specs/00-foundation/auth-and-roles.md. No customer-specific auth logic.
 
 import { apiRequest } from './client';
+import { installReferrerCode } from '../affiliate/installReferrer';
 import type { AccountRole } from '../utils/roleGuard';
 
 // This is the customer app — the backend pins a phone number to the first
@@ -27,8 +28,11 @@ export interface VerifyOtpResult {
   account_type: 'customer' | 'rider' | 'store_owner';
 }
 
-export function verifyOtp(phone: string, code: string): Promise<VerifyOtpResult> {
-  return apiRequest('/auth/otp/verify', { method: 'POST', body: { phone, code, app: APP_KIND }, auth: false });
+export async function verifyOtp(phone: string, code: string): Promise<VerifyOtpResult> {
+  // Credits an affiliate only if this creates a new account (backend rule).
+  const affiliateCode = await installReferrerCode();
+  const affiliate = affiliateCode ? { affiliateCode, affiliateSource: 'install_referrer' } : {};
+  return apiRequest('/auth/otp/verify', { method: 'POST', body: { phone, code, app: APP_KIND, ...affiliate }, auth: false });
 }
 
 // Exchanges a still-valid refresh token for a new access/refresh pair — see

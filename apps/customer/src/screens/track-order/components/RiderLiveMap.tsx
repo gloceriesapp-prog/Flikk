@@ -1,7 +1,8 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
-// Show the pickup and delivery pins while the order is being prepared.
-// Once the rider has picked up, the map is rider -> customer: the scooter,
+// While the order is being prepared (or the rider is on the way to the
+// store), show the store and delivery pins joined by a dashed line: the
+// path the order will take. Once the rider has picked up, the map is rider -> customer: the scooter,
 // the delivery pin and a line between them. On a Google map that line is
 // the road ahead (re-requested from the rider when they leave it); otherwise,
 // or until a road route arrives, it is a dashed connector.
@@ -178,6 +179,8 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
   // Blue dashes: out for delivery but off the saved road, straight to the
   // customer while the server re-routes.
   const riderDashes = leg === 'drop' && !followsRoad && riderPoint && destinationPoint ? dashedConnector(riderPoint, destinationPoint) : [];
+  // Before pickup: dashed store -> home, so the delivery path is always shown.
+  const storeDashes = leg !== 'drop' && pickupPoint && destinationPoint ? dashedConnector(pickupPoint, destinationPoint) : [];
   const heading = riderHeading(
     riderPoint && onRoute && roadAhead ? roadAhead
       : riderPoint && targetPoint ? [riderPoint, targetPoint] : null,
@@ -244,6 +247,9 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
               provider={USES_GOOGLE_MAPS ? PROVIDER_GOOGLE : undefined}
               customMapStyle={USES_GOOGLE_MAPS ? TRACKING_MAP_STYLE : undefined}
               mapType={USES_GOOGLE_MAPS ? 'standard' : 'mutedStandard'}
+              // Always the light map, like the location picker: the default
+              // ("system") turns the whole map dark when the phone is in dark mode.
+              userInterfaceStyle="light"
               initialRegion={{ ...toLatLng(anchor), latitudeDelta: 0.02, longitudeDelta: 0.02 }}
               onMapReady={() => {
                 lastFrame.current = null;
@@ -263,6 +269,9 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
               pitchEnabled={false}
               accessibilityLabel={translateUI("ui.32c9abddac557750", {value1: caption}, "Map. {value1}")}
             >
+              {storeDashes.map((coordinates, index) => (
+                <Polyline key={`store-${index}`} coordinates={coordinates} strokeWidth={3} strokeColor={colors.primary} />
+              ))}
               {riderDashes.map((coordinates, index) => (
                 <Polyline key={`rider-${index}`} coordinates={coordinates} strokeWidth={3} strokeColor={colors.primary} />
               ))}

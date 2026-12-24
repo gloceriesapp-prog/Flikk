@@ -16,8 +16,7 @@ import { translateUI, useLanguageRender } from "../../../features/language/trans
 // translucent background + soft border.
 
 import { HeartIcon, UserIcon } from '@hugeicons/core-free-icons';
-import { GlassView } from 'expo-glass-effect';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
@@ -64,19 +63,12 @@ export function DeliveryModeSwitcher({ light = false, showWishlist = true }: { l
   }
 
   return (
-    // GlassView is a native module like LinearGradient elsewhere in this
-    // header (see top-header/AppTopHeader.tsx's own note) — className is silently
-    // ignored on it, layout has to go through style instead.
-    <GlassView
-      glassEffectStyle="regular"
-      isInteractive
-      colorScheme={light ? 'light' : 'dark'}
+    <View
       style={[
         styles.pill,
-        Platform.OS !== 'ios' &&
-          (light
-            ? { backgroundColor: 'rgba(255,255,255,0.45)', borderWidth: 1, borderColor: 'rgba(16,28,16,0.12)' }
-            : { backgroundColor: 'rgba(20,20,20,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }),
+        light
+          ? { backgroundColor: 'rgba(255,255,255,0.75)', borderWidth: 1, borderColor: 'rgba(16,28,16,0.12)' }
+          : { backgroundColor: 'rgba(20,20,20,0.35)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
       ]}
     >
       {showWishlist && (
@@ -107,6 +99,6 @@ export function DeliveryModeSwitcher({ light = false, showWishlist = true }: { l
         <AppIcon icon={SparklesIcon} size={19} color={iconColor} strokeWidth={1.8} />
       </Pressable>}
       */}
-    </GlassView>
+    </View>
   );
 }

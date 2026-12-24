@@ -23,7 +23,7 @@ export function LocationSearchField({ value, onChangeText, onSubmit, inputRef, l
     <TextInput ref={inputRef} value={value} onChangeText={onChangeText} onSubmitEditing={onSubmit}
       accessibilityLabel={translateUI("ui.b36f10a00801e6af", undefined, "Search an area or address")} placeholder={placeholder ?? translateUI("ui.b36f10a00801e6af", undefined, "Search an area or address")}
       placeholderTextColor="#89919B" returnKeyType="search" autoCorrect={false} autoCapitalize="words"
-      textAlignVertical="center" style={[styles.input, large && { fontSize: 16 }]} />
+      textAlignVertical="center" style={[styles.input, large && { fontSize: 15 }]} />
     {loading ? <ActivityIndicator size="small" color="#1447e6" /> : null}
   </View>;
 }

@@ -1,5 +1,5 @@
 // All platforms render the same dp canvas; a 3x file is enough for this strip.
-export const QUICK_TAB_ICON_DP = 44;
+export const QUICK_TAB_ICON_DP = 34;
 export const QUICK_TAB_ICON_PX = 132;
 export const QUICK_TAB_LABEL_GAP = 4;
 export const QUICK_TAB_LABEL_SP = 12;
@@ -30,7 +30,7 @@ export function quickTabIconUri(uri: string, resizingEnabled = false): string {
 }
 
 // Four full tabs plus half of the fifth, to show the row scrolls.
-export const QUICK_TAB_VISIBLE_COUNT = 4;
+export const QUICK_TAB_VISIBLE_COUNT = 5;
 export function quickTabWidth(viewportWidth: number, count: number): number | undefined {
   if (viewportWidth <= 0 || count <= 0) return undefined;
   return viewportWidth / (count > QUICK_TAB_VISIBLE_COUNT ? QUICK_TAB_VISIBLE_COUNT + 0.5 : count);

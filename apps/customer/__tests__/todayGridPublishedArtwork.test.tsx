@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { TodayGridSection } from '../src/screens/home/today-grid/TodayGridSection';
+import { ScheduledTodayGridSection as TodayGridSection } from '../src/screens/home/today-grid/TodayGridSection';
 
 const mockQuery: { data: unknown; isPending: boolean; isError: boolean } = { data: undefined, isPending: false, isError: false };
 const mockSchedule = jest.fn(() => ({ enabled: true, hero: { id: 'fallback' }, cards: [], slot: 'morning' }));

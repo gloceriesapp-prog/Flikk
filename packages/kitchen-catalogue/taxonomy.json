@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "minimumCategoryItems": 8,
+  "minimumChipItems": 3,
+  "departments": [
+    { "name": "Fresh", "categories": [
+      { "name": "Fruits & Vegetables", "chips": ["Daily Essentials", "Leafy Greens", "Everyday Vegetables", "Gourds", "Roots & Salad", "Fruits"], "legacyRate": "Vegetables & Fruits" },
+      { "name": "Meat, Poultry & Seafood", "chips": ["Chicken", "Nati Kori", "Fish", "Prawns & Crab"], "legacyRate": "Meat, Eggs & Fish" },
+      { "name": "Dairy & Eggs", "chips": ["Milk", "Curd", "Butter & Paneer", "Eggs"], "legacyRate": "Dairy, Bread & Eggs" },
+      { "name": "Bakery", "chips": [], "legacyRate": "Bakery & Biscuits" }
+    ]},
+    { "name": "Kitchen Staples", "categories": [
+      { "name": "Rice, Atta & Flours", "chips": ["Rice", "Atta", "Flours"], "legacyRate": "Atta, Rice & Dal" },
+      { "name": "Dals & Pulses", "chips": [], "legacyRate": "Atta, Rice & Dal" },
+      { "name": "Rava, Poha & Vermicelli", "chips": [], "legacyRate": "Atta, Rice & Dal" },
+      { "name": "Oil & Ghee", "chips": ["Cooking Oil", "Coconut Oil", "Ghee"], "legacyRate": "Oil, Ghee & Masala" },
+      { "name": "Masalas & Spices", "chips": ["Powders", "Ready Masalas", "Whole Spices"], "legacyRate": "Oil, Ghee & Masala" },
+      { "name": "Fish & Meat Masalas", "chips": [], "legacyRate": "Oil, Ghee & Masala" },
+      { "name": "Salt, Sugar & Jaggery", "chips": [], "legacyRate": "General Store" },
+      { "name": "Cooking Essentials", "chips": [], "legacyRate": "General Store" },
+      { "name": "Pickles & Papad", "chips": ["Pickles", "Papad"], "legacyRate": "General Store" },
+      { "name": "Breakfast & Spreads", "chips": ["Noodles & Instant"], "legacyRate": "General Store" }
+    ]},
+    { "name": "Snacks & Drinks", "categories": [
+      { "name": "Tea, Coffee & Health Drinks", "chips": ["Tea", "Coffee", "Health Drinks"], "legacyRate": "Beverages" }
+    ]}
+  ]
+}

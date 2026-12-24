@@ -1,0 +1,30 @@
+import { act, fireEvent, render } from '@testing-library/react-native';
+import { AppState, AccessibilityInfo, type AppStateStatus } from 'react-native';
+import { HomeHeaderVideoPlayer } from '../src/screens/home/top-header/hero-video/HomeHeaderVideoPlayer';
+let mockFocused = true;
+let onAppChange: (state: AppStateStatus) => void = () => {};
+const mockPlayer = {play:jest.fn(),pause:jest.fn(),addListener:jest.fn(()=>({remove:jest.fn()})),loop:false,muted:false,playbackRate:1};
+jest.mock('@react-navigation/native',()=>({useIsFocused:()=>mockFocused}));
+jest.mock('expo-video',()=>({useVideoPlayer:(_source:unknown,setup:(p:unknown)=>void)=>{setup(mockPlayer);return mockPlayer;},VideoView:(props:object)=>{const {View}=jest.requireActual('react-native');return <View testID="native-video" {...props}/>;}}));
+jest.mock('../src/screens/home/header-theme/homeHeaderTheme',()=>({HEADER_SURFACE_MIX:0.86,HOME_HEADER_COLOR:'#65BCE3',useHomeHeaderThemeStore:(select:(s:object)=>unknown)=>select({color:'#65BCE3'})}));
+beforeEach(()=>{mockFocused=true;jest.clearAllMocks();jest.spyOn(AccessibilityInfo,'isReduceMotionEnabled').mockResolvedValue(false);jest.spyOn(AppState,'addEventListener').mockImplementation((_,callback)=>{onAppChange=callback;return{remove:jest.fn()};});});
+afterEach(()=>jest.restoreAllMocks());
+it('loops silently without native controls and pauses when Home is hidden',async()=>{
+ const view=await render(<HomeHeaderVideoPlayer uri="https://images.gloceries.com/illustrations/hero-vt.mp4" onError={jest.fn()}/>);
+ await act(()=>onAppChange('active'));
+ expect(mockPlayer.loop).toBe(true);expect(mockPlayer.muted).toBe(true);expect(mockPlayer.playbackRate).toBe(0.6);
+ expect(view.getByTestId('native-video').props.nativeControls).toBe(false);
+ expect(view.getByTestId('native-video')).toHaveStyle({opacity:0});
+ await fireEvent(view.getByTestId('native-video'),'firstFrameRender');
+ expect(view.getByTestId('native-video')).toHaveStyle({opacity:1});
+ expect(mockPlayer.play).toHaveBeenCalled();
+ mockFocused=false;await view.rerender(<HomeHeaderVideoPlayer uri="https://images.gloceries.com/illustrations/hero-vt.mp4" onError={jest.fn()}/>);
+ expect(mockPlayer.pause).toHaveBeenCalled();
+});
+it('pauses in the background and resumes on return',async()=>{
+ let listener:(state:AppStateStatus)=>void=()=>{};
+ jest.spyOn(AppState,'addEventListener').mockImplementation((_,callback)=>{listener=callback;return{remove:jest.fn()};});
+ await render(<HomeHeaderVideoPlayer uri="https://images.gloceries.com/illustrations/hero-vt.mp4" onError={jest.fn()}/>);
+ await act(()=>listener('background'));expect(mockPlayer.pause).toHaveBeenCalled();
+ mockPlayer.play.mockClear();await act(()=>listener('active'));expect(mockPlayer.play).toHaveBeenCalled();
+});

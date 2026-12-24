@@ -21,7 +21,12 @@ export const HEADER_IMAGE_KEY = 'home.todayGrid.headerImageUrl';
 // Built-in header artwork until admin uploads one.
 export const DEFAULT_HEADER_IMAGE = 'https://images.gloceries.com/appsui/Namma.png';
 
+// Restore the Admin-managed, time-of-day five-card grid.
 export function TodayGridSection() {
+  return <ScheduledTodayGridSection />;
+}
+
+export function ScheduledTodayGridSection() {
   const { data, isPending, isError } = useTodayGrid();
   const schedule = useScheduleGrid(isError && !data);
   const headerImageUrl = useCopyImage(HEADER_IMAGE_KEY, DEFAULT_HEADER_IMAGE);

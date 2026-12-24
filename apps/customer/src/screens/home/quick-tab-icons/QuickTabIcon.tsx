@@ -11,7 +11,7 @@ const canvas = { width: QUICK_TAB_ICON_DP, height: QUICK_TAB_ICON_DP };
 
 // No per-tab fetches, timers or image processing on the JS thread. expo-image
 // retains compressed files on disk and decoded icons in memory across switches.
-export function QuickTabIcon({ uri, icon }: { uri?: string; icon: IconSvgElement }) {
+export function QuickTabIcon({ uri, icon, color = colors.ink }: { uri?: string; icon: IconSvgElement; color?: string }) {
   const [failedUri, setFailedUri] = useState<string>();
   const [failedOriginal, setFailedOriginal] = useState<string>();
   const resized = uri ? quickTabIconUri(uri, RESIZING_ENABLED) : undefined;
@@ -34,7 +34,7 @@ export function QuickTabIcon({ uri, icon }: { uri?: string; icon: IconSvgElement
           }}
         />
       ) : (
-        <AppIcon icon={icon} size={QUICK_TAB_ICON_DP} color={colors.ink} />
+        <AppIcon icon={icon} size={QUICK_TAB_ICON_DP} color={color} />
       )}
     </View>
   );

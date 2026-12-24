@@ -3,41 +3,35 @@
 // them, live here. Same copied-not-shared pattern as apps/customer/src/
 // theme/fonts.ts (specs/00-foundation/repo-structure.md).
 //
-// Font is Gilroy (apps/customer/assets/fonts/Gilroy-*.ttf, copied in),
-// unified across all apps per user decision. The prior Aeonik Soft Pro
-// faces were TRIAL-licensed ("All Rights Reserved", internal name
-// AeonikSoftProTRIAL) and have been removed — do not reintroduce them.
+// Font is Figtree (SIL OFL, assets/fonts/Figtree-OFL.txt), the same static
+// faces apps/customer ships. It replaced Gilroy, which has no licence for
+// this use. Do not reintroduce Gilroy or the trial Aeonik faces.
 //
 // The exported symbol names (AEONIK, AEONIK_FONT_FILES) and the 8 weight
 // keys are kept deliberately UNCHANGED so no call site, App.tsx useFonts,
-// or global.css class churns — only the family-name string values and the
-// loaded files switched to Gilroy. Gilroy ships 5 static weights, so the 8
-// keys collapse onto them (see mapping below); AEONIK_FONT_FILES registers
-// each of the 5 real faces exactly once, and the aliased lighter keys reuse
-// the already-registered 'Gilroy-Regular' name.
-//
-// 8 key -> Gilroy face mapping:
-//   thin / air / light / regular -> Gilroy-Regular (Gilroy has no face lighter than Regular)
-//   medium                        -> Gilroy-Medium
-//   semiBold                      -> Gilroy-SemiBold
-//   bold                          -> Gilroy-Bold
-//   black                         -> Gilroy-ExtraBold (heaviest Gilroy static)
+// or global.css class churns. Five static faces are bundled; the lighter
+// keys reuse Regular and black uses ExtraBold:
+//   thin / air / light / regular -> Figtree-Regular
+//   medium                        -> Figtree-Medium
+//   semiBold                      -> Figtree-SemiBold
+//   bold                          -> Figtree-Bold
+//   black                         -> Figtree-ExtraBold
 
 export const AEONIK = {
-  thin: 'Gilroy-Regular',
-  air: 'Gilroy-Regular',
-  light: 'Gilroy-Regular',
-  regular: 'Gilroy-Regular',
-  medium: 'Gilroy-Medium',
-  semiBold: 'Gilroy-SemiBold',
-  bold: 'Gilroy-Bold',
-  black: 'Gilroy-ExtraBold',
+  thin: 'Figtree-Regular',
+  air: 'Figtree-Regular',
+  light: 'Figtree-Regular',
+  regular: 'Figtree-Regular',
+  medium: 'Figtree-Medium',
+  semiBold: 'Figtree-SemiBold',
+  bold: 'Figtree-Bold',
+  black: 'Figtree-ExtraBold',
 } as const;
 
 export const AEONIK_FONT_FILES = {
-  [AEONIK.regular]: require('../../assets/fonts/Gilroy-Regular.ttf'),
-  [AEONIK.medium]: require('../../assets/fonts/Gilroy-Medium.ttf'),
-  [AEONIK.semiBold]: require('../../assets/fonts/Gilroy-SemiBold.ttf'),
-  [AEONIK.bold]: require('../../assets/fonts/Gilroy-Bold.ttf'),
-  [AEONIK.black]: require('../../assets/fonts/Gilroy-ExtraBold.ttf'),
+  [AEONIK.regular]: require('../../assets/fonts/Figtree-Regular.ttf'),
+  [AEONIK.medium]: require('../../assets/fonts/Figtree-Medium.ttf'),
+  [AEONIK.semiBold]: require('../../assets/fonts/Figtree-SemiBold.ttf'),
+  [AEONIK.bold]: require('../../assets/fonts/Figtree-Bold.ttf'),
+  [AEONIK.black]: require('../../assets/fonts/Figtree-ExtraBold.ttf'),
 } as const;

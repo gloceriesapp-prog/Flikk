@@ -1,5 +1,5 @@
 import { runPaymentReconciliation } from '../payments/ledgerReconciliation.js';
-import { enqueueSlotReminders, runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
+import { enqueueAcceptReminders, enqueueSlotReminders, runMerchantOrderNotifications, runMerchantOrderReceipts } from '../notifications/merchantOrders.js';
 import { runStorePayoutPush } from '../notifications/storePayouts.js';
 import { syncStoreAvailability } from '../stores/availability.js';
 import { runPromotions } from '../promotions/worker.js';
@@ -32,7 +32,7 @@ export const jobs: Jobs = {
 
 // These are item-claimed queues, not singleton schedules. Worker replicas
 // can drain disjoint batches concurrently without a global scheduler lock.
-export const queues: Record<string, (shouldStop: () => boolean) => Promise<unknown>> = {
+export const queues = {
   storeAvailability: syncStoreAvailability,
   promotions: runPromotions,
   mediaCleanup: cleanupMedia,
@@ -53,8 +53,37 @@ export const queues: Record<string, (shouldStop: () => boolean) => Promise<unkno
   merchantOrderReceipts: runMerchantOrderReceipts,
   // "Pack it" alerts for accepted scheduled orders (migration 20261208140000).
   slotReminders: enqueueSlotReminders,
+  // "Order still waiting" with 5 minutes left to accept (migration 20261222090000).
+  acceptReminders: enqueueAcceptReminders,
   // "Payout sent" to store owners/staff (migration 20261205130000).
   storePayoutPush: runStorePayoutPush,
   customerNotifications: runCustomerNotifications,
   pushReceipts: runPushReceipts,
+} satisfies Record<string, (shouldStop: () => boolean) => Promise<unknown>>;
+
+// Pause between empty passes. Every pass is at least one request to Supabase
+// (about 1 KB of its monthly egress even when nothing is waiting): polling all
+// of these every ~2 seconds made 770,000 requests a day and used up the plan
+// (2026-12-22). Quick only where someone is waiting for a phone to ring.
+const second = 1000, minute = 60 * second;
+export const queueEveryMs: Record<string, number> & Record<keyof typeof queues, number> = {
+  merchantOrderNotifications: 5 * second,
+  customerNotifications: 10 * second,
+  reservationExpiry: 15 * second,
+  storeAvailability: 30 * second,
+  storeNoResponse: 30 * second,
+  // Rules counted in minutes, or bank transfers that take days.
+  orderSla: minute,
+  acceptReminders: minute,
+  slotReminders: minute,
+  tripRefunds: minute,
+  orderRefunds: minute,
+  promotions: minute,
+  storePayoutPush: minute,
+  merchantOrderReceipts: minute,
+  pushReceipts: minute,
+  // Deleting rows that expired a day or more ago; files no longer used.
+  deliveryCodes: 10 * minute,
+  authBudgets: 10 * minute,
+  mediaCleanup: 10 * minute,
 };

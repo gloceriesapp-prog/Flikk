@@ -58,8 +58,13 @@ const INITIAL_ZOOM = 18.5;
 const INITIAL_ALTITUDE = 300;
 // Kaup/outer Udupi — this app's one launch zone (CLAUDE.md single-zone).
 const DEFAULT_CENTER: Coordinates = { latitude: 13.2158, longitude: 74.7431 };
+// Lock-on, same rule as the customer map: the pin lands on the first fix of
+// 50 m or better, then moves only for a clearly better reading, and stays
+// put once within 15 m. GPS wobble never drags the store pin.
+const LOCK_ACCURACY_M = 50;
+const BETTER_FIX_RATIO = 0.6;
 const FOLLOW_MIN_MOVE_M = 3;
-const FOLLOW_MIN_INTERVAL_MS = 1500;
+const SETTLED_ACCURACY_M = 15;
 const REGEOCODE_MIN_MOVE_M = 12;
 const GEOCODE_DEBOUNCE_MS = 350;
 const VAGUE_ACCURACY_M = 25;
@@ -118,6 +123,7 @@ export function LocationPinScreen({ navigation, route }: Props) {
   // onboarding); when editing an existing pin, centre on it and stay put.
   const followDot = useRef(initialCoordinates == null);
   const lastFollowMoveAt = useRef(0);
+  const placed = useRef<{ at: Coordinates; accuracy: number } | null>(null);
   const resolvedAt = useRef<Coordinates | null>(null);
   const geocodeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pinRequests = useRef(new LocationRequestGate());
@@ -145,16 +151,19 @@ export function LocationPinScreen({ navigation, route }: Props) {
     );
   }
 
-  // Keep the pin glued to the blue dot while following.
+  // Place the pin on the owner's position once, then only improve it.
   useEffect(() => {
     if (!liveFix || !followDot.current || !mapReady) return;
-    const isFirstMove = lastFollowMoveAt.current === 0;
-    if (!isFirstMove && distanceMeters(center, liveFix) < FOLLOW_MIN_MOVE_M) return;
-    const now = Date.now();
-    if (!isFirstMove && now - lastFollowMoveAt.current < FOLLOW_MIN_INTERVAL_MS) return;
-    lastFollowMoveAt.current = now;
-    moveCameraTo(liveFix, isFirstMove);
-  }, [liveFix, mapReady, center]);
+    const current = placed.current;
+    const improves = current
+      ? current.accuracy > SETTLED_ACCURACY_M && liveFix.accuracy <= current.accuracy * BETTER_FIX_RATIO
+        && distanceMeters(current.at, liveFix) >= FOLLOW_MIN_MOVE_M
+      : liveFix.accuracy <= LOCK_ACCURACY_M;
+    if (!improves) return;
+    placed.current = { at: { latitude: liveFix.latitude, longitude: liveFix.longitude }, accuracy: liveFix.accuracy };
+    lastFollowMoveAt.current = Date.now();
+    moveCameraTo(liveFix, !current);
+  }, [liveFix, mapReady]);
 
   // Debounced place search — PlaceSuggestion already carries coordinates
   // (partner's searchPlaces), so selecting one moves straight there, no extra
@@ -236,7 +245,7 @@ export function LocationPinScreen({ navigation, route }: Props) {
       // Same filtered position the blue dot is drawn from, so the pin lands
       // exactly on the dot; a one-off hardened read only before the first
       // live fix.
-      let coords: Coordinates | null = liveFix;
+      let coords: Coordinates | null = liveFix && liveFix.accuracy <= LOCK_ACCURACY_M ? liveFix : null;
       if (!coords) {
         const granted = hasLocationPermission || (await requestLocationPermission());
         if (!granted) return;
@@ -245,6 +254,7 @@ export function LocationPinScreen({ navigation, route }: Props) {
       }
       followDot.current = true;
       lastFollowMoveAt.current = Date.now();
+      placed.current = { at: coords, accuracy: liveFix && coords === liveFix ? liveFix.accuracy : LOCK_ACCURACY_M };
       moveCameraTo(coords, true);
     } catch {
       // Location unavailable — the map stays where it is, pin still draggable.

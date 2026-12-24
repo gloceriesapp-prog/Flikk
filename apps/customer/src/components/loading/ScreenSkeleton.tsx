@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-export type SkeletonLayout = 'products' | 'list' | 'categories' | 'tracking' | 'map' | 'line';
+export type SkeletonLayout = 'home' | 'products' | 'list' | 'categories' | 'tracking' | 'map' | 'line';
 
 /** Geometry only: no timers, image downloads or JS animation loop on the loading path.
  * Mount only when content is absent; cached content stays visible during refresh.
@@ -15,7 +15,17 @@ export function ScreenSkeleton({ layout = 'products', rows = 2, columns = 3, lab
   return <View testID={`skeleton-${layout}`} accessible accessibilityRole="progressbar"
     accessibilityLabel={label} accessibilityState={{ busy: true }} style={styles.root}>
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.content}>
-      {layout === 'line' ? <View style={[styles.block, styles.line]} />
+      {layout === 'home' ? <>
+          {/* Home's shape: the collections panel, then titled product rows. */}
+          <View style={[styles.block, styles.banner]} />
+          {Array.from({ length: count }, (_, row) => <View key={row} style={styles.section}>
+            <View style={[styles.block, styles.heading]} />
+            <View style={styles.row}>{Array.from({ length: columns }, (_, column) => <View key={column} style={styles.card}>
+              <View style={[styles.block, styles.image]} /><View style={[styles.block, styles.line]} /><View style={[styles.block, styles.shortLine]} />
+            </View>)}</View>
+          </View>)}
+        </>
+        : layout === 'line' ? <View style={[styles.block, styles.line]} />
         : layout === 'map' ? <View style={[styles.block, styles.map]} />
         : layout === 'tracking' ? <>
           <View style={[styles.block, styles.heading]} /><View style={[styles.block, styles.line]} />
@@ -56,4 +66,6 @@ const styles = StyleSheet.create({
   listRow: { flex: 1, flexDirection: 'row', gap: 16, paddingVertical: 10 },
   listCard: { height: 84, width: '100%', borderRadius: 16 },
   map: { height: 200, width: '100%', borderRadius: 20 },
+  banner: { height: 200, width: '100%', borderRadius: 24 },
+  section: { gap: 14 },
 });

@@ -1,3 +1,5 @@
+import { ProductTitleLayout } from './ProductTitleLayout';
+import { ProductCardWidthContext } from './ProductCardLayout';
 import { useCallback } from 'react';
 import { withOnionBadgePreview } from './merchandisingBadge';
 import { View, useWindowDimensions } from 'react-native';
@@ -22,6 +24,7 @@ export function ProductSection({ title, subtitle, products, layout = 'grid', sho
   products = withOnionBadgePreview(products, title);
   const { width } = useWindowDimensions();
   const cardWidth = horizontalProductCardWidth(width);
+  const gridCardWidth = Math.max(80, (width - 24 - 10) / 3);
   const estimatedMinutes = useDeliveryEstimateMinutes();
   const categoryWindows = useCategoryWindows();
   const renderProduct = useCallback((product: Product) => {
@@ -42,15 +45,17 @@ export function ProductSection({ title, subtitle, products, layout = 'grid', sho
   const horizontal = layout === 'horizontal';
 
   return (
-    <View className={title ? 'mb-4 pt-6' : undefined}>
+    <ProductTitleLayout products={products}><View className={title ? 'mb-4 pt-6' : undefined}>
       {title && <SectionTitle subtitle={subtitle}>{title}</SectionTitle>}
       {horizontal ? (
         <HorizontalProductRail products={products} cardWidth={cardWidth} renderProduct={renderProduct} />
       ) : (
         <View className="px-3">
-          <View className="-mx-[5px] flex-row flex-wrap items-start gap-y-5">{products.map(product => <View key={product.id} className="px-[5px]" style={{ width: '33.333333%' }}>{renderProduct(product)}</View>)}</View>
+          <ProductCardWidthContext.Provider value={gridCardWidth}>
+            <View className="-mx-[5px] flex-row flex-wrap items-start gap-y-5">{products.map(product => <View key={product.id} className="px-[5px]" style={{ width: '33.333333%' }}>{renderProduct(product)}</View>)}</View>
+          </ProductCardWidthContext.Provider>
         </View>
       )}
-    </View>
+    </View></ProductTitleLayout>
   );
 }

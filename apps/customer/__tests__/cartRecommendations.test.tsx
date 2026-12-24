@@ -8,17 +8,17 @@ it('shows six unique recommendations, excludes cart products and rotates the cac
  mockCatalog=Array.from({length:9},(_,i)=>({id:`p${i}`,name:`Product ${i}`,isAvailable:true}));mockCatalog.push(mockCatalog[0]);
  const view=await render(<ForgotToAddSection cartItemIds={['p0']}/>);
  expect(view.queryByText('p0:cart')).toBeNull();expect(view.getByText('p1:cart')).toBeTruthy();expect(view.getByText('p6:cart')).toBeTruthy();expect(view.queryByText('p7:cart')).toBeNull();
- await fireEvent.press(view.getByRole('button',{name:'Refresh Items'}));
+ await fireEvent.press(view.getByRole('button',{name:'Show other picks'}));
  expect(view.getByText('p7:cart')).toBeTruthy();expect(view.getByText('p8:cart')).toBeTruthy();
- await fireEvent.press(view.getByRole('button',{name:'See all'}));expect(view.getByText('All recommendations')).toBeTruthy();
+ await fireEvent.press(view.getByRole('button',{name:'Browse more'}));expect(view.getByText('All recommendations')).toBeTruthy();
 });
 it('hides refresh when every available candidate is already displayed',async()=>{
  mockCatalog=[{id:'only',name:'Only product',isAvailable:true}];
  const view=await render(<ForgotToAddSection cartItemIds={[]}/>);
- expect(view.getByText('only:cart')).toBeTruthy();expect(view.queryByRole('button',{name:'Refresh Items'})).toBeNull();
+ expect(view.getByText('only:cart')).toBeTruthy();expect(view.queryByRole('button',{name:'Show other picks'})).toBeNull();
  await view.rerender(<ForgotToAddSection cartItemIds={['only']}/>);expect(view.getByText('only:cart')).toBeTruthy();
  await view.unmount();
- const reopened=await render(<ForgotToAddSection cartItemIds={['only']}/>);expect(reopened.queryByText('You may also like…')).toBeNull();
+ const reopened=await render(<ForgotToAddSection cartItemIds={['only']}/>);expect(reopened.queryByText('A few more good picks')).toBeNull();
 });
 
 it('replaces sold-out and unconfirmed products with in-stock recommendations', async () => {
