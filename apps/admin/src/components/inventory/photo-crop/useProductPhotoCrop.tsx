@@ -3,16 +3,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { ProductPhotoCropDialog } from './ProductPhotoCropDialog';
 
+/** confirmLabel names what confirming does; keep[i] starts photo i on "Keep full original". */
+export type PhotoCropOptions = { confirmLabel?: string; keep?: boolean[] };
+
 /** Cleanup, then one crop review per batch. Nothing uploads before confirmation. */
 export function useProductPhotoCrop(removeWatermark = false) {
   const [files, setFiles] = useState<File[] | null>(null);
+  const [options, setOptions] = useState<PhotoCropOptions>({});
   const [processingNotice, setProcessingNotice] = useState<string | null>(null);
   const pending = useRef<((files: File[] | null) => void) | null>(null);
   const working = useRef(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => { controller.current?.abort(); pending.current?.(null); pending.current = null; }, []);
 
-  async function preparePhotos(selected: File[], requireCleanup = false) {
+  async function preparePhotos(selected: File[], requireCleanup = false, cropOptions: PhotoCropOptions = {}) {
     if (working.current || pending.current) throw new Error('Finish the current photo preview first.');
     working.current = true;
     const operation = new AbortController();
@@ -39,7 +43,7 @@ export function useProductPhotoCrop(removeWatermark = false) {
         setProcessingNotice(`Gemini cleanup: ${removed} removed${unchanged ? `; ${unchanged} unchanged (no supported watermark detected)` : ''}.${repaired ? ' Inset logo repaired with nearby background. Inspect the preview before confirming.' : ''}`);
       }
       operation.signal.throwIfAborted();
-      return await new Promise<File[] | null>(resolve => { pending.current = resolve; setFiles(prepared); });
+      return await new Promise<File[] | null>(resolve => { pending.current = resolve; setOptions(cropOptions); setFiles(prepared); });
     } catch (error) {
       if (!operation.signal.aborted) setProcessingNotice(null);
       throw error;
@@ -53,5 +57,5 @@ export function useProductPhotoCrop(removeWatermark = false) {
     pending.current = null;
     setFiles(null);
   }
-  return { preparePhotos, processingNotice, cropDialog: files && <ProductPhotoCropDialog files={files} notice={processingNotice} onComplete={finish} /> };
+  return { preparePhotos, processingNotice, cropDialog: files && <ProductPhotoCropDialog {...options} files={files} notice={processingNotice} onComplete={finish} /> };
 }

@@ -7,7 +7,6 @@
 // up without an app release. Same load()/save() shape as festival-greeting.
 
 import Link from 'next/link';
-import { WelcomeGiftsEditor } from '@/components/promotions/WelcomeGiftsEditor';
 import { RootPromotionEditor } from '@/components/promotions/RootPromotionEditor';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Trash2 } from '@/components/icons';
@@ -214,7 +213,6 @@ export default function AppContentPage() {
         </div>
       </div>
 
-      <WelcomeGiftsEditor copy={Object.fromEntries(rows.map(row=>[row.key,row.value]))} onChange={(key,value)=>setRows(previous=>previous.map(row=>row.key===key?{...row,value}:row))}/>
       <RootPromotionEditor copy={Object.fromEntries(rows.map(row=>[row.key,row.value]))} onChange={(key,value)=>setRows(previous=>previous.map(row=>row.key===key?{...row,value}:row))}/>
 
       <div className="card p-5">
@@ -228,7 +226,7 @@ export default function AppContentPage() {
 
         <p className="mb-4 text-xs text-muted">Heading images and copy are managed in <Link className="text-blue-700 underline" href="/section-headings">Section headers</Link>. Those settings are preserved when saving here.</p>
         <div className="flex flex-col gap-2">
-          {rows.filter(row => !row.key.startsWith('home.welcomeGifts.') && !row.key.startsWith('app.rootPromotion.') && row.key !== LEGACY_DEMAND && row.key !== LEGACY_RAIN && !row.key.startsWith('home.sectionHeading.')).map((row) => {
+          {rows.filter(row => /* retired keys saved by older versions */ !row.key.startsWith('home.welcomeGifts.') && !row.key.startsWith('app.rootPromotion.') && row.key !== LEGACY_DEMAND && row.key !== LEGACY_RAIN && !row.key.startsWith('home.sectionHeading.')).map((row) => {
             const badKey = keyProblem(row);
             const problem = badKey ?? valueProblem(row);
             const registered = REGISTERED.get(row.key.trim());

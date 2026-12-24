@@ -14,6 +14,7 @@ import { packLabel } from '../../../../packages/product-options/pack-label.cjs';
 
 import { CATEGORY_TINT_MAP, MIST_FALLBACK, type UnitType } from './product-options';
 import { isChickenProduct } from '../../../../packages/product-options/chicken.cjs';
+import { customerUnitPrice } from '../../../../packages/shared/money/index.js';
 import type { ProductOption } from './types';
 
 export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
@@ -42,7 +43,7 @@ export interface ProductWriteInput {
   stockStatus: StockStatus;
   imageUrl?: string | null;
   // Flavours (product_options). Absent leaves them unchanged; a list replaces them.
-  options?: { stockQuantity?: number | null; id?: string | null; name: string; imageUrl?: string | null; extraImageUrls?: string[] | null; priceOverrides?: ProductOption['priceOverrides']; isAvailable?: boolean }[] | null;
+  options?: { stockQuantity?: number | null; id?: string | null; name: string; imageUrl?: string | null; extraImageUrls?: string[] | null; priceOverrides?: ProductOption['priceOverrides']; packs?: VariantInput[]; isAvailable?: boolean }[] | null;
   // Gallery photos after the cover (products.extra_image_urls). Absent leaves
   // the saved list alone; an array replaces it.
   extraImageUrls?: string[] | null;
@@ -90,14 +91,8 @@ const STOCK_STATUSES: StockStatus[] = ['in_stock', 'low_stock', 'out_of_stock'];
 // 20261104160000).
 export const MAX_PLATFORM_MARKUP = 100000;
 
-// What the customer pays for a pack: store price + our extra, never above
-// MRP and never below the store price. Copy of backend/src/lib/
-// customerPrice.ts customerUnitPrice (and the database's customer_unit_price).
-export function customerUnitPrice(storePrice: number, markup: number | null | undefined, mrp: number | null | undefined): number {
-  const withMarkup = Math.round((storePrice + Math.max(Number(markup ?? 0), 0)) * 100) / 100;
-  if (mrp == null || !(Number(mrp) > 0)) return withMarkup;
-  return Math.max(storePrice, Math.min(withMarkup, Number(mrp)));
-}
+// Store price + our extra, never above MRP (packages/shared/money).
+export { customerUnitPrice };
 
 // Each pack's extra, matched by size (unit type + quantity are unique per
 // product, validateProductInput). Packs without a value are left alone.
@@ -111,18 +106,10 @@ function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-export function validateProductInput(input: Partial<ProductWriteInput>): asserts input is ProductWriteInput {
-  if (!input.storeId) throw new Error('storeId is required.');
-  if (!input.name || !input.name.trim()) throw new Error('name is required.');
-  if (!input.category || !input.category.trim()) throw new Error('category is required.');
-  if (!input.stockStatus || !STOCK_STATUSES.includes(input.stockStatus)) {
-    throw new Error(`stockStatus must be one of: ${STOCK_STATUSES.join(', ')}.`);
-  }
-  if (!Array.isArray(input.variants) || input.variants.length === 0) {
-    throw new Error('At least one size is required.');
-  }
-  input.variants.forEach((variant, index) => {
-    const label = `Size ${index + 1}`;
+// The size rows of a product, or of one of its types (named in the message).
+function validateSizes(variants: VariantInput[], owner = ''): void {
+  variants.forEach((variant, index) => {
+    const label = `${owner}${owner ? 'size' : 'Size'} ${index + 1}`;
     if (!variant.unitType || !UNIT_TYPES.includes(variant.unitType)) throw new Error(`${label}: pick a unit type.`);
     if (!isFiniteNumber(variant.quantity) || variant.quantity <= 0) throw new Error(`${label}: quantity must be positive.`);
     if (!isFiniteNumber(variant.price) || variant.price < 0) throw new Error(`${label}: price must be non-negative.`);
@@ -139,9 +126,22 @@ export function validateProductInput(input: Partial<ProductWriteInput>): asserts
       throw new Error(`${label}: our extra must be ₹0 to ₹${MAX_PLATFORM_MARKUP}.`);
     }
   });
-  if (new Set(input.variants.map((v) => `${v.unitType}:${v.quantity}`)).size !== input.variants.length) {
-    throw new Error('Each size can only be listed once.');
+  if (new Set(variants.map((v) => packKey(v))).size !== variants.length) {
+    throw new Error(`${owner}${owner ? 'each' : 'Each'} size can only be listed once.`);
   }
+}
+
+export function validateProductInput(input: Partial<ProductWriteInput>): asserts input is ProductWriteInput {
+  if (!input.storeId) throw new Error('storeId is required.');
+  if (!input.name || !input.name.trim()) throw new Error('name is required.');
+  if (!input.category || !input.category.trim()) throw new Error('category is required.');
+  if (!input.stockStatus || !STOCK_STATUSES.includes(input.stockStatus)) {
+    throw new Error(`stockStatus must be one of: ${STOCK_STATUSES.join(', ')}.`);
+  }
+  if (!Array.isArray(input.variants) || input.variants.length === 0) {
+    throw new Error('At least one size is required.');
+  }
+  validateSizes(input.variants);
 }
 
 // Matches products_extra_image_urls_check (backend migration 20261104120000).
@@ -188,33 +188,47 @@ export function toCutOptions(input: Pick<ProductWriteInput, 'category' | 'cutOpt
 }
 
 export const MAX_PRODUCT_OPTIONS = 20;
+// Matches save_product_options (backend migration 20261223150000).
+export const MAX_TYPE_SIZES = 20;
+
+// How a type names one of the product's sizes in priceOverrides.
+export const packKey = (size: { unitType: string; quantity: number }) => `${size.unitType}:${Number(size.quantity)}`;
+
+// Types after the product's pack `from` was resized to `to`.
+export function renamePack(options: ProductOption[], from: string, to: string): ProductOption[] {
+  if (from === to) return options;
+  return options.map((option) => {
+    const { [from]: price, ...prices } = option.priceOverrides ?? {};
+    return price ? { ...option, priceOverrides: { ...prices, [to]: price } } : option;
+  });
+}
 
 // The flavour list to save, or undefined to leave it untouched. Names are
 // trimmed, required, at most 60 characters and unique per product (matches
 // product_options' checks); blank rows from the form are an error, not dropped.
 export function toProductOptions(input: Pick<ProductWriteInput, 'options'> & Partial<Pick<ProductWriteInput, 'variants'>>):
-  { stock_quantity?: number | null; id: string | null; name: string; image_url: string | null; extra_image_urls?: string[]; price_overrides?: Record<string, { price: number; original_price?: number }>; is_available: boolean; sort_order: number }[] | undefined {
+  { stock_quantity?: number | null; id: string | null; name: string; image_url: string | null; extra_image_urls?: string[]; price_overrides?: Record<string, { price: number; original_price?: number }>; packs?: (VariantPayload & { platform_markup?: number })[]; is_available: boolean; sort_order: number }[] | undefined {
   if (input.options == null) return undefined;
   if (!Array.isArray(input.options)) throw new Error('options must be a list.');
-  if (input.options.length > MAX_PRODUCT_OPTIONS) throw new Error(`Up to ${MAX_PRODUCT_OPTIONS} flavours per product.`);
+  if (input.options.length > MAX_PRODUCT_OPTIONS) throw new Error(`Up to ${MAX_PRODUCT_OPTIONS} types per product.`);
   const seen = new Set<string>();
   return input.options.map((option, index) => {
     const name = typeof option?.name === 'string' ? option.name.trim() : '';
-    if (!name) throw new Error(`Flavour ${index + 1}: enter a name.`);
-    if (name.length > 60) throw new Error(`Flavour ${index + 1}: name is too long (60 characters max).`);
-    if (seen.has(name.toLowerCase())) throw new Error(`Flavour "${name}" is listed twice.`);
+    if (!name) throw new Error(`Type ${index + 1}: enter a name.`);
+    if (name.length > 60) throw new Error(`Type ${index + 1}: name is too long (60 characters max).`);
+    if (seen.has(name.toLowerCase())) throw new Error(`Type "${name}" is listed twice.`);
     seen.add(name.toLowerCase());
     const image = option.imageUrl?.trim() || null;
-    if (image && !/^https?:\/\//i.test(image)) throw new Error(`Flavour "${name}": upload the photo again.`);
-    if (option.stockQuantity !== undefined && option.stockQuantity !== null && (!Number.isInteger(option.stockQuantity) || option.stockQuantity < 0 || option.stockQuantity > 1000000)) throw new Error(`Flavour "${name}": stock must be a whole number from 0 to 1000000.`);
+    if (image && !/^https?:\/\//i.test(image)) throw new Error(`Type "${name}": upload the photo again.`);
+    if (option.stockQuantity !== undefined && option.stockQuantity !== null && (!Number.isInteger(option.stockQuantity) || option.stockQuantity < 0 || option.stockQuantity > 1000000)) throw new Error(`Type "${name}": stock must be a whole number from 0 to 1000000.`);
     const extras = toExtraImageUrls(option);
     let prices: Record<string, { price: number; original_price?: number }> | undefined;
     if (option.priceOverrides !== undefined) {
-      if (!option.priceOverrides || typeof option.priceOverrides !== 'object' || Array.isArray(option.priceOverrides) || Object.keys(option.priceOverrides).length > 32) throw new Error(`Flavour "${name}": invalid pack prices.`);
+      if (!option.priceOverrides || typeof option.priceOverrides !== 'object' || Array.isArray(option.priceOverrides) || Object.keys(option.priceOverrides).length > 32) throw new Error(`Type "${name}": invalid pack prices.`);
       prices = {};
       for (const [pack, value] of Object.entries(option.priceOverrides)) {
-        if (!/^(base|(g|kg|ml|l|pc):[0-9]+(\.[0-9]+)?)$/.test(pack) || (pack !== 'base' && !(Number(pack.split(':')[1]) > 0))) throw new Error(`Flavour "${name}": invalid pack.`);
-        if (!value || typeof value !== 'object' || (value.price === undefined && value.originalPrice === undefined)) throw new Error(`Flavour "${name}": enter a store price or MRP.`);
+        if (!/^(base|(g|kg|ml|l|pc):[0-9]+(\.[0-9]+)?)$/.test(pack) || (pack !== 'base' && !(Number(pack.split(':')[1]) > 0))) throw new Error(`Type "${name}": invalid pack.`);
+        if (!value || typeof value !== 'object' || (value.price === undefined && value.originalPrice === undefined)) throw new Error(`Type "${name}": enter a store price or MRP.`);
         let price = value.price;
         if (price === undefined) {
           const variant = pack === 'base'
@@ -222,15 +236,21 @@ export function toProductOptions(input: Pick<ProductWriteInput, 'options'> & Par
             : input.variants?.find((size) => `${size.unitType}:${size.quantity}` === pack);
           // A size can be removed after its MRP was entered in the editor.
           if (!variant && input.variants) continue;
-          if (!variant) throw new Error(`Flavour "${name}": select a product size for this MRP.`);
+          if (!variant) throw new Error(`Type "${name}": select a product size for this MRP.`);
           price = sellingPrice(variant.price, variant.originalPrice);
         }
-        if (!isFiniteNumber(price) || price <= 0 || price > 1000000 || Math.abs(price * 100 - Math.round(price * 100)) > 0.000001) throw new Error(`Flavour "${name}": enter a positive price with up to 2 decimal places.`);
-        if (value.originalPrice !== undefined && (!Number.isFinite(value.originalPrice) || value.originalPrice < price || value.originalPrice > 1000000 || Math.abs(value.originalPrice * 100 - Math.round(value.originalPrice * 100)) > 0.000001)) throw new Error(`Flavour "${name}": MRP must be at least the store price.`);
+        if (!isFiniteNumber(price) || price <= 0 || price > 1000000 || Math.abs(price * 100 - Math.round(price * 100)) > 0.000001) throw new Error(`Type "${name}": enter a positive price with up to 2 decimal places.`);
+        if (value.originalPrice !== undefined && (!Number.isFinite(value.originalPrice) || value.originalPrice < price || value.originalPrice > 1000000 || Math.abs(value.originalPrice * 100 - Math.round(value.originalPrice * 100)) > 0.000001)) throw new Error(`Type "${name}": MRP must be at least the store price.`);
         prices[pack] = { price, ...(value.originalPrice === undefined ? {} : { original_price: value.originalPrice }) };
       }
     }
-    return { ...(option.stockQuantity === undefined ? {} : { stock_quantity: option.stockQuantity }), id: option.id ?? null, name, image_url: image, ...(extras === undefined ? {} : { extra_image_urls: extras }), ...(prices === undefined ? {} : { price_overrides: prices }), is_available: option.isAvailable !== false, sort_order: index };
+    const packs = option.packs;
+    if (packs !== undefined) {
+      if (!Array.isArray(packs) || packs.length > MAX_TYPE_SIZES) throw new Error(`Type "${name}": up to ${MAX_TYPE_SIZES} sizes.`);
+      validateSizes(packs, `Type "${name}": `);
+      if (packs.some((pack) => pack.stockQuantity == null)) throw new Error(`Type "${name}": enter packs in stock for every size (0 if none).`);
+    }
+    return { ...(option.stockQuantity === undefined ? {} : { stock_quantity: option.stockQuantity }), id: option.id ?? null, name, image_url: image, ...(extras === undefined ? {} : { extra_image_urls: extras }), ...(prices === undefined ? {} : { price_overrides: prices }), ...(packs === undefined ? {} : { packs: toVariantPayload(packs).map((pack, i) => ({ ...pack, platform_markup: Math.round(Number(packs[i]!.platformMarkup ?? 0) * 100) / 100 })) }), is_available: option.isAvailable !== false, sort_order: index };
   });
 }
 

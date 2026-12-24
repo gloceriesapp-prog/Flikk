@@ -18,16 +18,18 @@ export async function GET(request: Request) {
   if (!productId || !enabled) return NextResponse.json({ enabled });
   try {
     const [product, jobs, premium] = await Promise.all([
-      supabaseAdmin.from('products').select('image_url, extra_image_urls, product_options(image_url, extra_image_urls)').eq('id', productId).maybeSingle(),
+      supabaseAdmin.from('products').select('*, product_options(image_url, extra_image_urls)').eq('id', productId).maybeSingle(),
       supabaseAdmin.from('product_image_jobs').select('original_url, result_url, status').eq('product_id', productId).order('created_at', { ascending: false }).limit(200),
       supabaseAdmin.from('product_premium_images').select('url, standard_url').eq('product_id', productId).order('created_at', { ascending: false }).limit(100),
     ]);
     if (product.error || jobs.error || premium.error) throw product.error ?? jobs.error ?? premium.error;
     if (!product.data) return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     const urls = [product.data.image_url, ...(product.data.extra_image_urls ?? []),
-      ...(product.data.product_options ?? []).flatMap(option => [option.image_url, ...(option.extra_image_urls ?? [])])]
+      ...(product.data.product_options ?? []).flatMap((option: { image_url: string | null; extra_image_urls: string[] | null }) => [option.image_url, ...(option.extra_image_urls ?? [])])]
       .filter((url): url is string => !!url);
-    const related = [...new Set([...urls, ...(jobs.data ?? []).flatMap(job => [job.original_url, job.result_url]),
+    // Photos waiting for approval, so Edit there can switch their style too.
+    const queued = [product.data.pending_image_url, ...(product.data.pending_extra_image_urls ?? [])];
+    const related = [...new Set([...urls, ...queued, ...(jobs.data ?? []).flatMap(job => [job.original_url, job.result_url]),
       ...(premium.data ?? []).flatMap(photo => [photo.url, photo.standard_url])].filter((url): url is string => !!url))];
     const assets = related.length ? await supabaseAdmin.from('media_assets').select('public_url, source_url').in('public_url', related).limit(1000) : { data: [], error: null };
     if (assets.error) throw assets.error;

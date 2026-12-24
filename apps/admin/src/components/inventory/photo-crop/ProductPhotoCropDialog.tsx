@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from '@/components/icons';
+import type { PhotoCropOptions } from './useProductPhotoCrop';
 import { cropProductPhoto, DEFAULT_PHOTO_CROP, productPhotoDrawPlan, readProductPhotoBounds, PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT, type PhotoCrop, type PhotoRect } from '@/lib/productPhotoCrop';
 
 function CropPreview({ file, crop, onChange, onReady }: {
@@ -83,11 +84,11 @@ function CropPreview({ file, crop, onChange, onReady }: {
   </div>;
 }
 
-export function ProductPhotoCropDialog({ files, notice, onComplete }: { files: File[]; notice?: string | null; onComplete: (files: File[] | null) => void }) {
+export function ProductPhotoCropDialog({ files, notice, confirmLabel, keep, onComplete }: PhotoCropOptions & { files: File[]; notice?: string | null; onComplete: (files: File[] | null) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const controller = useRef<AbortController | null>(null);
   const [index, setIndex] = useState(0);
-  const [crops, setCrops] = useState(() => files.map(() => ({ ...DEFAULT_PHOTO_CROP })));
+  const [crops, setCrops] = useState(() => files.map((_, i): PhotoCrop => ({ ...DEFAULT_PHOTO_CROP, ...(keep?.[i] ? { mode: 'original' } : {}) })));
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,14 +129,14 @@ export function ProductPhotoCropDialog({ files, notice, onComplete }: { files: F
         onChange={crop => setCrops(previous => previous.map((value, i) => i === index ? crop : value))} />
     </fieldset>
     {error && <p role="alert" className="mt-3 text-xs text-danger">{error}</p>}
-    <p className="mt-4 text-xs text-muted">Review each photo before uploading. The centred 4:5 option preserves transparency; your selected image style is applied after upload. To keep a scene or background, choose None.</p>
+    <p className="mt-4 text-xs text-muted">{keep ? 'Photos already 4:5 start on Keep full original, so they stay as they are.' : <>Review each photo before uploading. The centred 4:5 option preserves transparency; your selected image style is applied after upload. To keep a scene or background, choose None.</>}</p>
     </div>
     <div className="mt-4 flex shrink-0 items-center justify-between gap-2 border-t border-border p-5">
       <button type="button" onClick={() => onComplete(null)} className="rounded-xl border border-border px-4 py-2 text-sm">Cancel</button>
       <div className="flex gap-2">
         {index > 0 && <button type="button" disabled={busy} onClick={() => navigate(index - 1)} className="rounded-xl border border-border px-4 py-2 text-sm disabled:opacity-50">Previous</button>}
         {index < files.length - 1 ? <button type="button" disabled={busy || !ready} onClick={() => navigate(index + 1)} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Next photo</button>
-          : <button type="button" disabled={busy || !ready} onClick={() => void confirm()} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? `Preparing ${progress}/${files.length}…` : `Use ${files.length === 1 ? 'photo' : `${files.length} photos`}`}</button>}
+          : <button type="button" disabled={busy || !ready} onClick={() => void confirm()} className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? `Preparing ${progress}/${files.length}…` : confirmLabel ?? `Use ${files.length === 1 ? 'photo' : `${files.length} photos`}`}</button>}
       </div>
     </div>
     </div>

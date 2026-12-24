@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { toast } from '@/components/ui/Toast';
-interface Product { id: string; name: string; stock_tracking_enabled: boolean; stock_quantity: number | null; product_variants: { id: string; quantity: number; unit_type: string; stock_quantity: number | null }[] }
+interface Product { id: string; name: string; stock_tracking_enabled: boolean; stock_quantity: number | null; product_options?: { id: string; name: string }[]; product_variants: { id: string; option_id?: string | null; quantity: number; unit_type: string; stock_quantity: number | null }[] }
 export function PackStockEditor() {
   const [items, setItems] = useState<Product[]>([]); const [next, setNext] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [counts, setCounts] = useState<Record<string, string>>({});
   async function load(after?: string) {
@@ -40,7 +40,8 @@ export function PackStockEditor() {
       <p className="text-sm text-gray-500">{!p.stock_tracking_enabled ? 'Stock unconfirmed — enter the actual packs available to enable ordering.' : `${p.stock_quantity ?? 0} confirmed packs across all sizes.`}</p>
       {(p.product_variants.length ? p.product_variants : [{ id: '', quantity: 1, unit_type: 'pack', stock_quantity: p.stock_tracking_enabled ? p.stock_quantity : null }]).map(v => {
         const key = v.id || p.id; const value = counts[key] ?? (v.stock_quantity === null ? '' : String(v.stock_quantity));
-        return <div key={key} className="flex items-center gap-3"><span className="w-28 text-sm">{v.quantity} {v.unit_type}</span><input aria-label={`Available ${v.quantity} ${v.unit_type} packs`} type="number" min={0} step={1} placeholder="Unconfirmed" value={value} onChange={e => setCounts(c => ({ ...c, [key]: e.target.value }))} className="w-36 rounded-xl border p-2" /><button disabled={busy || counts[key] === undefined || !/^\d+$/.test(counts[key])} onClick={() => void save(p, v.id || null, key)} className="rounded-xl bg-black px-4 py-2 text-white">Save count</button></div>;
+        const type = 'option_id' in v && p.product_options?.find(o => o.id === v.option_id)?.name; const size = `${type ? `${type}, ` : ''}${v.quantity} ${v.unit_type}`;
+        return <div key={key} className="flex items-center gap-3"><span className="w-48 text-sm">{size}</span><input aria-label={`Available ${size} packs`} type="number" min={0} step={1} placeholder="Unconfirmed" value={value} onChange={e => setCounts(c => ({ ...c, [key]: e.target.value }))} className="w-36 rounded-xl border p-2" /><button disabled={busy || counts[key] === undefined || !/^\d+$/.test(counts[key])} onClick={() => void save(p, v.id || null, key)} className="rounded-xl bg-black px-4 py-2 text-white">Save count</button></div>;
       })}</article>)}
     {next && <button disabled={busy} onClick={() => void load(next)} className="rounded-xl border px-4 py-2">Load more</button>}
   </section>;

@@ -1,18 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import type { Product } from '@/lib/types';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 
-export function ProductReviewPhotos({ product, busy, onReplace }: {
-  product: Product;
+export function ProductReviewPhotos({ productId, urls, queued = false, busy, onReplace }: {
+  productId: string;
+  urls: (string | null | undefined)[];
+  // Photos queued for a live product, rather than a new product's own photos.
+  queued?: boolean;
   busy: boolean;
   onReplace: (endpoint: string, body: { previousUrl: string; url: string }) => Promise<boolean>;
 }) {
   const [replacing, setReplacing] = useState<number | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState<number | null>(null);
-  const photos = [product.imageUrl, ...(product.extraImageUrls ?? [])];
 
   async function download(endpoint: string, index: number) {
     setDownloading(index);
@@ -36,19 +37,19 @@ export function ProductReviewPhotos({ product, busy, onReplace }: {
     }
   }
 
-  if (!photos.some(Boolean)) return null;
+  if (!urls.some(Boolean)) return null;
   return (
     <div className="flex flex-col gap-2">
       <ul aria-label="Submitted product photos" className="flex flex-wrap gap-3">
-        {photos.map((url, index) => {
+        {urls.map((url, index) => {
           if (!url?.startsWith('https://')) return null;
           const label = index === 0 ? 'Cover photo' : `Photo ${index + 1}`;
-          const endpoint = `/api/products/${product.id}/approval/photo?index=${index}`;
+          const endpoint = `/api/products/${productId}/approval/photo?index=${index}${queued ? '&queue=pending' : ''}`;
           return (
             <li key={index} className="flex w-24 flex-col gap-1 text-xs">
               <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`View ${label.toLowerCase()}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- hosted product photo */}
-                <img src={url} alt={label} loading="lazy" className="h-20 w-24 rounded-lg border border-border bg-card object-contain" />
+                <img src={url} alt={label} loading="lazy" className="h-[120px] w-24 rounded-lg border border-border bg-card object-contain" />
               </a>
               <span className="font-medium text-ink">{label}</span>
               <div className="flex flex-col items-start gap-1 text-muted">

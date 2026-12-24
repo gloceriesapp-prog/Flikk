@@ -21,6 +21,8 @@ interface ProductVariantRow {
   is_default: boolean;
   stock_quantity: number | null;
   platform_markup: number | string | null;
+  // The type this size belongs to; absent before migration 20261223150000.
+  option_id?: string | null;
 }
 
 export interface ProductRow {
@@ -74,7 +76,7 @@ export interface ProductRow {
 }
 
 export const PRODUCT_SELECT =
-  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(id, unit_type, quantity, price, original_price, is_default, stock_quantity, platform_markup), product_options(stock_quantity, id, name, image_url, extra_image_urls, price_overrides, sort_order, is_available), image_has_alpha, shadow_enabled, original_image_url';
+  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(*), product_options(*), image_has_alpha, shadow_enabled, original_image_url';
 const SHADOW_COLUMNS = ', image_has_alpha, shadow_enabled, original_image_url';
 
 export function productColumns(scoped: boolean) {
@@ -94,7 +96,7 @@ function mapVariants(rows: ProductVariantRow[], product: ProductRow): ProductVar
     .map((row) => {
       // A single uncounted pack is tracked at product level (the rule
       // checkout uses), so show that count for it.
-      const count = row.stock_quantity ?? (rows.length === 1 && product.stock_tracking_enabled ? product.stock_quantity : null);
+      const count = row.stock_quantity ?? (product.product_variants.length === 1 && product.stock_tracking_enabled ? product.stock_quantity : null);
       return {
         id: row.id,
         unitType: row.unit_type,
@@ -149,7 +151,7 @@ function mapPendingChanges(row: PendingChangesRow | null | undefined): PendingPr
 }
 
 export function mapRowToProduct(row: ProductRow): Product {
-  const variants = mapVariants(row.product_variants ?? [], row);
+  const variants = mapVariants((row.product_variants ?? []).filter((v) => !v.option_id), row);
 
   return {
     customerVisible: row.customer_visible,
@@ -165,7 +167,7 @@ export function mapRowToProduct(row: ProductRow): Product {
     imageUrl: row.image_url ?? undefined,
     extraImageUrls: row.extra_image_urls ?? [],
     options: [...(row.product_options ?? [])].sort((a, b) => a.sort_order - b.sort_order)
-      .map((o): ProductOption => ({ stockQuantity: o.stock_quantity ?? null, id: o.id, name: o.name, imageUrl: o.image_url ?? undefined, extraImageUrls: o.extra_image_urls ?? [], priceOverrides: Object.fromEntries(Object.entries(o.price_overrides ?? {}).map(([key, value]) => [key, { price: value.price, originalPrice: value.original_price }])), isAvailable: o.is_available })),
+      .map((o): ProductOption => ({ stockQuantity: o.stock_quantity ?? null, id: o.id, name: o.name, imageUrl: o.image_url ?? undefined, extraImageUrls: o.extra_image_urls ?? [], priceOverrides: Object.fromEntries(Object.entries(o.price_overrides ?? {}).map(([key, value]) => [key, { price: value.price, originalPrice: value.original_price }])), packs: mapVariants((row.product_variants ?? []).filter((v) => v.option_id === o.id), row), isAvailable: o.is_available })),
     cutOptionsEnabled: row.cut_options_enabled === true,
     waiveCommission: row.waive_commission === true,
     showUnitPrice: row.show_unit_price === true,

@@ -49,6 +49,9 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[
     const extras = { ...(input.imageStyle ? { premium_image_url: null } : {}), ...(extraImageUrls ? { extra_image_urls: extraImageUrls } : {}), ...toCutOptions(input), ...toCommissionWaiver(input), ...toUnitPriceFlag(input), ...toMorningSlot(input), ...toSlotDelivery(input), ...toServingOptions(input), ...toPreorder(input), ...toBrand(input), ...toCatalogueItemLink(input) };
     await saveCatalogueProduct(id, { ...toProductRow(input), pending_image_url: null }, toVariantPayload(input.variants), input.imageStyle);
     await saveProductExtras(id, extras);
+    // The queued extras go with the queued cover, or they would join a later
+    // approval. Best effort: the column needs migration 20261221100000.
+    await supabaseAdmin.from('products').update({ pending_extra_image_urls: null }).eq('id', id).not('pending_extra_image_urls', 'is', null);
     await saveVariantMarkups(id, toVariantMarkups(input.variants));
     if (options) await saveProductOptions(id, options);
 

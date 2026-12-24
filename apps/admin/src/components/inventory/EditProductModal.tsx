@@ -17,7 +17,7 @@ import { VegChoice } from './VegChoice';
 import { BrandPicker } from './BrandPicker';
 import { KannadaNameField } from './KannadaNameField';
 import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
-import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
+import { formatVariantUnit, sellingPrice, toProductOptions, validateProductInput, renamePack } from '@/lib/productValidation';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 import { ProductShadowPanel } from './ProductShadowPanel';
 import { ProductStoresPanel } from './ProductStoresPanel';
@@ -51,8 +51,12 @@ export function EditProductModal({
   onClose,
   onSave,
   premiumStart,
+  reviewingPhoto = false,
 }: {
   product: Product;
+  // The photos in `product` are a store's pending change to a live product:
+  // nothing may touch the live photo before Save, which also approves it.
+  reviewingPhoto?: boolean;
   // From Add product with Premium picked: open the Premium step on that background.
   premiumStart?: { preset: PresetId; color: string | null };
   stores: StoreOption[];
@@ -89,13 +93,13 @@ export function EditProductModal({
         if (!active) return;
         for (const version of (body.versions ?? []) as PhotoVersion[]) photoVersions.current.set(version.url, version);
         paidUrls.current = new Set(body.paidUrls ?? []);
-        if (!styleChanged.current && !premiumStart && body.style === 'premium') {
+        if (!styleChanged.current && !premiumStart && !reviewingPhoto && body.style === 'premium') {
           setImageStyle({ style: 'premium', preset: 'studio', color: null });
         }
       }).catch(failure => { if (active) setStyleError(failure instanceof Error ? failure.message : 'Could not load original photos.'); })
       .finally(() => { if (active) setStyleLoading(false); });
     return () => { active = false; };
-  }, [product.id, photoRevision, premiumStart]);
+  }, [product.id, photoRevision, premiumStart, reviewingPhoto]);
   const rememberPhoto = (photo: UploadedPhoto) => {
     const version = { url: photo.url, originalUrl: photo.originalUrl ?? null, standardUrl: photo.url };
     photoVersions.current.set(photo.url, version);
@@ -149,6 +153,7 @@ export function EditProductModal({
     }
 
     try {
+      toProductOptions(draft);
       validateProductInput(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Check the product details.');
@@ -205,7 +210,8 @@ export function EditProductModal({
           />}
 
           <ProductGalleryEditor
-            existingProductId={product.id}
+            // Clean current photo reads the live cover, not the one in review.
+            existingProductId={reviewingPhoto ? undefined : product.id}
             preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto}
             coverUrl={draft.imageUrl}
             coverFields={
@@ -226,12 +232,21 @@ export function EditProductModal({
             })}
             onUpload={(photos, replaceCover) => setDraft((current) => ({ ...current, ...appendProductPhotos(current, photos, replaceCover) }))}
             onUploadingChange={setGalleryUploading}
+            onFitted={(swaps) => setDraft((current) => {
+              const cover = current.imageUrl ? swaps.get(current.imageUrl) : undefined;
+              return {
+                ...current,
+                ...(cover ? { imageUrl: cover.url, bgColor: cover.bgColor ?? undefined } : {}),
+                extraImageUrls: current.extraImageUrls?.map((url) => swaps.get(url)?.url ?? url),
+              };
+            })}
             statusBadge={(url) => <PhotoStatusBadge state={photoStates.get(url)} />}
           />
 
           {/* Two separate choices: the background (original or removed), then
               the shadow (only for a cut-out). image_has_alpha belongs to a saved
               photo: a cover uploaded in this edit is unknown until saved. */}
+          {reviewingPhoto ? <p className="text-xs text-muted">Background and shadow choices appear in Products after this photo is approved.</p> : <>
           <BackgroundRemovalPanel productId={product.id} imageUrl={draft.imageUrl}
             imageHasAlpha={coverAlpha} originalImageUrl={draft.originalImageUrl}
             onImageChange={({ imageUrl, imageHasAlpha, originalImageUrl, becameCutout }) => {
@@ -243,6 +258,7 @@ export function EditProductModal({
             imageHasAlpha={coverAlpha} shadowEnabled={draft.shadowEnabled !== false} askAfterCutout={askShadow}
             onShadowChange={(shadowEnabled) => setDraft(current => ({ ...current, shadowEnabled }))}
             onAnswered={() => setAskShadow(false)} />
+          </>}
 
           <input
             value={draft.localName ?? ''}
@@ -299,9 +315,10 @@ export function EditProductModal({
           </select>
           <ProductStoresPanel productId={product.id} currentStoreId={product.storeId} stores={stores} />
 
-          <ProductVariantsEditor category={draft.category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
+          <ProductVariantsEditor category={draft.category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })}
+            onPackChange={(from, to) => setDraft((current) => ({ ...current, options: renamePack(current.options ?? [], from, to) }))} />
 
-          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
+          <ProductFlavoursEditor category={draft.category} preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
 
           <ServingOptionsEditor value={draft.servingOptions ?? []} onChange={(servingOptions) => setDraft({ ...draft, servingOptions })} />
           {!product.quickTabKey && <PreorderEditor value={draft} onChange={(preorder) => setDraft({ ...draft, ...preorder })} variants={draft.variants} onVariantsChange={(variants) => setDraft({ ...draft, variants })} />}
@@ -378,8 +395,9 @@ export function EditProductModal({
             </div>
             <HomeSectionChecklist choice={homeChoice} compact />
           </div>}
-          {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
         </div>
+
+        {error && <p role="alert" className="mx-6 mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
 
         <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
           <button
@@ -395,7 +413,7 @@ export function EditProductModal({
             disabled={submitting || photosUploading || styleLoading}
             className="rounded-[10px] bg-brand px-5 py-2 text-sm font-medium text-white disabled:opacity-40 hover:bg-brand-strong"
           >
-            {photosUploading ? 'Uploading photos…' : submitting ? 'Saving…' : 'Save'}
+            {photosUploading ? 'Uploading photos…' : submitting ? 'Saving…' : reviewingPhoto ? 'Save and approve' : 'Save'}
           </button>
         </div>
       </div>
