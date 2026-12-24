@@ -40,7 +40,6 @@ import { AppIcon } from '../../../components/AppIcon';
 import { useReopenLabel } from '../../../utils/useOperatingHours';
 import { useLocationStore } from '../../../store/useLocationStore';
 import { displayAddressLabel } from '../../../location/geocoding';
-import { LocationDistancePill } from './LocationDistancePill';
 
 interface Props {
   onPress: () => void;
@@ -102,7 +101,6 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
           {!closedTitle && <AppIcon icon={ChevronDownIcon} size={16} color={iconColor} strokeWidth={2.2} />}
         </View>
       </Pressable>
-      {onHome && !closedTitle && !scheduled && <LocationDistancePill onPress={onPress} light={light} />}
     </View>
   );
 }

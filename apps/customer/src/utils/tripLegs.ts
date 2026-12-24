@@ -7,7 +7,7 @@
 // the shared pattern should be checkable across all three [call sites],
 // not rediscovered independently in each").
 
-import type { ApiOrder } from '../api/orders';
+import type { ApiOrderListItem } from '../api/orders';
 
 const STAGE_ORDER = ['placed', 'packed', 'out_for_delivery', 'delivered'];
 
@@ -23,7 +23,9 @@ function stageIndex(status: string): number {
 // doing a multi-stop pickup can't be "out for delivery" for the trip as a
 // whole until every store's leg is at least that far along). Falls back
 // to legs[0] only if every leg in the trip was cancelled.
-export function representativeLeg(legs: ApiOrder[]): ApiOrder {
+type Leg = Pick<ApiOrderListItem, 'trip_id' | 'status'>;
+
+export function representativeLeg<T extends Leg>(legs: T[]): T {
   const activeLegs = legs.filter((leg) => leg.status !== 'cancelled');
   const pool = activeLegs.length > 0 ? activeLegs : legs;
   return pool.reduce((slowest, leg) => (stageIndex(leg.status) < stageIndex(slowest.status) ? leg : slowest));
@@ -39,9 +41,9 @@ export function joinStoreNames(names: string[]): string {
 // order) — every real order sharing a non-null trip_id collapses into one
 // group, preserving the original placed_at-descending order of whichever
 // leg in each group appeared first in that list.
-export function groupOrdersByTrip(orders: ApiOrder[]): ApiOrder[][] {
-  const groups: ApiOrder[][] = [];
-  const groupByTripId = new Map<string, ApiOrder[]>();
+export function groupOrdersByTrip<T extends Leg>(orders: T[]): T[][] {
+  const groups: T[][] = [];
+  const groupByTripId = new Map<string, T[]>();
 
   for (const order of orders) {
     if (!order.trip_id) {
@@ -52,7 +54,7 @@ export function groupOrdersByTrip(orders: ApiOrder[]): ApiOrder[][] {
     if (existing) {
       existing.push(order);
     } else {
-      const group: ApiOrder[] = [order];
+      const group: T[] = [order];
       groupByTripId.set(order.trip_id, group);
       groups.push(group);
     }

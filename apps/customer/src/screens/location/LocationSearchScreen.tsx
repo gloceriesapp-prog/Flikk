@@ -224,7 +224,10 @@ export function LocationSearchScreen({ navigation, route }: Props) {
   // The live, filtered device position (useLiveLocation): the blue dot is
   // drawn from it and the pin moves to exactly this coordinate, so the two
   // always line up. Starts once location permission is granted.
-  const { fix: liveFix, adoptDeviceFix } = useLiveLocation(hasLocationPermission && (isFocused || detailsCoveringMap), startsAtDevice);
+  const { fix: liveFix, adoptDeviceFix } = useLiveLocation(
+    hasLocationPermission && (isFocused || detailsCoveringMap),
+    isAddressBookIntent && startsAtDevice,
+  );
   const dotCoordinate = liveFix ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : null;
   // True while the pin should stay on the blue dot: the screen opened on the
   // person's GPS position (or with no position at all) and they have not
@@ -644,7 +647,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
     return () => cancelAnimationFrame(frame);
   // Camera commands are triggered only by position/readiness changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [liveFix, mapReady, mapLoaded, isFocused, cardHeight, mapAreaHeight, bottomPadding, center]);
+  }, [liveFix, mapReady, mapLoaded, isFocused, cardHeight, mapAreaHeight, bottomPadding]);
 
 
   // After every hook above (Rules of Hooks — an early return before them
@@ -663,6 +666,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           setMapAreaWidth(e.nativeEvent.layout.width);
         }}>
         {mapAreaHeight > 0 && (Platform.OS !== 'android' || !startsAtDevice || hasSelectedPin
+          || (!isAddressBookIntent && (permissionChecked || !!liveFix))
           || (liveFix && liveFix.accuracy <= LOCK_ACCURACY_M) || locateTimedOut || (permissionChecked && !hasLocationPermission)) && <MapView
           key={`map-${mapAttempt}`}
           ref={mapRef}
@@ -696,7 +700,7 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           // concept at all, only a lat/lng delta "span", which is exactly
           // why the 3D buildings weren't showing regardless of how tight
           // that span was made.
-          initialCamera={{ center: Platform.OS === 'android' && startsAtDevice && !hasSelectedPin && liveFix
+          initialCamera={{ center: startsAtDevice && !hasSelectedPin && liveFix
             ? { latitude: liveFix.latitude, longitude: liveFix.longitude } : center,
             pitch: INITIAL_PITCH, heading: 0, zoom: INITIAL_ZOOM, altitude: INITIAL_ALTITUDE }}
           // Caps how far out this screen can zoom — per an explicit ask,
@@ -778,19 +782,10 @@ export function LocationSearchScreen({ navigation, route }: Props) {
           <DeliveryPinArtwork mapMarker />
         </View>}
 
-        {mapLoaded && hasSelectedPin && pinAnchorTop - PIN_SIZE * PIN_TIP_RATIO - 72 > insets.top + 72 && <View testID="map-pin-callout" pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
+        {mapLoaded && !panning && hasSelectedPin && pinAnchorTop - PIN_SIZE * PIN_TIP_RATIO - 72 > insets.top + 72 && <View testID="map-pin-callout" pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
           <View style={{ maxWidth: '100%', backgroundColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
             <Text style={{ fontSize: 14, color: coverage === 'unavailable' ? '#CF174C' : '#111111', textAlign: 'center' }}>
               {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? (searchPin === 'off' ? (sendSelection ? sendSelection.field === 'pickup' ? 'Your pickup location' : 'Your drop-off location' : 'Your order will be delivered here') : searchPin === 'asked' ? 'Is the pin on your door? Drag the map to adjust, or tap Confirm again' : 'Drag the map to put the pin on your door') : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
-            </Text>
-          </View>
-          <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
-        </View>}
-
-        {mapLoaded && hasSelectedPin && <View pointerEvents="none" style={{ position: 'absolute', bottom: mapAreaHeight - pinAnchorTop + PIN_SIZE * PIN_TIP_RATIO + 4, left: 20, right: 20, alignItems: 'center' }}>
-          <View style={{ maxWidth: '100%', backgroundColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10 }}>
-            <Text style={{ fontSize: 14, color: coverage === 'unavailable' ? '#CF174C' : '#111111', textAlign: 'center' }}>
-              {translateCopy(coverage === 'unavailable' ? 'Outside our service area :(' : coverage === 'available' ? 'Your order will be delivered here' : coverage === 'error' ? 'Could not check delivery availability' : 'Checking delivery availability…')}
             </Text>
           </View>
           <View style={{ width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: coverage === 'unavailable' ? '#FDEAF0' : '#FFFFFF' }} />
@@ -858,21 +853,23 @@ export function LocationSearchScreen({ navigation, route }: Props) {
 
         <View testID="location-address-card"
           onLayout={event => { const height = Math.round(event.nativeEvent.layout.height); setCardHeight(previous => Math.abs(height - previous) > 1 ? height : previous); }}
-          style={{ position: 'absolute', bottom: 0, left: 0, right: 0, gap: 12, backgroundColor: 'transparent' }}>
-          <View style={{ alignItems: 'center' }} pointerEvents="box-none">
-            <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} onPress={handleGoToCurrentLocation}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 28, backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 12 }}>
-              {Platform.OS === 'android' ? <CurrentLocationIcon /> : <IconlySend size={20} />}
-              <Text className="text-[16px] font-semibold text-black">{translateCopy('Current location')}{liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? ` (±${Math.round(liveFix.accuracy)} m)` : ''}</Text>
-            </Pressable>
-          </View>
-          <View style={{ backgroundColor: '#FFFFFF', paddingBottom: insets.bottom }}><MapDeliveryPanel coverage={coverage} title={shortName} address={resolving ? translateCopy('Finding the address for this pin…') : addressLabel}
+          style={{ position: 'absolute', bottom: Math.max(insets.bottom, 12), left: 14, right: 14, gap: 12, backgroundColor: 'transparent' }}>
+          {!panning && (
+            <View style={{ alignItems: 'center' }} pointerEvents="box-none">
+              <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Current location')} onPress={handleGoToCurrentLocation}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 28, backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 12, elevation: 4, shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+                {Platform.OS === 'android' ? <CurrentLocationIcon /> : <IconlySend size={20} />}
+                <Text className="text-[16px] font-semibold text-black">{translateCopy('Current location')}{liveFix && liveFix.accuracy > VAGUE_ACCURACY_M ? ` (±${Math.round(liveFix.accuracy)} m)` : ''}</Text>
+              </Pressable>
+            </View>
+          )}
+          <MapDeliveryPanel coverage={coverage} title={shortName} city={city} resolving={resolving} panning={panning} address={resolving ? translateCopy('Finding the address for this pin…') : addressLabel}
             distance={distanceFromCurrent !== null && distanceFromCurrent > FAR_FROM_DEVICE_KM ? formatDistance(distanceFromCurrent) : undefined}
             disabled={resolving || !hasSelectedPin || coverage !== 'available' || checkingSavedAddresses || (savedAtPin.length > 0 && !selectedSavedAddress)} busy={confirming} addressFailed={addressFailed || (checkSavedAddresses && savedAddressesQuery.isError)} addressBook={isAddressBookIntent} selectionKind={sendSelection?.field}
             checkingSavedAddresses={checkingSavedAddresses}
             onConfirm={handleConfirm} onSearch={() => searchInputRef.current?.focus()}
             onSkip={canSkipOnboarding ? handleSkipOnboarding : undefined}
-            onRetry={() => { if (checkSavedAddresses && savedAddressesQuery.isError) void savedAddressesQuery.refetch(); else if (addressFailed) queueAddress(selectedCenter.current, true); else void coverageQuery.refetch(); }} /></View>
+            onRetry={() => { if (checkSavedAddresses && savedAddressesQuery.isError) void savedAddressesQuery.refetch(); else if (addressFailed) queueAddress(selectedCenter.current, true); else void coverageQuery.refetch(); }} />
         </View>
       </View>
     </DismissKeyboardView>

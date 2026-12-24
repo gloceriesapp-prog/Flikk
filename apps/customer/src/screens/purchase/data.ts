@@ -1,4 +1,4 @@
-// Real order history for the Purchase tab — mapped from ApiOrder
+// Real order history for the Purchase tab — mapped from ApiOrderListItem
 // (api/orders.ts, GET /orders) into this screen's own display shape.
 // PurchaseOrder.id is the real order_number ("GLO-6691-1885") for a
 // single-store order, or a trip-derived label for a multi-store one, shown
@@ -19,7 +19,7 @@
 import { PLACEHOLDER_IMAGE_URI } from '../../theme/placeholderImage';
 import { formatDeliveryWindow } from '../../store/preorder';
 import { joinStoreNames, representativeLeg } from '../../utils/tripLegs';
-import type { ApiOrder } from '../../api/orders';
+import type { ApiOrderListItem } from '../../api/orders';
 
 export interface OrderItemSummary {
   productId: string;
@@ -77,7 +77,7 @@ function formatRelativeDateTime(iso: string): string {
   return `${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
-export function mapOrderGroup(group: ApiOrder[]): PurchaseOrder {
+export function mapOrderGroup(group: ApiOrderListItem[]): PurchaseOrder {
   const isTrip = Boolean(group[0]?.trip_id);
   const leg = representativeLeg(group);
   const status = leg.status;
@@ -121,6 +121,6 @@ export function mapOrderGroup(group: ApiOrder[]): PurchaseOrder {
     estimatedDeliveryMinutes: leg.estimated_delivery_minutes,
     estimatedDeliveryAt: leg.estimated_delivery_at,
     preorderWindow: leg.deliver_from && leg.deliver_until ? formatDeliveryWindow(leg.deliver_from, leg.deliver_until) : undefined,
-    avgPrepMinutes: leg.stores?.avg_prep_minutes ?? leg.avg_prep_minutes ?? null,
+    avgPrepMinutes: leg.stores?.avg_prep_minutes ?? null,
   };
 }

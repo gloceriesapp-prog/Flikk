@@ -5,3 +5,4 @@ export { RateDeliveryBar } from './RateDeliveryBar';
 export { deliveryToRate, RATE_CARD_WINDOW_MS } from './deliveryToRate';
 export { useActiveOrder, type ActiveOrder } from './useActiveOrder';
 export { activeOrderLabel, type ActiveOrderStatus } from './activeOrderLabel';
+export { DOCK_CLEARANCE } from './DockFrame';

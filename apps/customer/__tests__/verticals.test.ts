@@ -15,8 +15,9 @@ describe('unified vertical config', () => {
       { id: 'send', order: 3 },
     ]);
     const items = appTileItems([tab('t-meat', 'meat')], custom);
-    expect(items.map(i => i.id)).toEqual(['preorder', 'glo-now', 'meat', 'send']);
-    expect(items[0]?.label).toBe('Plan Ahead');
+    // Pre-order and Send are switched off by default: naming them does not show them.
+    expect(items.map(i => i.id)).toEqual(['glo-now', 'meat']);
+    expect(items[0]?.label).toBe('Express Now');
     expect(items.find(i => i.id === 'meat')?.tabId).toBe('t-meat');
   });
 

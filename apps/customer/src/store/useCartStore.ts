@@ -27,6 +27,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { track } from '../analytics/events';
 import { cartIdentity, type CutSize, type Serving } from './cartIdentity';
 import { cartConflict, type CartPreorder } from './preorder';
 import { useAuthStore } from './useAuthStore';
@@ -172,6 +173,7 @@ export const useCartStore = create<CartState>()(
         if (product.preorderMinQty != null && !preorder) return;
         if (cartConflict(useCartStore.getState().items, product)) return;
 
+        const before = useCartStore.getState().items;
         set((state) => {
           const existing = state.items.find((item) => item.id === product.id);
           const added = amount ?? (existing ? 1 : product.preorderMinQty ?? 1);
@@ -187,6 +189,11 @@ export const useCartStore = create<CartState>()(
             recentItemIds: getCartPreviewIds(items, state.recentItemIds, product.id),
           };
         });
+        const after = useCartStore.getState().items;
+        if (after !== before) {
+          const quantity = (list: CartItem[]) => list.find((item) => item.id === product.id)?.quantity ?? 0;
+          track('add_to_cart', { product_id: product.productId ?? product.id, quantity: quantity(after) - quantity(before) });
+        }
       },
 
       incrementItem: (id) =>

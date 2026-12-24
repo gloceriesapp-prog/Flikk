@@ -6,13 +6,16 @@ import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppImage } from '../../components/AppImage';
 import { PrimaryButton } from '../../components/PrimaryButton';
-import { getCurrentCoordinates, requestLocationPermission } from '../../location/geocoding';
+import { getCurrentCoordinates, getInitialLocationSeed, requestLocationPermission } from '../../location/geocoding';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'LocationPermission'>;
 const HERO_IMAGE_URI = 'https://images.gloceries.com/illustrations/location-permission.png';
 // Essential onboarding artwork remains visible before a network request finishes.
 const HERO_FALLBACK = require('../../../assets/illustrations/location-permission.png');
+// Never stall onboarding on a blank screen waiting up to 15s for indoor GPS.
+// Open the map quickly and let LocationSearch's live watch keep refining.
+const FAST_GPS_SEED_MS = 1_500;
 
 export function LocationPermissionScreen({ navigation }: Props) {
   useLanguageRender();
@@ -34,9 +37,25 @@ export function LocationPermissionScreen({ navigation }: Props) {
         navigation.replace('LocationSearch', { skipPermissionPrompt: true });
         return;
       }
-      const coords = await getCurrentCoordinates();
+      const quickSeed = await getInitialLocationSeed();
       if (!navigation.isFocused()) return;
-      if (navigation.isFocused()) navigation.replace('LocationSearch', { ...coords, fromGps: true });
+      if (quickSeed) {
+        navigation.replace('LocationSearch', { ...quickSeed, fromGps: true });
+        return;
+      }
+      let seedTimer: ReturnType<typeof setTimeout> | null = null;
+      try {
+        const coords = await Promise.race([
+          getCurrentCoordinates(),
+          new Promise<null>((resolve) => {
+            seedTimer = setTimeout(() => resolve(null), FAST_GPS_SEED_MS);
+          }),
+        ]);
+        if (!navigation.isFocused()) return;
+        navigation.replace('LocationSearch', coords ? { ...coords, fromGps: true } : { fromGps: true });
+      } finally {
+        if (seedTimer) clearTimeout(seedTimer);
+      }
     } catch {
       if (navigation.isFocused()) setError('Couldn’t get a precise GPS fix yet. Move near a window or select your location manually.');
     } finally {
@@ -50,6 +69,17 @@ export function LocationPermissionScreen({ navigation }: Props) {
     autoRequested.current = true;
     void handleAllow();
   }, [handleAllow]);
+
+  // Match Noon's first-run transition: go straight from splash into the OS
+  // location prompt over a clean white surface, showing fallback controls only
+  // if GPS lookup fails after permission is granted.
+  if (!error) {
+    return (
+      <View className="flex-1 bg-white">
+        <StatusBar style="dark" />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-white pt-safe">
@@ -72,7 +102,7 @@ export function LocationPermissionScreen({ navigation }: Props) {
         {error && <Text accessibilityLiveRegion="polite" className="mt-3 text-center text-[13px] font-medium text-red-500">{error}</Text>}
         <View className="mt-6 gap-3">
           <PrimaryButton label={translateUI("ui.dc9080f6a572140b", undefined, "Use my current location")} onPress={handleAllow} loading={loading} variant="blue" />
-          <Pressable accessibilityRole="button" onPress={() => navigation.replace('LocationSearch')} className="py-2">
+          <Pressable accessibilityRole="button" onPress={() => navigation.replace('LocationSearch', { skipPermissionPrompt: true })} className="py-2">
             <Text className="text-center text-[15px] font-semibold text-[#181A1B]/70">{translateUI("ui.db93d00e853bcbd5", undefined, "Choose location manually")}</Text>
           </Pressable>
         </View>

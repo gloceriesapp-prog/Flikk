@@ -122,6 +122,11 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
           ) : null}
         </View>
 
+        {/* Type first: it decides which sizes are sold. */}
+        {product.options?.length && onSelectOption ? (
+          <ProductFlavourOptions options={flavourChoices(product)} availableQuantity={hasRealVariants ? selectedVariant?.availableQuantity : product.availableQuantity} selectedId={selectedOptionId} onSelect={onSelectOption} />
+        ) : null}
+
         {/* Pack cards only when there is more than one size. */}
         {hasRealVariants ? (
           <ProductVariantOptions
@@ -138,10 +143,6 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
         </View> : null}
         {requiresChickenCut(product) && onSelectCut ? (
           <ProductCutOptions selected={selectedCut} onSelect={onSelectCut} bulkMinKg={product.bulkMinKg} />
-        ) : null}
-
-        {product.options?.length && onSelectOption ? (
-          <ProductFlavourOptions options={flavourChoices(product)} availableQuantity={hasRealVariants ? selectedVariant?.availableQuantity : product.availableQuantity} selectedId={selectedOptionId} onSelect={onSelectOption} />
         ) : null}
 
         {product.preorder && onSelectPreorder ? (

@@ -11,6 +11,7 @@ import { fetchReorderItems, type ApiOrderItem } from '../../../api/orders';
 import { fetchPublicCatalogue } from '../../../api/catalogue';
 import { useTrackingPreview } from '../state/trackingPreview';
 import { cartConflict } from '../../../store/preorder';
+import { track } from '../../../analytics/events';
 import { reorderLines } from '../../../store/reorderOrder';
 import { useCartStore } from '../../../store/useCartStore';
 import { actionColors } from '../../../theme/tokens';
@@ -49,6 +50,7 @@ export function DeliveredFooter({ items, onDone }: { items: ApiOrderItem[]; onDo
       const fill = (replace: boolean) => {
         if (replace) useCartStore.getState().clear();
         for (const line of lines) useCartStore.getState().addItem(line.product, undefined, line.quantity);
+        track('reorder', { items: lines.length });
         onDone();
         if (skipped) Alert.alert('Some items were left out', `${skipped} item${skipped === 1 ? ' isn’t' : 's aren’t'} available right now, so ${skipped === 1 ? 'it wasn’t' : 'they weren’t'} added to your cart.`);
       };

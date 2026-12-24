@@ -14,7 +14,7 @@ import { ProductPreorderOptions } from '../ProductDetailSheet/ProductPreorderOpt
 import { MAIN_PRODUCT_CHOICE, flavourChoices } from '../ProductDetailSheet/flavourSelection';
 import { CartBar } from '../CartBar/CartBar';
 import { useCartStore } from '../../store/useCartStore';
-import { flavourPacks } from './flavourPricing';
+import { flavourPacks, productForOption } from './flavourPricing';
 import type { Product } from '../../screens/home/products/types';
 import { requiresChickenCut, type CutSize, type Serving } from '../../store/cartIdentity';
 import type { CartPreorder } from '../../store/preorder';
@@ -44,8 +44,8 @@ function FlavourPickerContent({ product, onClose, isAvailable, availabilityLabel
   const [preorder, setPreorder] = useState<CartPreorder>();
   const flavours = flavourChoices(product);
   const options = flavours.length ? flavours : [{ id: MAIN_PRODUCT_CHOICE, name: product.name,
-    imageUrl: product.imageUrl, isAvailable: product.isAvailable !== false }];
-  const choices = options.flatMap(option => flavourPacks(product).map(pack => ({ option, pack })));
+    imageUrl: product.imageUrl, isAvailable: product.isAvailable !== false && !product.mainSoldOut }];
+  const choices = options.flatMap(option => flavourPacks(productForOption(product, option)).map(pack => ({ option, pack })));
   const chicken = requiresChickenCut(product);
   const renderChoice = (item: (typeof choices)[number]) => <FlavourPickerCard
     key={`${item.option.id}:${item.pack.id ?? 'base'}`} product={product} {...item} isAvailable={isAvailable}
@@ -77,7 +77,7 @@ function FlavourPickerContent({ product, onClose, isAvailable, availabilityLabel
             {product.servingOptions?.length ? <ProductServingOptions options={product.servingOptions} selected={serving} onSelect={setServing} /> : null}
             {product.preorder ? <ProductPreorderOptions minQty={product.preorder.minQty} leadDays={product.preorder.leadDays} value={preorder} onChange={setPreorder} /> : null}
           </View> : null}
-          <Text style={[styles.sectionTitle, { marginTop: 18 }]}>{chicken ? 'Select weight & cut size' : flavours.length ? translateUI("ui.513f302d5d63d684", undefined, "Select flavour & quantity") : translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
+          <Text style={[styles.sectionTitle, { marginTop: 18 }]}>{chicken ? 'Select weight & cut size' : flavours.length ? translateUI("ui.513f302d5d63d684", undefined, "Select type & quantity") : translateUI("ui.58aa4e3a130efbd0", undefined, "Select quantity")}</Text>
           {chicken ? <View style={styles.landscapeList}>{choices.map(renderChoice)}</View> : <FlatList data={choices} extraData={cuts} horizontal keyExtractor={({ option, pack }) => `${option.id}:${pack.id ?? 'base'}`} nestedScrollEnabled
             contentContainerStyle={[styles.list, { alignItems: 'flex-start' }]} showsHorizontalScrollIndicator={false} initialNumToRender={4} windowSize={3}
             renderItem={({ item }) => renderChoice(item)} />}

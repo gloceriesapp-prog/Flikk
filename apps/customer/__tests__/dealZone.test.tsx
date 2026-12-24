@@ -3,12 +3,45 @@ import { DealProductCard } from '../src/screens/deal-zone/components/DealProduct
 import { DealTabsBar } from '../src/screens/deal-zone/components/DealTabsBar';
 import { OfferCoinsRow } from '../src/screens/deal-zone/components/OfferCoinsRow';
 import { OfferZoneDivider } from '../src/screens/deal-zone/components/OfferZoneDivider';
-import type { DealZoneItem, DealZoneSection } from '../src/screens/deal-zone/useDealZone';
+import { buildFallbackDealZone } from '../src/screens/deal-zone/buildFallbackDealZone';
+import { loadDealZoneData, type DealZoneItem, type DealZoneSection } from '../src/screens/deal-zone/useDealZone';
+import { ApiError } from '../src/api/client';
 
 const mockAddToCart = jest.fn();
 const mockIncrementItem = jest.fn();
 const mockDecrementItem = jest.fn();
+const mockApiRequest = jest.fn();
 let mockCartItems: { id: string; quantity: number }[] = [];
+
+jest.mock('../src/api/client', () => {
+  class MockApiError extends Error {
+    status: number;
+    code: string;
+    constructor(status: number, code: string, message: string) {
+      super(message);
+      this.status = status;
+      this.code = code;
+    }
+  }
+  return {
+    ApiError: MockApiError,
+    apiRequest: (...args: unknown[]) => mockApiRequest(...args),
+  };
+});
+jest.mock('../src/api/products', () => ({
+  mapApiProduct: (row: Record<string, unknown>) => ({
+    id: String(row.id),
+    name: String(row.name),
+    localName: '',
+    weight: String(row.weight ?? '1 kg'),
+    price: Number(row.price),
+    originalPrice: row.original_price != null ? Number(row.original_price) : undefined,
+    rating: 4.5,
+    ratingCount: '10',
+    imageSeed: 'seed',
+    isAvailable: true,
+  }),
+}));
 
 jest.mock('../src/components/AppImage', () => ({ AppImage: () => null }));
 jest.mock('../src/components/icons/iconly', () => ({ IconlyChevronRight: () => null }));
@@ -59,10 +92,10 @@ describe('Deal Zone UI components', () => {
     expect(view.getByText('40%')).toBeTruthy();
     expect(view.getByText('OFF')).toBeTruthy();
     expect(view.getByText('₹59')).toBeTruthy();
-    expect(view.getByText('₹99')).toBeTruthy();
+    expect(view.getByText('99')).toBeTruthy();
     expect(view.getByText('Combo Deals')).toBeTruthy();
 
-    await fireEvent.press(view.getByTestId('deal-add-prod-1'));
+    await fireEvent.press(view.getByLabelText('Add Fresh Valencia Oranges to cart'));
     expect(mockAddToCart).toHaveBeenCalledWith(expect.objectContaining({
       id: 'prod-1',
       productId: 'prod-1',
@@ -77,9 +110,9 @@ describe('Deal Zone UI components', () => {
     mockCartItems = [{ id: 'prod-1', quantity: 2 }];
     const view = await render(<DealProductCard item={sampleItem} width={116} onPress={jest.fn()} />);
     expect(view.getByText('2')).toBeTruthy();
-    await fireEvent.press(view.getByLabelText('Remove one Fresh Valencia Oranges'));
+    await fireEvent.press(view.getByLabelText('Decrease quantity of Fresh Valencia Oranges'));
     expect(mockDecrementItem).toHaveBeenCalledWith('prod-1');
-    await fireEvent.press(view.getByLabelText('Add one more Fresh Valencia Oranges'));
+    await fireEvent.press(view.getByLabelText('Increase quantity of Fresh Valencia Oranges'));
     expect(mockIncrementItem).toHaveBeenCalledWith('prod-1');
   });
 
@@ -106,5 +139,45 @@ describe('Deal Zone UI components', () => {
 
     const dividerView = await render(<OfferZoneDivider label="Offer Zone" />);
     expect(dividerView.getByText('Offer Zone')).toBeTruthy();
+  });
+
+  it('builds fallback Deal Zone rails and tabs from live products sorted by discount', () => {
+    const data = buildFallbackDealZone(
+      [
+        { ...sampleItem.product, id: 'p-1', price: 89, originalPrice: 100 },
+        { ...sampleItem.product, id: 'p-2', price: 49, originalPrice: 100 },
+        { ...sampleItem.product, id: 'p-3', price: 150, originalPrice: 300 },
+      ],
+      false,
+    );
+    expect(data.usingDefaults).toBe(true);
+    expect(data.rails.map((r) => r.slug)).toEqual(['under-99', 'pantry-staples', 'this-hours-picks']);
+    expect(data.rails[0].items.map((i) => i.product.id)).toEqual(['p-2', 'p-1']);
+    expect(data.gridTabs.map((t) => t.slug)).toEqual(['for-you', 'combo-deals', 'exclusive']);
+    expect(data.coins).toHaveLength(4);
+  });
+
+  it('falls back to /browse/deals when /deal-zone returns 404', async () => {
+    mockApiRequest
+      .mockRejectedValueOnce(new ApiError(404, 'NOT_FOUND', 'Not found'))
+      .mockResolvedValueOnce([{ id: 'live-1', name: 'Live Deal', price: 45, original_price: 90 }]);
+
+    const data = await loadDealZoneData({ latitude: 13.2167, longitude: 74.7469 });
+    expect(mockApiRequest).toHaveBeenNthCalledWith(1, '/deal-zone?lat=13.2167&lng=74.7469', expect.objectContaining({ auth: false }));
+    expect(mockApiRequest).toHaveBeenNthCalledWith(2, '/browse/deals', expect.objectContaining({ auth: false }));
+    expect(data.rails[0].items[0].product.id).toBe('live-1');
+  });
+
+  it('returns default shell with needsLocation when /deal-zone returns 404 without a pin', async () => {
+    mockApiRequest.mockRejectedValueOnce(new ApiError(404, 'NOT_FOUND', 'Not found'));
+    const data = await loadDealZoneData(null);
+    expect(data.needsLocation).toBe(true);
+    expect(data.coins).toHaveLength(4);
+    expect(data.gridTabs).toHaveLength(3);
+  });
+
+  it('propagates real server errors instead of swallowing them', async () => {
+    mockApiRequest.mockRejectedValueOnce(new ApiError(500, 'SERVER_ERROR', 'Boom'));
+    await expect(loadDealZoneData({ latitude: 13.2167, longitude: 74.7469 })).rejects.toThrow('Boom');
   });
 });

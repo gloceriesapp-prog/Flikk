@@ -1,4 +1,4 @@
-import type { ApiOrder, ApiOrderItem, OrderDeliveryAddress } from '../../api/orders';
+import type { ApiOrder, ApiOrderItem, OrderDeliveryAddress, WelcomeReward } from '../../api/orders';
 import type { ApiTrip } from '../../api/trips';
 import { mapOrderGroup, type PurchaseOrder } from '../purchase/data';
 import { calculateOrderBill } from './utils/calculateOrderBill';
@@ -24,6 +24,8 @@ export interface OrderSummary {
   handlingFee: number;
   tipAmount: number;
   discount: number;
+  // The welcome step this order used, e.g. a free gift (a ₹0 line).
+  welcome: WelcomeReward | null;
   total: number;
 }
 
@@ -48,6 +50,7 @@ export function buildOrderSummary(order?: ApiOrder, trip?: ApiTrip): OrderSummar
     placedAt: trip?.created_at ?? first.placed_at,
     paymentLabel: first.payment_method === 'cod' ? 'Cash on delivery'
       : payment.provider_payment_id ? 'Paid online' : 'Online payment pending',
+    welcome: payment.welcome_reward ?? null,
     ...calculateOrderBill(items, payment),
   };
 }

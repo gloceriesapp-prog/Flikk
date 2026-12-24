@@ -11,6 +11,7 @@ import { launchUpiIntent } from '../../payments/upiIntent';
 import { Animated, AppState, BackHandler, Easing, Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { track } from '../../analytics/events';
 import { pollOrderPaid, paymentCheckDeadline } from '../../payments/pollOrderPaid';
 import { minTouchTarget } from '../../theme/tokens';
 import { useCartStore } from '../../store/useCartStore';
@@ -99,6 +100,7 @@ export function PaymentProcessingScreen({ route, navigation }: Props) {
       if (cancelled || useAuthStore.getState().sessionEpoch !== epoch) return;
 
       if (!paid) {
+        track('payment_failed', { method: 'online', reason: 'not_confirmed' });
         navigation.replace('PaymentRecovery', { target });
         return;
       }

@@ -7,6 +7,6 @@ import { useAuthStore } from '../../store/useAuthStore';
 // entry without background polling.
 export function invalidatePurchaseHistory() {
   const customerId = useAuthStore.getState().customerId;
-  if (customerId) void accountQueryClient().invalidateQueries({ queryKey: ['welcome-delivery', customerId], refetchType: 'active' });
+  if (customerId) void accountQueryClient().invalidateQueries({ queryKey: ['welcome-offer', customerId], refetchType: 'active' });
   if (customerId) void accountQueryClient().invalidateQueries({ queryKey: ['my-orders', customerId], refetchType: 'active' });
 }

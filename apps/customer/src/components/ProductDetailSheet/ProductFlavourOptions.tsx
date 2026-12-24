@@ -24,7 +24,7 @@ export function ProductFlavourOptions({ options, selectedId, onSelect, available
   const [expanded, setExpanded] = useState(false);
   return (
     <View className="gap-2.5">
-      <Text className="text-[13px] font-semibold text-ink/60">{translateUI("ui.2a1b950f98111cf7", undefined, "Choose a flavour")}</Text>
+      <Text className="text-[13px] font-semibold text-ink/60">{translateUI("ui.2a1b950f98111cf7", undefined, "Choose a type")}</Text>
       <View className="-mx-1 flex-row flex-wrap">
         {(expanded ? options : options.slice(0, 6)).map((option) => {
           const stock = option.availableQuantity == null ? availableQuantity : Math.min(availableQuantity ?? option.availableQuantity, option.availableQuantity);
@@ -52,7 +52,7 @@ export function ProductFlavourOptions({ options, selectedId, onSelect, available
       </View>
       {!expanded && options.length > 6 ? (
         <Pressable accessibilityRole="button" onPress={() => setExpanded(true)} className="items-center rounded-xl bg-[#F3F4F5] py-3">
-          <Text className="text-[13px] font-semibold text-ink">{translateUI("ui.57d21d0c385cfbdd", undefined, "See all flavours")}</Text>
+          <Text className="text-[13px] font-semibold text-ink">{translateUI("ui.57d21d0c385cfbdd", undefined, "See all types")}</Text>
         </Pressable>
       ) : null}
     </View>

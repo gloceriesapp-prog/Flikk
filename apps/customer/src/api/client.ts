@@ -1,7 +1,7 @@
 import { useLanguageStore } from '../features/language/store';
 import { onlineManager } from '@tanstack/react-query';
 import { onlineStore } from '../network/online';
-import { welcomeDeviceSession } from '../features/welcome-delivery/session';
+import { welcomeDeviceKey } from '../features/welcome-offer/deviceKey';
 import { sameDeliveryCoordinates } from '../location/browseScope';
 import { useLocationStore } from '../store/useLocationStore';
 import { trackBrowseRequest } from '../components/media/browseDiagnostics';
@@ -95,7 +95,9 @@ function refreshAccessToken(epoch: number): Promise<string | null> {
 export async function apiRequest<T>(path: string, options?: ApiRequestOptions): Promise<T> {
   const snapshot = useAuthStore.getState();
   const requestLocale = useLanguageStore.getState().locale;
-  const device = welcomeDeviceSession(snapshot.sessionEpoch);
+  // Fraud signal for the welcome offer: only on checkout reads and order placement.
+  const device = snapshot.accessToken && options?.auth !== false && (path.startsWith('/checkout/') || (options?.method === 'POST' && /^\/(orders|trips)$/.test(path)))
+    ? await welcomeDeviceKey() : undefined;
   const pin = useLocationStore.getState().location;
   const scoped = /^\/(?:browse\/|stores(?:\?|$)|stores\/products\/|categories\/.+\/(?:products|subcategories)(?:\?|$)|orders\/(?:buy-it-again|reorder-items)|home\/today-grid)/.test(path);
   if (scoped && pin) path += `${path.includes('?') ? '&' : '?'}lat=${pin.latitude}&lng=${pin.longitude}`;

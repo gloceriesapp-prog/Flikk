@@ -11,11 +11,13 @@ import { HomeNavigationProgressContext } from '../../navigation/home/HomeNavigat
 // Mirrors BottomNavBar's own layout math (kept local rather than importing
 // that file's private internals): PILL_HEIGHT 73, and the pill's own bottom
 // offset (-10 on iOS where it floats above the safe area, 0 on Android where
-// it sits flush). GAP is the tight breathing room above the pill — matched to
-// CartBar's own +4.
+// it sits flush). GAP is the breathing room above the pill; the shell adds it
+// to the cart's offset too (HomeNavigationShell).
 export const PILL_HEIGHT = 73;
+// What the cart above must add on top of the card's own height.
+export const DOCK_CLEARANCE = 16;
 const NAV_BOTTOM_OFFSET = Platform.OS === 'android' ? 0 : -10;
-const GAP = 4;
+const GAP = 12;
 
 export function DockFrame({ navigationBarHeight = PILL_HEIGHT, children }: { navigationBarHeight?: number; children: ReactNode }) {
   const insets = useSafeAreaInsets();

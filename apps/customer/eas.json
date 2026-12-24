@@ -27,6 +27,10 @@
         "SENTRY_PROJECT": "customer-app"
       }
     },
+    "pr-preview": {
+      "extends": "preview",
+      "channel": "pr-preview"
+    },
     "production": {
       "autoIncrement": true,
       "environment": "production",

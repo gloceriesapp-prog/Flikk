@@ -1,8 +1,10 @@
-import { useWelcomeGiftProgress } from '../welcome-gifts/useWelcomeGiftProgress';
+import { useDeliveredPurchaseCount } from './useDeliveredPurchaseCount';
 
-// Delivered purchases, not app opens, cart additions or expired gifts, unlock
-// the returning-shopper sky. Unknown/failed history keeps the welcome colour.
+const RETURNING_AFTER = 3;
+
+// Delivered purchases, not app opens or cart additions, unlock the
+// returning-shopper sky. Unknown/failed history keeps the welcome colour.
 export function useEmeraldNightHeader(isAll: boolean, isFocused: boolean): boolean {
-  const { completed } = useWelcomeGiftProgress();
-  return isAll && isFocused && Number.isSafeInteger(completed) && completed >= 3;
+  const delivered = useDeliveredPurchaseCount(RETURNING_AFTER);
+  return isAll && isFocused && Number.isSafeInteger(delivered) && delivered >= RETURNING_AFTER;
 }

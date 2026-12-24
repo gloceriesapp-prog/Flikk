@@ -25,6 +25,7 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { loadPaymentChime } from '../../payments/paymentChime';
+import { track } from '../../analytics/events';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'OrderPlaced'>;
@@ -68,6 +69,7 @@ export function OrderPlacedScreen({ navigation, route }: Props) {
   const { orderId, paymentMethodLabel, paid, isTrip } = route.params;
   const reduceMotion = useReducedMotion();
   const left = useRef(false);
+  useEffect(() => track('payment_success', { method: paid ? 'online' : 'cod' }), [paid]);
   const celebrated = useRef(false);
   const focused = useIsFocused();
   const [foreground, setForeground] = useState(AppState.currentState == null || AppState.currentState === 'active');

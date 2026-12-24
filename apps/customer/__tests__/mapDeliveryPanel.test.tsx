@@ -26,8 +26,8 @@ it('blocks confirmation while coverage is pending or confirmation is in progress
   await fireEvent.press(view.getByTestId('map-confirm-action')); expect(actions.onConfirm).not.toHaveBeenCalled();
 });
 
-it('allows a readable multiline address and keeps the Continue action blue', async () => {
+it('allows a readable multiline address with a dark Continue button', async () => {
   const actions = props(); const view = await render(<MapDeliveryPanel {...actions} />);
-  expect(view.getByText('Udupi, Karnataka').props.numberOfLines).toBe(3);
-  expect(view.getByRole('button', { name: 'Continue' })).toHaveStyle({ backgroundColor: '#155DFC' });
+  expect(view.getByText('Delivery building, Udupi, Karnataka').props.numberOfLines).toBe(2);
+  expect(view.getByRole('button', { name: 'Continue' })).toHaveStyle({ backgroundColor: '#252630' });
 });

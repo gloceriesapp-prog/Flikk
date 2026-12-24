@@ -6,6 +6,7 @@ import type { SharedValue } from 'react-native-reanimated';
 
 let mockHomeVideoVisible = true;
 beforeEach(() => { mockHomeVideoVisible = true; });
+jest.mock('../src/screens/home/header-theme/useCustomHeaderTheme', () => ({ useCustomHeaderTheme: () => ({ enabled: false, imageUrl: null, topColor: null, bottomColor: null, statusStripColor: null, textMode: 'auto' }) }));
 jest.mock('@react-navigation/native',()=>({useRoute:()=>({name:'Home'})}));
 jest.mock('../src/screens/home/top-header/EmeraldNightBackground',()=>({EmeraldNightBackground:()=>null}));
 

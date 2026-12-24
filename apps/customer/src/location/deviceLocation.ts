@@ -130,6 +130,24 @@ function acquireDeviceFix(allowCached = true): Promise<RawFix> {
   });
 }
 
+// Fast read-only seed so onboarding maps open over the user's real area in
+// <100ms instead of flashing a hardcoded default town while live GPS refines.
+// Never writes to recentFix or weakens getDeviceLocationFix({ fresh: true }).
+export async function getQuickLocationSeed(): Promise<RawFix | null> {
+  try {
+    const position = await withDeadline(
+      Location.getLastKnownPositionAsync({ maxAge: 120_000, requiredAccuracy: 150 }),
+      300,
+    );
+    const fix = nativeFix(position);
+    if (!fix || !Number.isFinite(fix.latitude) || !Number.isFinite(fix.longitude)) return null;
+    if (Math.abs(fix.latitude) > 90 || Math.abs(fix.longitude) > 180) return null;
+    return fix;
+  } catch {
+    return null;
+  }
+}
+
 // Concurrent callers share one acquisition. Only a precise, recent native fix
 // can skip acquisition; displayed/filter coordinates must never enter this cache.
 export function getDeviceLocationFix({ fresh = false }: { fresh?: boolean } = {}): Promise<RawFix> {

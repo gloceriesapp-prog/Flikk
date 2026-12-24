@@ -109,6 +109,10 @@ export function headerStripColor(color: string) {
 interface HeaderThemeState {
   homeVideoVisible: boolean;
   setHomeVideoVisible: (visible: boolean) => void;
+  // Admin-configured Home header text contrast override ('white' = white text,
+  // 'dark' = dark ink text, 'auto' = compute from active header background).
+  customTextMode: 'auto' | 'white' | 'dark';
+  setCustomTextMode: (mode: 'auto' | 'white' | 'dark') => void;
   // null: no tint (Home not showing), the header falls back to HOME_HEADER_COLOR.
   color: string | null;
   gloceriesColor: string;
@@ -119,6 +123,8 @@ interface HeaderThemeState {
 export const useHomeHeaderThemeStore = create<HeaderThemeState>((set) => ({
   homeVideoVisible: false,
   setHomeVideoVisible: (homeVideoVisible) => set(state => state.homeVideoVisible === homeVideoVisible ? state : { homeVideoVisible }),
+  customTextMode: 'auto',
+  setCustomTextMode: (customTextMode) => set(state => state.customTextMode === customTextMode ? state : { customTextMode }),
   color: null,
   gloceriesColor: HOME_HEADER_COLOR,
   setColor: (color) =>
@@ -200,7 +206,11 @@ export function useHeaderAccent() {
   return theme.accent;
 }
 export function useHeaderIsLight() {
-  return useHomeHeaderThemeStore((state) => isLightHeaderColor(state.color ?? HOME_HEADER_COLOR));
+  return useHomeHeaderThemeStore((state) => {
+    if (state.customTextMode === 'dark') return true;
+    if (state.customTextMode === 'white') return false;
+    return isLightHeaderColor(state.color ?? HOME_HEADER_COLOR);
+  });
 }
 
 // 0 at rest (tinted), 1 once scrolled FADE_DISTANCE (white).

@@ -8,7 +8,7 @@ jest.mock('../src/api/baseUrl',()=>({API_BASE_URL:'http://localhost:4000'}));
 jest.mock('../src/store/useAuthStore',()=>({useAuthStore:{getState:()=>({sessionEpoch:1,accessToken:null,refreshToken:null})}}));
 jest.mock('../src/store/useLocationStore',()=>({useLocationStore:{getState:()=>({location:mockPin})}}));
 jest.mock('../src/features/language/store',()=>({useLanguageStore:{getState:()=>({locale:'en'})}}));
-jest.mock('../src/features/welcome-delivery/session',()=>({welcomeDeviceSession:()=>null}));
+jest.mock('../src/features/welcome-offer/deviceKey',()=>({welcomeDeviceKey:async()=>undefined}));
 jest.mock('../src/components/media/browseDiagnostics',()=>({trackBrowseRequest:()=>undefined}));
 jest.mock('../src/network/online',()=>({onlineStore:{setOnline:jest.fn()}}));
 import {apiRequest} from '../src/api/client';

@@ -19,9 +19,9 @@ interface Props {
   light?: boolean;
 }
 
-// Read-only distance hint under Home's address bar. Never prompts for location
-// permission and never runs a continuous GPS watch on Home.
-export function LocationDistancePill({ onPress, light = false }: Props) {
+// Read-only full-width distance banner under Home's delivery address. Never
+// prompts for location permission and never runs a continuous GPS watch.
+export function LocationDistancePill({ onPress }: Props) {
   const location = useLocationStore((s) => s.location);
   const locationKey = location ? `${location.latitude},${location.longitude}` : null;
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
@@ -76,73 +76,79 @@ export function LocationDistancePill({ onPress, light = false }: Props) {
   const km = reliableAddressDistanceKm(location, sample.fix, sample.now);
   if (km === undefined) return null;
 
-  const pillStyle = light ? styles.pillLight : styles.pillDark;
-  const textStyle = light ? styles.textLight : styles.textDark;
-  const iconColor = light ? '#92400E' : '#FFFFFF';
-  const copy = translateUI('home.location.farAway', undefined, 'You seem far away from this location');
+  const distanceText = `${km >= 10 ? Math.round(km) : Number(km.toFixed(1))} km`;
+  const copy = translateUI(
+    'home.location.farAwayDistance',
+    { distance: distanceText },
+    'Your address is {distance} away from your location',
+  );
 
   return (
-    <View testID="home-location-distance-pill" style={[styles.pill, pillStyle]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={copy}
-        onPress={onPress}
-        hitSlop={4}
-        style={styles.messageButton}
-      >
-        <Text numberOfLines={1} style={[styles.text, textStyle]}>{copy}</Text>
-      </Pressable>
-      <Pressable
-        testID="home-location-distance-dismiss"
-        accessibilityRole="button"
-        accessibilityLabel={translateUI('home.location.dismissFarAway', undefined, 'Dismiss location warning')}
-        hitSlop={8}
-        onPress={() => setDismissedKey(locationKey)}
-        style={styles.dismissButton}
-      >
-        <AppIcon icon={Cancel01Icon} size={13} color={iconColor} strokeWidth={2.4} />
-      </Pressable>
+    <View testID="home-location-distance-pill" style={styles.wrap}>
+      <View pointerEvents="none" accessible={false} style={styles.notch} />
+      <View style={styles.banner}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={copy}
+          onPress={onPress}
+          hitSlop={4}
+          style={styles.messageButton}
+        >
+          <Text numberOfLines={1} style={styles.text}>{copy}</Text>
+        </Pressable>
+        <Pressable
+          testID="home-location-distance-dismiss"
+          accessibilityRole="button"
+          accessibilityLabel={translateUI('home.location.dismissFarAway', undefined, 'Dismiss location warning')}
+          hitSlop={10}
+          onPress={() => setDismissedKey(locationKey)}
+          style={styles.dismissButton}
+        >
+          <AppIcon icon={Cancel01Icon} size={18} color="#9A5B13" strokeWidth={2} />
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
-    alignSelf: 'flex-start',
-    maxWidth: '100%',
+  wrap: {
+    width: '100%',
+    marginTop: 4,
+  },
+  notch: {
+    width: 0,
+    height: 0,
+    marginLeft: 20,
+    borderLeftWidth: 7,
+    borderRightWidth: 7,
+    borderBottomWidth: 7,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#FFF5E4',
+  },
+  banner: {
+    width: '100%',
+    backgroundColor: '#FFF5E4',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingVertical: 3,
-    paddingLeft: 10,
-    paddingRight: 6,
-  },
-  pillLight: {
-    backgroundColor: '#FEF3C7',
-    borderColor: '#FDE68A',
-  },
-  pillDark: {
-    backgroundColor: 'rgba(0,0,0,0.28)',
-    borderColor: 'rgba(255,255,255,0.22)',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
   },
   messageButton: {
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
   text: {
     fontFamily: APP_FONT.medium,
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  textLight: {
-    color: '#92400E',
-  },
-  textDark: {
-    color: '#FFFFFF',
+    fontSize: 14,
+    lineHeight: 19,
+    color: '#A16207',
   },
   dismissButton: {
+    flexShrink: 0,
     padding: 2,
   },
 });

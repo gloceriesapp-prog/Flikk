@@ -3,8 +3,8 @@ import { useEmeraldNightHeader } from '../src/screens/home/header-theme/useEmera
 import { ALL_HEADER_GRADIENT, EMERALD_NIGHT_GRADIENT, EMERALD_NIGHT_LOCATIONS, EMERALD_NIGHT_PALETTE, paletteForHeaderColor } from '../src/screens/home/header-theme/homeHeaderPalette';
 
 let mockCompleted = 0;
-jest.mock('../src/screens/home/welcome-gifts/useWelcomeGiftProgress', () => ({
-  useWelcomeGiftProgress: () => ({ completed: mockCompleted }),
+jest.mock('../src/screens/home/header-theme/useDeliveredPurchaseCount', () => ({
+  useDeliveredPurchaseCount: () => mockCompleted,
 }));
 
 it('retains the welcome header until the third delivered purchase and restores it on account reset', async () => {

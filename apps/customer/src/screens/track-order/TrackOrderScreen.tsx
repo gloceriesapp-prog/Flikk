@@ -169,7 +169,11 @@ function TrackingDetails({ navigation, route }: Props) {
           return (
             <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
               {delayPrompt}
-              <OrderInfoCard order={leg} hideRefund />
+              <OrderInfoCard
+                order={leg}
+                hideRefund
+                onContactSupport={() => navigation.navigate('Support', { target: { orderId, isTrip: true }, category: 'payment' })}
+              />
               <TripCancellationResult result={cancellationDetails} refund={trip?.cancellation_refund} />
 
               {liveMap}
@@ -179,7 +183,9 @@ function TrackingDetails({ navigation, route }: Props) {
 
               {legs.every((l) => l.status === 'delivered') ? <ThanksNote /> : <Text className="mt-4 text-center text-sm font-medium text-gray-500">
                 {legs.some((l) => l.status === 'failed')
-                    ? translateUI("ui.8acf3c5b8c01c262", undefined, "Part of this trip couldn't be delivered — see the details above.")
+                  ? translateUI("ui.8acf3c5b8c01c262", undefined, "Part of this trip couldn't be delivered — see the details above.")
+                  : legs.every((l) => l.status === 'cancelled')
+                    ? translateUI("ui.trip_cancelled_footer", undefined, "This trip has been cancelled — see the refund details above.")
                     : translateUI("ui.8d2c08a4b0b11652", undefined, "We'll keep this updated as your trip moves along.")}
               </Text>}
             </ScrollView>
@@ -198,7 +204,21 @@ function TrackingDetails({ navigation, route }: Props) {
           </> : order!.status === 'delivered' && order!.riders ? (
             <DeliveredCard order={order!} />
           ) : <>
-            <OrderInfoCard order={order!} />
+            <OrderInfoCard
+              order={order!}
+              onViewRefund={() =>
+                navigation.navigate('RefundDetail', {
+                  kind: order!.trip_id ? 'trip' : 'order',
+                  refundId: order!.trip_id ?? order!.id,
+                })
+              }
+              onContactSupport={() =>
+                navigation.navigate('Support', {
+                  target: { orderId, isTrip: false },
+                  category: 'payment',
+                })
+              }
+            />
             {liveMap}
             <DeliveryRiderCard order={order!} />
           </>}
@@ -208,7 +228,11 @@ function TrackingDetails({ navigation, route }: Props) {
 
           {order!.status === 'delivered' ? <ThanksNote /> : <Text className="mt-4 text-center text-[13.5px] font-medium text-gray-500">
             {order!.status === 'failed'
-                ? translateUI("ui.5c11bd661c8f400a", undefined, "This order couldn't be delivered — see the details above.")
+              ? translateUI("ui.5c11bd661c8f400a", undefined, "This order couldn't be delivered — see the details above.")
+              : order!.status === 'cancelled'
+                ? order!.provider_payment_id && order!.refund_status !== 'completed'
+                  ? translateUI("ui.cancelled_refund_footer", undefined, "We’ll notify you once your refund updates.")
+                  : translateUI("ui.cancelled_order_footer", undefined, "This order is closed.")
                 : translateUI("ui.efaac6b6d7534e4d", undefined, "We'll keep this updated as your order moves along.")}
           </Text>}
         </ScrollView>

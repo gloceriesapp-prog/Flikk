@@ -4,11 +4,12 @@ import { LocalizedText as Text } from '../../../features/language/LocalizedText'
 import { translateCopy, translateUI, useLanguageRender } from '../../../features/language/translate';
 import { RupeePrice } from '../../../components/RupeePrice';
 import type { CheckoutQuote } from '../../../api/checkout';
+import { rewardTitle } from '../../../features/welcome-offer/messages';
 import { originalBillTotal } from '../quote/billComparison';
 import { APP_FONT } from '../../../theme/fonts';
 import { BillFeeTooltip, type BillFeeExplanation, type FeeAnchor } from './BillFeeTooltip';
 
-interface Props { quote: Pick<CheckoutQuote, 'bill'>; itemCount: number; onEditTip?: () => void }
+interface Props { quote: Pick<CheckoutQuote, 'bill' | 'welcome'>; itemCount: number; onEditTip?: () => void }
 const formatAmount = (amount: number) => amount.toFixed(2);
 const PRICE_STYLE = { fontFamily: APP_FONT.semibold };
 const ORIGINAL_PRICE_STYLE = { fontFamily: APP_FONT.regular };
@@ -40,6 +41,7 @@ export function BillDetailsCard({ quote, onEditTip }: Props) {
   useLanguageRender();
   const bill = quote.bill;
   const originalTotal = originalBillTotal(bill);
+  const welcomeStep = quote.welcome?.applied === 'welcome' ? quote.welcome.current : null;
   const [explanation, setExplanation] = useState<BillFeeExplanation | null>(null);
   const deliveryLabel = translateUI('ui.43131a04c8e423c3', undefined, 'Delivery fee');
   const handlingLabel = translateUI('ui.62079a335df06ab3', undefined, 'Handling fee');
@@ -49,7 +51,9 @@ export function BillDetailsCard({ quote, onEditTip }: Props) {
       <BillRow label={translateUI('cart.bill.subtotal', undefined, 'Item subtotal')} amount={bill.itemTotal} originalAmount={bill.originalItemTotal} />
       <BillRow label={handlingLabel} amount={bill.handlingFee} originalAmount={bill.originalHandlingFee} showFree={bill.handlingFeeShowFree ?? true}
         onInfo={anchor => setExplanation({ title: handlingLabel, message: translateCopy('This fee helps cover packing and handling your order. The amount shown is included in your total.'), anchor })} />
-      {bill.discountAmount > 0 && <BillRow label={translateCopy('Coupon discount')} amount={bill.discountAmount} discount />}
+      {/* Free delivery shows its saving on the delivery row; a gift is a ₹0 line. */}
+      {welcomeStep ? <BillRow label={translateUI('welcomeOffer.bill.line', { reward: rewardTitle(welcomeStep) }, 'Welcome offer: {reward}')} amount={bill.discountAmount} discount showFree />
+        : bill.discountAmount > 0 && <BillRow label={translateCopy('Coupon discount')} amount={bill.discountAmount} discount />}
     </View>
     {((bill.tipAmount ?? 0) > 0 || onEditTip) && <>
       <Divider />

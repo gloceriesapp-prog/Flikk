@@ -1,4 +1,4 @@
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { act, render } from '@testing-library/react-native';
 import { HOME_TAB_PALETTES } from '../src/screens/home/header-theme/homeHeaderPalette';
 import { HomeHeaderGradient } from '../src/screens/home/header-theme/HomeHeaderGradient';
@@ -21,6 +21,7 @@ jest.mock('react-native-reanimated', () => {
     interpolate: (value: number, input: number[], output: number[]) => Math.min(output[1]!, Math.max(output[0]!, output[0]! + ((value - input[0]!) / (input[1]! - input[0]!)) * (output[1]! - output[0]!))),
   };
 });
+jest.mock('../src/screens/home/header-theme/useCustomHeaderTheme', () => ({ useCustomHeaderTheme: () => ({ enabled: false, imageUrl: null, topColor: null, bottomColor: null, statusStripColor: null, textMode: 'auto' }) }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: jest.requireActual('react-native').View }));
 
 jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => {
@@ -48,9 +49,8 @@ it('keeps the category gradient below the solid top header', async () => {
   expect(row.queryByTestId('category-row-gradient')).toBeNull();
 });
 
-it('paints the Meat header gradient except on Android, which keeps a solid background', async () => {
+it('keeps the Meat header one solid colour on every platform', async () => {
   useHomeHeaderThemeStore.getState().setColor(HOME_TAB_PALETTES.meat.header);
   const view = await render(<HomeHeaderGradient />);
-  if (Platform.OS === 'android') expect(view.queryByTestId('home-header-sky')).toBeNull();
-  else expect(view.getByTestId('home-header-sky').props).toMatchObject({ colors: ['#A8152C', '#C32235', '#D83841'], locations: [0, 0.5, 1] });
+  expect(view.queryByTestId('home-header-sky')).toBeNull();
 });

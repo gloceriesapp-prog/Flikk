@@ -10,6 +10,7 @@ import type { CartItem } from '../../../store/useCartStore';
 import { attemptCartKey, checkoutItems, cartPurchaseSignature } from '../../../store/cartIdentity';
 import { Alert } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { failureReason, paymentKind, track } from '../../../analytics/events';
 import { createOrder } from '../../../api/orders';
 import { createTrip } from '../../../api/trips';
 import type { ApiAddress } from '../../../api/addresses';
@@ -162,6 +163,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
     }
     placingOrder.current = true;
     setIsPlacingOrder(true);
+    track('checkout_start', { method: paymentKind(paymentMethod), items: items.length });
     const endCheckoutFlow = beginCheckoutFlow();
     try {
       // Retry directly on the already-reserved Razorpay order when the card
@@ -192,6 +194,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
         } catch (error) {
           if (!stillOwner()) return;
           if (error instanceof CardPaymentError) {
+            track('payment_failed', { method: 'online', reason: error.cancelled ? 'cancelled' : 'declined' });
             return { reason: error.reason, cancelled: error.cancelled, detail: error.detail };
           }
           activeCardAttempt.current = null;
@@ -401,6 +404,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
           // on the SAME reserved order (preserving number/expiry/name on
           // non-card failures). Any unclear outcome checks payment status.
           if (error instanceof CardPaymentError) {
+            track('payment_failed', { method: 'online', reason: error.cancelled ? 'cancelled' : 'declined' });
             activeCardAttempt.current = { payTarget, providerOrder, orderSummary, orderedItems, deliveryAddress, confirmedAmount };
             return { reason: error.reason, cancelled: error.cancelled, detail: error.detail };
           }
@@ -424,6 +428,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
       });
     } catch (err) {
       if (!stillOwner()) return;
+      track('payment_failed', { method: paymentKind(paymentMethod), reason: failureReason(err) });
       // A lost create/payment response keeps the attempt durable. Never
       // advertise a brand-new order while this result remains uncertain.
       try {

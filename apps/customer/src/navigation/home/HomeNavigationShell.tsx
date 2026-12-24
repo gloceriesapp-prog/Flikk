@@ -7,7 +7,7 @@ import { CartBar } from '../../components/CartBar/CartBar';
 import { useCartStore, selectCartTotalQuantity } from '../../store/useCartStore';
 import { showStandaloneCart, STANDALONE_CART_CLEARANCE, usesFloatingCollectionCart } from './cartBarVisibility';
 import { BottomNavBar } from '../../components/BottomNavBar/BottomNavBar';
-import { OrderDock } from '../../features/active-order-tracker';
+import { DOCK_CLEARANCE, OrderDock } from '../../features/active-order-tracker';
 import { DeliveryRatingPrompt } from '../../features/order-rating/DeliveryRatingPrompt';
 import { useNearestStore } from '../../screens/home/useNearestStore';
 import { useHomeLocationRefresh } from '../../location/useHomeLocationRefresh';
@@ -89,7 +89,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
         <View pointerEvents={showBar ? 'box-none' : 'none'} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: showBar ? 'flex' : 'none' }}>
           <NavigationContext.Provider value={navigation}>
             <NavigationRouteContext.Provider value={route}>
-              <BottomNavBar hidden={hidden} onBarHeightChange={setNavigationBarHeight} cartBottomOffset={activeOrderHeight > 0 ? activeOrderHeight + 8 : 0} />
+              <BottomNavBar hidden={hidden} onBarHeightChange={setNavigationBarHeight} cartBottomOffset={activeOrderHeight > 0 ? activeOrderHeight + DOCK_CLEARANCE : 0} />
               {/* Floats just above the nav bar: live order card, then the
                   rate-delivery card once delivered. Only mounted where the
                   bar shows so its background poll doesn't run off-surface. */}

@@ -6,6 +6,7 @@ import { AppState, Pressable, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
+import { track } from '../../analytics/events';
 import { recoverPayment } from '../../api/payments';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useCartStore } from '../../store/useCartStore';
@@ -73,6 +74,7 @@ export function PaymentRecoveryScreen({ route, navigation }: Props) {
         }
       }
       if (!stillOwner()) return;
+      if (state === 'paid') track('payment_success', { method: 'online' });
       if (state === 'paid' || (state === 'cancelled' && Boolean(query.data?.record.provider_payment_id))) navigation.replace('OrderSummary', {
         orderId: 'tripId' in target ? target.tripId : target.orderId,
         isTrip: 'tripId' in target,

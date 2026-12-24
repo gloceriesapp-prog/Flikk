@@ -37,26 +37,9 @@ export function RootNavigator() {
   useLanguageRender();
   useDeliverySettingsSync();
   useNotifications();
-  const { accessToken, customerId, isGuest, isHydrated: authHydrated, hydrationError: authError, hydrate: hydrateAuth } = useAuthStore();
-  const onboarding = useCustomerOnboarding();
-  // Never spin forever on "Getting your account ready": if the account isn't
-  // loaded within 12 s (a request that hangs instead of failing), show Retry
-  // and Sign out instead.
-  const [accountRetry, setAccountRetry] = useState(0);
-  const [stalledAttempt, setStalledAttempt] = useState<string | null>(null);
-  const waitingForAccount = !!accessToken && !onboarding.data && !onboarding.isError;
-  const accountAttempt = `${customerId}:${onboarding.dataUpdatedAt}:${onboarding.errorUpdatedAt}:${accountRetry}`;
-  const onboardingStalled = waitingForAccount && stalledAttempt === accountAttempt;
-  useEffect(() => {
-    if (!waitingForAccount) return;
-    const timer = setTimeout(() => setStalledAttempt(accountAttempt), ONBOARDING_STALL_MS);
-    return () => clearTimeout(timer);
-  }, [waitingForAccount, accountAttempt]);
-  const canEnterApp = !!accessToken ? onboarding.data?.required === false : isGuest;
-  useLayoutEffect(() => {
-    setNotificationNavigationAllowed(canEnterApp);
-    return () => setNotificationNavigationAllowed(false);
-  }, [canEnterApp]);
+  const { accessToken, customerId, isHydrated: authHydrated, hydrationError: authError, hydrate: hydrateAuth } = useAuthStore();
+  // Starts loading during the welcome. SessionNavigation reads the result.
+  useCustomerOnboarding();
   const { isHydrated: locationHydrated, hydrationError: locationError, hydrate: hydrateLocation } = useLocationStore();
   const [welcomeFinished, setWelcomeFinished] = useState(false);
   const finishWelcome = useCallback(() => setWelcomeFinished(true), []);
@@ -113,9 +96,35 @@ export function RootNavigator() {
     </View>;
   }
 
+  // Keyed by account: sign-in swaps in a new query cache (accountCache.ts), and
+  // a query only follows it when the component that reads it remounts.
+  return <SessionNavigation key={customerId ?? 'guest'} />;
+}
+
+function SessionNavigation() {
+  useLanguageRender();
+  const { accessToken, customerId, isGuest } = useAuthStore();
+  const onboarding = useCustomerOnboarding();
+  // Never spin forever on "Getting your account ready": if the account isn't
+  // loaded within 12 s (a request that hangs instead of failing), show Retry
+  // and Sign out instead.
+  const [accountRetry, setAccountRetry] = useState(0);
+  const [stalledAttempt, setStalledAttempt] = useState<string | null>(null);
+  const waitingForAccount = !!accessToken && !onboarding.data && !onboarding.isError;
+  const accountAttempt = `${customerId}:${onboarding.dataUpdatedAt}:${onboarding.errorUpdatedAt}:${accountRetry}`;
+  const onboardingStalled = waitingForAccount && stalledAttempt === accountAttempt;
+  useEffect(() => {
+    if (!waitingForAccount) return;
+    const timer = setTimeout(() => setStalledAttempt(accountAttempt), ONBOARDING_STALL_MS);
+    return () => clearTimeout(timer);
+  }, [waitingForAccount, accountAttempt]);
+  const canEnterApp = !!accessToken ? onboarding.data?.required === false : isGuest;
+  useLayoutEffect(() => {
+    setNotificationNavigationAllowed(canEnterApp);
+    return () => setNotificationNavigationAllowed(false);
+  }, [canEnterApp]);
   return (
     <NavigationContainer
-      key={customerId ?? 'guest'}
       linking={linking}
       ref={notificationNavigation}
       onReady={() => {

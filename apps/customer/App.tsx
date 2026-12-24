@@ -3,6 +3,7 @@ import { REGIONAL_FONT_FILES } from './src/features/language/LocalizedText';
 import { LanguageBootstrap } from './src/features/language/LanguageBootstrap';
 import { ProductShadowSwitchSync } from './src/components/ProductImage';
 import { CartSync } from './src/features/cart-reminders/cartSync';
+import { startAnalytics } from './src/analytics/send';
 import { withCrashReporting } from './src/observability/crashReporting';
 import { detachNotifications } from './src/features/notifications/native';
 import './global.css';
@@ -49,6 +50,8 @@ registerAccountReset(() => {
 // last Home under OfflineBanner. Busted per app version (cached shapes can
 // change between releases); wiped on account reset (accountCache).
 configureQueryPersistence(createQueryPersistence(AsyncStorage, `${APP_VERSION ?? 'unknown'}:${API_BASE_URL}`));
+
+startAnalytics();
 
 void SplashScreen.preventAutoHideAsync();
 

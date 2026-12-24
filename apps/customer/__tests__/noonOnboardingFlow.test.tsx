@@ -12,6 +12,7 @@ import type { DeliveryLocation } from '../src/store/useLocationStore';
 
 const mockRequestLocationPermission = jest.fn<Promise<boolean>, []>();
 const mockGetCurrentCoordinates = jest.fn<Promise<{ latitude: number; longitude: number }>, []>();
+const mockGetInitialLocationSeed = jest.fn<Promise<{ latitude: number; longitude: number } | null>, []>();
 const mockNotificationPermission = jest.fn<Promise<string>, []>();
 const mockRegisterNotifications = jest.fn<Promise<string>, [boolean?]>();
 const mockGetForegroundPermissionsAsync = jest.fn<Promise<{ status: string }>, []>();
@@ -29,6 +30,7 @@ jest.mock('../src/components/ScreenStatusBar', () => ({ ScreenStatusBar: () => n
 jest.mock('../src/location/geocoding', () => ({
   requestLocationPermission: () => mockRequestLocationPermission(),
   getCurrentCoordinates: () => mockGetCurrentCoordinates(),
+  getInitialLocationSeed: () => mockGetInitialLocationSeed(),
   distanceKm: (
     a: { latitude: number; longitude: number },
     b: { latitude: number; longitude: number },
@@ -62,6 +64,7 @@ beforeEach(async () => {
   mockSavedLocation = null;
   mockRequestLocationPermission.mockResolvedValue(true);
   mockGetCurrentCoordinates.mockResolvedValue({ latitude: 13.2167, longitude: 74.7469 });
+  mockGetInitialLocationSeed.mockResolvedValue(null);
   mockNotificationPermission.mockResolvedValue('undetermined');
   mockRegisterNotifications.mockResolvedValue('granted');
   mockGetForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
@@ -100,6 +103,33 @@ describe('LocationPermissionScreen auto-prompt flow', () => {
     await waitFor(() => {
       expect(navigation.replace).toHaveBeenCalledWith('LocationSearch', {
         skipPermissionPrompt: true,
+      });
+    });
+    expect(mockGetCurrentCoordinates).not.toHaveBeenCalled();
+  });
+
+  it('skips re-prompting when tapping Choose location manually', async () => {
+    mockGetCurrentCoordinates.mockRejectedValueOnce(new Error('timeout'));
+    const navigation = makeNavigation() as { replace: jest.Mock };
+    const view = await render(<LocationPermissionScreen navigation={navigation as never} route={{ key: 'lp', name: 'LocationPermission' } as never} />);
+    await waitFor(() => {
+      expect(view.getByText('Choose location manually')).toBeTruthy();
+    });
+    await fireEvent.press(view.getByText('Choose location manually'));
+    expect(navigation.replace).toHaveBeenCalledWith('LocationSearch', {
+      skipPermissionPrompt: true,
+    });
+  });
+
+  it('opens LocationSearch immediately when a cached fused location seed exists', async () => {
+    mockGetInitialLocationSeed.mockResolvedValueOnce({ latitude: 13.2712, longitude: 74.7604 });
+    const navigation = makeNavigation() as { replace: jest.Mock };
+    await render(<LocationPermissionScreen navigation={navigation as never} route={{ key: 'lp', name: 'LocationPermission' } as never} />);
+    await waitFor(() => {
+      expect(navigation.replace).toHaveBeenCalledWith('LocationSearch', {
+        latitude: 13.2712,
+        longitude: 74.7604,
+        fromGps: true,
       });
     });
     expect(mockGetCurrentCoordinates).not.toHaveBeenCalled();
@@ -148,6 +178,73 @@ describe('MapDeliveryPanel Skip action', () => {
   it('hides Skip when omitted', async () => {
     const view = await render(<MapDeliveryPanel {...baseProps} />);
     expect(view.queryByTestId('map-skip-action')).toBeNull();
+  });
+
+  it('renders Noon-style outside-service card with warning pin and search action', async () => {
+    const onSearch = jest.fn();
+    const view = await render(
+      <MapDeliveryPanel {...baseProps} coverage="unavailable" onSearch={onSearch} onSkip={jest.fn()} />,
+    );
+    expect(view.getByTestId('address-card-pin-outside')).toBeTruthy();
+    expect(view.getByText('Sorry, we’re not here yet')).toBeTruthy();
+    expect(view.getByText('Try searching for a different location')).toBeTruthy();
+    await fireEvent.press(view.getByText('Search for your location'));
+    expect(onSearch).toHaveBeenCalledTimes(1);
+  });
+
+  it('formats place headline and clean Place, State, India subtitle without Plus Code or pincode', async () => {
+    const view = await render(
+      <MapDeliveryPanel
+        {...baseProps}
+        coverage="available"
+        disabled={false}
+        title="Kurkalu"
+        address="7QF5+WRJ, Kurkalu, Udupi, Karnataka 574105, India"
+        city="Udupi"
+      />,
+    );
+    expect(view.getByText('Kurkalu')).toBeTruthy();
+    expect(view.getByText('Kurkalu, Karnataka, India')).toBeTruthy();
+  });
+
+  it('keeps single-word addresses intact without losing the subtitle', async () => {
+    const view = await render(
+      <MapDeliveryPanel {...baseProps} coverage="available" disabled={false} title="Kaup" address="Kaup" />,
+    );
+    expect(view.getAllByText('Kaup')).toHaveLength(2);
+  });
+
+  it('shows Noon-style nested peach distance strip and Confirm location pill when far from device', async () => {
+    const view = await render(
+      <MapDeliveryPanel
+        {...baseProps}
+        coverage="available"
+        disabled={false}
+        title="Kurkalu"
+        address="Kurkalu, Karnataka, India"
+        distance="999+ km"
+      />,
+    );
+    expect(view.getByTestId('map-distance-strip')).toBeTruthy();
+    expect(view.getByText('Pin is 999+ km away from your current location')).toBeTruthy();
+    expect(view.getByText('Continue')).toBeTruthy();
+  });
+
+  it('collapses to a compact skeleton card while panning the map', async () => {
+    const view = await render(
+      <MapDeliveryPanel
+        {...baseProps}
+        coverage="available"
+        disabled={false}
+        panning
+        title="Kurkalu"
+        address="Kurkalu, Karnataka, India"
+        distance="12 km"
+      />,
+    );
+    expect(view.getByTestId('map-card-dragging')).toBeTruthy();
+    expect(view.queryByTestId('map-confirm-action')).toBeNull();
+    expect(view.queryByTestId('map-distance-strip')).toBeNull();
   });
 });
 
@@ -265,7 +362,7 @@ describe('LocationDistancePill', () => {
       expect(view.getByTestId('home-location-distance-pill')).toBeTruthy();
     });
 
-    await fireEvent.press(view.getByText('You seem far away from this location'));
+    await fireEvent.press(view.getByText(/Your address is 4\.8 km away from your location/));
     expect(onPress).toHaveBeenCalledTimes(1);
 
     await fireEvent.press(view.getByTestId('home-location-distance-dismiss'));

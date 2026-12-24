@@ -6,9 +6,15 @@ import Svg, { Circle, Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-na
 export const ANDROID_DELIVERY_PIN_TIP = 57 / 64;
 export const ANDROID_DELIVERY_PIN_SIZE = 48;
 
-export function AndroidDeliveryPinArtwork({ size }: { size: number }) {
+export function AndroidDeliveryPinArtwork({
+  size,
+  testID = 'delivery-pin-artwork',
+}: {
+  size: number;
+  testID?: string;
+}) {
   const shadowId = `delivery-pin-shadow-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  return <Svg testID="android-delivery-pin-artwork" width={size} height={size} viewBox="0 0 48 64" accessible={false}>
+  return <Svg testID={testID} width={size} height={size} viewBox="0 0 48 64" accessible={false}>
     <Defs>
       <RadialGradient id={shadowId} cx="50%" cy="50%" rx="50%" ry="50%">
         <Stop offset="0" stopColor="#000000" stopOpacity={0.22} />

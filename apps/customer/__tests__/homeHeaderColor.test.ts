@@ -75,7 +75,7 @@ it('gives every quick category its own header colour, all with white text', () =
   for (const name of ['All', 'Meat', 'Fresh', 'Grocery', 'Snacks', 'Icecream', 'Sweets', 'Toys']) expect(headerForegroundFor(color(name))).toBe('#FFFFFF');
 });
 
-it('uses solid burgundy on Android and the requested gradient endpoints elsewhere', () => {
-  expect(meatHeaderPalette('android')).toMatchObject({ header: '#C32235', bottom: '#C32235', strip: '#C32235', headerTo: undefined, mid: undefined });
-  expect(meatHeaderPalette('ios')).toMatchObject({ header: '#A8152C', mid: '#C32235', headerTo: '#D83841', bottom: '#D83841' });
+it('uses solid #C8102E across header, banner and strip on both platforms', () => {
+  expect(meatHeaderPalette('android')).toMatchObject({ header: '#C8102E', bottom: '#C8102E', strip: '#C8102E', accent: '#C8102E', headerTo: undefined, mid: undefined });
+  expect(meatHeaderPalette('ios')).toMatchObject({ header: '#C8102E', bottom: '#C8102E', strip: '#C8102E', accent: '#C8102E', headerTo: undefined, mid: undefined });
 });
