@@ -1,0 +1,28 @@
+# Who must review what. Takes effect only when "Require review from Code
+# Owners" is on in the main ruleset (off while the owner works alone, see
+# docs/BRANCH_PROTECTION.md). Replace the handle with a person or team when
+# the team grows.
+
+*                                   @gloceriesapp-prog
+
+# Money, payments, checkout, orders
+/backend/src/payments/              @gloceriesapp-prog
+/backend/src/payouts/               @gloceriesapp-prog
+/backend/src/lib/checkout*          @gloceriesapp-prog
+/backend/src/promotions/            @gloceriesapp-prog
+/backend/src/welcome-delivery/      @gloceriesapp-prog
+/backend/PAYMENTS.md                @gloceriesapp-prog
+/packages/promotions/               @gloceriesapp-prog
+/packages/welcome-delivery/         @gloceriesapp-prog
+
+# Auth, security, database
+/backend/src/auth/                  @gloceriesapp-prog
+/backend/src/security/              @gloceriesapp-prog
+/backend/src/middleware/            @gloceriesapp-prog
+/backend/migrations/                @gloceriesapp-prog
+
+# Deploys, CI and Claude rules
+/.github/                           @gloceriesapp-prog
+/backend/deploy/                    @gloceriesapp-prog
+/.claude/                           @gloceriesapp-prog
+/CLAUDE.md                          @gloceriesapp-prog
