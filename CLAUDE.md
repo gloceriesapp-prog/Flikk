@@ -32,7 +32,7 @@ Next.js apps: this is NOT the Next.js you know. Read `node_modules/next/dist/doc
 3. **Money is computed on the server only**, inside the quote → checkout-attempt flow. Never trust an amount from a client. Every money change needs a test.
 4. **Every table has RLS on.** Server-only tables: RLS on, no policies, `revoke all … from anon, authenticated`. Views: `with (security_invoker = true)`.
 5. **Payments: Razorpay, test mode** for any development. Contract in `backend/PAYMENTS.md`.
-6. **No secrets in code, docs, logs or commits.** Env var names only.
+6. **No secrets in code, docs, logs or commits.** Env var names only. **This repository is PUBLIC on GitHub**: everything committed, including history, is readable by anyone. Never commit keys, customer data, exports, screenshots with real people, or pricing sheets (`docs/plans`, `docs/prompts`, `docs/pricing` stay local).
 7. **Customer personal data is masked** in admin and logs (phone `98XXX XX321`). Full values only through an audited action.
 8. **Copy:** never invent prices, discounts, ratings, delivery times or claims. Use placeholders: `₹[XX]`, `[X] min`, `[Shop name]`. No health claims (FSSAI).
 9. **Migrations** are timestamp-named files in `backend/migrations/`; after adding one run `node scripts/migrations.mjs --write` in `backend/`. Use the `new-migration` skill.
