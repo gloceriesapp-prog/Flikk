@@ -1,26 +1,54 @@
 import { useCallback, useMemo } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AppStackParamList } from '../../../navigation/types';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useAppConfig } from '../../../api/appConfig';
 import { useCategorySections } from '../../../components/CategorySections/useCategorySections';
-import { CATEGORY_CARD, CATEGORY_CARD_TINTS } from './categoryCardLayout';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { APP_FONT } from '../../../theme/fonts';
+import { readSpotlightCards } from '../../../../../../packages/home-content/spotlightCards.js';
+import { categoryCardSize } from './categoryCardLayout';
 import { CategoryCard } from './CategoryCard';
-import { categoryCardItems, type CategoryCardItem } from './categoryCards';
+import { resolveSpotlightCardItems, type CategoryCardItem } from './categoryCards';
+import { useOpenTarget } from './useOpenTarget';
 
-// Home, under the bento grid: a sideways row of category cards. Each opens
-// its category. Hidden until categories with photos have loaded.
+// Home spotlight card row: admin-curated cards (with live category fallback)
+// in Noon's layout: three cards and the edge of a fourth.
 export function CategoryCardRow() {
-  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
+  const size = categoryCardSize(useWindowDimensions().width);
+  const { copy } = useAppConfig();
   const { data } = useCategorySections();
-  const items = useMemo(() => categoryCardItems(data), [data]);
-  const open = useCallback((item: CategoryCardItem) => navigation.navigate('CategoryDetail', { categoryId: item.id, label: item.name }), [navigation]);
+  const { open, canOpen } = useOpenTarget();
+  const target = (item: CategoryCardItem) => ({ targetType: item.targetType, targetId: item.targetId, targetParentId: item.targetParentId, label: item.targetLabel || item.name });
+  // A card whose tab or product list has nothing to open is not shown.
+  const items = useMemo(() => resolveSpotlightCardItems(copy, data).filter((item) => canOpen(target(item))), [copy, data, canOpen]);
+  const heading = useMemo(() => readSpotlightCards(copy).heading, [copy]);
+
+  const handlePress = useCallback((item: CategoryCardItem) => open(target(item)), [open]);
+
   if (!items.length) return null;
-  return <View testID="home-category-cards" className="bg-white" style={{ paddingTop: 12, paddingBottom: 8 }}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast"
-      snapToInterval={CATEGORY_CARD.width + CATEGORY_CARD.gap} snapToAlignment="start"
-      contentContainerStyle={{ paddingHorizontal: CATEGORY_CARD.inset, gap: CATEGORY_CARD.gap }}>
-      {items.map((item, index) => <CategoryCard key={item.id} item={item} tint={CATEGORY_CARD_TINTS[index % CATEGORY_CARD_TINTS.length]} onPress={open} />)}
-    </ScrollView>
-  </View>;
+
+  return (
+    <View testID="home-category-cards" className="bg-white" style={styles.root}>
+      {heading ? <Text accessibilityRole="header" style={styles.heading}>{heading}</Text> : null}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={size.width + size.gap}
+        snapToAlignment="start"
+        contentContainerStyle={{ paddingHorizontal: size.inset, gap: size.gap }}
+      >
+        {items.map((item) => (
+          <CategoryCard key={item.id} item={item} onPress={handlePress} />
+        ))}
+      </ScrollView>
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    paddingTop: 12,
+    paddingBottom: 10,
+  },
+  heading: { textAlign: 'center', fontFamily: APP_FONT.extrabold, fontSize: 19, lineHeight: 24, color: '#101C10', paddingHorizontal: 16, marginBottom: 12 },
+});

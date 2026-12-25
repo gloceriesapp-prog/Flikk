@@ -6,6 +6,8 @@ import type { Serving } from '../../../store/cartIdentity';
 
 export interface ProductOption {
   availableQuantity?: number;
+  /** This type's own sizes; absent = it is sold in the product's sizes. */
+  packs?: NonNullable<Product['variants']>;
   prices?: Record<string, { price: number; originalPrice?: number; unitPriceLabel?: string }>;
   imageUrls?: string[];
   id: string;
@@ -21,6 +23,8 @@ export interface Product {
   initialOptionId?: string;
   id: string;
   isAvailable?: boolean;
+  /** Only the types can be bought: the plain product itself is sold out. */
+  mainSoldOut?: boolean;
   unavailableReason?: 'out_of_stock' | 'stock_unconfirmed' | 'product_unavailable';
   storeOpening?: import('../../../utils/storeOpening').StoreOpening;
   availableQuantity?: number;

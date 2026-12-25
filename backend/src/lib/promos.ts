@@ -9,7 +9,7 @@
 // care whether the cart happens to span one store or several, only what
 // the cart's own item_total is.
 
-import { round2 } from './pricing.js';
+import { calcDiscount, minimumOrderShortfall } from '../../../packages/shared/money/index.js';
 
 export interface PromoCodeRow {
   id: string;
@@ -47,15 +47,7 @@ export class PromoValidationError extends Error {
 // Inputs are numeric(10,2) money/percent values, so `* 100` lands within
 // float noise of an integer and Math.round recovers it exactly; the
 // product stays well under 2^53 for any realistic cart.
-const toPaise = (rupees: number) => Math.round(rupees * 100);
-export function calcDiscount(itemTotal: number, promo: PromoCodeRow): number {
-  const itemPaise = toPaise(itemTotal);
-  let paise = promo.discount_type === 'flat'
-    ? toPaise(promo.discount_value)
-    : Math.floor((itemPaise * toPaise(promo.discount_value) + 5000) / 10000);
-  if (promo.max_discount_amount != null) paise = Math.min(paise, toPaise(promo.max_discount_amount));
-  return Math.max(Math.min(paise, itemPaise), 0) / 100;
-}
+export { calcDiscount };
 
 // Throws in the order a customer would most intuitively hit them: does
 // the code exist at all, is it currently usable, has THIS customer
@@ -78,7 +70,7 @@ export function validatePromoCode(promo: PromoCodeRow, itemTotal: number, redemp
     throw new PromoValidationError('PROMO_ALREADY_USED', "You've reached the usage limit for this code.");
   }
   if (itemTotal < promo.min_order_value) {
-    throw new PromoValidationError('PROMO_BELOW_MIN_ORDER', `Add ₹${round2(promo.min_order_value - itemTotal)} more to use this code.`);
+    throw new PromoValidationError('PROMO_BELOW_MIN_ORDER', `Add ₹${minimumOrderShortfall(itemTotal, promo.min_order_value)} more to use this code.`);
   }
   return calcDiscount(itemTotal, promo);
 }

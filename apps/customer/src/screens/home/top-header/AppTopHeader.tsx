@@ -16,10 +16,13 @@ import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 // import { HomeHeaderNotice } from '../components/HomeReveal';
 import { HomeSearchSheet } from './HomeSearchSheet';
 import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
-import { useHeaderTint,useHeaderIsLight } from '../header-theme/homeHeaderTheme';
+import { useHeaderIsLight } from '../header-theme/homeHeaderTheme';
+import { useHeaderColors } from '../header-theme/useHeaderColors';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { HomeAppTiles } from '../app-tiles/HomeAppTiles';
+import { APP_TILE } from '../app-tiles/appTiles';
 import { useAppTileStore } from '../app-tiles/useAppTileStore';
+import { LocationDistancePill } from '../components/LocationDistancePill';
 
 export function AppTopHeader({ scrollWithPage = false, videoBackground = false }: { scrollWithPage?: boolean; videoBackground?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -35,11 +38,9 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
   // On Home the header wears the browsing colour (header-theme/); the
   // search sheet starts in it and whitens on scroll.
   const sendPage = useAppTileStore(state => state.selected === 'send') && routeName === 'Home';
-  const tint = useHeaderTint();
+  const { top: topColor } = useHeaderColors();
   const lightHeader=useHeaderIsLight();
-  // The animated value owns the native background. A static transparent style
-  // cannot override Reanimated's tint updates on the delivery/address band.
-  const headerStyle = useAnimatedStyle(() => ({ backgroundColor: videoBackground || sendPage ? 'transparent' : tint.value }));
+  const headerStyle = { backgroundColor: videoBackground || sendPage ? 'transparent' : topColor };
   // The sky stays visible behind pinned tiles. Fade delivery details before
   // they can slide through the gaps between those transparent-backed cards.
   const deliveryStyle = useAnimatedStyle(() => ({ opacity: videoBackground ? 1 - Math.min(1, Math.max(0, publishedScroll?.value ?? 0) / 48) : 1 }));
@@ -64,6 +65,11 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
             isClosed={isClosed}
           />
         </Animated.View>}
+        {routeName === 'Home' && !sendPage && !isClosed && (
+          <Animated.View style={deliveryStyle}>
+            <LocationDistancePill onPress={() => navigation.navigate('SelectLocation')} />
+          </Animated.View>
+        )}
         {!scrollWithPage && <HomeSearchSheet scrollY={scrollY} tinted={usesHomePalette} />}
       </View>
     </Animated.View>
@@ -72,4 +78,4 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
 
 // Paint the actual header surface, rather than a flattened absolute child.
 // Android must invalidate the delivery row's background on every tint change.
-const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: 24 } });
+const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: APP_TILE.inset } });

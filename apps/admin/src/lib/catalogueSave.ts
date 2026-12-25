@@ -67,9 +67,11 @@ export async function saveProductExtras(productId: string, extras: ProductExtras
 // saves never touch it, so it survives their price edits). Written after the
 // save, matched by size.
 export async function saveVariantMarkups(productId: string, markups: { unit_type: string; quantity: number; platform_markup: number }[]): Promise<void> {
+  const { data: packs, error: readError } = await supabaseAdmin.from('product_variants').select('*').eq('product_id', productId);
   for (const m of markups) {
-    const { error } = await supabaseAdmin.from('product_variants').update({ platform_markup: m.platform_markup })
-      .eq('product_id', productId).eq('unit_type', m.unit_type).eq('quantity', m.quantity);
+    // The product's own size: a type can have the same weight with its own extra.
+    const pack = packs?.find((row) => !row.option_id && row.unit_type === m.unit_type && Number(row.quantity) === m.quantity);
+    const { error } = readError || !pack ? { error: true } : await supabaseAdmin.from('product_variants').update({ platform_markup: m.platform_markup }).eq('id', pack.id);
     if (error) throw new CatalogueSaveError(500, 'Product saved, but our extra price was not. Try saving again.');
   }
 }
@@ -79,11 +81,17 @@ export async function saveVariantMarkups(productId: string, markups: { unit_type
 // name in history. Active counted reservations block deletion; the complete
 // flavour-list edit is transactional so conflicts cannot leave partial names.
 export async function saveProductOptions(productId: string,
-  options: { stock_quantity?: number | null; id: string | null; name: string; image_url: string | null; extra_image_urls?: string[]; price_overrides?: Record<string, { price: number; original_price?: number }>; is_available: boolean; sort_order: number }[]): Promise<void> {
+  options: { stock_quantity?: number | null; id: string | null; name: string; image_url: string | null; extra_image_urls?: string[]; price_overrides?: Record<string, { price: number; original_price?: number }>; packs?: unknown[]; is_available: boolean; sort_order: number }[]): Promise<void> {
+  // Before migration 20261223150000 the save function would drop these silently.
+  if (options.some((option) => option.packs?.length)) {
+    const { error } = await supabaseAdmin.from('product_variants').select('option_id').limit(1);
+    if (error) throw new CatalogueSaveError(503, 'Product saved, but its types were not: this database needs the product type update before a type can have its own sizes.');
+  }
   const { error } = await supabaseAdmin.rpc('save_product_options', { p_product: productId, p_options: options });
   if (error) {
     if (error.code === 'P0409') throw new CatalogueSaveError(409, error.message);
-    throw new CatalogueSaveError(500, 'Product saved, but its flavours were not. Try saving again.');
+    if (error.code === 'P0400') throw new CatalogueSaveError(400, `Product saved, but its types were not: ${error.message}.`);
+    throw new CatalogueSaveError(500, 'Product saved, but its types were not. Try saving again.');
   }
 }
 

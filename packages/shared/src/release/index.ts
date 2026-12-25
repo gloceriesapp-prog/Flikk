@@ -4,16 +4,11 @@
 // /app-config/release/:app; each app compares its own version against it.
 // Pure: no React, no fetch.
 
+import type { AppRelease } from '../../schemas/types';
+
 export type ReleaseApp = 'customer' | 'partner' | 'rider';
 
-export interface AppRelease {
-  minSupportedVersion: string;
-  latestVersion: string;
-  iosStoreUrl: string | null;
-  androidStoreUrl: string | null;
-  forceUpdate: boolean;
-  maintenance: { enabled: boolean; message: string | null };
-}
+export type { AppRelease };
 
 export type ReleaseGate =
   | { kind: 'ok' }

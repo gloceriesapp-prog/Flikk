@@ -22,7 +22,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
     label: "Privacy Policy",
     description:
       "How Gloceries collects, uses, shares and protects your personal information when you use our apps and website.",
-    lastUpdated: "2026-10-26",
+    lastUpdated: "2026-12-23",
   },
   terms: {
     slug: "terms",
@@ -68,7 +68,7 @@ export const POLICIES: Record<PolicySlug, Policy> = {
     label: "Delete Account",
     description:
       "How to request deletion of your Gloceries account, what data is deleted, and what is kept for legal reasons.",
-    lastUpdated: "2026-10-15",
+    lastUpdated: "2026-12-23",
   },
 };
 

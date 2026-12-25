@@ -6,18 +6,14 @@ import { navConfigForVertical } from '../src/components/BottomNavBar/navMode';
 const tab = (id: string, contentKey?: string) => ({ id, name: id, contentKey, tiles: [], banners: [] }) as never;
 
 describe('unified vertical config', () => {
-  it('orders, relabels, and filters header tiles from backend config', () => {
+  it('keeps hidden header tiles off even when backend config names them', () => {
     const custom = normalizeVerticals([
       { id: 'preorder', order: 0, label: 'Plan Ahead' },
       { id: 'glo-now', order: 1, label: 'Express Now' },
-      { id: 'puja', enabled: false },
       { id: 'meat', order: 2, categories: { linkedContentKey: 'meat' } },
-      { id: 'send', order: 3 },
     ]);
-    const items = appTileItems([tab('t-meat', 'meat')], custom);
-    expect(items.map(i => i.id)).toEqual(['preorder', 'glo-now', 'meat', 'send']);
-    expect(items[0]?.label).toBe('Plan Ahead');
-    expect(items.find(i => i.id === 'meat')?.tabId).toBe('t-meat');
+    expect(custom.find(v => v.id === 'glo-now')?.label).toBe('Express Now');
+    expect(appTileItems([tab('t-meat', 'meat')], custom)).toEqual([]);
   });
 
   it('builds bottom navigation directly from vertical config on Home and shop off Home', () => {

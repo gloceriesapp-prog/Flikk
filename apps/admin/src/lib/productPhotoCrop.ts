@@ -6,6 +6,15 @@ const RATIO = PRODUCT_PHOTO_WIDTH / PRODUCT_PHOTO_HEIGHT;
 export type PhotoCrop = { mode: 'fit' | 'fill' | 'original'; x: number; y: number; zoom: number };
 export type PhotoRect = { x: number; y: number; width: number; height: number };
 export const DEFAULT_PHOTO_CROP: PhotoCrop = { mode: 'fit', x: 50, y: 50, zoom: 1 };
+
+/** Already the card's exact size, so fitting it again would only shrink it. */
+export async function isFittedPhoto(file: File): Promise<boolean> {
+  const image = await createImageBitmap(file);
+  const fitted = image.width === PRODUCT_PHOTO_WIDTH && image.height === PRODUCT_PHOTO_HEIGHT;
+  image.close();
+  return fitted;
+}
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, Number.isFinite(value) ? value : min));
 
 /** Explicit fill mode may crop edges; the default fit mode preserves the product. */

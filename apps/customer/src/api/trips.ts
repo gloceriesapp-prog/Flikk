@@ -6,7 +6,7 @@ import { invalidatePurchaseHistory } from '../features/purchases/invalidateHisto
 // createOrder/fetchOrder, unaffected by this file.
 
 import { apiRequest } from './client';
-import type { ApiOrder, OrderDeliveryAddress } from './orders';
+import type { ApiOrder, OrderDeliveryAddress, WelcomeReward } from './orders';
 
 export interface CreateTripItem {
   product_id: string;
@@ -56,6 +56,7 @@ export interface ApiTrip {
   total: number;
   discount_amount: number;
   promo_code_id: string | null;
+  welcome_reward?: WelcomeReward | null;
   provider_payment_id: string | null;
   payment_provider?: string;
   status: 'placed' | 'delivered' | 'cancelled' | 'failed';

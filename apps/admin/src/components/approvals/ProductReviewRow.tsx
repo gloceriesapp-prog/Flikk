@@ -3,18 +3,19 @@
 // A1 (Products tab) — a product needing a founder decision, either a brand-new
 // partner listing (mode 'new' → PATCH /api/products/[id]/approval) or a
 // partner-submitted photo swap (mode 'image' → PATCH /api/products/[id]/image-review,
-// with a Replace option that uploads a founder-chosen photo through the product
-// PATCH route, which clears the pending one), or a partner's name/price edit
+// the same View/Download/Replace/Fit/Edit steps on the queued photos; Edit saves
+// through the product PATCH route, which publishes them and clears the queue), or a partner's name/price edit
 // to a live product (mode 'changes' → PATCH /api/products/[id]/change-review,
 // shown as live → proposed). Same bordered-card + amber-accent shape as
 // ApplicationRow so both tabs read the same.
 
 import { useState } from 'react';
-import { Check, Package, Pencil, X } from '@/components/icons';
+import { Check, ImagePlus, Package, Pencil, X } from '@/components/icons';
 import clsx from 'clsx';
-import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { ProductReviewPhotos } from './ProductReviewPhotos';
+import { useFitReviewPhotos } from './useFitReviewPhotos';
 import { EditProductModal } from '@/components/inventory/EditProductModal';
+import { saveProductHomeSections } from '@/components/home/HomeSectionChecklist';
 import type { StoreOption } from '@/lib/supabase/products';
 import type { Product, ProductVariant } from '@/lib/types';
 
@@ -71,8 +72,7 @@ export function ProductReviewRow({
 }: {
   product: Product;
   mode: 'new' | 'image' | 'changes';
-  // Only consumed by the mode 'new' Edit flow (the EditProductModal's store
-  // picker). Empty for the image/changes rows, which have no Edit button.
+  // For Edit (the EditProductModal's store picker).
   stores: StoreOption[];
   onDone: () => void;
 }) {
@@ -80,15 +80,43 @@ export function ProductReviewRow({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  // Edit-before-approve, mode 'new' only: a brand-new partner product's row IS
+  const queued = mode === 'image';
+  // What approving would publish: the new listing's own photos, or the queued
+  // ones (without a queued gallery the live extras stay, so they are not listed).
+  const reviewUrls = queued ? [product.pendingImageUrl, ...(product.pendingExtraImageUrls ?? [])] : [product.imageUrl, ...(product.extraImageUrls ?? [])];
+  const photoFit = useFitReviewPhotos({
+    productId: product.id,
+    queued,
+    urls: reviewUrls,
+  });
+
+  async function fitPhotos(approving: boolean) {
+    setError(null);
+    setBusy(true);
+    try {
+      return await photoFit.fit(approving);
+    } finally {
+      setBusy(false);
+      if (!approving) onDone();
+    }
+  }
+
+  // Approve asks for the photo fit first when a photo is not 4:5 yet.
+  async function approve() {
+    if (mode !== 'changes' && !await fitPhotos(true)) return onDone();
+    await call(endpoint, approvalBody);
+  }
+
+  // Edit-before-approve. Mode 'new': a brand-new partner product's row IS
   // the pending row (approval_status 'pending'), so the inventory editor writes
   // straight to it through the same full PATCH /api/products/[id] rewrite
   // Inventory uses (packs matched by id, pending photo cleared) — it never
   // touches approval_status, so the product stays pending and the founder still
-  // presses Approve after. The 'changes' row's proposed values live in
-  // pending_changes (a separate queue the editor wouldn't see), and 'image'
-  // already has Replace, so Edit is deliberately scoped to 'new'.
-  async function saveEdits(updated: Product) {
+  // presses Approve after. Mode 'image': the product is already live, so the
+  // editor opens on the queued photos and saving publishes them ("Save and
+  // approve"). The 'changes' row's proposed values live in pending_changes (a
+  // separate queue the editor wouldn't see), so it has no Edit.
+  async function saveEdits(updated: Product, homeKeys: string[] | null) {
     const res = await fetch(`/api/products/${product.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -98,6 +126,7 @@ export function ProductReviewRow({
       const b = (await res.json().catch(() => null)) as { error?: string } | null;
       throw new Error(b?.error ?? 'Could not save changes.');
     }
+    if (homeKeys) await saveProductHomeSections(product.id, homeKeys);
     setEditing(false);
     onDone();
   }
@@ -127,14 +156,6 @@ export function ProductReviewRow({
     return false;
   }
 
-  // Replace — the founder uploads their own photo instead of the pending one.
-  // Goes through the full product PATCH (same call Inventory's edit uses), which
-  // writes image_url and nulls pending_image_url in one update. Sends the whole
-  // product so validateProductInput's required fields are satisfied.
-  function replace(url: string, bgColor: string | null) {
-    void call(`/api/products/${product.id}`, { ...product, imageUrl: url, bgColor: bgColor ?? product.bgColor });
-  }
-
   const approvalBody = mode === 'new' ? { approve: true } : { action: 'approve' };
   const rejectBody = mode === 'new' ? { approve: false } : { action: 'reject' };
   const endpoint =
@@ -144,25 +165,28 @@ export function ProductReviewRow({
         ? `/api/products/${product.id}/image-review`
         : `/api/products/${product.id}/change-review`;
 
+  const fitButton = photoFit.count > 0 && (
+    <div className="flex flex-col items-start gap-1">
+      {photoFit.cropDialog}
+      <button type="button" onClick={() => void fitPhotos(false)} disabled={busy}
+        className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-sm font-medium text-ink hover:bg-accent disabled:opacity-40">
+        <ImagePlus size={14} />
+        {photoFit.count === 1 ? 'Fit photo · 4:5' : `Fit ${photoFit.count} photos · 4:5`}
+      </button>
+      {photoFit.status && <p role="status" className="text-xs text-muted">{photoFit.status}</p>}
+      {photoFit.error && <p role="alert" className="text-xs text-danger">{photoFit.error}</p>}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-amber-100 bg-amber-50/40 p-4 sm:flex-row sm:items-center">
       {mode === 'image' ? (
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-col items-center gap-1">
-            <Img src={product.imageUrl} className="h-16 w-16 rounded-xl object-cover" />
+            <Img src={product.imageUrl} className="h-20 w-16 rounded-xl bg-[#F9FAFB] object-contain" />
             <span className="text-[10px] font-medium text-muted">Current</span>
           </div>
           <span className="text-muted">→</span>
-          <div className="flex flex-col items-center gap-1">
-            <Img src={product.pendingImageUrl ?? undefined} className="h-16 w-16 rounded-xl object-cover ring-2 ring-lime" />
-            <span className="text-[10px] font-medium text-muted">Pending</span>
-          </div>
-          {product.pendingExtraImageUrls?.map((url) => (
-            <div key={url} className="flex flex-col items-center gap-1">
-              <Img src={url} className="h-16 w-16 rounded-xl object-cover ring-2 ring-lime/50" />
-              <span className="text-[10px] font-medium text-muted">Extra</span>
-            </div>
-          ))}
         </div>
       ) : mode === 'changes' ? (
         <Img src={product.imageUrl} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
@@ -187,15 +211,21 @@ export function ProductReviewRow({
                 </li>
               ))}
             </ul>
-            <ProductReviewPhotos product={product} busy={busy} onReplace={call} />
+            <ProductReviewPhotos productId={product.id} urls={reviewUrls} busy={busy} onReplace={call} />
+            {fitButton}
+          </div>
+        )}
+        {mode === 'image' && (
+          <div className="mt-2 space-y-2">
+            <ProductReviewPhotos queued productId={product.id} urls={reviewUrls} busy={busy} onReplace={call} />
+            {fitButton}
           </div>
         )}
       </div>
 
       {!!error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex shrink-0 items-center gap-2">
-        {mode === 'image' && <ProductImageUpload imageUrl={undefined} onChange={replace} />}
-        {mode === 'new' && (
+        {mode !== 'changes' && (
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -217,7 +247,7 @@ export function ProductReviewRow({
         </button>
         <button
           type="button"
-          onClick={() => call(endpoint, approvalBody)}
+          onClick={() => void approve()}
           disabled={busy}
           className="flex h-9 items-center gap-1.5 rounded-[10px] bg-brand px-4 text-sm font-semibold text-white disabled:opacity-40 hover:bg-brand-strong"
         >
@@ -228,7 +258,14 @@ export function ProductReviewRow({
 
       {editing && (
         <EditProductModal
-          product={product}
+          reviewingPhoto={queued}
+          product={queued ? {
+            ...product,
+            imageUrl: product.pendingImageUrl ?? undefined,
+            extraImageUrls: product.pendingExtraImageUrls ?? product.extraImageUrls,
+            imageHasAlpha: false,
+            originalImageUrl: undefined,
+          } : product}
           stores={stores}
           onClose={() => setEditing(false)}
           onSave={saveEdits}

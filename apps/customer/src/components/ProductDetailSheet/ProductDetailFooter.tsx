@@ -76,7 +76,7 @@ export function ProductDetailFooter({
 
   const id = cartLineId(product.id, variantId, cutSize, option?.id, serving);
   // No added option means the original product. Real flavours must be in stock.
-  const needsFlavour = option?.isAvailable === false;
+  const needsFlavour = option ? !option.isAvailable : !!product.mainSoldOut;
   const needsCut = !!requiresChickenCut(product) && !cutSize;
 
   const weight =

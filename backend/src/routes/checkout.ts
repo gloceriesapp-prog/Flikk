@@ -1,4 +1,4 @@
-import { readWelcomeStatus } from '../welcome-delivery/service.js';
+import { customerWelcomeOffer, markWelcomeCompletionSeen, readWelcomeStatus } from '../welcome-delivery/service.js';
 import { supabase } from '../db/supabase.js';
 import { randomUUID } from 'node:crypto';
 import { findCheckoutAttempt, checkoutAttemptIdentity } from '../lib/checkoutAttempts.js';
@@ -10,8 +10,7 @@ import { createCheckoutQuote, createGuestEstimate } from '../lib/checkoutQuoteSe
 import { parseTip } from '../lib/checkoutQuote.js';
 
 export const checkoutRouter = Router();
-// Price checks only read (the GET welcome-delivery route below runs the same
-// welcome status read on cached auth). Placing the order keeps full re-checks.
+// Price checks only read. Placing the order keeps full re-checks.
 checkoutRouter.post('/quote', requireReadAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
     const tip = parseTip(req.body);
@@ -67,6 +66,24 @@ checkoutRouter.post('/attempts/:id/close', requireAuth, requireRole('customer'),
   } catch (error) { next(error); }
 });
 
-checkoutRouter.get('/welcome-delivery', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
-  try { res.setHeader('Cache-Control','no-store'); res.json(await readWelcomeStatus(req.user!.id, req.get?.('X-Welcome-Device'))); } catch (error) { next(error); }
+// The customer's welcome ladder: every step with its state, the current one
+// and whether to thank them once for finishing. The server decides visibility.
+checkoutRouter.get('/welcome-offer', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(customerWelcomeOffer(await readWelcomeStatus(req.user!.id, req.get('X-Welcome-Device'))));
+  } catch (error) { next(error); }
+});
+
+checkoutRouter.post('/welcome-offer/seen-completion', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
+  try {
+    await markWelcomeCompletionSeen(req.user!.id);
+    res.setHeader('Cache-Control', 'no-store'); res.json({ ok: true });
+  } catch (error) { next(error); }
+});
+
+// Installed app versions from before the ladder still ask for the old
+// three-free-deliveries offer. It no longer exists.
+checkoutRouter.get('/welcome-delivery', requireAuth, requireRole('customer'), (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store'); res.json({ status: 'inactive', remaining: 0 });
 });

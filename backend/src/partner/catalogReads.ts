@@ -2,8 +2,9 @@ import type { Request } from 'express';
 import { supabase } from '../db/supabase.js';
 import { readPage } from '../lib/cursorPagination.js';
 import { AppError } from '../lib/errors.js';
+import { withoutMarkup } from '../lib/customerPrice.js';
 
-export const PARTNER_PRODUCT_SELECT = 'id,name,local_name,description,is_veg,freshness_tag,category,unit,price,original_price,is_in_stock,stock_status,image_url,approval_status,pending_changes,pending_image_url,stock_quantity,stock_tracking_enabled,product_variants(id,unit_type,quantity,price,original_price,is_default,stock_quantity)';
+export const PARTNER_PRODUCT_SELECT = 'id,name,local_name,description,is_veg,freshness_tag,category,unit,price,original_price,is_in_stock,stock_status,image_url,approval_status,pending_changes,pending_image_url,stock_quantity,stock_tracking_enabled,product_variants(id,option_id,unit_type,quantity,price,original_price,is_default,stock_quantity)';
 export function cataloguePage(req: Pick<Request, 'query'>, storeId: string) {
   if (req.query.q !== undefined && typeof req.query.q !== 'string') throw new AppError(400, 'INVALID_SEARCH', 'Enter one search term.');
   const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -39,7 +40,7 @@ async function queryCatalogue(storeId: string, selection: ReturnType<typeof cata
   if (page.cursor) query = query.lt('id', page.cursor.id);
   const { data, error } = await query.order('id', { ascending: false }).limit(page.limit + 1);
   if (error) throw error;
-  return data ?? [];
+  return withoutMarkup(data ?? []);
 }
 export async function readCatalogue(storeId: string, selection: ReturnType<typeof cataloguePage>) {
   const key = JSON.stringify([storeId, selection.search, selection.stock, selection.page.limit, selection.page.cursor?.id]);

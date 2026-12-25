@@ -43,3 +43,28 @@ it('the fallback still bounds abuse: sustained hits during an RPC outage eventua
   expect(last).toBeInstanceOf(AppError);
   expect((last as AppError).status).toBe(429);
 });
+
+it('send claims per-number minute/hour/day and per-IP minute/day buckets', async () => {
+  mocks.rpc.mockResolvedValue({ data: 0, error: null });
+  await run('send', '1.0.0.5', '9000000005');
+  const buckets = mocks.rpc.mock.calls[0][1].p_buckets as { limit: number; window: string }[];
+  expect(buckets.map((b) => `${b.window}:${b.limit}`).sort()).toEqual(['day:10', 'day:200', 'hour:5', 'minute:1', 'minute:30']);
+});
+
+it('a day-window denial tells the customer to come back tomorrow', async () => {
+  mocks.rpc.mockResolvedValue({ data: 40000, error: null });
+  const err = await run('send', '1.0.0.6', '9000000006');
+  expect((err as AppError).message).toMatch(/tomorrow/);
+});
+
+it('trusts the website-forwarded client IP only with the shared secret', async () => {
+  const { clientIp } = await import('./authBudget.js');
+  const req = (headers: Record<string, string>) =>
+    ({ ip: '10.0.0.1', socket: {}, get: (n: string) => headers[n] }) as never;
+  process.env.WEB_CLIENT_IP_SECRET = 's3cret-value';
+  expect(clientIp(req({ 'x-gloceries-client-ip': '49.37.1.2', 'x-gloceries-web-key': 's3cret-value' }))).toBe('49.37.1.2');
+  expect(clientIp(req({ 'x-gloceries-client-ip': '49.37.1.2', 'x-gloceries-web-key': 'wrong-value!' }))).toBe('10.0.0.1');
+  expect(clientIp(req({ 'x-gloceries-client-ip': 'not-an-ip', 'x-gloceries-web-key': 's3cret-value' }))).toBe('10.0.0.1');
+  delete process.env.WEB_CLIENT_IP_SECRET;
+  expect(clientIp(req({ 'x-gloceries-client-ip': '49.37.1.2', 'x-gloceries-web-key': 's3cret-value' }))).toBe('10.0.0.1');
+});

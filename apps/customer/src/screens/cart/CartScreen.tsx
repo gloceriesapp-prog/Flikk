@@ -7,6 +7,7 @@ import { locationFromAddress } from '../../features/delivery-address/mapAddress'
 import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
 import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
 import { useCopy } from '../../api/appConfig';
+import { useFeatureFlags } from '../../api/featureFlags';
 // Reached from CartBar's "View cart" tap (see components/CartBar/CartBar.tsx)
 // or the bottom nav. Payment selection and order placement live in the
 // cart footer; payment/useCartPayment owns the confirmed payment flow.
@@ -53,10 +54,13 @@ import { availabilityLineFor, useRemoveOutOfStock } from './quote/outOfStock';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
 import { quoteBlocksCheckout, quoteIsRepricing } from './quote/quoteGate';
 import { useGuestEstimate } from './quote/useGuestEstimate';
+import { useWelcomeOffer } from '../../features/welcome-offer/useWelcomeOffer';
+import { welcomeBillHint } from '../../features/welcome-offer/messages';
 import { GuestCheckoutBar } from './components/GuestCheckoutBar';
 import { quotedCartItems, quoteHasPriceChanges, quoteMatchesCart } from './quote/quoteItems';
 import { cartIdentity } from '../../store/cartIdentity';
 import { FreeDeliveryProgressCard } from './components/FreeDeliveryProgressCard';
+import { WelcomeOfferNotice } from './components/WelcomeOfferNotice';
 import { ForgotToAddSection } from './components/ForgotToAddSection';
 import { PromoCodeCard } from './components/PromoCodeCard';
 import { RiderTipCard } from './components/RiderTipCard';
@@ -150,6 +154,7 @@ export function CartScreen({ navigation, route }: Props) {
   // promo, tip or address); signing in replaces it with the real quote.
   const isGuest = !accessToken;
   const guestEstimate = useGuestEstimate();
+  const welcomeOffer = useWelcomeOffer().data;
   const shownQuote = isGuest ? guestEstimate.data : quoteQuery.data;
   const quote = shownQuote && quoteMatchesCart(items, shownQuote) ? shownQuote : undefined;
   const isPreorderCart = items.some((item) => item.preorderMinQty != null);
@@ -204,12 +209,17 @@ export function CartScreen({ navigation, route }: Props) {
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
     payment.choosePayment();
   }
-  const checkoutDisabled = deliveryInstructionsPending || !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteBlocksCheckout(quoteQuery) || scheduleBlocked
+  // Admin paused all new orders. The server refuses them too.
+  const checkoutPaused = !useFeatureFlags().checkout;
+  const checkoutDisabled = checkoutPaused || deliveryInstructionsPending || !locationHydrated || !selectedAddress || addressesLoading || !payment.methodsReady || !quote || minimumShortfall > 0 || quoteBlocksCheckout(quoteQuery) || scheduleBlocked
     || availabilityQuery.isPlaceholderData || availabilityQuery.isError
     || !(availabilityQuery.data?.eligible || (closedButSchedulable && preorder));
 
   function addAddressAtLocation() {
-    if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
+    if (!accessToken) {
+      navigation.navigate('LocationSearch', { fromGps: true });
+      return;
+    }
     navigation.navigate('LocationSearch', { fromGps: true, intent: 'address-book' });
   }
   // Missing: pick/confirm the pin, then fill the form. Incomplete: edit that
@@ -350,15 +360,21 @@ export function CartScreen({ navigation, route }: Props) {
             </View>
 
             <FreeDeliveryProgressCard itemTotal={quote?.bill.itemTotal ?? itemTotal} />
+            <WelcomeOfferNotice welcome={quote?.welcome} couponCode={appliedPromo?.code} />
             <ForgotToAddSection cartItemIds={cartItemIds} />
-            <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} />
+            <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} replacedByWelcome={quote?.welcome?.applied === 'welcome'} />
             <RiderTipCard />
             {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
               onPendingChange={setDeliveryInstructionsPending}
               onChangeRecipient={changeOrderRecipient} /> }
-            <CartBillPreview onEditTip={accessToken ? () => setTipSheetVisible(true) : undefined} quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
+            <CartBillPreview welcomeHint={subtotal => welcomeBillHint({ welcome: quote?.welcome, offer: welcomeOffer, subtotal, signedIn: !isGuest, needsAddress: !selectedAddress && !addressesLoading })} onEditTip={accessToken ? () => setTipSheetVisible(true) : undefined} quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
               refreshing={isGuest ? guestEstimate.isFetching : quoteIsRepricing(quoteQuery, availabilityQuery)}
               onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
+            {checkoutPaused && (
+              <Text accessibilityRole="alert" className="px-2 text-[13px] font-semibold text-[#B42318]">
+                {translateUI('ui.checkout_paused', undefined, 'Ordering is paused for a short while. Your cart is saved. Please try again soon.')}
+              </Text>
+            )}
             {quote && !quoteQuery.isError && minimumShortfall > 0 && (
               <Text className="px-2 text-[13px] font-semibold text-[#B42318]">
                 {translateUI("ui.c046526d47f069fe", {value1: quote.minimumOrder!.value, value2: minimumShortfall}, "Minimum order is ₹{value1}. Add items worth ₹{value2} more to place your order.")}

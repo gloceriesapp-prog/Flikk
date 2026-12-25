@@ -7,21 +7,24 @@ import { useCallback } from 'react';
 // blocks the app.
 import { useQuery } from '@tanstack/react-query';
 import { parseRelease, type AppRelease } from '@gloceries/shared';
+import type { AppConfig as AppConfigResponse, FeatureFlags } from '../../../../packages/shared/schemas/types';
 import { apiRequest } from './client';
 import { copyDefault } from '../../../../packages/home-content/copyKeys.js';
 
-export interface FaqEntry { id: string; question: string; answer: string }
+// GET /app-config (packages/shared/schemas/appConfig.ts). The release gate has
+// its own query below.
+export type AppConfig = Omit<AppConfigResponse, 'release'>;
+export type FaqEntry = AppConfig['faqs'][number];
 
-export interface AppConfig {
-  legal: { termsUrl: string | null; privacyUrl: string | null; refundPolicyUrl: string | null };
-  support: { phone: string | null; email: string | null; whatsapp: string | null };
-  about: { title: string; body: string };
-  // Free-form UI strings keyed by stable ids (e.g. 'home.mostBought.title').
-  copy: Record<string, string>;
-  faqs: FaqEntry[];
-  // Master switch for product contact shadows (app_content). Off unless the
-  // API says true, so an older backend never shows shadows.
-  productShadows: boolean;
+// Kill switches (see featureFlags.ts).
+export const DEFAULT_FLAGS: FeatureFlags = { checkout: true, welcomeOffer: true, affiliates: true, festival: true, cod: true, onlinePayments: true };
+
+export function mapFlags(value: unknown): FeatureFlags {
+  const given = (value ?? {}) as Record<string, unknown>;
+  const flags = { ...DEFAULT_FLAGS };
+  // Only an explicit false switches anything off.
+  for (const key of Object.keys(flags) as (keyof FeatureFlags)[]) flags[key] = given[key] !== false;
+  return flags;
 }
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
@@ -31,6 +34,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   copy: {},
   faqs: [],
   productShadows: false,
+  flags: DEFAULT_FLAGS,
 };
 
 export function mapFaqs(value: unknown): FaqEntry[] {
@@ -40,7 +44,7 @@ export function mapFaqs(value: unknown): FaqEntry[] {
 }
 
 export async function fetchAppConfig(): Promise<AppConfig> {
-  const data = await apiRequest<Partial<AppConfig>>('/app-config?app=customer', { auth: false });
+  const data = await apiRequest<Partial<AppConfigResponse>>('/app-config?app=customer', { auth: false });
   return {
     legal: { ...DEFAULT_APP_CONFIG.legal, ...data.legal },
     support: { ...DEFAULT_APP_CONFIG.support, ...data.support },
@@ -48,6 +52,7 @@ export async function fetchAppConfig(): Promise<AppConfig> {
     copy: { ...data.copy },
     faqs: mapFaqs(data.faqs),
     productShadows: data.productShadows === true,
+    flags: mapFlags(data.flags),
   };
 }
 

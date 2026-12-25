@@ -14,6 +14,7 @@ import { IconlyDeliveryBox } from '../../components/icons/IconlyDeliveryBox';
 import { RateOrderModal } from '../../screens/purchase/components/RateOrderModal';
 import type { PurchaseOrder } from '../../screens/purchase/data';
 import { DockFrame } from './DockFrame';
+import { DockCard } from './DockCard';
 import { useRateCardDismissals } from './useRateCardDismissals';
 
 const STARS = [1, 2, 3, 4, 5] as const;
@@ -32,20 +33,20 @@ export function RateDeliveryBar({ order, onHeightChange, navigationBarHeight }: 
         accessibilityRole="button"
         accessibilityLabel={`Order delivered. Rate your order from ${order.storeName}`}
         onPress={() => setOpening(0)}
-        className="w-full flex-row items-center gap-2.5 self-center rounded-[17px] bg-white px-2.5 py-[7px] active:opacity-90"
-        style={{ maxWidth: 340, borderWidth: 1, borderColor: 'rgba(0, 0, 0, 0.24)' }}
+        className="w-full active:opacity-90"
       >
-        <View className="h-11 w-11 items-center justify-center rounded-[11px] bg-[#E8F6EF]">
-          <IconlyDeliveryBox size={24} color="#2E9E77" active />
+        <DockCard>
+        <View className="h-10 w-10 items-center justify-center rounded-[11px] bg-[#EDF3FF]">
+          <IconlyDeliveryBox size={22} color="#155DFC" active />
         </View>
 
         <View className="min-w-0 flex-1">
-          <Text numberOfLines={1} className="text-[15px] font-bold leading-[19px] text-ink">Order delivered!</Text>
+          <Text numberOfLines={1} className="text-[14px] font-bold leading-[18px] text-ink">Order delivered!</Text>
           <View className="mt-0.5 flex-row items-center gap-1">
             {STARS.map(score => (
               <Pressable key={score} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Rate ${score} out of 5`}
                 onPress={() => setOpening(score)}>
-                <IconlyStar size={18} color={STAR_GOLD} />
+                <IconlyStar size={17} color={STAR_GOLD} />
               </Pressable>
             ))}
             <Text numberOfLines={1} className="ml-1 flex-1 text-[12px] font-medium text-ink/60">Rate delivery</Text>
@@ -53,9 +54,10 @@ export function RateDeliveryBar({ order, onHeightChange, navigationBarHeight }: 
         </View>
 
         <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Close" onPress={() => dismiss(order.orderId)}
-          className="h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6]">
+          className="h-7 w-7 items-center justify-center rounded-full bg-[#F3F4F6]">
           <IconlyClose size={16} color="#454C45" />
         </Pressable>
+        </DockCard>
       </Pressable>
 
       {opening !== null && (

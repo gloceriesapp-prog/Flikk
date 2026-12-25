@@ -10,10 +10,12 @@ import { useCartStore, type AppliedPromo } from '../../../store/useCartStore';
 interface Props {
   appliedPromo: AppliedPromo | null;
   quotedDiscount?: number;
+  // The welcome offer saves more, so this bill does not use the coupon.
+  replacedByWelcome?: boolean;
   onOpen: () => void;
 }
 
-export function PromoCodeCard({ appliedPromo, quotedDiscount, onOpen }: Props) {
+export function PromoCodeCard({ appliedPromo, quotedDiscount, replacedByWelcome, onOpen }: Props) {
   useLanguageRender();
   const setAppliedPromo = useCartStore((state) => state.setAppliedPromo);
   return (
@@ -29,8 +31,10 @@ export function PromoCodeCard({ appliedPromo, quotedDiscount, onOpen }: Props) {
       </Pressable>
       {appliedPromo && (
         <View className="mx-5 flex-row items-center gap-3 border-t border-[#F0F1F3] py-2">
-          <Text className="flex-1 text-[13px] leading-5 font-medium text-[#00864A]">
-            {appliedPromo.code} {translateUI("ui.95d608a322acc6a8", undefined, " applied · ₹")}{(quotedDiscount ?? appliedPromo.discountAmount).toFixed(2)} {translateUI("ui.ad00504fdddf2fd1", undefined, " saved")}</Text>
+          <Text className={`flex-1 text-[13px] leading-5 font-medium ${replacedByWelcome ? 'text-ink/65' : 'text-[#00864A]'}`}>
+            {replacedByWelcome ? translateUI('welcomeOffer.cart.couponUnused', { code: appliedPromo.code }, '{code} not used on this order')
+              : <>{appliedPromo.code} {translateUI("ui.95d608a322acc6a8", undefined, " applied · ₹")}{(quotedDiscount ?? appliedPromo.discountAmount).toFixed(2)} {translateUI("ui.ad00504fdddf2fd1", undefined, " saved")}</>}
+          </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.32c8e071fb8e25b0", undefined, "Remove promo code")} onPress={() => setAppliedPromo(null)}
             className="h-11 w-11 items-center justify-center">
             <IconlyClose size={18} color="#737579" />

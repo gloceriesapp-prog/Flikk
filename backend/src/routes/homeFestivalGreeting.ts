@@ -10,6 +10,7 @@
 // row without the tab columns, means no festival tab.
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
+import { getFeatureFlags } from '../lib/platformSettings.js';
 
 export interface FestivalGreetingRow {
   is_active?: boolean | null;
@@ -36,14 +37,15 @@ function categories(value: unknown): { id: string; title: string }[] {
     .filter((c) => c.id && c.title.trim());
 }
 
-export function toFestivalGreeting(row: FestivalGreetingRow | null) {
+// switchedOn = the festival feature flag; off hides the panel and the tab.
+export function toFestivalGreeting(row: FestivalGreetingRow | null, switchedOn = true) {
   return {
-    isActive: row?.is_active ?? true,
+    isActive: switchedOn && (row?.is_active ?? true),
     title: row?.title ?? 'Happy Navratri',
     tagline: row?.tagline ?? 'Celebrate the season with fresh picks',
     categories: categories(row?.categories),
     tab: {
-      enabled: row?.tab_enabled === true,
+      enabled: switchedOn && row?.tab_enabled === true,
       title: text(row?.tab_title) ?? 'Navratri',
       backgroundColor: color(row?.tab_background_color, '#FFF1D6'),
       headerColor: color(row?.tab_header_color, '#F6C667'),
@@ -58,13 +60,12 @@ export const homeFestivalGreetingRouter = Router();
 
 homeFestivalGreetingRouter.get('/', async (_req, res, next) => {
   try {
-    const { data: row, error } = await supabase
-      .from('festival_greeting')
-      .select('*')
-      .limit(1)
-      .maybeSingle();
+    const [{ data: row, error }, flags] = await Promise.all([
+      supabase.from('festival_greeting').select('*').limit(1).maybeSingle(),
+      getFeatureFlags(),
+    ]);
     if (error) throw error;
-    res.json(toFestivalGreeting(row as FestivalGreetingRow | null));
+    res.json(toFestivalGreeting(row as FestivalGreetingRow | null, flags.festival));
   } catch (err) {
     next(err);
   }

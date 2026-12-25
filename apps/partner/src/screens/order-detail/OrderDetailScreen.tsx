@@ -25,6 +25,7 @@ import { OrderDetailItemRow } from './components/OrderDetailItemRow';
 import { OrderDetailSectionHeader } from './components/OrderDetailSectionHeader';
 import { OrderTotalCard } from './components/OrderTotalCard';
 import { orderDetailQueryOptions } from './orderDetailQuery';
+import { GiftLine } from '../orders/components/GiftLine';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'OrderDetail'>;
 
@@ -137,6 +138,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
             {order.items.map((item, index) => (
               <OrderDetailItemRow key={`${order.id}:${index}`} item={item} />
             ))}
+            <GiftLine item={order.giftItem} />
           </View>
         </View>
 

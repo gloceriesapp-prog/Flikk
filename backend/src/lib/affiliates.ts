@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { supabase } from '../db/supabase.js';
 import { logger } from './logger.js';
+import { getFeatureFlags } from './platformSettings.js';
 
 export const AFFILIATE_CODE = /^[A-HJ-NP-Z2-9]{6}$/;
 export const LEAD_WINDOW_DAYS = 30;
@@ -30,7 +31,10 @@ export function inviterName(a: { name: string; kind: string }): string {
   return (a.kind === 'shop' ? name : (name.split(' ')[0] ?? name)).slice(0, 40);
 }
 
+// Null while the admin has affiliates switched off: links then look unknown
+// and no code earns credit. Credit already given is not touched.
 export async function findActiveAffiliate(code: string) {
+  if (!(await getFeatureFlags()).affiliates) return null;
   const { data, error } = await supabase
     .from('affiliates')
     .select('id, name, kind, phone, status')
@@ -72,6 +76,7 @@ export async function attributeAffiliateSignup(
   hint?: { code: unknown; source: unknown },
 ): Promise<void> {
   try {
+    if (!(await getFeatureFlags()).affiliates) return;
     const since = new Date(Date.now() - LEAD_WINDOW_DAYS * 86_400_000).toISOString();
     const { data: leads, error } = await supabase
       .from('affiliate_leads')

@@ -48,7 +48,7 @@ function order(number: number): ApiOrder {
   return {
     id: `order-${number}`, order_number: `GLO-${number}`, store_id: `store-${number}`,
     status: 'delivered', order_items: [], trip_id: null,
-    total: 100, item_total: 100, delivery_fee: 0, commission_amount: 0, discount_amount: 0,
+    total: 100, item_total: 100, delivery_fee: 0, discount_amount: 0,
     promo_code_id: null, provider_payment_id: null, payment_method: 'cod',
     cancel_reason: null, refund_status: 'none', provider_refund_id: null, refunded_at: null,
     packed_at: null, picked_up_at: null,

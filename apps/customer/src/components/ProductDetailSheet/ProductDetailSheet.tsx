@@ -6,7 +6,7 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // Only the backing differs: frosted blur on iOS, near-solid white on Android,
 // where expo-blur has no live blur and the content would show through.
 import { StarIcon } from '@hugeicons/core-free-icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StatusBar, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -25,8 +25,10 @@ import { CartBar } from '../CartBar/CartBar';
 import { colors } from '../../theme/tokens';
 import { selectCartTotalQuantity, useCartStore } from '../../store/useCartStore';
 import { shareProduct } from '../../utils/shareProduct';
+import { track } from '../../analytics/events';
 import { ProductDetailInfo } from './ProductDetailInfo';
 import { initialFlavourChoice, flavourPhotos } from './flavourSelection';
+import { productForOption } from '../FlavourPicker/flavourPricing';
 import { ProductDetailFooter } from './ProductDetailFooter';
 import { requiresChickenCut, type CutSize, type Serving } from '../../store/cartIdentity';
 import type { CartPreorder } from '../../store/preorder';
@@ -69,6 +71,7 @@ interface CardProps extends Pick<Props, 'product' | 'onClose'> {
 
 function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProps) {
   useLanguageRender();
+  useEffect(() => track('product_view', { product_id: product.id }), [product.id]);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isIOS = Platform.OS === 'ios';
@@ -117,11 +120,14 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
   // more than one; undefined when it doesn't, which is exactly the
   // "if there is no options" fallback signal both children already read.
   const [selectedVariantId, setSelectedVariantId] = useState(product.defaultVariantId ?? product.variants?.[0]?.id);
-  const selectedVariant = product.variants?.find((v) => v.id === selectedVariantId);
   const [selectedCut, setSelectedCut] = useState<CutSize>();
   // Start with the original product, or the exact flavour matched by search.
   const [selectedOptionId, setSelectedOptionId] = useState(() => initialFlavourChoice(product));
   const selectedOption = product.options?.find((o) => o.id === selectedOptionId);
+  // This type's own sizes; switching type starts at one it has in stock.
+  const soldProduct = productForOption(product, selectedOption);
+  const selectedVariant = soldProduct.variants?.find((v) => v.id === selectedVariantId)
+    ?? (soldProduct === product ? undefined : soldProduct.variants?.find((v) => v.id === soldProduct.defaultVariantId));
   // Chilled preselected when both are offered; one offered needs no choice.
   const [selectedServing, setSelectedServing] = useState<Serving | undefined>(product.servingOptions?.[0]);
   const lineServing = (product.servingOptions?.length ?? 0) > 1 ? selectedServing : undefined;
@@ -164,8 +170,8 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
           </View>
           <View>
             <ProductDetailInfo
-              product={product}
-              selectedVariantId={selectedVariantId}
+              product={soldProduct}
+              selectedVariantId={selectedVariant?.id ?? selectedVariantId}
               selectedCut={requiresChickenCut(product) ? selectedCut : undefined}
               onSelectCut={setSelectedCut}
               selectedOptionId={selectedOptionId}
@@ -233,7 +239,7 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
 
       <View style={{ paddingBottom: Math.max(insets.bottom - 6, 6),
         borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E5E7EB' }}>
-        <ProductDetailFooter product={product} selectedVariant={selectedVariant} cutSize={requiresChickenCut(product) ? selectedCut : undefined} option={selectedOption} serving={lineServing} preorder={preorder} />
+        <ProductDetailFooter product={soldProduct} selectedVariant={selectedVariant} cutSize={requiresChickenCut(product) ? selectedCut : undefined} option={selectedOption} serving={lineServing} preorder={preorder} />
       </View>
     </View>
   );

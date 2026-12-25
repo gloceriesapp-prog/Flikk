@@ -6,6 +6,10 @@
 // so the customer app falls back to its own shipped strings. FAQ/release
 // read errors degrade to "no FAQ" / "no gate" rather than blocking apps.
 //
+// It also carries the feature flags (admin "Feature flags" page). They tell the
+// app what to hide; the server refuses a switched-off feature by itself, so an
+// old app or a failed request can never keep one open.
+//
 // GET /app-config/release/:app — the release gate alone, for the partner and
 // rider apps (callable before sign-in: a forced update or maintenance must
 // reach a signed-out app too).
@@ -18,6 +22,8 @@
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
+import { welcomeRolloutEnabled } from '../welcome-delivery/service.js';
+import { getEffectiveFlags } from '../payments/availability.js';
 
 export interface AppContentRow {
   terms_url?: string | null;
@@ -143,7 +149,7 @@ appConfigRouter.get('/support/:app', async (req, res, next) => {
 appConfigRouter.get('/', async (req, res, next) => {
   try {
     const app: ReleaseApp = RELEASE_APPS.includes(req.query.app as ReleaseApp) ? req.query.app as ReleaseApp : 'customer';
-    const [content, release, faqs] = await Promise.all([
+    const [content, release, faqs, flags] = await Promise.all([
       supabase
         .from('app_content')
         // '*' so a not-yet-added column (product_shadows_enabled) can't fail
@@ -154,10 +160,15 @@ appConfigRouter.get('/', async (req, res, next) => {
       readRelease(app),
       supabase.from('app_faqs').select('id, question, answer').eq('is_active', true)
         .order('sort_order').order('created_at').limit(100),
+      getEffectiveFlags(),
     ]);
     if (content.error) throw new AppError(503, 'APP_CONFIG_UNAVAILABLE', 'App content is temporarily unavailable.');
     res.set('Cache-Control', 'public, max-age=60');
-    res.json({ ...toAppConfig(content.data as AppContentRow | null), release, faqs: toFaqs(faqs.error ? null : faqs.data as AppFaqRow[]) });
+    const config = toAppConfig(content.data as AppContentRow | null);
+    // Installed versions from before the Welcome Ladder draw a fixed "3 gifts"
+    // card unless this is off. Its gifts were never enforced at checkout.
+    if (welcomeRolloutEnabled()) config.copy['home.welcomeGifts.enabled'] = 'false';
+    res.json({ ...config, flags, release, faqs: toFaqs(faqs.error ? null : faqs.data as AppFaqRow[]) });
   } catch (err) {
     next(err);
   }

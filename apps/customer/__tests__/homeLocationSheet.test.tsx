@@ -10,7 +10,8 @@ jest.mock('../src/location/deviceLocation',()=>({getDeviceLocationFix:jest.fn()}
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true}));
 jest.mock('../src/screens/location/selection/useAddressDistanceFix',()=>({useAddressDistanceFix:()=>null}));
 jest.mock('../src/api/addresses',()=>({fetchAddresses:jest.fn()}));
-jest.mock('../src/store/useAuthStore',()=>({useAuthStore:Object.assign((select:(state:unknown)=>unknown)=>select({customerId:'customer',sessionEpoch:1}),{getState:()=>({customerId:'customer',sessionEpoch:1})})}));
+let mockCustomerId:string|null='customer';
+jest.mock('../src/store/useAuthStore',()=>({useAuthStore:Object.assign((select:(state:unknown)=>unknown)=>select({customerId:mockCustomerId,sessionEpoch:1}),{getState:()=>({customerId:mockCustomerId,sessionEpoch:1})})}));
 jest.mock('../src/store/useLocationStore',()=>({useLocationStore:(select:(state:unknown)=>unknown)=>select({location:{latitude:13.2,longitude:74.7,addressLabel:'Udupi',city:'Udupi'}})}));
 jest.mock('../src/store/useRecentSearchesStore',()=>({useRecentSearchesStore:(select:(state:unknown)=>unknown)=>select({entries:[]})}));
 jest.mock('../src/location/geocoding',()=>({getCurrentCoordinates:async()=>({latitude:13.2,longitude:74.7}),requestLocationPermission:jest.fn(),distanceKm:()=>0.1,formatDistance:()=> '100 m',searchPlaces:jest.fn(async()=>['Temple Road, Udupi']),geocodeAddress:async()=>({latitude:13.3,longitude:74.8})}));
@@ -21,7 +22,7 @@ function setup(params: Record<string,unknown> | undefined = undefined){
  const props={navigation,route:{params,name:'SelectLocation',key:'location'}} as unknown as Parameters<typeof SelectLocationScreen>[0];
  return {client,navigation,element:<QueryClientProvider client={client}><SelectLocationScreen {...props}/></QueryClientProvider>};
 }
-beforeEach(()=>{jest.clearAllMocks();jest.mocked(fetchAddresses).mockResolvedValue([address] as Awaited<ReturnType<typeof fetchAddresses>>);jest.spyOn(Share,'share').mockResolvedValue({action:Share.sharedAction});});
+beforeEach(()=>{jest.clearAllMocks();mockCustomerId='customer';jest.mocked(fetchAddresses).mockResolvedValue([address] as Awaited<ReturnType<typeof fetchAddresses>>);jest.spyOn(Share,'share').mockResolvedValue({action:Share.sharedAction});});
 afterEach(()=>jest.restoreAllMocks());
 it('opens the map for saved addresses and preserves address-book intent for Add',async()=>{
  const test=setup(),view=await render(test.element);
@@ -96,6 +97,15 @@ it('keeps manual search available when location permission is denied',async()=>{
  expect(test.navigation.navigate).not.toHaveBeenCalled();
  await view.unmount();test.client.clear();
 });
+it('lets a guest change location without forcing login or address-book intent',async()=>{
+ mockCustomerId=null;
+ const test=setup(),view=await render(test.element);
+ expect(view.getByText('Sign in at checkout to save addresses. You can change your delivery location above anytime.')).toBeTruthy();
+ await fireEvent.press(view.getByRole('button',{name:'Add new address'}));
+ expect(test.navigation.navigate).toHaveBeenCalledWith('LocationSearch',{fromGps:true});
+ await view.unmount();test.client.clear();
+});
+
 it('retains the Send pickup endpoint when using the device location',async()=>{
  const store=useSendRouteStore.getState();store.clear();
  const sendSelection=store.begin('pickup',1);

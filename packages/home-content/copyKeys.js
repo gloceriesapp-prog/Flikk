@@ -5,14 +5,6 @@
 // kind: 'image' keys hold an https artwork URL (admin shows an uploader);
 // blank keeps the app's built-in artwork.
 export const COPY_KEYS = {
-  'home.welcomeGifts.enabled': { default: 'true', label: 'Welcome gifts panel', hint: 'Show the three-order welcome gift panel on Home All.', kind: 'toggle' },
-  'home.welcomeGifts.gift1Item': { default: 'Curry leaves + coriander', hint: 'First-order gift items. Display only; configure fulfilment separately.' },
-  'home.welcomeGifts.gift1Code': { default: 'OORU1', hint: 'First-order gift code. Does not create a checkout coupon.' },
-  'home.welcomeGifts.gift2Amount': { default: '', hint: 'Flat rupee discount for the second-order Fresh Catch gift. Blank keeps it locked.' },
-  'home.welcomeGifts.gift2Minimum': { default: '', hint: 'Minimum eligible fish/chicken spend in rupees. Set with the flat discount.' },
-  'home.welcomeGifts.gift2Code': { default: '', hint: 'Fresh Catch coupon code. Category and second-order restrictions must be enforced by checkout.' },
-  'home.welcomeGifts.gift3Item': { default: '1 fresh coconut', hint: 'Third-order mystery gift, revealed at its milestone. Alternatives: 6 eggs or 1 kg onions.' },
-  'home.welcomeGifts.gift3Code': { default: '', hint: 'Optional third-order gift code. Does not create a checkout coupon.' },
   'app.rootPromotion.enabled': { default: 'false', hint: 'Show the root promotional sheet', kind: 'toggle' },
   'app.rootPromotion.maxShows': { default: '1', hint: 'Maximum displays per device for this campaign (1–100). Closing or using the button permanently dismisses the campaign, even if the limit is higher.' },
   'app.rootPromotion.campaignId': { default: '', hint: 'Unique campaign ID. Change it to show a new promotion after customers dismiss the previous one.' },
@@ -86,7 +78,26 @@ export const COPY_KEYS = {
   'checkout.placeOrder.cta': { default: 'Select payment method', hint: 'Cart button before a payment method is chosen (opens Choose how to pay)' },
   'orders.empty.title': { default: 'No orders yet.', hint: 'Orders screen heading when there are no orders' },
   'support.hours.text': { default: '', hint: 'Support availability line on the Help screen, e.g. "We reply 7 AM – 10 PM". Blank = hidden' },
-  'serviceability.unavailable.title': { default: 'Your Area Could Be Next!', hint: 'Area not serviceable heading' },
+  'serviceability.unavailable.locationHeading': { default: 'Your location', hint: 'Out of range screen: heading above the address' },
+  'serviceability.unavailable.movePin': { default: 'Move the pin', hint: 'Out of range screen: link under the message' },
+  'serviceability.unavailable.liveButton': { default: 'Use my live location', hint: 'Out of range screen: live location button' },
+  'serviceability.unavailable.locating': { default: 'Finding your location…', hint: 'Out of range screen: button while locating' },
+  'serviceability.unavailable.offerTitle': { default: 'We deliver where you are now', hint: 'Out of range screen: card shown when the live location is covered' },
+  'serviceability.unavailable.offerAction': { default: 'Switch', hint: 'Out of range screen: button on that card' },
+  'serviceability.unavailable.sent': { default: 'Request sent. Thank you!', hint: 'Out of range screen: bottom button after it is tapped' },
+  'serviceability.unavailable.notifyNote': { default: 'We’ll let you know when we deliver here.', hint: 'Out of range screen: note under that button' },
+  'serviceability.unavailable.alertTitle': { default: 'Not in your area yet', hint: 'Out of range screen: popup title' },
+  'serviceability.unavailable.alertMessage': { default: 'You can order from these once a shop delivers to your location.', hint: 'Out of range screen: popup text' },
+  'home.welcomeGifts.headline.top': { default: '', hint: 'Welcome gifts: line above the headline. Blank = WELCOME TO, translated' },
+  'home.welcomeGifts.headline.highlight': { default: '', hint: 'Welcome gifts: highlighted words. {total} = number of gifts. Blank = built-in' },
+  'home.welcomeGifts.headline.rest': { default: '', hint: 'Welcome gifts: rest of the headline. {total} = number of gifts. Blank = built-in' },
+  'app.social.instagramUrl': { default: 'https://www.instagram.com/gloceriesnow?psln=MWNodGRxYzN5OTNqbA==', hint: 'Instagram link (https). Type - to hide the icon' },
+  'app.social.linkedinUrl': { default: 'https://www.linkedin.com/company/gloceries/', hint: 'LinkedIn link (https). Type - to hide the icon' },
+  'app.social.whatsappUrl': { default: 'https://wa.me/918296530609', hint: 'WhatsApp link (https). Type - to hide the icon' },
+  'serviceability.unavailable.title': { default: 'Not in your lane just yet', hint: 'Area not serviceable heading' },
+  'serviceability.unavailable.badge': { default: 'OUTSIDE OUR RANGE · SOON', hint: 'Small label above that heading' },
+  'serviceability.unavailable.message': { default: 'No shop delivers here yet.', hint: 'Line under that heading, above "Move the pin"' },
+  'serviceability.unavailable.button': { default: 'Bring Gloceries to our place', hint: 'Bottom button on the area not serviceable screen' },
 };
 
 export function copyDefault(key) {

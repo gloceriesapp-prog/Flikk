@@ -7,7 +7,7 @@ import { CartBar } from '../../components/CartBar/CartBar';
 import { useCartStore, selectCartTotalQuantity } from '../../store/useCartStore';
 import { showStandaloneCart, STANDALONE_CART_CLEARANCE, usesFloatingCollectionCart } from './cartBarVisibility';
 import { BottomNavBar } from '../../components/BottomNavBar/BottomNavBar';
-import { OrderDock } from '../../features/active-order-tracker';
+import { DOCK_CLEARANCE, OrderDock } from '../../features/active-order-tracker';
 import { DeliveryRatingPrompt } from '../../features/order-rating/DeliveryRatingPrompt';
 import { useNearestStore } from '../../screens/home/useNearestStore';
 import { useHomeLocationRefresh } from '../../location/useHomeLocationRefresh';
@@ -17,6 +17,7 @@ import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
 import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrollingHeader';
 import { HOME_TILE_STRIP, HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
+import { useAppTileRow } from '../../screens/home/app-tiles/HomeAppTiles';
 import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
 import { useHomeStartupCover } from '../../screens/home/loading/homeStartupCover';
@@ -51,7 +52,9 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
   };
   // Home's tiles fold into a pinned strip; its content starts below it and
   // reserves only the part of the header that scrolls away.
-  const tileStrip = showHomeHeader && route.name === 'Home' ? HOME_TILE_STRIP : 0;
+  // No switcher, no pinned strip: search then sits right under the status bar.
+  const hasTiles = useAppTileRow().items.length > 0;
+  const tileStrip = showHomeHeader && route.name === 'Home' && hasTiles ? HOME_TILE_STRIP : 0;
   const headerScroll = useSharedValue(0);
   const startupCovered = useHomeStartupCover(state => state.covered) && route.name === 'Home';
   const showCart = showStandaloneCart(route.name, showBar, cartQuantity);
@@ -89,7 +92,7 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
         <View pointerEvents={showBar ? 'box-none' : 'none'} style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: showBar ? 'flex' : 'none' }}>
           <NavigationContext.Provider value={navigation}>
             <NavigationRouteContext.Provider value={route}>
-              <BottomNavBar hidden={hidden} onBarHeightChange={setNavigationBarHeight} cartBottomOffset={activeOrderHeight > 0 ? activeOrderHeight + 8 : 0} />
+              <BottomNavBar hidden={hidden} onBarHeightChange={setNavigationBarHeight} cartBottomOffset={activeOrderHeight > 0 ? activeOrderHeight + DOCK_CLEARANCE : 0} />
               {/* Floats just above the nav bar: live order card, then the
                   rate-delivery card once delivered. Only mounted where the
                   bar shows so its background poll doesn't run off-surface. */}

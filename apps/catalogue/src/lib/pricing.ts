@@ -1,5 +1,5 @@
-// Pack pricing, the same rules as admin (apps/admin/src/lib/productValidation.ts)
-// and the backend (backend/src/lib/customerPrice.ts, database customer_unit_price):
+// Pack pricing. The rule itself is customerUnitPrice in packages/shared/money,
+// shared with admin and the backend (database: customer_unit_price):
 //
 //   store price  what the store sets and is paid (blank = sells at MRP)
 //   MRP          printed price; the customer never pays above it
@@ -9,15 +9,11 @@
 //
 // Pure, so the editor shows it live and the tests check it (pricing.test.ts).
 
+import { customerUnitPrice, round2 } from '../../../../packages/shared/money/index.js';
+
 export const MAX_MARKUP = 100_000; // product_variants_platform_markup_check
 
-export const round2 = (n: number) => Math.round(n * 100) / 100;
-
-export function customerUnitPrice(storePrice: number, markup: number | null | undefined, mrp: number | null | undefined): number {
-  const withMarkup = round2(storePrice + Math.max(Number(markup ?? 0), 0));
-  if (mrp == null || !(Number(mrp) > 0)) return withMarkup;
-  return Math.max(storePrice, Math.min(withMarkup, Number(mrp)));
-}
+export { customerUnitPrice, round2 };
 
 export interface PackPrice {
   storePrice: number; // what the store is paid

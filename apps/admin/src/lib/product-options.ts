@@ -46,18 +46,15 @@ export const UNIT_TYPE_OPTIONS: { value: UnitType; label: string }[] = [
   { value: 'kg', label: 'Kilograms (kg)' },
   { value: 'ml', label: 'Millilitres (ml)' },
   { value: 'l', label: 'Litres (L)' },
-  { value: 'pc', label: 'Pieces' },
+  { value: 'pc', label: 'Pieces (pc)' },
 ];
 
-// Common kirana pack sizes, offered as suggestions on the g/ml quantity
-// field. Any positive quantity can still be typed (a 90 ml or 175 g pack).
-export const GRAM_PRESETS = [50, 100, 200, 250, 500, 750];
-export const ML_PRESETS = [100, 200, 250, 500, 750, 1000];
-
-export function hasFixedPresets(unitType: UnitType): boolean {
-  return unitType === 'g' || unitType === 'ml';
-}
-
-export function presetsForUnit(unitType: UnitType): number[] {
-  return unitType === 'g' ? GRAM_PRESETS : ML_PRESETS;
-}
+// Common shop pack sizes, offered as one-tap buttons. Any other positive
+// quantity can still be typed (a 90 ml or 1.25 kg pack).
+export const STANDARD_SIZES: Record<UnitType, number[]> = {
+  g: [50, 100, 200, 250, 500, 750],
+  kg: [1, 1.5, 2, 3, 5, 10, 25],
+  ml: [100, 200, 250, 500, 750],
+  l: [1, 1.5, 2, 5, 10],
+  pc: [1, 2, 4, 6, 10, 12, 30],
+};

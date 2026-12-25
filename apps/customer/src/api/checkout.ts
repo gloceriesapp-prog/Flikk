@@ -1,9 +1,12 @@
 import { apiRequest } from './client';
 import type { CreateOrderItem } from './orders';
+import type { WelcomeOffer, WelcomeStep } from './welcomeOffer';
 import type { CutSize, Serving } from '../store/cartIdentity';
 
 export interface CheckoutQuote {
-  welcome?: import('../features/welcome-delivery/useWelcomeDelivery').WelcomeDeliveryStatus;
+  // Which offer this bill uses: the welcome step or the coupon, never both.
+  // Absent from older servers.
+  welcome?: { status: WelcomeOffer['status']; current: WelcomeStep | null; applied: 'welcome' | 'promo' | null; saving: number; shortfall: number };
   token: string;
   version: string;
   expiresAt: number;

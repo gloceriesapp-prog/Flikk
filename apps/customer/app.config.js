@@ -10,7 +10,7 @@ const updateChannel = process.env.CUSTOMER_UPDATE_CHANNEL || (isDemo ? DEMO.chan
 if (!['preview', 'production', 'demo'].includes(updateChannel)) throw new Error('Unsupported customer update channel.');
 if ((isDemo && updateChannel !== DEMO.channel) || (!isDemo && updateChannel === DEMO.channel)) throw new Error('The demo update channel requires the demo app identity.');
 const releaseBuild = process.env.CUSTOMER_DIRECT_ANDROID_RELEASE === 'true' || process.env.CUSTOMER_DIRECT_IOS_RELEASE === 'true'
-  || ['preview', 'production', 'demo'].includes(buildProfile) || isDemo;
+  || ['preview', 'pr-preview', 'production', 'demo'].includes(buildProfile) || isDemo;
 const developmentApi = buildProfile ? buildProfile.startsWith('development') : process.env.NODE_ENV !== 'production' && process.env.APP_ENV !== 'production';
 // eas-cli evaluates this file on the developer's machine *before* it pulls the
 // EAS environment variables (it needs extra.eas.projectId first), so a release

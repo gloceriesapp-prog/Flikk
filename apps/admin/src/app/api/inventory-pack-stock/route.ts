@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   if (denied) return denied;
   const after = new URL(request.url).searchParams.get('after');
   if (after && !uuid(after)) return Response.json({ error: 'Invalid page.' }, { status: 400 });
-  let query = supabaseAdmin.from('products').select('id,name,stock_quantity,stock_tracking_enabled,product_variants(id,unit_type,quantity,stock_quantity)').order('id').limit(26);
+  let query = supabaseAdmin.from('products').select('id,name,stock_quantity,stock_tracking_enabled,product_variants(*),product_options(id,name)').order('id').limit(26);
   if (after) query = query.gt('id', after);
   const { data, error } = await query;
   if (error) return Response.json({ error: 'Could not load pack counts.' }, { status: 503 });

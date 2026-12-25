@@ -27,11 +27,11 @@ const BRAND_HEADER = { header: '#FDEE00', bottom: '#FDEE00', strip: '#D1C300', a
 export const MID_STOP = 0.45;
 // Home All gradient. Its base continues below the header without restarting
 // the lighter top colour; action buttons retain their brand pink.
-export const HOME_HEADER_BACKGROUND = '#6BB353';
+export const HOME_HEADER_BACKGROUND = '#0E3C02';
 // Continue this exact end colour behind search, quick categories and gifts.
-export const HOME_HEADER_BASE = '#288237';
-export const ALL_HEADER_GRADIENT = [HOME_HEADER_BACKGROUND, HOME_HEADER_BASE, HOME_HEADER_BASE] as const;
-export const ALL_HEADER_GRADIENT_LOCATIONS = [0, 0.42, 1] as const;
+export const HOME_HEADER_BASE = '#082501';
+export const ALL_HEADER_GRADIENT = [HOME_HEADER_BACKGROUND, '#0D3802', '#0C3102', '#0B2B02', HOME_HEADER_BASE] as const;
+export const ALL_HEADER_GRADIENT_LOCATIONS = [0, 0.25, 0.5, 0.75, 1] as const;
 // Returning shoppers only: the welcome-gift header above remains unchanged.
 export const EMERALD_NIGHT_GRADIENT = ['#083F3A', '#176B5B', '#73B5A0', '#DDEEE5', '#FFFFFF', '#FFFFFF'] as const;
 export const EMERALD_NIGHT_LOCATIONS = [0, 0.25, 0.45, 0.65, 0.9, 1] as const;
@@ -43,19 +43,25 @@ export const EMERALD_NIGHT_PALETTE: HomeHeaderPalette = {
 // Retained for the disabled video component; Home uses EmeraldNightBackground.
 export const ALL_HEADER_VIDEO_OVERLAY = ['#07544366', '#26866B55', '#9ED1BA77'] as const;
 const SKY_HEADER = {
-  header: ALL_HEADER_GRADIENT[0], headerTo: ALL_HEADER_GRADIENT[2],
-  row: { colors: [ALL_HEADER_GRADIENT[2], ALL_HEADER_GRADIENT[2]], locations: [0, 1] },
-  bottom: ALL_HEADER_GRADIENT[2], strip: ALL_HEADER_GRADIENT[0], accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: true,
+  header: ALL_HEADER_GRADIENT[0], headerTo: HOME_HEADER_BASE,
+  row: { colors: [HOME_HEADER_BASE, HOME_HEADER_BASE], locations: [0, 1] },
+  bottom: HOME_HEADER_BASE, strip: ALL_HEADER_GRADIENT[0], accent: '#242B3F', sectionTint: '#FFFFFF', whiteText: true,
 } as const;
-export const MEAT_HEADER_GRADIENT = ['#A8152C', '#C32235', '#D83841'] as const;
+export const MEAT_HEADER_COLOR = '#C8102E';
+export const MEAT_HEADER_GRADIENT = [MEAT_HEADER_COLOR, MEAT_HEADER_COLOR, MEAT_HEADER_COLOR] as const;
 export const MEAT_HEADER_GRADIENT_LOCATIONS = [0, 0.5, 1] as const;
-export function meatHeaderPalette(platform: string): HomeHeaderPalette {
-  const solid = platform === 'android';
-  const header = solid ? MEAT_HEADER_GRADIENT[1] : MEAT_HEADER_GRADIENT[0];
-  const bottom = solid ? MEAT_HEADER_GRADIENT[1] : MEAT_HEADER_GRADIENT[2];
-  return { header, mid: solid ? undefined : MEAT_HEADER_GRADIENT[1], headerTo: solid ? undefined : bottom,
-    row: { colors: [bottom, bottom], locations: [0, 1] }, bottom, strip: header,
-    accent: MEAT_HEADER_GRADIENT[0], sectionTint: '#FFFFFF', whiteText: true };
+export function meatHeaderPalette(_platform: string): HomeHeaderPalette {
+  return {
+    header: MEAT_HEADER_COLOR,
+    mid: undefined,
+    headerTo: undefined,
+    row: { colors: [MEAT_HEADER_COLOR, MEAT_HEADER_COLOR], locations: [0, 1] },
+    bottom: MEAT_HEADER_COLOR,
+    strip: MEAT_HEADER_COLOR,
+    accent: MEAT_HEADER_COLOR,
+    sectionTint: '#FFFFFF',
+    whiteText: true,
+  };
 }
 export const HOME_TAB_PALETTES = {
   all: SKY_HEADER,

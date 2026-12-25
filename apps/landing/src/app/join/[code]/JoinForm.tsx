@@ -48,7 +48,7 @@ function Arrow() {
   );
 }
 
-export function JoinForm({ code, appLink, inviter, assist, gifts }: { code: string; appLink: string; inviter: string | null; assist: boolean; gifts: boolean }) {
+export function JoinForm({ code, appLink, inviter, assist, gifts }: { code: string; appLink: string; inviter: string | null; assist: boolean; gifts: number }) {
   const [digits, setDigits] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export function JoinForm({ code, appLink, inviter, assist, gifts }: { code: stri
         </p>
 
         <button type="submit" disabled={state === "saving"} className={`${BTN} mt-4`}>
-          {state === "saving" ? "Saving…" : assist ? "Save number" : <>Continue <Arrow /></>}
+          {state === "saving" ? "Saving…" : assist ? "Save number" : <>{gifts ? `Unlock my ${gifts === 1 ? "gift" : `${gifts} gifts`}` : "Continue"} <Arrow /></>}
         </button>
       </form>
 

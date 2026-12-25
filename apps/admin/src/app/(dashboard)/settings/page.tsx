@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { CommissionSettingsCard } from '@/components/settings/CommissionSettingsCard';
-import { WelcomeDeliverySettings } from '@/features/welcome-delivery/WelcomeDeliverySettings';
+import { WelcomeOfferSettings } from '@/features/welcome-delivery/WelcomeOfferSettings';
 import { DeliveryWindowsCard } from '@/components/settings/DeliveryWindowsCard';
 import { OrderSlaCard } from '@/components/settings/OrderSlaCard';
 import { fetchDeliverySettings, minuteToTimeInput, timeInputToMinute, type DeliverySettings } from '@/lib/supabase/deliverySettings';
@@ -250,7 +250,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <form id="settings-form" className="mx-auto flex max-w-2xl flex-col gap-6" onSubmit={(event) => {
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+    <form id="settings-form" className="flex flex-col gap-6" onSubmit={(event) => {
       event.preventDefault();
       if (isDirty) void handleSaveDelivery();
     }}>
@@ -675,10 +676,12 @@ export default function SettingsPage() {
         )}
       </div>
 
-      <WelcomeDeliverySettings onApplyFixedPricing={() => setDraft(current => current ? { ...current, flatDeliveryFee: '27', handlingFee: '6.7', freeDeliveryHandlingFee: '9', extraStopFee: '0', deliveryFeeTiers: [] } : current)} />
       <DeliveryWindowsCard />
       <OrderSlaCard />
       <CommissionSettingsCard />
     </form>
+    {/* Outside the fee form: it has its own save button and customer search. */}
+    <WelcomeOfferSettings onApplyFixedPricing={() => setDraft(current => current ? { ...current, flatDeliveryFee: '27', handlingFee: '6.7', freeDeliveryHandlingFee: '9', extraStopFee: '0', deliveryFeeTiers: [] } : current)} />
+    </div>
   );
 }

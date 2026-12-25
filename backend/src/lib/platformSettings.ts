@@ -84,3 +84,39 @@ export async function getCheckoutControls(): Promise<CheckoutControls> {
   if (error || !data) return DEFAULT_CHECKOUT_CONTROLS;
   return parseCheckoutControls(data);
 }
+
+// Feature flags / kill switches (platform_settings, migration 20261224090000;
+// admin "Feature flags" page). Read fresh, so a switch works on the next
+// request. select('*'), not a column list: on a database without the new
+// columns a list would fail and forget that the admin switched a payment
+// method off. Anything unreadable or missing means "on", which is how the app
+// behaved before the switches existed.
+export interface FeatureFlags {
+  checkout: boolean;
+  welcomeOffer: boolean;
+  affiliates: boolean;
+  festival: boolean;
+  cod: boolean;
+  onlinePayments: boolean;
+}
+
+export function parseFeatureFlags(row: unknown): FeatureFlags {
+  const r = (row ?? {}) as Record<string, unknown>;
+  return {
+    checkout: r.checkout_enabled !== false,
+    welcomeOffer: r.welcome_offer_enabled !== false,
+    affiliates: r.affiliates_enabled !== false,
+    festival: r.festival_enabled !== false,
+    cod: r.cod_enabled !== false,
+    onlinePayments: r.online_payments_enabled !== false,
+  };
+}
+
+export async function getFeatureFlags(): Promise<FeatureFlags> {
+  try {
+    const { data, error } = await supabase.from('platform_settings').select('*').limit(1).maybeSingle();
+    return parseFeatureFlags(error ? null : data);
+  } catch {
+    return parseFeatureFlags(null);
+  }
+}

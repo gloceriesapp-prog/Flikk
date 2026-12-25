@@ -10,5 +10,6 @@ The card that floats above the bottom nav (`OrderDock`, mounted in `navigation/h
 - `deliveryToRate.ts`: pure rule for which delivered order gets the rate card. A newer in-flight order always wins. Trips are skipped because reviews are per order.
 - `useActiveOrder.ts` / `useDeliveryToRate.ts`: data hooks. Both read the shared purchase-history query; only an in-flight order polls (30s), and that poll is what sees the delivery.
 - `useRateCardDismissals.ts`: orders closed with ×, kept on-device.
-- `DockFrame.tsx`: shared position above the nav; slides with it on scroll.
+- `DockFrame.tsx`: shared position above the nav; slides with it on scroll. `DOCK_CLEARANCE` keeps the cart clear of it.
+- `DockCard.tsx`: the white surface both cards share.
 - Tests: `__tests__/orderDock.test.tsx`.

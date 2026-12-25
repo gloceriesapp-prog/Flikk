@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_WELCOME_OFFER } from '../../../packages/welcome-delivery/config.cjs';
 const mocks = vi.hoisted(() => ({ load: vi.fn(), settings: vi.fn(), promo: vi.fn(), eligibility: vi.fn(), pricing: vi.fn(), controls: vi.fn(), slots: vi.fn(), catalog: vi.fn(), stores: vi.fn(), rpc: vi.fn() }));
 vi.mock('../config/env.js', () => ({ env: { supabaseServiceRoleKey: 'test-secret' } }));
 vi.mock('./checkoutEligibilityService.js', () => ({ requireCheckoutEligibilitySnapshot: mocks.eligibility, loadCheckoutPricingSnapshot: mocks.pricing }));
@@ -7,7 +6,7 @@ vi.mock('./checkoutCatalog.js', () => ({ loadCheckoutItems: mocks.load, loadChec
 vi.mock('../db/supabase.js', () => ({ supabase: { rpc: mocks.rpc, from: () => ({ select: () => ({ in: mocks.stores }) }) } }));
 vi.mock('./deliverySettings.js', () => ({ getDeliverySettings: mocks.settings }));
 vi.mock('../routes/promos.js', () => ({ lookupPromoForCheckout: mocks.promo }));
-vi.mock('./platformSettings.js', () => ({ getCheckoutControls: mocks.controls }));
+vi.mock('./platformSettings.js', () => ({ getCheckoutControls: mocks.controls, getFeatureFlags: async () => ({ welcomeOffer: true }) }));
 vi.mock('./preorders.js', async (load) => ({ cartSchedule: (await load<typeof import('./preorders.js')>()).cartSchedule, activeSlots: mocks.slots, isMorningCart: (items: { morning_slot?: boolean }[]) => items.every((item) => item.morning_slot), activeMorningSlots: mocks.slots }));
 import { confirmCheckoutQuote, createCheckoutQuote, createGuestEstimate } from './checkoutQuoteService.js';
 const productId = '00000000-0000-4000-8000-000000000001';
@@ -24,33 +23,42 @@ beforeEach(() => {
   mocks.controls.mockResolvedValue({ codEnabled: true, onlinePaymentsEnabled: true, minOrderValue: 0 });
 });
 afterEach(() => vi.unstubAllEnvs());
-describe('phone-only welcome checkout', () => {
+describe('welcome offer at checkout', () => {
+  const step = { step: 1, type: 'flat_off', amount: 15, giftItem: null, minCart: 50, validDays: 14, state: 'current', unlockedAt: 'x', expiresAt: 'y', reserved: false };
+  const offer = { status: 'active', version: 4, steps: [step], current: step, ladderExpiresAt: 'z', showCompletion: false, budgetLeft: 500 };
+  const device = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
   beforeEach(() => {
     vi.stubEnv('WELCOME_DELIVERY_ENABLED', 'true');
-    mocks.settings.mockResolvedValue({ flatDeliveryFee: 27, handlingFee: 6, freeDeliveryEnabled: false,
-      freeDeliveryThreshold: 100, welcomeOffer: { ...DEFAULT_WELCOME_OFFER, enabled: true } });
-    mocks.eligibility.mockResolvedValue({ address: { id: 'address', zone_id: 'zone', latitude: 13, longitude: 74 }, products: [{ id: productId, price: 30 }], deliveryDistanceKm: 2 });
-    mocks.rpc.mockResolvedValue({ data: { status: 'eligible', remaining: 3, version: 1, identityMode: 'phone', feeScope: 'delivery_only' }, error: null });
+    mocks.promo.mockResolvedValue({ promoCodeId: null, discountAmount: 0 });
+    mocks.rpc.mockResolvedValue({ data: offer, error: null });
   });
-  it('quotes and confirms a delivery-only waiver without any device session', async () => {
-    const quote = await createCheckoutQuote(input, 'customer', 'SAVE', 'address', 10);
-    expect(quote.bill).toMatchObject({ deliveryFee: 0, handlingFee: 6, discountAmount: 10, tipAmount: 10, total: 66 });
-    expect(quote.welcomeReservation).toMatchObject({ identityMode: 'phone', waived: 27, waivedDelivery: 27, waivedHandling: 0 });
-    await expect(confirmCheckoutQuote(input, 'customer', quote.token, 'SAVE', undefined, 'address', 10)).resolves.toMatchObject({ bill: { total: 66, handlingFee: 6 } });
-    expect(mocks.rpc).toHaveBeenCalledWith('welcome_delivery_status', { p_customer: 'customer', p_session: null });
+  it('quotes the step, checks it with the device and confirms the same bill', async () => {
+    const quote = await createCheckoutQuote(input, 'customer', undefined, 'address', 10, device);
+    expect(quote.bill).toMatchObject({ itemTotal: 60, discountAmount: 15, tipAmount: 10, total: 80 });
+    expect(quote.welcome).toMatchObject({ status: 'active', applied: 'welcome', saving: 15, shortfall: 0 });
+    // A budget spent by other customers in between must not void this quote.
+    mocks.rpc.mockResolvedValue({ data: { ...offer, budgetLeft: 300 }, error: null });
+    await expect(confirmCheckoutQuote(input, 'customer', quote.token, undefined, undefined, 'address', 10, device)).resolves.toMatchObject({ bill: { total: 80 }, welcomeReservation: { step: 1, type: 'flat_off', value: 15, version: 4 } });
+    expect(mocks.rpc).toHaveBeenLastCalledWith('welcome_ladder_status', { p_customer: 'customer', p_device: device });
+    expect(JSON.stringify(quote)).not.toContain(device);
   });
-  it('charges configured delivery and handling from the fourth order and rejects a stale free quote', async () => {
-    const free = await createCheckoutQuote(input, 'customer');
-    mocks.rpc.mockResolvedValue({ data: { status: 'exhausted', remaining: 0, identityMode: 'phone', version: 1 }, error: null });
-    await expect(confirmCheckoutQuote(input, 'customer', free.token)).rejects.toMatchObject({ code: 'QUOTE_CHANGED' });
-    const paid = await createCheckoutQuote(input, 'customer');
-    expect(paid.bill).toMatchObject({ deliveryFee: 27, handlingFee: 6, total: 93 });
-    expect(paid.welcomeReservation).toBeUndefined();
+  it('asks for a fresh bill when the step was used or expired after the quote', async () => {
+    const quote = await createCheckoutQuote(input, 'customer');
+    mocks.rpc.mockResolvedValue({ data: { ...offer, status: 'expired', current: null }, error: null });
+    await expect(confirmCheckoutQuote(input, 'customer', quote.token)).rejects.toMatchObject({ code: 'QUOTE_CHANGED' });
   });
-  it('keeps normal paid checkout available against a missing or older database', async () => {
-    for (const response of [{ error: { code: 'PGRST202' } }, { data: { status: 'eligible', remaining: 3, version: 1 }, error: null }, { data: { status: 'eligible', remaining: 3, version: 1, identityMode: 'phone' }, error: null }]) {
+  it('drops the coupon when the welcome offer saves more', async () => {
+    mocks.promo.mockResolvedValue({ promoCodeId: 'promo', discountAmount: 10 });
+    const quote = await createCheckoutQuote(input, 'customer', 'SAVE');
+    expect(quote.bill.discountAmount).toBe(15);
+    expect(quote.promoCodeId).toBeNull();
+  });
+  it('keeps normal checkout working against a missing or older database', async () => {
+    for (const response of [{ error: { code: 'PGRST202' } }, { data: { status: 'eligible', remaining: 3 }, error: null }]) {
       mocks.rpc.mockResolvedValue(response);
-      expect((await createCheckoutQuote(input, 'customer')).bill).toMatchObject({ deliveryFee: 27, handlingFee: 6 });
+      const quote = await createCheckoutQuote(input, 'customer');
+      expect(quote.bill).toMatchObject({ discountAmount: 0, total: 85 });
+      expect(quote.welcomeReservation).toBeUndefined();
     }
   });
 });

@@ -183,3 +183,12 @@ it('supports bounded browsing for new custom categories and all built-in tabs', 
   const invalid = await request('/:id/home-preview', { tab: 'custom-not-a-uuid' });
   expect(invalid.next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
 });
+it('serves home-preview products at customer prices without the platform markup', async () => {
+  mocks.rpc.mockResolvedValue({ data: [{ id: store }], error: null });
+  mocks.rows = [{ id: store, product_variants: [{ id: 'v1', price: 100, original_price: 120, is_default: true, platform_markup: 8 }] }] as unknown as { id: string }[];
+  const result = await request('/:id/home-preview', { tab: 'grocery' });
+  const [rows] = (result.res.json as ReturnType<typeof vi.fn>).mock.calls[0] as [{ price: number; product_variants: Record<string, unknown>[] }[]];
+  expect(rows[0]!.product_variants[0]!.price).toBe(108);
+  expect(rows[0]!.price).toBe(108);
+  expect(JSON.stringify(rows)).not.toContain('platform_markup');
+});

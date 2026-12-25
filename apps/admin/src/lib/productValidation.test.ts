@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_EXTRA_IMAGES, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toExtraImageUrls, validateProductInput } from './productValidation';
+import { MAX_EXTRA_IMAGES, renamePack, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toExtraImageUrls, validateProductInput } from './productValidation';
 
 const cover = 'https://cdn.example/a.webp';
 
@@ -146,4 +146,22 @@ test('morning slot: optional flag, never on a pre-order-only product', () => {
   assert.deepEqual(toMorningSlot({ morningSlot: true, preorderEnabled: true }), { morning_slot: false });
   assert.deepEqual(toMorningSlot({ morningSlot: false }), { morning_slot: false });
   assert.throws(() => toMorningSlot({ morningSlot: 'yes' as unknown as boolean }), /true or false/);
+});
+
+test('resizing a pack keeps each type\'s price and tick for it', () => {
+  const types = [{ name: 'Steaks', isAvailable: true, priceOverrides: { 'kg:1': { price: 920 } } }];
+  assert.deepEqual(renamePack(types, 'kg:1', 'kg:1.5')[0].priceOverrides, { 'kg:1.5': { price: 920 } });
+  assert.equal(renamePack(types, 'g:500', 'g:500'), types);
+});
+
+test("a type's own sizes are checked like the product's and saved with price, extra and stock", () => {
+  const kilo = { unitType: 'kg' as const, quantity: 1, price: 920, platformMarkup: 15, stockQuantity: 4 };
+  const save = (packs: object[]) => toProductOptions({ options: [{ name: 'Steaks', packs: packs as (typeof kilo)[] }] })![0].packs;
+  assert.deepEqual(save([kilo]), [{ unit_type: 'kg', quantity: 1, price: 920, original_price: null, stock_quantity: 4, platform_markup: 15 }]);
+  assert.deepEqual(save([]), []);
+  assert.equal('packs' in toProductOptions({ options: [{ name: 'Steaks' }] })![0], false);
+  assert.throws(() => save([kilo, kilo]), /Type "Steaks": each size can only be listed once/);
+  assert.throws(() => save([{ ...kilo, stockQuantity: undefined }]), /enter packs in stock/);
+  assert.throws(() => save([{ ...kilo, price: 0 }]), /Type "Steaks": size 1: enter a store price/);
+  assert.throws(() => save([{ ...kilo, quantity: 0 }]), /quantity must be positive/);
 });

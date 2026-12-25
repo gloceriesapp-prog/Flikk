@@ -1,0 +1,16 @@
+appId: com.gloceries.customer
+name: Welcome offer card on Home
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "welcome-gifts"
+    timeout: 20000
+# Step 1 is open, later steps are locked. Amounts come from the server, so
+# this flow never checks them.
+- assertVisible:
+    id: "welcome-step-1-current"
+- assertVisible:
+    id: "welcome-step-2-locked"
+- assertNotVisible:
+    id: "welcome-offer-complete"

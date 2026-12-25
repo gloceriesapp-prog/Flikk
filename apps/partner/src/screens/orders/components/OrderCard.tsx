@@ -70,6 +70,8 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
       ? `${order.items[0].quantity}x ${order.items[0].name}, ${order.items[1].quantity}x ${order.items[1].name} & ${totalItemTypes - 2} more`
       : order.items.map((item) => `${item.quantity}x ${item.name}`).join(', ');
 
+  const label = order.giftItem ? `${itemsLabel} + free ${order.giftItem} (gift)` : itemsLabel;
+
   const now = useNow(isPending);
   const remainingMs = getRemainingAcceptMs(order, now);
   const maxAcceptMinutes = Math.round(getOrderAcceptWindowMs() / 60000);
@@ -144,7 +146,7 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
       {/* Item Summary View */}
       <Text className="text-[13px] text-ink/70" numberOfLines={2}>
         <Text className="font-medium text-ink/80">Items: </Text>
-        {itemsLabel}
+        {label}
       </Text>
 
       <View className="flex-row items-center justify-between border-t border-black/5 pt-4">

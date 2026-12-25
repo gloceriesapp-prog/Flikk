@@ -1,3 +1,4 @@
+import { refundProgress } from '../../../packages/shared/money/index.js';
 import { supabase } from '../db/supabase.js';
 import { RazorpayError, createProviderRefund, getPaymentRefunds, getProviderPayment, toPaise, type RazorpayRefund } from './razorpayClient.js';
 
@@ -15,11 +16,7 @@ export function normalizeRefund(refund: RazorpayRefund): ProviderRefund {
   if (!refund.id || !Number.isSafeInteger(refund.amount) || refund.amount <= 0) throw new Error('Invalid provider refund');
   return { id: refund.id, requestKey: refund.notes?.gloceries_refund_key ?? refund.receipt, amount: refund.amount, status: mapRefundStatus(refund.status) };
 }
-export function refundProgress(items: ProviderRefund[], target: number) {
-  const reserved = items.filter(r => r.status !== 'failed').reduce((n, r) => n + r.amount, 0);
-  const completed = items.filter(r => r.status === 'completed').reduce((n, r) => n + r.amount, 0);
-  return { remaining: Math.max(0, target - reserved), completed, settled: completed >= target };
-}
+export { refundProgress };
 
 export async function listRefunds(paymentId: string): Promise<ProviderRefund[]> {
   return [...new Map((await getPaymentRefunds(paymentId)).map(normalizeRefund).map(refund => [refund.id, refund])).values()];

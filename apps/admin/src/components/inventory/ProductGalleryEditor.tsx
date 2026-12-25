@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { ChevronLeft, ChevronRight, ImagePlus, X } from '@/components/icons';
 import { useProductPhotoCrop } from './photo-crop/useProductPhotoCrop';
 import { MAX_EXTRA_IMAGES } from '@/lib/productValidation';
+import { fitSavedPhotos, loadPhotoFile } from '@/lib/fitReviewPhotos';
+import { isFittedPhoto } from '@/lib/productPhotoCrop';
 import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 
 export function ProductGalleryEditor({
@@ -20,7 +22,10 @@ export function ProductGalleryEditor({
   removeGeminiWatermark = false,
   onPhotoUploaded,
   existingProductId,
+  onFitted,
 }: {
+  // Swaps refitted photos in place (old url to new photo). Shows the Fit button.
+  onFitted?: (swaps: Map<string, UploadedPhoto>) => void;
   existingProductId?: string;
   preserveOriginal?: boolean;
   removeGeminiWatermark?: boolean;
@@ -80,6 +85,32 @@ export function ProductGalleryEditor({
     await uploadFiles([file], true, true);
   }
 
+  async function upload(file: File) {
+    const photo = await uploadPhoto(file, 'product-images');
+    onPhotoUploaded?.(photo);
+    return preserveOriginal ? originalProductPhoto(photo) : photo;
+  }
+
+  const saved = [coverUrl, ...urls].filter((url): url is string => !!url);
+  async function fitCurrentPhotos() {
+    if (inFlight.current) return;
+    inFlight.current = true; setPreparing(true); onUploadingChange(true); setErrors([]);
+    try {
+      const photos = await fitSavedPhotos(saved.length, {
+        load: (index) => loadPhotoFile(`/api/product-images/source?url=${encodeURIComponent(saved[index]!)}`, `photo-${index + 1}.webp`),
+        isFitted: isFittedPhoto,
+        prepare: (files, keep) => preparePhotos(files, false, { keep }),
+        upload,
+      });
+      const swaps = new Map(photos?.flatMap((photo, i) => photo ? [[saved[i]!, photo] as const] : []));
+      if (swaps.size) onFitted?.(swaps);
+    } catch (failure) {
+      setErrors([failure instanceof Error ? failure.message : 'Could not fit the photos.']);
+    } finally {
+      inFlight.current = false; setPreparing(false); onUploadingChange(false);
+    }
+  }
+
   async function uploadFiles(selected: File[], replaceCover: boolean, requireCleanup = false) {
     let files = selected;
     if (inFlight.current || !files.length) return;
@@ -93,11 +124,6 @@ export function ProductGalleryEditor({
     setErrors([]);
     setPreparing(true);
     onUploadingChange(true);
-    const upload = async (file: File) => {
-      const photo = await uploadPhoto(file, 'product-images');
-      onPhotoUploaded?.(photo);
-      return preserveOriginal ? originalProductPhoto(photo) : photo;
-    };
     const photos: UploadedPhoto[] = [];
     const failures: string[] = [];
     try {
@@ -232,6 +258,13 @@ export function ProductGalleryEditor({
           </button>
         )}
       </div>
+      {onFitted && saved.length > 0 && (
+        <button type="button" onClick={() => void fitCurrentPhotos()} disabled={preparing || remaining > 0}
+          className="flex h-9 items-center gap-1.5 self-start rounded-full border border-border bg-card px-3 text-sm font-medium text-ink hover:bg-accent disabled:opacity-50">
+          <ImagePlus size={14} />
+          {saved.length === 1 ? 'Fit photo · 4:5' : `Fit ${saved.length} photos · 4:5`}
+        </button>
+      )}
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp"
         aria-label="Choose product photos" onChange={uploadBatch} className="hidden" />
       {remaining > 0 && <p role="status" className="text-xs text-muted">Uploading photos · {remaining} remaining</p>}

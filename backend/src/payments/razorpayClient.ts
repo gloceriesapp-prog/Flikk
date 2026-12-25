@@ -21,11 +21,7 @@ export function refundFailureReason(error: { reason?: unknown; description?: unk
   if (/^Your account does not have enough balance to carry out the refund operation\.(?: You can add funds to your account from your Razorpay dashboard or capture new payments\.)?$/i.test(description)) return 'insufficient_balance';
   return providerDiagnosticToken(error?.reason);
 }
-export function toPaise(rupees: unknown): number {
-  const value = typeof rupees === 'string' ? Number(rupees) : rupees;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || !Number.isSafeInteger(Math.round(value * 100))) throw new Error('Invalid rupee amount');
-  return Math.round(value * 100);
-}
+export { toPaiseStrict as toPaise } from '../../../packages/shared/money/index.js';
 export function checkoutReceipt(targetId: string) { return `gl_${targetId.replace(/-/g, '')}`; }
 export function refundRequestKey(key: string) { return `gl_${crypto.createHash('sha256').update(key).digest('hex').slice(0, 32)}`; }
 export interface RazorpayOrder { id: string; amount: number; currency: string; receipt: string; status: string; notes?: Record<string, string>; }

@@ -1070,8 +1070,32 @@
       "sha256": "c493e32a308acf74d32d49327448989cfae9ad5806a58d1111adf27a01f896ae"
     },
     {
+      "file": "20261222160000_customer_profile_details.sql",
+      "sha256": "623bf9cbaa5701c93ba8ce155e454589f35649ec02a2165aacc00dbf7bc408dc"
+    },
+    {
       "file": "20261223100000_affiliates.sql",
       "sha256": "d04612053f6269899593ff150844aee4c51292c3d3fe8a559ee3eb76512bbc12"
+    },
+    {
+      "file": "20261223120000_welcome_ladder.sql",
+      "sha256": "7ce9b5713317a0e7da5e3b89c2a9ddcdebdd3326b5ed3da07d14a955048084fe"
+    },
+    {
+      "file": "20261223150000_product_type_packs.sql",
+      "sha256": "f5ab635a0ce7d96f15cd6e37b4773fe77680221fd514d6ae107310af57ed3113"
+    },
+    {
+      "file": "20261224090000_feature_flags.sql",
+      "sha256": "c23c8c79db8d74d171750dfa19c9972aa31ac639609c6293cbe24791280e076a"
+    },
+    {
+      "file": "20261224091000_customer_events.sql",
+      "sha256": "8e8cdacc46ac32d66033ae6ac70b868ad7b9131069b5f4ed7912174c30854954"
+    },
+    {
+      "file": "20261224100000_web_home_layout.sql",
+      "sha256": "435091f8ea50cfeb46c4bdb74e4b599bb3bff78101c7d7bbadef0a8996378267"
     }
   ]
 }

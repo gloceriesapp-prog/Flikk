@@ -13,7 +13,7 @@
 
 import { supabase } from '../db/supabase.js';
 import { getCommissionRate, getStoreCommissionRates, type StoreCommission } from './platformSettings.js';
-import { round2 } from './pricing.js';
+import { calcCommission, type CartLine } from '../../../packages/shared/money/index.js';
 
 export interface CommissionRules {
   defaultRate: number;
@@ -55,17 +55,14 @@ export function lineCommissionRate(rules: CommissionRules, storeId: string, cate
 // waive_commission pay none.
 export function storeCommissions(lines: CommissionLine[], categories: Map<string, string>, rules: CommissionRules,
   waived: ReadonlySet<string> = new Set()): Map<string, number> {
-  const raw = new Map<string, number>();
+  const byStore = new Map<string, (CartLine & { rate: number })[]>();
   for (const line of lines) {
     const rate = waived.has(line.product_id) ? 0 : lineCommissionRate(rules, line.store_id, categories.get(line.product_id));
-    raw.set(line.store_id, (raw.get(line.store_id) ?? 0) + (line.store_unit_price ?? line.unit_price_at_order) * line.quantity * rate);
+    const lines = byStore.get(line.store_id) ?? [];
+    lines.push({ unitPrice: line.store_unit_price ?? line.unit_price_at_order, quantity: line.quantity, rate });
+    byStore.set(line.store_id, lines);
   }
-  const result = new Map<string, number>();
-  for (const [storeId, amount] of raw) {
-    const rounded = round2(amount);
-    result.set(storeId, rules.capPerOrder == null ? rounded : round2(Math.min(rounded, rules.capPerOrder)));
-  }
-  return result;
+  return new Map([...byStore].map(([storeId, storeLines]) => [storeId, calcCommission(storeLines, rules.capPerOrder)]));
 }
 
 // Missing table/column = migration not applied yet: fall back to the flat

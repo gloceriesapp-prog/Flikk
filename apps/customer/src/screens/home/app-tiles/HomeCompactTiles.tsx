@@ -20,7 +20,7 @@ const PILL = 28;
 // The tiles' pinned form once Home scrolls: the same cards, same width and
 // place, shrunk to a short pill, so switching stays one tap away mid-feed.
 export function HomeCompactTiles({ top }: { top: number }) {
-  const { items, size } = useAppTileRow();
+  const { items, tileWidth } = useAppTileRow();
   const selected = useAppTileStore(state => state.selected);
   const select = useAppTileStore(state => state.select);
   const collapse = useTileCollapseContext();
@@ -36,11 +36,12 @@ export function HomeCompactTiles({ top }: { top: number }) {
     if (id !== selected) selectionHaptic();
     select(id);
   };
+  if (!items.length) return null;
   return <Animated.View testID="home-compact-tiles" pointerEvents={shown ? 'box-none' : 'none'}
     accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
     style={[styles.strip, { top }, strip]}>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentInsetAdjustmentBehavior="never" style={styles.scroller} contentContainerStyle={styles.row}>
-      {items.map(item => <Pill key={item.id} item={item} width={size} picked={item.id === selected} onPress={pick} />)}
+      {items.map(item => <Pill key={item.id} item={item} width={tileWidth} picked={item.id === selected} onPress={pick} />)}
     </ScrollView>
   </Animated.View>;
 }

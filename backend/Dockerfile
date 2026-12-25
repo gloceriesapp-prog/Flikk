@@ -1,6 +1,6 @@
 # Backend image for Railway (API and background worker share it).
 # Build context is the REPO ROOT: the backend imports packages/server-media,
-# packages/welcome-delivery, packages/home-content, packages/promotions and packages/today-grid, which live outside backend/. Only those folders
+# packages/welcome-delivery, packages/home-content, packages/promotions, packages/today-grid packages/shared/money and packages/shared/analytics, which live outside backend/. Only those folders
 # are copied, so the Expo apps' dependencies are never installed.
 FROM node:22-slim AS build
 WORKDIR /app
@@ -17,6 +17,8 @@ COPY packages/welcome-delivery packages/welcome-delivery
 COPY packages/home-content packages/home-content
 COPY packages/promotions packages/promotions
 COPY packages/today-grid packages/today-grid
+COPY packages/shared/money packages/shared/money
+COPY packages/shared/analytics packages/shared/analytics
 RUN cd backend && pnpm run build && pnpm prune --prod
 
 FROM node:22-slim

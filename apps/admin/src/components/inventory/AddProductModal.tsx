@@ -24,7 +24,7 @@ import { VegChoice } from './VegChoice';
 import { BrandPicker } from './BrandPicker';
 import { CatalogueNameInput } from './CatalogueNameInput';
 import { CataloguePicker, type CataloguePlacement } from './CataloguePicker';
-import { formatVariantUnit, sellingPrice, validateProductInput } from '@/lib/productValidation';
+import { formatVariantUnit, sellingPrice, toProductOptions, validateProductInput, renamePack } from '@/lib/productValidation';
 import { ImageStyleChoiceField, type ImageStyleChoice } from './PremiumImagePanel';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 import { appendProductPhotos, swapFirstGalleryPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
@@ -160,6 +160,7 @@ export function AddProductModal({
     }
 
     try {
+      toProductOptions(draft);
       validateProductInput({ ...draft, category });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Check the product details.');
@@ -307,9 +308,10 @@ export function AddProductModal({
             aria-label="Description"
           />
 
-          <ProductVariantsEditor category={category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })} />
+          <ProductVariantsEditor category={category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })}
+            onPackChange={(from, to) => setDraft((current) => ({ ...current, options: renamePack(current.options ?? [], from, to) }))} />
 
-          <ProductFlavoursEditor preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
+          <ProductFlavoursEditor category={category} preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />
 
           <ServingOptionsEditor value={draft.servingOptions ?? []} onChange={(servingOptions) => setDraft({ ...draft, servingOptions })} />
           {!quickTabOnly && <PreorderEditor value={draft} onChange={(preorder) => setDraft({ ...draft, ...preorder })} variants={draft.variants} onVariantsChange={(variants) => setDraft({ ...draft, variants })} />}

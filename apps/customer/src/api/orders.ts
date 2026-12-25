@@ -75,6 +75,8 @@ export interface OrderDeliveryAddress {
   map_address?: string | null;
 }
 
+export interface WelcomeReward { step: number; type: 'flat_off' | 'free_delivery' | 'gift'; giftItem: string | null; amount: number }
+
 export interface ApiOrder {
   seller_snapshot?: { name: string; address?: string | null; fssaiNumber?: string | null; gstin?: string | null } | null;
   live_revision?: number;
@@ -98,12 +100,15 @@ export interface ApiOrder {
   item_total: number;
   delivery_fee: number;
   handling_fee?: number;
-  commission_amount: number;
+  // Newer servers no longer send it to customers.
+  commission_amount?: number;
   total: number;
   // Real orders.discount_amount/promo_code_id (migrations/019_promo_codes.sql)
   // — 0/null on the overwhelmingly common no-code order.
   discount_amount: number;
   promo_code_id: string | null;
+  // The welcome step this order used (backend orders.welcome_reward).
+  welcome_reward?: WelcomeReward | null;
   provider_payment_id: string | null;
   payment_provider?: string;
   // Real orders.payment_method (migration 034) — 'cod' for every order
@@ -245,3 +250,6 @@ export async function fetchOrderHistoryStatuses(ids: string[]): Promise<OrderHis
     rows.push(...await apiRequest<OrderHistoryStatus[]>(`/orders/history-status?ids=${ids.slice(offset, offset + 100).join(',')}`));
   return rows;
 }
+
+// GET /orders rows use the same shape as one order here.
+export type ApiOrderListItem = ApiOrder;

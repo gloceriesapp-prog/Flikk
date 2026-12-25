@@ -1,4 +1,5 @@
 import { isDeliveryBrowseQuery, sameDeliveryCoordinates } from '../location/browseScope';
+import { track } from '../analytics/events';
 import { accountQueryClient } from '../features/account-session/accountCache';
 // Delivery-location state for the current session. Persisted in SecureStore so
 // a returning user doesn't have to re-pick their address every cold start —
@@ -80,6 +81,7 @@ export const useLocationStore = create<LocationState>((set, get) => ({
     location = { ...location, source: location.source ?? 'manual' };
     const moved = !sameDeliveryCoordinates(get().location, location);
     set({ location });
+    if (moved) track('location_set', { source: location.source ?? 'manual' });
     // Reset public assortment queries on address change; in-flight responses
     // are also fenced by apiRequest's captured delivery pin.
     if (moved) void accountQueryClient().resetQueries({ predicate: query => isDeliveryBrowseQuery(query.queryKey) });

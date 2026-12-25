@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
     bottom: 24,
   },
   orbRight: {
-    right: 30,
-    top: 108,
+    right: 26,
+    top: 132,
     width: 14,
     height: 14,
     borderRadius: 7,

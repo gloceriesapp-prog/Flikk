@@ -509,10 +509,12 @@ export const SERVINGS = ['chilled', 'room_temperature'] as const;
 export type Serving = typeof SERVINGS[number];
 export const SERVING_LABEL: Record<Serving, string> = { chilled: 'Chilled', room_temperature: 'Room temperature' };
 
-// One flavour of a product, with optional store-price overrides per pack.
+// One type of a product (a flavour, or a cut such as Steaks), sold in its own sizes or sharing the product's.
 export interface ProductOption {
   stockQuantity?: number | null;
   priceOverrides?: Record<string, { price?: number; originalPrice?: number }>;
+  /** This type's own sizes, prices and stock; empty = it shares the product's. */
+  packs?: ProductVariant[];
   /** Stable identity for an unsaved editor row; never persisted. */
   editorId?: string;
   extraImageUrls?: string[];

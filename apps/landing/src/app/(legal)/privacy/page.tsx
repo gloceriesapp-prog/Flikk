@@ -38,6 +38,7 @@ export default function PrivacyPage() {
             "Payments: payment method type and the payment and refund reference IDs from our payment gateway. We never receive or store your full card number, CVV, UPI PIN or net-banking password.",
             "Customer support: email you choose to send to hello@gloceries.com. The customer app opens your email app and does not create in-app support conversations. Email correspondence is handled in our support mailbox. Partner and rider apps continue to offer in-app support.",
             "Device data: push-notification token, app version, device model and crash diagnostics.",
+            "Device check for the welcome offer: the customer app sends a random install ID and, on Android, the Android ID when you use the app signed in, view your cart or place an order. We use it only to stop one device collecting several welcome offers. We store a one-way coded version linked to a coded version of your phone number, never the IDs themselves.",
             "Voice input: if you use voice search, your device's speech service converts speech to text; we receive only the resulting search text.",
           ]}
         />

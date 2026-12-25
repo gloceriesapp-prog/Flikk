@@ -3,6 +3,7 @@
 //
 // Pure: no I/O. routes/riderAccount.ts does the reads and the write.
 
+import { sumRupees } from '../../../packages/shared/money/index.js';
 import { AppError } from './errors.js';
 import { markedDeletionMessage } from './staffAccountDeletion.js';
 
@@ -26,5 +27,5 @@ export function deletionBlocker(input: { activeOrders: number; outstandingCash: 
 }
 
 export function sumCash(rows: { amount: number | string }[]): number {
-  return Math.round(rows.reduce((sum, row) => sum + Number(row.amount), 0) * 100) / 100;
+  return sumRupees(rows.map((row) => Number(row.amount)));
 }

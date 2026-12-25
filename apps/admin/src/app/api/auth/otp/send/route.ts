@@ -31,7 +31,7 @@ export async function POST() {
     const transportCode = budgetError?.details?.match(/\b(?:ENOTFOUND|EAI_AGAIN|EPERM|EACCES|ECONNREFUSED|ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT)\b/)?.[0];
     const code = budgetError ? budgetError.code || transportCode || 'REQUEST_FAILED' : 'INVALID_RESPONSE';
     console.error(`Admin OTP rate limiter unavailable: HTTP ${status}, ${code}`);
-    return NextResponse.json({ error: 'Please try again shortly.' }, { status: 503 });
+    return NextResponse.json({ error: status === 402 ? 'Supabase has paused this database (HTTP 402). Check the project’s plan, or which project this admin uses.' : 'Please try again shortly.' }, { status: 503 });
   }
   if (wait > 0) {
     return NextResponse.json({ error: `Too many codes requested. Wait ${wait}s.` }, { status: 429, headers: { 'Retry-After': String(wait) } });

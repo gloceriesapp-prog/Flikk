@@ -27,6 +27,7 @@ import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
 import { useImageLookahead } from '../../../components/media/useImageLookahead';
 import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { HomeBrowseItem } from './homeBrowseTypes';
+import { useSlidingBannerItems } from '../sliding-banners/useSlidingBanners';
 import { TileViewContent } from '../app-tiles/views/TileViewContent';
 import type { TileView } from '../app-tiles/appTiles';
 
@@ -49,7 +50,8 @@ const FOOTER = <View className="h-60" />;
 
 // One vertical virtualizer, including for managed categories. Batch whole
 // sections individually so their product cards never all mount in one commit.
-function HomeBrowseList({ items, readinessKey, startupLoading, onReady, ...props }: ListProps & { items: HomeBrowseItem[] }) {
+function HomeBrowseList({ items: ownItems, bannerScreen = '', readinessKey, startupLoading, onReady, ...props }: ListProps & { items: HomeBrowseItem[]; bannerScreen?: string }) {
+  const items = useSlidingBannerItems(ownItems, bannerScreen);
   const location = useLocationStore(state => state.location);
   const customerId = useAuthStore(state => state.customerId);
   const sessionEpoch = useAuthStore(state => state.sessionEpoch);
@@ -85,15 +87,15 @@ function HomeBrowseListContent({ items, header, onScroll, onResetScroll, switchi
   // Pin the category row (rows[0]). FlatList counts ListHeaderComponent as
   // index 0, so it needs [1]; FlashList counts data rows only, so [0].
   // The animated wrappers' ref types differ per list; both expose scrollToOffset.
-  return useFlash ? <AnimatedFlashList ref={listRef as never} {...common} getItemType={sectionKey} stickyHeaderIndices={[0]} drawDistance={250} maintainVisibleContentPosition={{ disabled: true }} />
-    : <Animated.FlatList ref={listRef as never} {...common} stickyHeaderIndices={[1]} initialNumToRender={2} windowSize={2} maxToRenderPerBatch={1} updateCellsBatchingPeriod={30} removeClippedSubviews={false} />;
+  return useFlash ? <AnimatedFlashList ref={listRef as never} {...common} getItemType={sectionKey} stickyHeaderIndices={[0]} drawDistance={900} maintainVisibleContentPosition={{ disabled: true }} />
+    : <Animated.FlatList ref={listRef as never} {...common} stickyHeaderIndices={[1]} initialNumToRender={3} windowSize={7} maxToRenderPerBatch={2} updateCellsBatchingPeriod={30} removeClippedSubviews={false} />;
 }
 
 // These observers exist only while All is visible; hidden modes do not keep
 // rendering its feed updates or assigning all of its product rows.
 function AllFeed({ onSelectCategory, ...list }: ListProps & { onSelectCategory: (id: string) => void }) {
   const items = useAllTabSectionItems(onSelectCategory);
-  return <HomeBrowseList {...list} items={items} />;
+  return <HomeBrowseList {...list} items={items} bannerScreen="all" />;
 }
 
 function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: HomeContentKey; tab?: RemoteHomeTab; udupi: boolean }) {
@@ -115,12 +117,12 @@ function ManagedFeed({ tabKey, tab, udupi, ...list }: ListProps & { tabKey: Home
     if (tab && tabKey === 'festivals' && (tab.tiles.length || tab.banners.length)) rows.push({ key: 'festival-extras', getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeTabTileGrid tab={tab} showProducts={false} /> });
     return rows;
   }, [sections, tab, tabKey, udupi]);
-  return <HomeBrowseList {...list} items={items} useFlash={tabKey !== 'festivals'} />;
+  return <HomeBrowseList {...list} items={items} bannerScreen={tab?.id} useFlash={tabKey !== 'festivals'} />;
 }
 
 function SweetsFeed({ tab, ...list }: ListProps & { tab?: RemoteHomeTab }) {
   const items = useSweetsSectionItems({ bannerImageUrl: tab?.headerImageUrl || tab?.banners[0]?.imageUrl, categoryImageUrl: tab?.imageUrl });
-  return <HomeBrowseList {...list} items={items} />;
+  return <HomeBrowseList {...list} items={items} bannerScreen={tab?.id} />;
 }
 
 const SWITCHING_ITEMS: HomeBrowseItem[] = [{ key: 'tab-switching', node: <HomeTabSkeleton testID="home-tab-switching" /> }];
@@ -150,7 +152,7 @@ function renderFeedContent(
     : kind === 'fresh' || kind === 'regional' || kind === 'meat' ? kind
     : kind === 'festival' || kind === 'festivals' ? 'festivals' : undefined;
   if (tabKey) return <ManagedFeed key={`${udupi ? 'udupi' : 'category'}:${tab?.id ?? tabKey}`} {...list} tabKey={tabKey} tab={tab} udupi={udupi} />;
-  if (tab) return <HomeBrowseList key={tab.id} {...list} items={[
+  if (tab) return <HomeBrowseList key={tab.id} {...list} bannerScreen={tab.id} items={[
     ...(!udupi ? [{ key: 'quick-category-header-banner', getImageUrls: () => tab.headerImageUrl ? [tab.headerImageUrl] : [], node: <QuickCategoryHeaderBanner tab={tab} /> }] : []),
     ...(udupi ? [{ key: 'udupi-welcome', getImageUrls: () => [tab.headerImageUrl || UDUPI_WELCOME_IMAGE], node: <UdupiWelcomeBanner imageUrl={tab.headerImageUrl} /> }] : []),
     { key: tab.id, getImageUrls: () => [...tab.banners, ...tab.tiles].map(item => item.imageUrl), node: <HomeCategoryContent tab={tab} /> },

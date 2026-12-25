@@ -10,6 +10,7 @@
 // read-only, same public/cached convention as /home-tabs.
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
+import { getFeatureFlags } from '../lib/platformSettings.js';
 import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { premiumSectionKeys, withPremiumCard } from '../lib/premiumCards.js';
 
@@ -20,6 +21,10 @@ const PRODUCT_WITH_VARIANTS_SELECT =
 
 homeFestivalSectionRouter.get('/', async (_req, res, next) => {
   try {
+    if (!(await getFeatureFlags()).festival) {
+      res.json(null);
+      return;
+    }
     const { data: section, error: sectionError } = await supabase
       .from('festival_sections')
       .select('id, title')

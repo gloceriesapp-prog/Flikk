@@ -1,42 +1,16 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { AppError } from './errors.js';
-import { calcItemTotal, calcOrderTotal, round2 } from './pricing.js';
+import { calculateCheckoutBill, type CheckoutBill } from '../../../packages/shared/money/index.js';
 import { checkoutLineKey, type PricedCheckoutItem } from './checkoutItems.js';
-import { additionalShopFee as extraShopFee, distanceDeliveryFee, handlingFeeForDelivery } from './deliveryFees.js';
-import type { DeliverySettings } from './deliverySettings.js';
 
 export const QUOTE_TTL_MS = 5 * 60 * 1000;
 
-// All values are rupees. Waive the whole delivery fee, including pickups,
-// when free delivery applies, matching the existing trip policy. The base fee
-// is priced by road distance to the farthest shop (delivery_settings tiers);
-// a null distance charges the flat fee. Each shop after the first adds
-// delivery_settings.extra_stop_fee (migration 108).
-// tipAmount (parseTip) goes to the rider in full and is added after the
-// discount, so a coupon never eats into it.
-export function calculateCheckoutBill(items: PricedCheckoutItem[], settings: DeliverySettings, discountAmount: number, deliveryDistanceKm: number | null = null, tipAmount = 0) {
-  const storeCount = new Set(items.map((item) => item.store_id)).size;
-  const itemTotal = calcItemTotal(items.map((item) => ({ unitPrice: item.unit_price_at_order, quantity: item.quantity })));
-  const originalItemTotal = calcItemTotal(items.map((item) => ({ unitPrice: item.variant_mrp_at_order, quantity: item.quantity })));
-  const deliveryFree = settings.freeDeliveryEnabled && itemTotal >= settings.freeDeliveryThreshold;
-  const baseDeliveryFee = deliveryFree ? 0 : distanceDeliveryFee(deliveryDistanceKm, settings);
-  const additionalShopFee = deliveryFree ? 0 : round2(extraShopFee(storeCount, settings));
-  const deliveryFee = round2(baseDeliveryFee + additionalShopFee);
-  const handlingFee = handlingFeeForDelivery(deliveryFee, settings);
-  const originalBaseDeliveryFee = deliveryFree ? round2(distanceDeliveryFee(deliveryDistanceKm, settings) + extraShopFee(storeCount, settings)) : undefined;
-  const originalHandlingFee = undefined; // No fabricated prior handling fee.
-  return { storeCount, itemTotal, originalItemTotal, baseDeliveryFee, additionalShopFee, deliveryFee,
-    originalBaseDeliveryFee, originalHandlingFee,
-    deliveryFeeShowFree: settings.deliveryFeeShowFree ?? true,
-    handlingFeeShowFree: settings.handlingFeeShowFree ?? true,
-    deliveryDistanceKm: deliveryDistanceKm == null ? null : Math.round(deliveryDistanceKm * 10) / 10,
-    handlingFee, discountAmount, tipAmount,
-    total: round2(calcOrderTotal(itemTotal, deliveryFee, discountAmount, handlingFee) + tipAmount) };
-}
+// The bill maths: packages/shared/money. All values are rupees.
+export { calculateCheckoutBill };
 
 export interface QuoteSnapshot {
   items: PricedCheckoutItem[];
-  bill: ReturnType<typeof calculateCheckoutBill>;
+  bill: CheckoutBill;
   promoCodeId: string | null;
   address?: { id: string; zone_id: string; latitude: number | null; longitude: number | null };
 }

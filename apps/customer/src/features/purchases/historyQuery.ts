@@ -15,6 +15,8 @@ export function purchaseHistoryOptions(customerId: string | null, params = new U
     enabled: !!customerId,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchOnMount: false,
+    // Warm data is reused on mount, unless an order change marked it stale while
+    // nothing was watching (the order card is unmounted during checkout).
+    refetchOnMount: query => (query.state.isInvalidated ? 'always' : false),
   });
 }

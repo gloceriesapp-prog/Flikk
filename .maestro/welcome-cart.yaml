@@ -1,0 +1,27 @@
+appId: com.gloceries.customer
+name: Welcome offer in the cart (stops before payment)
+env:
+  PRODUCT: ${PRODUCT || "onion"}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-sticky-search-categories"
+    timeout: 20000
+- tapOn: "Search.*"
+- inputText: ${PRODUCT}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Add .* to cart"
+    timeout: 15000
+- tapOn:
+    text: "Add .* to cart"
+    index: 0
+- tapOn: "View cart.*"
+# Below the minimum: the nudge, and no welcome line on the bill.
+- scrollUntilVisible:
+    element:
+      id: "cart-welcome-offer"
+    direction: DOWN
+- assertVisible: "Add ₹.* more to unlock your welcome offer"
+- assertNotVisible: "Welcome offer: .*"

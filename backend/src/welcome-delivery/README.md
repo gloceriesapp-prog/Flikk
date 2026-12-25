@@ -1,40 +1,63 @@
-# Welcome delivery offer
+# Welcome offer (Welcome Ladder)
 
-## Current rollout: verified phone only
+New customers unlock one reward per order, in order. The starting steps are ₹50 off (min ₹199), ₹30 off (min ₹249) and free delivery (min ₹249). Admin can change, add (including a gift), reorder or remove any of them; nothing else in the code states these amounts except the defaults in `packages/welcome-delivery/config.cjs` and the migration.
 
-The first three eligible orders per OTP-verified Indian mobile number waive **delivery only**. Handling is charged at the normal Admin-configured rate on every order. From the fourth order, the existing Admin delivery/handling rules apply. Existing completed deliveries count toward the three; this is not three additional rewards for an established customer. Cancelled orders release reserved rewards. Failed deliveries use the configured consume/restore policy. A multi-store checkout consumes one allowance, not one per shop.
+It replaces the "first three free deliveries" offer (v1). The v1 settings, rows, history and database functions are kept.
 
-Device verification is explicitly deferred at the user's request. Google beta approval, device proofs and iOS attestation are not prerequisites for this phone-only policy. It does not stop the same physical device claiming allowances through different verified phone numbers. The prepared device tables/session transport remain unused for later work; no fabricated device or session is created.
+## Rules
 
-## Implementation map
+1. **Identity is the OTP-verified phone**, stored only as an HMAC (`welcome_mobile_hash`). Deleting and recreating an account, reinstalling or changing phone handset never restarts the ladder.
+2. **Past delivered orders count one for one.** A customer with two delivered orders starts at step 3; with as many as there are steps, they are `not_eligible`. A multi-shop trip counts once.
+3. **Strictly in order, one step per order.** Step N unlocks when step N-1 is delivered. An order that did not use the offer (below the minimum, or a coupon saved more) neither uses nor skips a step.
+4. **Settlement.** Delivered: used forever. Cancelled or payment failed: released, same step. Failed delivery: follows `failedDeliveryPolicy`.
+5. **Expiry** is computed in the database from timestamps. A step's deadline is fixed when it unlocks (`validDays`, never later than the end of the ladder). An expired step is skipped and the next one unlocks from that moment. The ladder ends `ladderValidDays` after sign-up. A step reserved by an order on its way does not expire. Editing the days in Admin affects only steps that unlock later; amounts and minimums apply at once.
+6. **No codes and no stacking.** The quote compares the coupon with the current step and uses whichever takes more off the total. A tie goes to the coupon, so the step is kept. A gift is compared at its private cost (0 when no cost is set).
+7. **Gloceries pays.** Money off goes through `discount_amount` with no promo code. Shop earnings come from item prices minus commission (`snapshot_order_money`), so the offer cannot reduce them. `tests/sql/welcome-ladder.sql` proves it on the full schema.
+8. **Budget.** Reserved and used rewards count; released ones do not. A gift counts only if Admin entered its cost. When the next reward does not fit, it is not given.
 
-- `delivery_settings.welcome_offer`: disabled by default, limit 3, identityMode `phone`, feeScope `delivery_only`, default minimum ₹0 and maximum distance 12 km. Existing fee values are untouched. The existing fee form owns normal delivery and handling charges.
-- `20261203090000_welcome_delivery.sql`: original foundation. `20261203100000_welcome_phone_only.sql`: forward migration switching the policy to verified phones, allowing null device IDs, preserving usage and disabling activation pending rollout review. `20261203110000_welcome_delivery_only.sql` narrows the benefit to delivery alone, retains counters, invalidates earlier quotes, and leaves activation disabled. Previous migration identities/checksums are retained.
-- Checkout quote: server calculates normal fees, waives the actual delivery charge and signs its delivery-only subsidy with the quote. Comparison/MRP prices never enter the subsidy budget. Coupons, rider tips, commission and item pricing retain their normal paths. A naturally free delivery receives no further welcome waiver and does not reserve a reward; normal handling remains payable.
-- `create_checkout_attempt`: atomically checks the phone allowance, config and delivery subsidy budget, creates the order/trip and reserves one reward. Concurrent attempts cannot overspend the last slot. Idempotent retries replay the original checkout. Eligibility changes require a fresh `409 QUOTE_CHANGED` bill review.
-- Phone identity: derived from the authenticated customer's stored phone, normalized to the Indian country code and privately HMACed in PostgreSQL. A request cannot supply another phone or a local counter.
-- History: seeded once from delivered single orders and distinct trips with delivered children; active unpromoted orders provisionally occupy slots. A private paid-delivery ledger counts later nonpromotional deliveries, even while a campaign is paused. Before account deletion, historical usage is captured before order FKs are cleared. Account recreation, logout and reinstall do not reset retained phone history. History deleted before this rollout cannot be reconstructed.
-- Terminal triggers: consume delivered rewards; release cancellations; keep pending payment/partial multi-store reservations until terminal. Support can restore a consumed reward with an audit reason; pending orders must be cancelled through the normal order flow.
-- Admin → Settings → Delivery: phone-only welcome controls, reasons/audit, metrics and history. Optional ₹27 delivery/₹6 handling preparation still fills the existing form for separate review/save. It does not change rider pay.
-- Customer: cached authenticated eligibility, compact “3 free deliveries · Handling applies” cart text, a FREE delivery row and the normal handling row with original comparisons where applicable. Normal paid shopping works when the campaign is disabled or its migration is absent.
+A free-delivery step on an order that already has free delivery is applied with value 0 and is used, so the ladder can move on. Admin warns when a step can never be worth anything because of the free-delivery threshold.
 
-## Activation and deployment
+## Device rule
 
-Code/migrations are prepared and tested locally; no live migration, fee change or offer activation has been performed.
+The app sends `X-Welcome-Device: <random install ID>[.<Android ID>]` on checkout calls and when placing an order. Only HMACs are stored, linked to phone HMACs (`welcome_device_links`). It is a fraud signal, never identity:
 
-Apply the reviewed migrations, deploy the updated backend, then set `WELCOME_DELIVERY_ENABLED=true` and Admin `WELCOME_DELIVERY_ACTIVATION_READY=true` after verifying the phone-only path. Finally enable the offer in Admin with a change reason. The database config must have `identityMode: phone` and `feeScope: delivery_only`; an older device-only schema cannot advertise or grant this new waiver. Keep deployment gates closed until the hosted schema and backend match. No Google credentials or new native modules are required for the phone-only path.
+- Same phone, new device: the ladder continues.
+- A device that used a step for one phone cannot start a ladder for another: `device_used`. Admin can allow one customer, with a reason.
+- Missing or malformed key (old app, storage error): allowed by phone alone, and the reservation is flagged `unverified_device`.
 
-The future device rollout needs its own explicit policy version, real native proof verification, supported history recovery, provider reconciliation and release-device tests. Existing phone usage must be retained when adding device protection.
+**Known limit:** a rooted or modified device can send any key, or none. There is no Play Integrity or App Attest check. The campaign budget is the backstop, so always set one. The extension point for attestation is `welcomeDeviceKey` in `service.ts`: verify a token there before trusting the key.
 
-## API and review notes
+## Where things are
 
-- Authenticated `GET /checkout/welcome-delivery`: no-store, status/remaining/version/identityMode/feeScope; no phone hashes or device keys.
-- Optional legacy `X-Welcome-Device` transport does not affect phone eligibility. No public endpoint mints device sessions.
-- Admin `GET/PATCH/POST /api/welcome-delivery`: existing session guard, 50-row compound cursors, customer/device history filters, audited optimistic updates and consumed-reward corrections. Phone-only rows display “Phone only”.
-- New redemptions and subsidy budgets include actual waived delivery only. Historical subsidy records are preserved unchanged. Original comparison fees never enter the budget. Re-enabling or editing the campaign never resets the lifetime phone allowance.
-- Retained phone hashes/history remain personal data for retention purposes. Phone reassignment and policy retention require operator review.
+- Settings: `delivery_settings.welcome_ladder`, validated by `packages/welcome-delivery/config.cjs` and again by `save_welcome_ladder` (versioned, audited).
+- State: `welcome_ladder` (one row per phone), `welcome_ladder_steps`, `welcome_device_links`, and reservations in `welcome_delivery_redemptions`. RLS on, service role only.
+- Quote: `policy.ts` prices the step inside the signed quote. `create_checkout_attempt` re-checks everything under one row lock and reserves the step in the same transaction as the order, so two devices cannot both use it. A mismatch returns `409 QUOTE_CHANGED`.
+- The reward is copied to `orders.welcome_reward` / `trips.welcome_reward` for receipts, the shop and the rider. For a gift on a multi-shop trip, only the first shop's order carries it.
+- `GET /checkout/welcome-offer`, `POST /checkout/welcome-offer/seen-completion`: signed-in customer. `GET /public/welcome-offer`: steps and amounts only, cached.
+- `GET /checkout/welcome-delivery` answers `inactive` for old app versions. `/app-config` turns off their fixed "3 gifts" card once the rollout switch is on.
+- Admin: Settings → Delivery → Welcome offer (`/api/welcome-delivery`). Customer lookup is a POST, so phone numbers stay out of URLs; the answer is masked.
 
-## Verification
+## Rollout order
+
+1. Apply `20261223120000_welcome_ladder.sql` (creates the offer switched off). This must come **before** the backend deploy: the new backend reads `orders.welcome_reward`. The old backend keeps working on the new schema.
+2. Deploy the backend, Admin, website, partner and rider apps, then the customer app.
+3. Set `WELCOME_DELIVERY_ENABLED=true` on the backend and `WELCOME_DELIVERY_ACTIVATION_READY=true` in Admin.
+4. Make sure shops have the gift items in stock. Set a budget, then turn the offer on in Admin.
+
+To stop it at once, switch it off in Admin. Orders already placed keep their reward.
+
+## Tests
+
+```sh
+node backend/scripts/test-welcome-delivery.mjs   # disposable PostgreSQL: races, expiry, devices, lifecycle
+pnpm --dir backend exec vitest run src/welcome-delivery src/lib/checkoutQuoteService.test.ts
+```
+
+The first command creates and removes its own Unix-socket PostgreSQL 17 cluster. It never reads dotenv or a hosted database. `tests/sql/welcome-ladder.sql` runs in CI on the complete schema.
+
+# History: the first-three-deliveries offer (v1)
+
+## v1 verification
 
 Run from repository root:
 

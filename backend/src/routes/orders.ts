@@ -31,7 +31,7 @@ import { PRODUCT_WITH_VARIANTS_SELECT } from './stores.js';
 import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib/buyItAgain.js';
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
 import { notifySlaCancelled, type SlaCancelled } from '../jobs/orderSla.js';
-import { assertPaymentMethodAvailable } from '../payments/availability.js';
+import { assertNewOrderAllowed } from '../payments/availability.js';
 import { applyCustomerPrices } from '../lib/customerPrice.js';
 import { resolvePreorder } from '../lib/preorders.js';
 
@@ -76,9 +76,9 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
     const tip = parseTip(req.body);
     const identity = checkoutAttemptIdentity(req.body, 'order');
     // Independent reads run together; each step only waits on what it needs.
-    // Admin checkout settings (migration 117) with the env as hard kill. A
+    // The checkout switch and payment methods (admin flags, env as hard kill). A
     // replayed attempt is answered even if the method has since been closed.
-    const methodOpen = Promise.resolve(assertPaymentMethodAvailable(body.payment_method ?? 'cod'));
+    const methodOpen = Promise.resolve(assertNewOrderAllowed(body.payment_method ?? 'cod'));
     methodOpen.catch(() => {}); // rethrown below unless this is a replay
     const previous = await findCheckoutAttempt(req.user!.id, identity.id, identity.fingerprint);
     if (previous) { res.status(200).json(previous.result); return; }
@@ -121,7 +121,7 @@ ordersRouter.post('/', requireAuth, requireRole('customer'), async (req: AuthedR
       p_payment_method: body.payment_method ?? 'cod',
       p_handling_fee: handlingFee,
       p_tip_amount: quote.bill.tipAmount,
-      ...(quote.welcomeReservation ? { p_welcome: quote.welcomeReservation } : {}),
+      ...(quote.welcomeReservation ? { p_welcome: quote.welcomeReservation, p_welcome_device: device } : {}),
       ...(preorder ? { p_deliver_from: preorder.deliver_from, p_deliver_until: preorder.deliver_until } : {}),
     });
     if (rpcErr) throw checkoutTransactionError(rpcErr.code);

@@ -18,6 +18,7 @@ import { runCustomerNotifications } from '../notifications/worker.js';
 import { runStoreNoResponse } from '../jobs/storeNoResponse.js';
 import { runOrderSla } from '../jobs/orderSla.js';
 import { runStuckStateAlerts } from '../jobs/stuckStateAlerts.js';
+import { pruneCustomerEvents } from '../routes/customerEvents.js';
 import { runCartReminders } from '../jobs/cartReminders.js';
 export const jobs: Jobs = {
   paymentReconciliation: runPaymentReconciliation,
@@ -49,6 +50,7 @@ export const queues = {
   orderRefunds: async () => { if (paymentsConfigured) await runOrderRefunds(); },
   deliveryCodes: pruneDeliveryCodes,
   authBudgets: pruneAuthBudgets,
+  customerEvents: pruneCustomerEvents,
   merchantOrderNotifications: runMerchantOrderNotifications,
   merchantOrderReceipts: runMerchantOrderReceipts,
   // "Pack it" alerts for accepted scheduled orders (migration 20261208140000).
@@ -85,5 +87,6 @@ export const queueEveryMs: Record<string, number> & Record<keyof typeof queues, 
   // Deleting rows that expired a day or more ago; files no longer used.
   deliveryCodes: 10 * minute,
   authBudgets: 10 * minute,
+  customerEvents: 60 * minute,
   mediaCleanup: 10 * minute,
 };

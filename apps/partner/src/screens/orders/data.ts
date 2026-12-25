@@ -4,6 +4,7 @@
 // Queue pages are bounded. Customer lifetime order counts cannot be inferred
 // from this data and are deliberately not displayed in order details.
 
+import { round2 } from '../../../../../packages/shared/money/index.js';
 import type { ApiOrder } from '../../api/orders';
 
 // Chilled / room temperature the customer chose (order_items.serving).
@@ -42,6 +43,9 @@ export interface PartnerOrder {
   orderNumber: string;
   customerName: string;
   items: OrderLineItem[];
+  // Free gift from Gloceries to pack with the order. Not a shop item: never
+  // part of the total, the payout or out-of-stock marking.
+  giftItem?: string;
   total: number;
   // Real orders.item_total/commission_amount (api/orders.ts's ApiOrder,
   // backend's own COMMISSION_RATE) — netPayout = itemTotal - commissionAmount,
@@ -107,10 +111,6 @@ export interface PartnerOrder {
 // through ../../store/useStoreProfileStore.ts, not this constant directly.
 export type { StoreProfile } from '../store-settings/data';
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const minutes = Math.floor(diffMs / 60_000);
@@ -155,6 +155,7 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
         ? item.product_image_at_order ?? null
         : item.product_image_at_order ?? item.products?.image_url ?? null,
     })),
+    giftItem: order.welcome_reward?.type === 'gift' ? order.welcome_reward.giftItem ?? 'Gift' : undefined,
     total: order.total,
     itemTotal: order.item_total,
     commissionAmount: order.commission_amount,

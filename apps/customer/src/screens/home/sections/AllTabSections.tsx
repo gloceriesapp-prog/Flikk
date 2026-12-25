@@ -13,7 +13,9 @@ import { DealsForYouSection } from '../deals/DealsForYouSection';
 import { EverydayEssentialsSection } from '../everyday-essentials/EverydayEssentialsSection';
 import { useEverydayEssentials } from '../everyday-essentials/useEverydayEssentials';
 import { usePopularProducts } from '../trending/useTrendingThisWeek';
-import { useCopyImage, useCopyText } from '../../../api/appConfig';
+import { useCopyImage, useCopyText, useAppConfig } from '../../../api/appConfig';
+import { readWaveBanner } from '../../../../../../packages/home-content/waveBanner.js';
+import { WaveBanner } from '../wave-banner/WaveBanner';
 import { assignHomeRows } from './distinctRows';
 import { resolveAllTabSections } from './allTabLayout';
 import { useHomePicks } from './useHomePicks';
@@ -38,10 +40,10 @@ import { HomeCategoryButton, HomeProductCollectionButton } from '../components/H
 import { HomeSectionBanner } from '../components/HomeSectionBanner';
 import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
-import { WelcomeGiftsSection } from '../welcome-gifts/WelcomeGiftsSection';
+import { HomeTopPanel } from '../festive-panel/HomeTopPanel';
 import { CategoryCardRow } from '../category-cards/CategoryCardRow';
 import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
-import { AreaBestsellersSection } from '../area-bestsellers/AreaBestsellersSection';
+import { TodayGridSection } from '../today-grid/TodayGridSection';
 import { BuyAgainSection } from '../buy-again/BuyAgainSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 import { useNavigation } from '@react-navigation/native';
@@ -193,7 +195,9 @@ const HomeSection = memo(function HomeSection({
       </DesignedProductBand>
     </SectionHeadingScope>;
   }
-  const node = renderSection(ctx, copy, config);
+  // Rows share products: when the ones above took them all, draw no frame or button.
+  const emptyRow = ctx.rows[sectionKey as ProductRowKey]?.length === 0;
+  const node = emptyRow ? null : renderSection(ctx, copy, config);
   const collectionLabel = !config.sourceCategoryId && COLLECTION_LABELS[sectionKey];
   if (!node) {
     // Section rendered nothing. If its own feed is still loading, hold a
@@ -251,6 +255,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   const { data: sectionConfig } = useHomeSections();
   const picks = picksQuery.data ?? EMPTY_PICKS;
   const t = useCopyText();
+  const { copy: appCopy } = useAppConfig();
+  const waveBanner = useMemo(() => readWaveBanner(appCopy), [appCopy]);
   const welcomeImage = useCopyImage('home.welcome.imageUrl', WELCOME_ARTWORK_URI);
 
   // The header's category row replaces the Quick categories grid on Home.
@@ -322,8 +328,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   // doesn't change a given section's inputs reuses its element (React skips the
   // subtree and never re-runs that section's registry renderer).
   return useMemo(() => {
-    // The welcome gift journey replaces the bento grid on All.
-    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <WelcomeGiftsSection /> }];
+    // The welcome gift journey leads; the sliding grid follows the category cards.
+    const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <HomeTopPanel /> }];
     const recommendation = sections.find(section => section.key === RECOMMENDED_SECTION_KEY);
     // Empty/disabled shelves leave no heading or blank gap. Preserve the
     // founder's selected order and use the normal live product-card pipeline.
@@ -337,8 +343,7 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     items.push(
       // Category cards always follow the curated recommendations.
       { key: 'category-cards', node: <CategoryCardRow /> },
-      // Admin's "Bestsellers in your area" tabs, right under the Today grid.
-      { key: 'area-bestsellers', node: <AreaBestsellersSection /> },
+      { key: 'today-grid', node: <TodayGridSection /> },
       // Returning signed-in customers see repeat buys; hidden when empty/guest.
       { key: 'buy-again', node: <BuyAgainSection /> });
     if (welcomeOn) items.push({
@@ -383,6 +388,9 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     // that grid on Home, under the category cards.
     const dealsAfter = items.findIndex(item => item.key === 'category-sections');
     items.splice(dealsAfter >= 0 ? dealsAfter + 1 : items.findIndex(item => item.key === 'category-cards') + 1, 0, { key: 'deals-showcase', node: <DealsShowcaseSection /> });
+    // Admin picks the block the wave banner follows; a missing one means the top.
+    if (waveBanner.enabled) items.splice(Math.max(0, items.findIndex(item => item.key === waveBanner.placement)) + 1, 0,
+      { key: 'wave-banner', node: <WaveBanner banner={waveBanner} /> });
     return items;
-  }, [sections, ctx, picks, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage]);
+  }, [sections, ctx, picks, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage, waveBanner]);
 }

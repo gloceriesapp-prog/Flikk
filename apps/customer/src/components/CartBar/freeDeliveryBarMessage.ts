@@ -3,7 +3,7 @@ import { translateUI } from '../../features/language/translate';
 
 /**
  * Formats the secondary nudge pill shown above the floating CartBar when no
- * higher-priority welcome delivery offer is active.
+ * higher-priority welcome offer is active.
  */
 export function freeDeliveryBarMessage(
   subtotal: number,

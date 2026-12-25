@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { cartPreviewItems } from './cartPreviewItems';
-import { useWelcomeDelivery, welcomeDeliveryMessage } from '../../features/welcome-delivery/useWelcomeDelivery';
+import { useWelcomeOffer } from '../../features/welcome-offer/useWelcomeOffer';
+import { cartBarWelcomeMessage } from '../../features/welcome-offer/messages';
 import { useDeliverySettings } from '../../api/deliverySettings';
 import { freeDeliveryBarMessage } from './freeDeliveryBarMessage';
 import { useWindowDimensions } from 'react-native';
@@ -22,7 +23,7 @@ interface Props {
 /** One cart preview across browse pages and product pickers, on both platforms. */
 export function CartBar({ onBeforeNavigate }: Props) {
   const { width } = useWindowDimensions();
-  const welcome = useWelcomeDelivery();
+  const welcome = useWelcomeOffer();
   const { data: deliverySettings } = useDeliverySettings();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const totalQuantity = useCartStore(selectCartTotalQuantity);
@@ -48,7 +49,7 @@ export function CartBar({ onBeforeNavigate }: Props) {
     if (accessToken) void queryClient.prefetchQuery({ queryKey: ['addresses', customerId], queryFn: fetchAddresses });
     navigation.navigate('Cart');
   };
-  const offerMessage = welcomeDeliveryMessage(welcome.data) ?? freeDeliveryBarMessage(subtotal, deliverySettings);
+  const offerMessage = cartBarWelcomeMessage(welcome.data, subtotal) ?? freeDeliveryBarMessage(subtotal, deliverySettings);
   return <CartBarCard width={width - BOTTOM_NAV_HORIZONTAL_INSET * 2} quantity={totalQuantity} previewItems={previewItems}
     welcomeMessage={offerMessage} onPress={openCart} />;
 }

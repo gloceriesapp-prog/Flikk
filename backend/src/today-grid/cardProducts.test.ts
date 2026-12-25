@@ -31,3 +31,12 @@ it('only hydrates visible page picks from the eligible nearby inventory', () => 
   expect(cardPageProductIds(item, live, user)).toEqual(['a', 'e', 'b']);
   expect(cardPageProductIds({ ...item, page: { ...page, enabled: false } }, live, user)).toEqual(['a']);
 });
+
+it('gives a tab card the in-stock products of that tab, so it is never an empty box', () => {
+  const tabLive = { ...live, products: [p('veg', { category: 'Fruits & Vegetables' }), p('chips'), p('am', { morning_slot: true })] };
+  const tab = (id: 'fresh' | 'preorder', categories: string[] = []) =>
+    cardProductIds({ ...DEFAULT_ITEMS['fruits-vegetables'], categories, target: { type: 'tab', id } }, tabLive, user);
+  expect(tab('fresh')).toEqual(['veg']);
+  expect(tab('fresh', ['Chips & Namkeen'])).toEqual(['chips', 'am']);
+  expect(tab('preorder')).toEqual(['am']);
+});

@@ -199,6 +199,173 @@ try {
  sql(deliveryAttempt(71,uuid(63),11).replace("'version',4", "'version',5"));
  sql(check(`(SELECT snapshot->>'handlingFee'='11' AND waived=27 FROM welcome_delivery_redemptions WHERE attempt_id='${uuid(3071)}')`,'Conditional handling was waived or not stored'));
  console.log('PASS: all policy migrations, phone-only first-three delivery waivers, handling always charged, same-phone concurrency/retries, fourth paid checkout, Admin fee/allowance changes, lifecycle/history and permissions.');
+ // ── Welcome Ladder (20261223120000): ordered one-time steps ────────────────
+ sql(`ALTER TABLE users ADD COLUMN created_at timestamptz NOT NULL DEFAULT now(); ALTER TABLE orders ADD COLUMN placed_at timestamptz NOT NULL DEFAULT now();`);
+ sql(readFileSync(new URL('../migrations/20261223120000_welcome_ladder.sql',import.meta.url),'utf8'));
+ // The starting offer has three steps; these cases also cover an Admin-added gift.
+ sql(`UPDATE delivery_settings SET welcome_ladder=jsonb_set(welcome_ladder,'{slots}',(welcome_ladder->'slots')||'[{"step":4,"type":"gift","amount":null,"giftItem":"Cloth bag","minCart":299,"validDays":14}]'::jsonb);`);
+ sql(check(`(SELECT NOT (welcome_ladder->>'enabled')::boolean FROM delivery_settings)`,'Ladder migration activated the offer'));
+ sql(check(`(SELECT count(*) FROM welcome_delivery_redemptions WHERE step IS NULL)>0 AND (SELECT welcome_offer IS NOT NULL FROM delivery_settings)`,'v1 rows or settings lost'));
+ // A v1 backend still reserves its own waiver during the rollout.
+ sql(`INSERT INTO users VALUES('${uuid(64)}','+919700000064','customer');`);
+ sql(deliveryAttempt(72,uuid(64),11).replace("'version',4","'version',5"));
+
+ const ladderPhones=[]; let ladderUsers=100,ladderAttempts=5000,ladderSpent=0;
+ const person=(phone,created='now()')=>{const id=uuid(++ladderUsers);ladderPhones.push(phone);sql(`INSERT INTO users VALUES('${id}','+91${phone}','customer',${created});`);return id;};
+ const key=n=>`${uuid(n).replace('-4000-','-4abc-')}`;
+ const value=(expression)=>run('psql',[...args,'-At','-c',`SELECT ${expression}`]).trim();
+ const status=(c,device=null)=>JSON.parse(value(`welcome_ladder_status('${c}',${device?`'${device}'`:'NULL'})`));
+ const expect=(actual,wanted,message)=>{if(JSON.stringify(actual)!==JSON.stringify(wanted))throw new Error(`${message}: got ${JSON.stringify(actual)}, wanted ${JSON.stringify(wanted)}`);};
+ const version=()=>Number(value(`welcome_ladder->>'version' FROM delivery_settings`));
+ const REWARDS={1:['flat_off',50,199],2:['flat_off',30,249],3:['free_delivery',27,249],4:['gift',0,299]};
+ // The checkout the backend would send for a step. overrides replace p_args keys.
+ const reserve=(c,step,{device=null,kind='order',welcome={},overrides={},id=++ladderAttempts}={})=>{
+  const [type,amount,min]=REWARDS[step];
+  const body={p_item_total:min,p_delivery_fee:type==='free_delivery'?0:27,p_handling_fee:type==='free_delivery'?11:9,p_total:min,p_promo_code_id:null,
+   p_discount_amount:type==='flat_off'?amount:0,p_welcome:{step,type,value:amount,version:version(),...welcome},p_welcome_device:device,...overrides};
+  return {id:uuid(id),statement:`SELECT create_checkout_attempt('${c}','${uuid(id)}','ladder','${kind}','${JSON.stringify(body)}'::jsonb);`};
+ };
+ const buy=(...input)=>{const r=reserve(...input);sql(r.statement);return r.id;};
+ const refuse=(...input)=>{try{sql(reserve(...input).statement);}catch(error){if(error.stderr?.toString().includes('Welcome offer changed'))return;throw error;}throw new Error('Expected the welcome reward to be refused');};
+ const finish=(attemptId,state)=>sql(`UPDATE orders SET status='${state}' WHERE id=(SELECT target_id FROM welcome_delivery_redemptions WHERE attempt_id='${attemptId}');`);
+ const states=c=>status(c).steps.map(s=>s.state).join();
+
+ const early=person('9800000000');
+ expect([status(early).status,value(`count(*) FROM welcome_ladder`)],['inactive','0'],'A switched-off offer started a ladder');
+ refuse(early,1);
+ sql(`SELECT save_welcome_ladder('test-admin','Switch on for the test',1,(SELECT welcome_ladder||'{"enabled":true}'::jsonb FROM delivery_settings));`);
+
+ // Order, minimums, tampering.
+ const a=person('9800000001'),phoneA=key(9001);
+ expect([status(a,phoneA).status,status(a).current.step,states(a)],['active',1,'current,locked,locked,locked'],'New customer did not start at step 1');
+ expect(Math.round((Date.parse(status(a).current.expiresAt)-Date.now())/86400000),14,'Step window is not 14 days');
+ refuse(a,2);refuse(a,1,{overrides:{p_item_total:198.99}});refuse(a,1,{overrides:{p_discount_amount:60},welcome:{value:60}});
+ refuse(a,1,{overrides:{p_promo_code_id:uuid(1)}});refuse(a,1,{welcome:{version:1}});refuse(a,1,{welcome:{type:'gift'}});refuse(a,1,{welcome:{value:null}});
+ // Two devices race for the same step: exactly one order gets it.
+ const twice=await Promise.allSettled([reserve(a,1,{device:phoneA}),reserve(a,1,{device:key(9002)})].map(r=>asyncRun('psql',[...args,'-c',r.statement])));
+ if(twice.every(r=>r.status==='rejected'))throw twice[0].reason; expect(twice.filter(r=>r.status==='fulfilled').length,1,'Two devices used the same step');
+ const first=value(`attempt_id FROM welcome_delivery_redemptions WHERE step=1 AND state='reserved'`);
+ expect([status(a).status,status(a).current.reserved,status(a).current.step],['active',true,1],'Reserved step is not shown as in use');
+ refuse(a,1);refuse(a,2);
+ // Replaying the winning checkout neither fails nor reserves again.
+ sql(`SELECT create_checkout_attempt('${a}','${first}','ladder','order','{"p_welcome":{"step":1}}'::jsonb);`);
+ expect(value(`count(*) FROM welcome_delivery_redemptions WHERE step=1`),'1','Replay reserved twice');
+ expect(value(`welcome_reward->>'amount' FROM orders WHERE id=(SELECT target_id FROM welcome_delivery_redemptions WHERE attempt_id='${first}')`),'50','Order does not show its reward');
+ // Cancelled: the same step comes back with its original expiry.
+ const window=status(a).current.expiresAt; finish(first,'cancelled');
+ expect([status(a).current.step,status(a).current.reserved,status(a).current.expiresAt],[1,false,window],'Cancellation did not release the step');
+ finish(buy(a,1,{device:phoneA}),'delivered');
+ expect([states(a),status(a).current.step],['done,current,locked,locked',2],'Delivery did not unlock step 2');
+ refuse(a,1);
+ // Same phone, new device: continues. Account deleted and recreated: continues.
+ expect(status(a,key(9003)).current.step,2,'New device restarted or blocked the ladder');
+ sql(`DELETE FROM users WHERE id='${a}';`); const a2=person('9800000001');
+ expect([status(a2).status,status(a2).current.step],['active',2],'Recreated account restarted the ladder');
+
+ // Device rule: another phone cannot start on a device that used a step.
+ const b=person('9800000002');
+ expect(status(b,phoneA).status,'device_used','Used device started a second ladder');
+ refuse(b,1,{device:phoneA});
+ expect(status(b,key(9004)).status,'active','Block followed the phone to a clean device');
+ // Reinstall: new install ID, same Android ID.
+ const android='abcdef0123456789',c=person('9800000003'),d=person('9800000004');
+ finish(buy(c,1,{device:`${key(9010)}.${android}`}),'delivered');
+ expect(status(d,`${key(9011)}.${android}`).status,'device_used','Reinstall bypassed the device rule');
+ expect(status(d,`${key(9011)}.9774d56d682e549c`).status,'active','Shared buggy Android ID blocked a customer');
+ sql(`SELECT allow_welcome_device('test-admin','Family shares this phone','${d}');`);
+ expect(status(d,`${key(9011)}.${android}`).status,'active','Support override ignored');
+ // Already on the ladder: moving to a used device does not stop it.
+ expect(status(c,phoneA).status,'active','Existing ladder was blocked by a device');
+ sql(`UPDATE delivery_settings SET welcome_ladder=jsonb_set(welcome_ladder,'{deviceRule}','false');`);
+ expect(status(b,phoneA).status,'active','Device rule cannot be switched off');
+ sql(`UPDATE delivery_settings SET welcome_ladder=jsonb_set(welcome_ladder,'{deviceRule}','true');`);
+ // Two phones race on one device: only one may start.
+ const e=person('9800000005'),f=person('9800000006'),shared=key(9020);
+ const deviceRace=await Promise.allSettled([e,f].map(p=>asyncRun('psql',[...args,'-c',reserve(p,1,{device:shared}).statement])));
+ expect(deviceRace.filter(r=>r.status==='fulfilled').length,1,'Two phones started on one device');
+ // Missing or invalid device key: allowed by phone, flagged.
+ const g=person('9800000007'); const flagged=buy(g,1,{device:'not-a-device-key'});
+ expect(value(`unverified_device FROM welcome_delivery_redemptions WHERE attempt_id='${flagged}'`),'t','Unverified device was not flagged');
+ expect(value(`count(*) FROM welcome_device_links WHERE device_hash LIKE '%${key(9001)}%' OR device_hash=lower('${android}')`),'0','Raw device ID stored');
+
+ // Whole ladder, completion once, hidden for good.
+ finish(buy(a2,2),'delivered'); finish(buy(a2,3),'delivered');
+ refuse(a2,4,{overrides:{p_item_total:298}});
+ // Gift on a two-shop trip: the trip shows it, one shop packs it, one settle.
+ const giftTrip=buy(a2,4,{kind:'trip'}),tripId=value(`target_id FROM welcome_delivery_redemptions WHERE attempt_id='${giftTrip}'`);
+ expect(value(`welcome_reward->>'giftItem' FROM trips WHERE id='${tripId}'`),'Cloth bag','Trip does not show the gift');
+ sql(`INSERT INTO orders(customer_id,trip_id) VALUES('${a2}','${tripId}'),('${a2}','${tripId}'); UPDATE orders SET status='delivered' WHERE id=(SELECT id FROM orders WHERE trip_id='${tripId}' LIMIT 1);`);
+ expect(status(a2).status,'active','Partial trip finished the ladder');
+ sql(`UPDATE orders SET status='delivered' WHERE trip_id='${tripId}';`);
+ expect([status(a2).status,status(a2).showCompletion,status(a2).current],['completed',true,null],'Last delivery did not complete the ladder');
+ sql(`SELECT mark_welcome_completion_seen('${a2}');`);
+ expect([status(a2).status,status(a2).showCompletion],['completed',false],'Completion shown twice');
+ refuse(a2,4);
+ // Support restores one used step: it alone reopens.
+ const restore=(attemptId)=>sql(`SELECT correct_welcome_delivery('test-admin','Order arrived damaged',(SELECT id FROM welcome_delivery_redemptions WHERE attempt_id='${attemptId}'));`);
+ restore(giftTrip);
+ expect([status(a2).status,states(a2),status(a2).showCompletion],['active','done,done,done,current',false],'Restored step is not usable');
+ finish(buy(a2,4),'delivered'); expect(status(a2).showCompletion,false,'Completion shown again after a restore');
+
+ // Expiry comes from timestamps: skipped, next unlocks at that moment, never back.
+ const h=person('9800000008'); status(h);
+ sql(`UPDATE welcome_ladder_steps SET unlocked_at=now()-interval '15 days',expires_at=now()-interval '1 day' WHERE mobile_hash=welcome_mobile_hash('${h}');`);
+ expect([states(h),Math.round((Date.parse(status(h).current.expiresAt)-Date.now())/86400000)],['expired,current,locked,locked',13],'Expired step was not skipped');
+ refuse(h,1);
+ // Boundary: a step ending this instant is over; one second left is not.
+ const setEnd=(p,end)=>sql(`UPDATE welcome_ladder_steps SET expires_at=${end} WHERE mobile_hash=welcome_mobile_hash('${p}') AND consumed_at IS NULL AND expired_at IS NULL;`);
+ setEnd(h,`now()+interval '30 seconds'`); expect(status(h).current.step,2,'Step expired early'); setEnd(h,'now()'); expect(status(h).current.step,3,'Step outlived its expiry');
+ // An order placed in time keeps its step even if the window ends on the way.
+ const late=buy(h,3); setEnd(h,`now()-interval '1 minute'`); expect(status(h).current.reserved,true,'Reserved step expired mid-delivery');
+ finish(late,'cancelled'); expect(states(h),'expired,expired,expired,current','Released step outlived its expiry');
+ setEnd(h,'now()'); expect([status(h).status,status(h).showCompletion],['expired',false],'Ladder did not end after its last step expired');
+ // Whole-ladder limit counts from sign-up.
+ expect(status(person('9800000009',`now()-interval '61 days'`)).status,'expired','Ladder outlived 60 days from sign-up');
+ const i=person('9800000010',`now()-interval '55 days'`);
+ expect(Math.round((Date.parse(status(i).current.expiresAt)-Date.now())/86400000),5,'Step window runs past the ladder');
+
+ // Existing customers: delivered orders are used steps.
+ const old=person('9800000011'); sql(`INSERT INTO orders(customer_id,status) SELECT '${old}','delivered' FROM generate_series(1,4);`);
+ expect([status(old).status,status(old).showCompletion],['not_eligible',false],'Existing customer was offered the ladder'); refuse(old,1);
+ const one=person('9800000012'); sql(`INSERT INTO orders(customer_id,status) VALUES('${one}','delivered');`);
+ expect(states(one),'done,current,locked,locked','One past order did not use one step');
+ // An ordinary order (below the minimum) neither uses nor skips a step.
+ const j=person('9800000013'); status(j); sql(`INSERT INTO orders(id,customer_id) VALUES('${uuid(9500)}','${j}'); UPDATE orders SET status='delivered' WHERE id='${uuid(9500)}';`);
+ expect(status(j).current.step,1,'An order without the offer changed the step');
+
+ // Failed delivery follows the setting saved on the order.
+ finish(buy(j,1),'failed'); expect(status(j).current.step,2,'Failed delivery ignored "consume"');
+ sql(`UPDATE delivery_settings SET welcome_ladder=jsonb_set(welcome_ladder,'{failedDeliveryPolicy}','"restore"');`);
+ finish(buy(j,2),'failed'); expect([status(j).current.step,status(j).current.reserved],[2,false],'Failed delivery ignored "restore"');
+
+ // Budget cap: a reward that does not fit is refused, a spent budget stops the offer.
+ ladderSpent=Number(value(`welcome_ladder_spent()`));
+ const budget=n=>sql(`UPDATE delivery_settings SET welcome_ladder=jsonb_set(welcome_ladder,'{budget}','${n}');`);
+ budget(ladderSpent+29.99); refuse(j,2); budget(ladderSpent); expect(status(j).status,'inactive','Spent budget did not stop the offer');
+ budget(ladderSpent+30); buy(j,2); expect(status(person('9800000014')).status,'inactive','Offer continued past its budget'); budget('null');
+ // Dates.
+ const dates=(start,end)=>sql(`UPDATE delivery_settings SET welcome_ladder=welcome_ladder||jsonb_build_object('startsAt',${start},'endsAt',${end});`);
+ dates(`now()+interval '1 day'`,'null'); expect(status(g).status,'inactive','Offer ran before its start'); dates('null',`now()-interval '1 second'`); expect(status(g).status,'inactive','Offer ran after its end'); dates('null','null');
+
+ // Admin edits: versioned, audited, conflict-checked, and never reset usage.
+ const used=states(c);
+ sql(`SELECT save_welcome_ladder('test-admin','Raise the second reward',${version()},(SELECT jsonb_set(welcome_ladder,'{slots,1,amount}','40') FROM delivery_settings));`);
+ expect([states(c),status(c).current.amount],[used,40],'Saving settings reset progress or kept the old amount');
+ for(const [bad,code] of [[`${version()-1},(SELECT welcome_ladder FROM delivery_settings)`,'reload'],[`${version()},(SELECT jsonb_set(welcome_ladder,'{slots}','[]') FROM delivery_settings)`,'Invalid'],[`${version()},(SELECT jsonb_set(welcome_ladder,'{slots,0,amount}','500') FROM delivery_settings)`,'Invalid']]){
+  let message='';try{sql(`SELECT save_welcome_ladder('test-admin','Should be refused',${bad});`);}catch(error){message=error.stderr.toString();} if(!message.includes(code))throw new Error('Bad settings were saved: '+message);}
+ expect(value(`count(*) FROM welcome_delivery_audit WHERE action='ladder_configuration'`),'2','Settings changes were not audited');
+ // Removing the last step closes ladders that were waiting on it.
+ const report=JSON.parse(value('welcome_ladder_report()'));
+ expect([report.steps.map(s=>s.step),report.deviceBlocked>=2,report.unverifiedOrders>=1,report.sharedDevices.some(s=>s.kind==='android'&&s.phones===2),report.newCustomers>0],[[1,2,3,4],true,true,true,true],'Report is incomplete');
+ const lookup=JSON.parse(value(`welcome_ladder_lookup('${a2}')`));
+ expect([lookup.steps.length,lookup.devices.length>0,lookup.history.length>=5],[4,true,true],'Lookup is incomplete');
+ const leaked=JSON.stringify([report,lookup]); if(ladderPhones.some(p=>leaked.includes(p))||leaked.includes(value(`welcome_mobile_hash('${a2}')`)))throw new Error('Admin report leaked a phone');
+ expect(JSON.parse(value('welcome_ladder_public()')).steps.map(s=>s.type),['flat_off','flat_off','free_delivery','gift'],'Public steps are wrong');
+ for(const table of ['welcome_ladder','welcome_ladder_steps','welcome_device_links'])
+  sql(check(`(SELECT relrowsecurity FROM pg_class WHERE relname='${table}') AND NOT has_table_privilege('authenticated','${table}','SELECT') AND NOT has_table_privilege('anon','${table}','SELECT')`,`${table} is readable by clients`));
+ for(const fn of ['welcome_ladder_status(uuid,text)','create_checkout_attempt(uuid,uuid,text,text,jsonb)','allow_welcome_device(text,text,uuid)','welcome_ladder_lookup(uuid)','welcome_ladder_advance(text,jsonb)'])
+  sql(check(`NOT has_function_privilege('authenticated','${fn}','EXECUTE') AND NOT has_function_privilege('anon','${fn}','EXECUTE')`,`${fn} is callable by clients`));
+ console.log('PASS: Welcome Ladder order, races, release, expiry, history, devices, completion, budget, admin changes and permissions.');
 
 } catch(error) { console.error(error.stderr?.toString() || error.message);process.exitCode=1; }
 finally { if(started) {try {run('pg_ctl',['-D',data,'-m','fast','-w','stop']);rmSync(work,{recursive:true,force:true});}catch{console.error('Could not stop disposable PostgreSQL at '+work);process.exitCode=1;}} else rmSync(work,{recursive:true,force:true}); }
