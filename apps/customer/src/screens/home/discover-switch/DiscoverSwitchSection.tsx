@@ -53,7 +53,7 @@ export function DiscoverSwitchSection({ bestsellers }: { bestsellers: Product[] 
         })}
       </View>
       <Animated.View key={active.id} entering={FadeInRight.duration(260)} style={styles.rail}>
-        <ProductSection products={preview} layout="horizontal" showDiscountBadge cardScale={0.9} />
+        <ProductSection products={preview} layout="horizontal" showDiscountBadge cardScale={0.95} />
       </Animated.View>
       <HomeProductCollectionButton label={translateUI('ui.bc9f6e64fddd13f2', { value1: active.label }, 'See all {value1}')}
         title={active.label} products={active.products} preview={preview} />
