@@ -13,7 +13,7 @@ import { useEverydayEssentials } from '../everyday-essentials/useEverydayEssenti
 import { ProductSection } from '../products/ProductSection';
 import type { Product } from '../products/types';
 
-const PREVIEW = 10, PADDING = 4, MAX_WIDTH = 320, INK = '#101C10', MUTED = '#5F6672';
+const PREVIEW = 10, PADDING = 4, MAX_WIDTH = 276, INK = '#101C10', MUTED = '#5F6672';
 
 type TabId = 'bestsellers' | 'new';
 
@@ -45,7 +45,7 @@ export function DiscoverSwitchSection({ bestsellers }: { bestsellers: Product[] 
             <Pressable key={id} testID={`discover-tab-${id}`} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label}
               style={styles.tab} onPress={() => { setPicked(id); position.set(withSpring(i * step, { damping: 18, stiffness: 220, mass: 0.7 })); }}>
               <Animated.View key={selected ? 'on' : 'off'} entering={selected ? ZoomIn.springify().damping(12) : undefined}>
-                <Icon size={20} color={selected ? actionColors.fill : MUTED} />
+                <Icon size={17} color={selected ? actionColors.fill : MUTED} />
               </Animated.View>
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, selected && styles.selected]}>{label}</Text>
             </Pressable>
@@ -53,7 +53,7 @@ export function DiscoverSwitchSection({ bestsellers }: { bestsellers: Product[] 
         })}
       </View>
       <Animated.View key={active.id} entering={FadeInRight.duration(260)} style={styles.rail}>
-        <ProductSection products={preview} layout="horizontal" showDiscountBadge />
+        <ProductSection products={preview} layout="horizontal" showDiscountBadge cardScale={0.9} />
       </Animated.View>
       <HomeProductCollectionButton label={translateUI('ui.bc9f6e64fddd13f2', { value1: active.label }, 'See all {value1}')}
         title={active.label} products={active.products} preview={preview} />
@@ -66,8 +66,8 @@ const styles = StyleSheet.create({
   track: { alignSelf: 'center', flexDirection: 'row', padding: PADDING, borderRadius: 999, backgroundColor: '#F0F1F4', marginBottom: 16 },
   highlight: { position: 'absolute', top: PADDING, bottom: PADDING, left: PADDING, borderRadius: 999, backgroundColor: '#FFFFFF', elevation: 3, shadowColor: INK, shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
   // Above the highlight, which has its own elevation on Android.
-  tab: { flex: 1, height: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, elevation: 4 },
-  label: { fontFamily: APP_FONT.semibold, fontSize: 15, color: MUTED },
-  selected: { fontFamily: APP_FONT.extrabold, color: INK },
+  tab: { flex: 1, height: 35, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, elevation: 4 },
+  label: { fontFamily: APP_FONT.semibold, fontSize: 13.5, color: MUTED },
+  selected: { color: INK },
   rail: { marginBottom: 4 },
 });

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useAppConfig } from '../../../api/appConfig';
 import { useCategorySections } from '../../../components/CategorySections/useCategorySections';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { translateUI, useLanguageRender } from '../../../features/language/translate';
 import { APP_FONT } from '../../../theme/fonts';
 import { readSpotlightCards } from '../../../../../../packages/home-content/spotlightCards.js';
 import { categoryCardSize } from './categoryCardLayout';
@@ -17,10 +18,15 @@ export function CategoryCardRow() {
   const { copy } = useAppConfig();
   const { data } = useCategorySections();
   const { open, canOpen } = useOpenTarget();
+  useLanguageRender();
   const target = (item: CategoryCardItem) => ({ targetType: item.targetType, targetId: item.targetId, targetParentId: item.targetParentId, label: item.targetLabel || item.name });
   // A card whose tab or product list has nothing to open is not shown.
   const items = useMemo(() => resolveSpotlightCardItems(copy, data).filter((item) => canOpen(target(item))), [copy, data, canOpen]);
-  const heading = useMemo(() => readSpotlightCards(copy).heading, [copy]);
+  const saved = useMemo(() => readSpotlightCards(copy), [copy]);
+  // Admin's heading wins. Live categories are never called brands.
+  const heading = saved.heading || (saved.configured && items.some(item => item.logoUrl)
+    ? translateUI('home.brands.title', undefined, 'Brands in focus')
+    : translateUI('home.shopByCategory.title', undefined, 'Shop by category'));
 
   const handlePress = useCallback((item: CategoryCardItem) => open(target(item)), [open]);
 
@@ -28,7 +34,7 @@ export function CategoryCardRow() {
 
   return (
     <View testID="home-category-cards" className="bg-white" style={styles.root}>
-      {heading ? <Text accessibilityRole="header" style={styles.heading}>{heading}</Text> : null}
+      <Text accessibilityRole="header" style={styles.heading}>{heading}</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -50,5 +56,5 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
   },
-  heading: { textAlign: 'center', fontFamily: APP_FONT.extrabold, fontSize: 19, lineHeight: 24, color: '#101C10', paddingHorizontal: 16, marginBottom: 12 },
+  heading: { fontFamily: APP_FONT.semibold, fontSize: 17, lineHeight: 22, color: '#101C10', paddingHorizontal: 16, marginBottom: 12 },
 });

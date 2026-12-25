@@ -10,6 +10,8 @@ export interface SpotlightCard {
   bgTo: string;
   textTheme: SpotlightTextTheme;
   imageFit: SpotlightImageFit;
+  /** Brand logo shown in the card's top tab; the title is used without one. */
+  logoUrl?: string;
   showOverlay: boolean;
   targetType: SpotlightTargetType;
   targetId: string;
