@@ -4,6 +4,7 @@ import { useAppConfig } from '../../../api/appConfig';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
 import { placeBanners, rowsForScreen } from './placeBanners';
 import { SlidingBannerRow } from './SlidingBannerRow';
+import { useDefaultSlidingRow } from './useDefaultSlidingRow';
 
 export function useSlidingRows(screen: string) {
   const config = useAppConfig();
@@ -19,6 +20,11 @@ const toItem = (row: Parameters<typeof SlidingBannerRow>[0]['row']): HomeBrowseI
 
 /** A Home list with this screen's banner rows slotted in. */
 export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): HomeBrowseItem[] {
-  const rows = useSlidingRows(screen);
+  const saved = useSlidingRows(screen);
+  const config = useAppConfig();
+  const fallback = useDefaultSlidingRow();
+  // Any saved row, even a switched-off one, means admin is in charge.
+  const untouched = useMemo(() => !readSlidingBanners(config?.copy).length, [config?.copy]);
+  const rows = useMemo(() => (screen === 'all' && untouched && fallback.cards.length > 1 ? [fallback] : saved), [screen, untouched, fallback, saved]);
   return useMemo(() => (rows.length ? placeBanners(items, rows, toItem) : items), [items, rows]);
 }

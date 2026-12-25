@@ -18,7 +18,7 @@ export const SLIDING_ALL_PLACEMENTS = Object.freeze([
   { id: 'top', label: 'At the top' },
   { id: 'welcome-gifts', label: 'Below the welcome gifts / festive panel' },
   { id: 'category-cards', label: 'Below the spotlight cards' },
-  { id: 'today-grid', label: 'Below the sliding card grid' },
+  { id: 'namma-brands', label: 'Below Namma Brands' },
   { id: 'deals-showcase', label: "Below today's best deals" },
   { id: 'bottom', label: 'At the bottom' },
 ]);
