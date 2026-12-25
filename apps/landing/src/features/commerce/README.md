@@ -60,3 +60,48 @@ Home, legal and shopping pages share `header/CommerceHeader.tsx` and `header/hea
 `auth/WebSessionProvider.tsx` coordinates header account state. Login reuses the OTP/name/age form in a native modal dialog, with invalid-code feedback and a 60-second resend cooldown. Same-tab events and a non-sensitive revision synchronize login/logout across pages and tabs. Session generations prevent an old response restoring a signed-out account; no tokens are added to browser storage. Account-menu navigation supports keyboard arrows and Escape.
 
 The browser test runner now includes `tests/browser/header.mjs`: desktop/mobile sizing, OTP error/retry, cooldown, onboarding, search, cart count, account menu and sign-out, using fixtures only.
+
+## Cart and payment
+
+`/cart` (`CartView.tsx`) holds items, address, coupon and the server bill; "Proceed to Pay" opens `/payment`
+(`payment/`). `/checkout` redirects to `/cart`. Only the chosen address id and coupon code carry over
+(`checkout/choices.ts`); `/payment` prices the order again.
+
+## Razorpay on the web
+
+UPI apps, netbanking and wallets are paid from our own page with Razorpay Custom Checkout (`razorpay.js`):
+one tap holds the order, a second opens the bank or app, because browsers only allow that from a tap. Cards use
+Razorpay's window limited to cards, so card numbers never touch this site. `checkout/razorpayOptions.ts` checks
+the server session first. Only the server marks an order paid (verify, webhook or recovery). UPI apps are listed
+only on phones, from what Razorpay detects; real apps need live keys. Online payment shows only when the backend
+has all three Razorpay keys and the admin switch is on (`backend/PAYMENTS.md`).
+
+## Laptop cart panel
+
+From 768px up, cart links open `cart/CartDrawer.tsx` over the page (items, server
+estimate, sign-in, address), then go to `/payment`. Phones keep the `/cart` page.
+
+## UPI QR (laptop)
+
+The UPI row opens "Scan QR to pay". The code is drawn on our page from the link
+Razorpay sends (`payment.upi.qr`); Razorpay's window is not shown. Razorpay must
+enable "UPI QR non-redirection flow" for the account, otherwise the row says why
+no code was created. Never build a `upi://` link ourselves.
+`NEXT_PUBLIC_RAZORPAY_QR_WINDOW=1` falls back to Razorpay's own window.
+With test keys (`sandbox` and `rzp_test_`) Generate QR shows a labelled, unpayable
+code with buttons that pay through `success@razorpay` / `failure@razorpay`. No
+window opens and the server verifies the result as usual.
+
+## Website security settings
+
+- Set the same `WEB_PROXY_SECRET` (32+ random characters) on the website and the
+  backend. Without it every website visitor shares one rate limit.
+- `next.config.ts` sends the anti-framing and related headers.
+
+`NEXT_PUBLIC_RAZORPAY_INLINE_QR=1` draws the code on the payment page instead
+(Razorpay's non-redirect flow). Set it only after Razorpay enables that feature
+for the account; without it, generating a code fails. Test it with
+`INLINE_QR=1 node scripts/test-commerce-browser.mjs` against a server that has
+the setting.
+
+In Razorpay test mode a QR payment can succeed on its own, without a scan.

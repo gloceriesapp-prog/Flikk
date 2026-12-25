@@ -2,7 +2,7 @@
 // which sections show, in what order, separately for laptops and phones.
 // Shared by the backend, admin and website so all three agree on the shape.
 
-export const WEB_BLOCK_TYPES = Object.freeze(['banner', 'categories', 'deals', 'categoryRails', 'category', 'values', 'app']);
+export const WEB_BLOCK_TYPES = Object.freeze(['banner', 'categories', 'brands', 'promos', 'deals', 'categoryRails', 'category', 'values', 'app']);
 export const WEB_DEVICES = Object.freeze(['desktop', 'mobile']);
 export const MAX_WEB_BLOCKS = 20;
 export const DEFAULT_CATEGORY_BG = '#F4F6FA';
@@ -17,14 +17,22 @@ export const DEFAULT_BANNER = Object.freeze({
   bg: '#F2E2B4',
 });
 
+export const MAX_PROMO_CARDS = 8;
+const shelf = (id) => `/shop?category=80000000-0000-4000-8000-00000000000${id}`;
+export const DEFAULT_PROMOS = Object.freeze([
+  { title: 'Snack time', subtitle: 'Biscuits, namkeen and something with chai', buttonLabel: 'Shop now', link: shelf(8), imageUrl: '/images/cat_snack_time.jpg', bg: '#7A2E1D' },
+  { title: 'Restock the kitchen', subtitle: 'Rice, atta, dal and the daily staples', buttonLabel: 'Shop now', link: shelf(4), imageUrl: '/images/cat_kitchen_restock.jpg', bg: '#1F4D3A' },
+  { title: 'Home care', subtitle: 'The things you only notice when they run out', buttonLabel: 'Shop now', link: '/categories', imageUrl: '/images/cat_home_essentials.jpg', bg: '#16264A' },
+]);
+
 const block = (id, type, extra = {}) => ({ id, type, visible: true, ...extra });
 const defaultBlocks = (device) => [
   block('banner', 'banner', { ...DEFAULT_BANNER, visible: device === 'desktop' }),
   block('categories', 'categories'),
+  block('brands', 'brands', { title: 'Featured favourites' }),
+  block('promos', 'promos', { title: 'Picks for today', cards: DEFAULT_PROMOS.map((card) => ({ ...card })) }),
   block('deals', 'deals', { title: 'Best deals near you' }),
   block('rails', 'categoryRails'),
-  block('values', 'values'),
-  ...(device === 'desktop' ? [block('app', 'app')] : []),
 ];
 
 export function defaultWebHome() {
@@ -51,23 +59,51 @@ function colour(value, name) {
   return value.toUpperCase();
 }
 
+// Links stay on this website.
+function sitePath(value, name) {
+  const link = text(value, name, 300, true);
+  // Browsers read "\" as "/" and drop tabs and newlines, so those are refused too.
+  if (!/^\/(?!\/)[^\\\s\u0000-\u001f\u007f]*$/.test(link)) throw new Error(`${name} must start with / (a page on this website).`);
+  return link;
+}
+// Uploaded pictures are https; the built-in ones live under /images/.
+function picture(value, name) {
+  const url = text(value, name, 2048);
+  if (url && !/^(https:\/\/\S+|\/images\/[\w.-]+)$/i.test(url)) throw new Error(`${name} must be an https address.`);
+  return url;
+}
+function cleanCard(input) {
+  return {
+    title: text(input?.title, 'Card title', 60, true),
+    // Named on a tag in the card's corner; blank shows no tag.
+    sponsor: text(input?.sponsor, 'Powered by', 24),
+    subtitle: text(input?.subtitle, 'Card line', 90),
+    buttonLabel: text(input?.buttonLabel, 'Card button', 24),
+    link: sitePath(input?.link, 'Card link'),
+    imageUrl: picture(input?.imageUrl, 'Card picture'),
+    bg: colour(input?.bg, 'Card colour'),
+  };
+}
+
 function cleanBlock(input) {
   if (!input || typeof input !== 'object') throw new Error('A section is invalid.');
   const { type } = input;
   if (!WEB_BLOCK_TYPES.includes(type)) throw new Error('Unknown section type.');
   const base = { id: text(input.id, 'Section id', 40, true), type, visible: input.visible !== false };
+  if (type === 'brands') return { ...base, title: text(input.title, 'Section title', 80, true) };
+  if (type === 'promos') {
+    const cards = Array.isArray(input.cards) ? input.cards : [];
+    if (!cards.length || cards.length > MAX_PROMO_CARDS) throw new Error(`Add 1 to ${MAX_PROMO_CARDS} promo cards.`);
+    return { ...base, title: text(input.title, 'Section title', 80, true), cards: cards.map(cleanCard) };
+  }
   if (type === 'deals') return { ...base, title: text(input.title, 'Shelf title', 80, true) };
   if (type === 'category') {
     if (!UUID.test(input.categoryId ?? '')) throw new Error('Choose a category for the category shelf.');
     return { ...base, categoryId: input.categoryId, title: text(input.title, 'Shelf title', 80) };
   }
   if (type !== 'banner') return base;
-  // Links stay on this website; images must be https.
-  const link = text(input.link, 'Banner link', 300, true);
-  // Browsers read "\" as "/" and drop tabs and newlines, so those are refused too.
-  if (!/^\/(?!\/)[^\\\s\u0000-\u001f\u007f]*$/.test(link)) throw new Error('Banner link must start with / (a page on this website).');
-  const imageUrl = text(input.imageUrl, 'Banner image', 2048);
-  if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) throw new Error('Banner image must be an https address.');
+  const link = sitePath(input.link, 'Banner link');
+  const imageUrl = picture(input.imageUrl, 'Banner image');
   return {
     ...base,
     eyebrow: text(input.eyebrow, 'Banner small heading', 60),

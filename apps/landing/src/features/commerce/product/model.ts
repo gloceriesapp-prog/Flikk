@@ -14,12 +14,18 @@ export interface Selection {
   serving?: string;
 }
 
-export function variantOf(product: Product, variantId?: string): Variant | undefined {
-  return (
-    product.product_variants.find((v) => v.id === variantId) ??
-    product.product_variants.find((v) => v.is_default) ??
-    product.product_variants[0]
-  );
+/** A flavour can have its own pack sizes; otherwise the product's apply. */
+export function packsOf(product: Product, optionId?: string): Variant[] {
+  return product.product_options?.find((o) => o.id === optionId)?.packs ?? product.product_variants;
+}
+
+export function variantOf(
+  product: Product,
+  variantId?: string,
+  optionId?: string,
+): Variant | undefined {
+  const packs = packsOf(product, optionId);
+  return packs.find((v) => v.id === variantId) ?? packs.find((v) => v.is_default) ?? packs[0];
 }
 
 export function pricingOf(product: Product, variant: Variant | undefined, optionId?: string) {
@@ -38,7 +44,11 @@ export function unitOf(product: Product, variant: Variant | undefined): string {
   return variant ? `${variant.quantity} ${variant.unit_type}` : (product.unit ?? '');
 }
 
-export function isAvailable(product: Product, variant: Variant | undefined): boolean {
+export function isAvailable(
+  product: Product,
+  variant: Variant | undefined,
+  optionId?: string,
+): boolean {
   return (
     product.is_in_stock !== false &&
     product.stock_status !== 'out_of_stock' &&
@@ -47,14 +57,21 @@ export function isAvailable(product: Product, variant: Variant | undefined): boo
       (product.stock_quantity != null && product.stock_quantity > 0)) &&
     (!variant ||
       (variant.stock_quantity !== 0 &&
-        !(product.product_variants.length > 1 && variant.stock_quantity == null)))
+        !(packsOf(product, optionId).length > 1 && variant.stock_quantity == null)))
   );
 }
 
 /** A tile is sold out only when no pack can be bought. */
 export function hasAvailablePack(product: Product): boolean {
-  const packs = product.product_variants.length ? product.product_variants : [undefined];
-  return packs.some((pack) => isAvailable(product, pack));
+  const flavours = product.product_options?.length
+    ? product.product_options.filter((o) => o.is_available && o.stock_quantity !== 0).map((o) => o.id)
+    : [undefined];
+  return flavours.some((optionId) => {
+    const packs = packsOf(product, optionId);
+    return (packs.length ? packs : [undefined]).some((pack) =>
+      isAvailable(product, pack, optionId),
+    );
+  });
 }
 
 export function needsCut(product: Product): boolean {
@@ -89,7 +106,7 @@ export function maxQuantity(product: Product, variant: Variant | undefined): num
 }
 
 export function cartLine(product: Product, selection: Selection = {}): CartLine {
-  const variant = variantOf(product, selection.variantId);
+  const variant = variantOf(product, selection.variantId, selection.optionId);
   const serving =
     selection.serving ??
     (product.serving_options?.length === 1 ? product.serving_options[0] : undefined);
@@ -102,6 +119,8 @@ export function cartLine(product: Product, selection: Selection = {}): CartLine 
     unit: unitOf(product, variant),
     quantity: 1,
     price: pricingOf(product, variant, selection.optionId).price,
+    mrp: pricingOf(product, variant, selection.optionId).mrp ?? undefined,
+    shop: product.stores?.name,
     variant_id: variant?.id ?? null,
     ...(selection.cut ? { cut_size: selection.cut } : {}),
     ...(selection.optionId ? { option_id: selection.optionId } : {}),

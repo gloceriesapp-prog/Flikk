@@ -21,3 +21,8 @@
     color: #0f172a;
   }
 }
+
+/* Sub pages use the same heading weight as the home page. */
+body:not(:has(.home-feed)) main :is(h1, h2, h3) {
+  font-weight: 600 !important;
+}

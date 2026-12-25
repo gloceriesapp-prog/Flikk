@@ -71,7 +71,7 @@ export default function RiderPage() {
           <div className="pointer-events-none absolute -bottom-28 right-[4%] h-[380px] w-[380px] rounded-full bg-[#7CB518] opacity-[0.14] blur-[120px]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/10 to-transparent" />
 
-          <div className="relative z-10 max-w-[1200px] mx-auto px-6 pt-16 pb-20 sm:pt-24 sm:pb-28 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
+          <div className="relative z-10 mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 pt-16 pb-20 sm:pt-24 sm:pb-28 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
             <div className="flex flex-col gap-6">
               <span className="inline-flex w-fit items-center gap-2 text-[12px] font-semibold bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-1.5 rounded-full">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#A8D93A]" />
@@ -128,7 +128,7 @@ export default function RiderPage() {
 
         {/* EARNINGS */}
         <section id="earnings" className="w-full bg-white py-16 sm:py-20">
-          <div className="max-w-[1200px] mx-auto px-6 grid lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-14 items-center">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 grid lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-14 items-center">
             <div className="flex flex-col gap-4">
               <h2 className="text-3xl sm:text-[38px] font-semibold text-[#0F172A] tracking-tight leading-tight">
                 Straightforward earnings, paid weekly
@@ -159,7 +159,7 @@ export default function RiderPage() {
 
         {/* BENEFITS */}
         <section className="w-full bg-[#F8FAFC] py-16 sm:py-20 border-y border-slate-100">
-          <div className="max-w-[1200px] mx-auto px-6 flex flex-col gap-10">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 flex flex-col gap-10">
             <div className="flex flex-col gap-3 max-w-[640px]">
               <h2 className="text-3xl sm:text-[38px] font-semibold text-[#0F172A] tracking-tight leading-tight">
                 Why ride with Gloceries
@@ -188,7 +188,7 @@ export default function RiderPage() {
 
         {/* HOW IT WORKS */}
         <section id="how" className="w-full bg-white py-16 sm:py-20">
-          <div className="max-w-[1200px] mx-auto px-6 flex flex-col gap-10">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 flex flex-col gap-10">
             <div className="flex flex-col gap-3 max-w-[640px]">
               <h2 className="text-3xl sm:text-[38px] font-semibold text-[#0F172A] tracking-tight leading-tight">
                 Start riding in four steps
@@ -218,7 +218,7 @@ export default function RiderPage() {
 
         {/* REQUIREMENTS */}
         <section id="requirements" className="w-full bg-[#F8FAFC] py-16 sm:py-20 border-y border-slate-100">
-          <div className="max-w-[1200px] mx-auto px-6 flex flex-col gap-10">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 flex flex-col gap-10">
             <div className="flex flex-col gap-3 max-w-[640px]">
               <h2 className="text-3xl sm:text-[38px] font-semibold text-[#0F172A] tracking-tight leading-tight">
                 What you need to sign up
@@ -246,7 +246,7 @@ export default function RiderPage() {
           className="relative overflow-hidden bg-[linear-gradient(135deg,#050A15_0%,#0A1120_45%,#0E2417_100%)] text-white"
         >
           <div className="pointer-events-none absolute -top-20 right-[10%] h-[320px] w-[320px] rounded-full bg-[#A8D93A] opacity-[0.16] blur-[110px]" />
-          <div className="relative z-10 max-w-[1200px] mx-auto px-6 py-16 sm:py-20 flex flex-col items-center text-center gap-6">
+          <div className="relative z-10 mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 py-16 sm:py-20 flex flex-col items-center text-center gap-6">
             <h2 className="text-3xl sm:text-[40px] font-semibold tracking-tight leading-tight max-w-[640px]">
               Get the Gloceries rider app and start earning
             </h2>

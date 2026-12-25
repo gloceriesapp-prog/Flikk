@@ -76,3 +76,13 @@ test('the home layout is a public, read-only gateway route', () => {
   assert.equal(allowedRoute('app-config', 'GET'), false);
   assert.equal(publicRoute('app-config/web-home'), true);
 });
+
+test('a flavour with its own pack sizes uses those sizes and prices', () => {
+  const p = product({
+    product_variants: [variant('a', 100, null, true)],
+    product_options: [{ id: 'mango', name: 'Mango', is_available: true, packs: [variant('m', 140, null, true)] }],
+  });
+  const line = cartLine(p, { optionId: 'mango', variantId: 'a' });
+  assert.equal(line.variant_id, 'm');
+  assert.equal(line.price, 140);
+});

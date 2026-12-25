@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Trash2 } from '@/components/icons';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import type { WebBlock } from '../../../../../packages/home-content/webHome.js';
 import { SECTION_INFO } from './sections';
+import { PromoCardsFields } from './PromoCardsFields';
 
 const inputClass = 'w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
 const iconButton = 'grid h-9 w-9 place-items-center rounded-xl border border-border text-ink hover:bg-accent disabled:opacity-30';
@@ -45,6 +46,18 @@ export function SectionCard({
         <button type="button" className={iconButton} aria-label={`Move ${info.label} down`} disabled={position === total - 1} onClick={() => onMove(1)}><ArrowDown size={16} /></button>
         <button type="button" className={iconButton} aria-label={`Remove ${info.label}`} onClick={onRemove}><Trash2 size={16} /></button>
       </div>
+
+      {(block.type === 'brands' || block.type === 'promos') && (
+        <div className="mt-3 space-y-3">
+          <Field label="Section title" max={80} value={block.title ?? ''} onChange={(title) => onChange({ title })} />
+          {block.type === 'brands' && (
+            <p className="text-xs text-muted">
+              Add brands and their logos on <a href="/popular-brands" className="font-semibold text-ink underline">Popular Brands</a>. They show here in the same order.
+            </p>
+          )}
+          {block.type === 'promos' && <PromoCardsFields cards={block.cards ?? []} onChange={(cards) => onChange({ cards })} />}
+        </div>
+      )}
 
       {block.type === 'deals' && (
         <div className="mt-3"><Field label="Shelf title" max={80} value={block.title ?? ''} onChange={(title) => onChange({ title })} /></div>

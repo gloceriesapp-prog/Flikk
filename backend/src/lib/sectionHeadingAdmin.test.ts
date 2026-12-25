@@ -10,7 +10,10 @@ function request(revision?: string, input = body()) { return new Request('http:/
 beforeEach(() => {
  vi.clearAllMocks(); mocks.allowed = true; mocks.data = { copy:{}, about_title:'About Gloceries', updated_at:'2026-12-05T10:00:00Z' }; mocks.error = null;
  const query = { update:mocks.update, upsert:mocks.upsert, insert:mocks.insert, eq:mocks.eq, select:vi.fn(), maybeSingle:vi.fn(async () => ({data:mocks.data,error:mocks.error})) };
- for (const method of [mocks.update,mocks.upsert,mocks.insert,mocks.eq,query.select]) method.mockReturnValue(query);
+ for (const method of [mocks.update,mocks.upsert,mocks.insert,mocks.eq]) method.mockReturnValue(query);
+ // The route reads the saved copy before writing; only the write can fail here.
+ const read = { eq: () => read, maybeSingle: async () => ({ data: mocks.data, error: null }) };
+ query.select.mockImplementation((columns?: string) => columns === 'copy' ? read : query);
  mocks.from.mockReturnValue(query);
 });
 it('validates dynamic heading artwork and stores metadata without altering legacy section documents', () => {

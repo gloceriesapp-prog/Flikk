@@ -9,12 +9,14 @@ export function QuantityControl({
   max,
   blocked = false,
   compact = false,
+  label = 'ADD',
 }: {
   line: CartLine;
   max: number;
   blocked?: boolean;
-  /** A "+" button for product tiles. */
+  /** The small button on product tiles. */
   compact?: boolean;
+  label?: string;
 }) {
   const { lines, change } = useWebCart();
   const quantity = lines.find((item) => item.key === line.key)?.quantity ?? 0;
@@ -27,7 +29,7 @@ export function QuantityControl({
         disabled={blocked}
         onClick={() => change(line, 1)}
       >
-        {compact ? <PlusIcon size={20} /> : 'ADD'}
+        {label}
       </button>
     );
   return (

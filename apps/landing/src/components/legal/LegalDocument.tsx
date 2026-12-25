@@ -29,7 +29,7 @@ export function LegalDocument({ slug, intro, children }: { slug: PolicySlug; int
   const policy = POLICIES[slug];
   return (
     <article className="w-full bg-white py-14 sm:py-20">
-      <div className="max-w-[760px] mx-auto px-6 flex flex-col gap-10">
+      <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 flex flex-col gap-10">
         <header className="flex flex-col gap-3 border-b border-slate-200 pb-8">
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.1]">{policy.title}</h1>
           <p className="text-sm text-slate-500">Last updated: {formatDate(policy.lastUpdated)}</p>

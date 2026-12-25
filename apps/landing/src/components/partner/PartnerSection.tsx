@@ -22,7 +22,7 @@ export default function PartnerSection() {
   return (
     <section className="w-full bg-white pb-14 pt-4">
       {/* Container max-width increased to 1080px to align with other sections */}
-      <div className="max-w-[1080px] mx-auto px-6">
+      <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0">
         {/* Dual Partner Grid: Store Owners & Delivery Partners */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
           {/* Card 1: Merchant / Store Owner CTA */}

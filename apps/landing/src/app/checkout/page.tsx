@@ -1,15 +1,5 @@
-import { PageBar } from '@/features/commerce/common/PageBar';
-import { ShopHeader } from '@/features/commerce/ShopHeader';
-import { Checkout } from '@/features/commerce/Checkout';
-export const metadata = { title: 'Checkout', robots: { index: false, follow: false } };
+import { redirect } from 'next/navigation';
+// The cart moved to /cart; old links and bookmarks still arrive here.
 export default function CheckoutPage() {
-  return (
-    <>
-      <ShopHeader />
-      <main className="web-commerce web-checkout">
-        <PageBar title="Cart" />
-        <Checkout />
-      </main>
-    </>
-  );
+  redirect('/cart');
 }

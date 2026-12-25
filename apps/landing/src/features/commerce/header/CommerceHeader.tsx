@@ -9,9 +9,11 @@ import { SITE } from '@/lib/seo/config';
 import { checkServiceability } from '@/lib/serviceability';
 import { commerceApi } from '../api';
 import { useWebCart } from '../CommerceProvider';
+import { openCartDrawer } from '../cart/openCartDrawer';
 import { useWebSession } from '../auth/WebSessionProvider';
 import { LoginDialog } from './LoginDialog';
-import { AccountIcon, CartIcon, ChevronDownIcon as ChevronIcon, ChevronRightIcon, FlashIcon, PinIcon, SearchIcon } from '@/components/icons/iconly';
+import { CategoryMenu } from './CategoryMenu';
+import { AccountIcon, CartIcon, ChevronDownIcon as ChevronIcon, ChevronRightIcon, PinIcon, SearchIcon } from '@/components/icons/iconly';
 import './header.css';
 // Rotating search hint, like "Search for "milk"". Pauses while typing.
 const SEARCH_HINTS = ['milk', 'fresh fish', 'onion', 'curd', 'atta', 'coconut oil', 'eggs', 'tea powder'];
@@ -228,14 +230,8 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
             </span>
             <strong>
               <span className="wide">
-                {!pin && <PinIcon />}
-                {eta ? (
-                  <>
-                    <FlashIcon size={16} /> {eta} mins delivery to
-                  </>
-                ) : (
-                  deliveryTitle
-                )}
+                <PinIcon />
+                {eta ? `${eta} mins delivery to` : deliveryTitle}
               </span>
               <span className="narrow">
                 {!pin
@@ -265,13 +261,14 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
               <SearchIcon />
             </button>
           </form>
+          <div className="gl-header-actions">
           <div className="gl-header-account" ref={accountRef}>
             <button
               ref={accountButton}
               className={`gl-header-account-button ${session.account && !session.profile ? 'signed-in' : ''}`}
               disabled={session.loading}
               type="button"
-              aria-label={session.account && !session.profile ? 'My account' : 'Sign in'}
+              aria-label={session.account && !session.profile ? 'My account' : 'Login'}
               aria-haspopup={session.account && !session.profile ? 'menu' : 'dialog'}
               aria-expanded={session.account && !session.profile ? menu : login}
               onClick={() => {
@@ -291,7 +288,8 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
               ) : (
                 <>
                   <AccountIcon />
-                  <span>Sign in</span>
+                  <span>Login</span>
+                  <ChevronIcon />
                 </>
               )}
             </button>
@@ -304,7 +302,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
                 <Link role="menuitem" href="/orders" onClick={() => setMenu(false)}>
                   My orders <span><ChevronRightIcon size={16} /></span>
                 </Link>
-                <Link role="menuitem" href="/checkout" onClick={() => setMenu(false)}>
+                <Link role="menuitem" href="/cart" onClick={() => setMenu(false)}>
                   My cart <span><ChevronRightIcon size={16} /></span>
                 </Link>
                 <Link role="menuitem" href="/contact" onClick={() => setMenu(false)}>
@@ -317,24 +315,22 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
               </div>
             )}
           </div>
-          <Link
-            href="/checkout"
-            className={`gl-header-cart ${count > 0 ? 'has-items' : ''}`}
-            aria-label={
-              count > 0 ? `My Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'My Cart, empty'
-            }
-          >
-            <CartIcon />
-            <span>
-              <strong>My Cart</strong>
-              {count > 0 && (
-                <small>
-                  {count} {count === 1 ? 'item' : 'items'}
-                </small>
-              )}
-            </span>
-            {count > 0 && <span className="gl-header-cart-badge">{count}</span>}
-          </Link>
+          <CategoryMenu />
+          <div className="gl-header-cart-wrap">
+            <Link
+              href="/cart"
+              onClick={openCartDrawer}
+              className={`gl-header-cart ${count > 0 ? 'has-items' : ''}`}
+              aria-label={
+                count > 0 ? `My Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'My Cart, empty'
+              }
+            >
+              <CartIcon />
+              <span>Cart</span>
+              {count > 0 && <span className="gl-header-cart-badge">{count}</span>}
+            </Link>
+          </div>
+          </div>
         </div>
       </header>
       <LocationModal

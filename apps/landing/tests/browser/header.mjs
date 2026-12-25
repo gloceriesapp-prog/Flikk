@@ -23,11 +23,11 @@ export default async(page)=>{
  await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
  });
  await page.setViewportSize({width:1440,height:900});await page.goto('http://localhost:3030/');
- const header=page.locator('.gl-commerce-header');await header.getByRole('button',{name:'Sign in',exact:true}).waitFor();
+ const header=page.locator('.gl-commerce-header');await header.getByRole('button',{name:'Login',exact:true}).waitFor();
  await page.getByRole('heading',{name:'Fresh Tomatoes'}).waitFor();
- await header.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('dialog',{name:'Sign in to Gloceries'}).waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+ await header.getByRole('button',{name:'Login',exact:true}).click();await page.getByRole('dialog',{name:'Sign in to Gloceries'}).waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
  await header.screenshot({path:'output/playwright/header-desktop.png'});
- await header.getByRole('button',{name:'Sign in',exact:true}).click();
+ await header.getByRole('button',{name:'Login',exact:true}).click();
  const dialog=page.getByRole('dialog');await dialog.getByRole('textbox',{name:'Mobile number'}).fill('0000000000');await dialog.getByRole('button',{name:'Send OTP',exact:true}).click();
  if(!(await dialog.getByRole('button',{name:/Resend code in/}).isDisabled()))throw new Error('Resend cooldown missing');
  await dialog.getByRole('textbox',{name:'Verification code'}).fill('111111');await dialog.getByRole('button',{name:'Verify and continue'}).click();await dialog.getByRole('alert').waitFor();
@@ -36,7 +36,7 @@ export default async(page)=>{
  await page.getByRole('button',{name:'Add Fresh Tomatoes'}).click();await header.getByRole('link',{name:'My Cart, 1 item',exact:true}).waitFor();
  await page.setViewportSize({width:360,height:800});await header.screenshot({path:'output/playwright/header-mobile.png'});if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw new Error('Header overflows at 360px');
  await header.getByRole('searchbox',{name:'Search groceries'}).fill('milk');await header.getByRole('searchbox',{name:'Search groceries'}).press('Enter');await page.waitForURL('**/shop?q=milk');await page.goto('http://localhost:3030/');
- await header.getByRole('button',{name:'My account',exact:true}).click();await page.getByRole('menuitem',{name:'Sign out',exact:true}).click();await header.getByRole('button',{name:'Sign in',exact:true}).waitFor();
+ await header.getByRole('button',{name:'My account',exact:true}).click();await page.getByRole('menuitem',{name:'Sign out',exact:true}).click();await header.getByRole('button',{name:'Login',exact:true}).waitFor();
  if(otpRequests!==1)throw new Error('Unexpected repeated OTP requests');
  return {passed:['reference header layout','desktop 1440px','mobile 360px','working search','cart count','accessible login dialog and Escape','OTP failure and retry','resend cooldown','name and age onboarding','signed-in menu','sign out'],otpRequests};
 }

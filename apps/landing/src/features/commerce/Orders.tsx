@@ -5,9 +5,25 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { commerceApi, CommerceError } from './api';
 import { SignIn } from './SignIn';
+import { useWebSession } from './auth/WebSessionProvider';
+import { isUnpaid } from './orderPayment';
 import { money } from './Bill';
 import type { Order } from './types';
 export function Orders() {
+  // Signing out or switching account anywhere (header, another tab) drops the
+  // list: it is keyed to the account that loaded it.
+  const { account, loading, error, reload } = useWebSession();
+  if (loading)
+    return (
+      <p role="status" className="web-empty">
+        Loading orders…
+      </p>
+    );
+  if (!account && !error) return <SignIn onSignedIn={() => void reload()} />;
+  return <OrderList key={account?.phone ?? 'unknown'} />;
+}
+
+function OrderList() {
   const params = useSearchParams(),
     orderId = params.get('order'),
     tripId = params.get('trip');
@@ -67,8 +83,7 @@ export function Orders() {
   const readable = (status: string) =>
     status.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
   const record = (order: Order) => {
-    const confirmed = Boolean(order.provider_payment_id) || order.payment_method === 'cod' || Boolean(order.orders?.length && order.orders.every(leg => leg.payment_method === 'cod' || leg.provider_payment_id));
-    const pending = !confirmed && !['cancelled','failed'].includes(order.status);
+    const pending = isUnpaid(order);
     return (
       <article className="web-panel" key={order.id}>
         <div className="web-section-heading">
@@ -80,7 +95,7 @@ export function Orders() {
         </div>
         <p>{order.stores?.name}</p>
         {pending ? (
-          <Link href="/checkout" className="web-link">
+          <Link href="/cart" className="web-link">
             Check payment status <ChevronRightIcon size={16} className="inline align-middle" />
           </Link>
         ) : order.status === 'placed' ? (

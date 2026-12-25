@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { appFont } from "./fonts";
 import "./globals.css";
 import { CommerceProvider } from "@/features/commerce/CommerceProvider";
+import { CartDrawer } from "@/features/commerce/cart/CartDrawer";
 import "@/features/commerce/commerce.css";
 import "@/features/commerce/shop.css";
 import JsonLd from "@/components/seo/JsonLd";
@@ -81,7 +82,10 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-white text-slate-900">
         <JsonLd data={organizationSchema()} />
         <JsonLd data={websiteSchema()} />
-        <CommerceProvider>{children}</CommerceProvider>
+        <CommerceProvider>
+          {children}
+          <CartDrawer />
+        </CommerceProvider>
       </body>
     </html>
   );

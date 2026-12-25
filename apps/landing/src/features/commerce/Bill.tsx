@@ -5,7 +5,7 @@ export const money = (amount: number) =>
     currency: 'INR',
     minimumFractionDigits: 2,
   }).format(amount);
-export function Bill({ quote }: { quote: Quote }) {
+export function Bill({ quote }: { quote: Pick<Quote, 'bill' | 'minimumOrder'> }) {
   const bill = quote.bill;
   const row = (title: string, value: number, original?: number, free?: boolean) => (
     <div className="web-bill-row">

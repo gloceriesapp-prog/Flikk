@@ -106,7 +106,7 @@
 }
 .web-commerce button:focus-visible,
 .web-commerce a:focus-visible,
-.web-commerce input:focus-visible,
+.web-commerce input:not(:where(.gl-location-input)):focus-visible,
 .web-commerce select:focus-visible {
   outline: 3px solid #95b6ff;
   outline-offset: 3px;
@@ -138,7 +138,7 @@
   flex: 1;
   max-width: 480px;
 }
-.web-commerce input:not([type='radio']),
+.web-commerce input:not([type='radio'], :where(.gl-location-input)),
 .web-commerce select {
   border: 1px solid #dbe2ed;
   background: white;
@@ -583,3 +583,10 @@
 }
 
 .web-category-filter{display:flex;align-items:center;gap:14px;margin:0 0 24px;font-size:14px;color:#647084}.web-category-filter select{max-width:300px}.web-category-filter select{font-size:14px}@media(max-width:520px){.web-category-filter{display:block}.web-category-filter select{margin-top:8px;max-width:none}}
+
+/* Mobile number with the country code in front. */
+.web-form .web-phone { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 1.5px solid #d9dce3; border-radius: 14px; background: #fff; }
+.web-form .web-phone:focus-within { border-color: #02060c; }
+.web-form .web-phone > span { font-size: 16px; font-weight: 600; color: #02060c; border-right: 1px solid #e2e2e7; padding-right: 12px; }
+.web-form .web-phone input { flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; font-size: 16px; outline: none; }
+.web-form .web-primary:disabled { background: #ececf1; color: #8b8e99; cursor: not-allowed; }

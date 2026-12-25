@@ -3,16 +3,20 @@ import { useEffect, useState, type FormEvent } from 'react';
 import LocationModal from '@/components/location/LocationModal';
 import { commerceApi } from './api';
 import type { Account, Address } from './types';
+import { savedAddressId } from './checkout/choices';
 export function AddressBook({
   account,
   selected,
   onSelect,
   disabled = false,
+  autoSelect = true,
 }: {
   account: Account;
   selected: Address | null;
   onSelect: (address: Address) => void;
   disabled?: boolean;
+  /** Off where picking an address moves on to the next step. */
+  autoSelect?: boolean;
 }) {
   const [addresses, setAddresses] = useState<Address[]>([]),
     [adding, setAdding] = useState(false),
@@ -29,7 +33,12 @@ export function AddressBook({
     commerceApi<Address[]>('/addresses', { signal: controller.signal })
       .then((data) => {
         setAddresses(data);
-        if (!selected && data.length) onSelect(data.find((a) => a.is_default) ?? data[0]);
+        if (autoSelect && !selected && data.length)
+          onSelect(
+            data.find((a) => a.id === savedAddressId()) ??
+              data.find((a) => a.is_default) ??
+              data[0],
+          );
         if (!data.length) setAdding(true);
       })
       .catch((e) => {
@@ -143,7 +152,7 @@ export function AddressBook({
         isOpen={picker}
         onClose={() => setPicker(false)}
         currentLocation={area}
-        isFirstVisit={!pin}
+        isFirstVisit={false}
         onSelectLocation={(text, coords) => {
           if (coords) {
             setPin(coords);

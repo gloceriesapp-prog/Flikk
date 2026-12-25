@@ -22,9 +22,20 @@ describe('website home layout', () => {
     },
   );
 
+  it('holds promo cards to the same link and picture rules as the banner', () => {
+    const layout = defaultWebHome();
+    const promos = layout.desktop.find((b) => b.type === 'promos')!;
+    promos.cards![0]!.link = '//evil.example';
+    expect(() => validateWebHome(layout)).toThrow('Card link');
+    promos.cards![0]!.link = '/shop';
+    promos.cards![0]!.imageUrl = 'javascript:alert(1)';
+    expect(() => validateWebHome(layout)).toThrow('Card picture');
+  });
+
   it('drops a broken section when reading and keeps the rest in order', () => {
     const layout = defaultWebHome();
-    layout.mobile = [{ id: 'x', type: 'category', visible: true }, layout.mobile[2]!, layout.mobile[1]!];
+    const pick = (type: string) => layout.mobile.find((b) => b.type === type)!;
+    layout.mobile = [{ id: 'x', type: 'category', visible: true }, pick('deals'), pick('categories')];
     expect(readWebHome(layout).mobile.map((b) => b.type)).toEqual(['deals', 'categories']);
   });
 

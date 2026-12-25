@@ -11,6 +11,8 @@ import { pricingOf, variantOf } from '@/features/commerce/product/model';
 import { ValueStrip } from './trust/ValueStrip';
 import { productsInCategory, useHomeCatalog } from './useHomeCatalog';
 import { useDevice, useWebHome } from './useWebHome';
+import { BrandRow } from './brands/BrandRow';
+import { PromoRow } from './promos/PromoRow';
 import { AppBand } from '@/components/download/AppBand';
 import type { WebBlock, WebBlockType } from '../../../../../packages/home-content/webHome.js';
 import type { Product } from '@/features/commerce/types';
@@ -62,6 +64,10 @@ export function HomeFeed() {
         return <HeroBanner banner={block} />;
       case 'categories':
         return <CategorySections sections={sections} />;
+      case 'brands':
+        return <BrandRow title={block.title ?? ''} />;
+      case 'promos':
+        return <PromoRow title={block.title ?? ''} cards={block.cards ?? []} />;
       case 'deals':
         return <ProductRail title={block.title ?? ''} products={bestDeals(products)} href="/shop" />;
       case 'category': {

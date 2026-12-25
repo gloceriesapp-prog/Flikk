@@ -7,7 +7,7 @@ const cli=process.env.PLAYWRIGHT_CLI||resolve(homedir(),'.codex/skills/playwrigh
 const source=readFileSync(new URL('../tests/browser/checkout.mjs',import.meta.url),'utf8').replace('export default ','');
 const run=args=>execFileSync(cli,['-s=web-commerce',...args],{encoding:'utf8',maxBuffer:8*1024*1024});
 run(['open','http://localhost:3030/shop']);
-for(const scenario of ['online','recovery','cod']){
+for(const scenario of ['online','recovery','cod','laptop','live']){
  const output=run(['run-code',`async(page)=>await (${source})(page,${JSON.stringify(scenario)})`]);
  if(output.includes('### Error')){console.error(output.slice(0,2000));process.exitCode=1;break;}
  console.log(`${scenario}: passed`);

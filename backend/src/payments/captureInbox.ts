@@ -1,5 +1,6 @@
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 import { getProviderPayment, type RazorpayPayment } from './razorpayClient.js';
 
 export async function recordCapture(payment: RazorpayPayment, source: 'webhook' | 'ledger') {
@@ -10,6 +11,26 @@ export async function recordCapture(payment: RazorpayPayment, source: 'webhook' 
     provider_order_id: payment.order_id || null, amount_paise: payment.amount, currency: payment.currency,
     source, state: 'unmatched', reason: 'checkout_missing' }, { onConflict: 'payment_id', ignoreDuplicates: true });
   if (error) throw error; // Do not acknowledge a webhook whose evidence was not persisted.
+  await saveCaptureDetails(payment);
+}
+// What the admin Payments page reports: method, Razorpay's fee and GST, and how
+// much was refunded. Refreshed on every pass because fees and refunds arrive
+// later. Never throws: reporting must not stop a payment being matched.
+export async function saveCaptureDetails(payment: RazorpayPayment) {
+  const paise = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : undefined;
+  const details = {
+    method: /^[a-z_]{2,20}$/.test(payment.method ?? '') ? payment.method : undefined,
+    fee_paise: paise(payment.fee), tax_paise: paise(payment.tax), refunded_paise: paise(payment.amount_refunded),
+    captured_at: paise(payment.created_at) ? new Date(payment.created_at! * 1000).toISOString() : undefined,
+  };
+  const known = Object.fromEntries(Object.entries(details).filter(([, value]) => value !== undefined));
+  if (!Object.keys(known).length) return;
+  try {
+    const { error } = await supabase.from('payment_capture_inbox').update(known).eq('payment_id', payment.id);
+    if (error) throw error;
+  } catch (error) {
+    logger.warn({ paymentId: payment.id, code: (error as { code?: string }).code }, 'Payment details not saved');
+  }
 }
 export async function recordUnmatchedCapture(paymentId: string, orderId: string) {
   const payment = await getProviderPayment(paymentId);

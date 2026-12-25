@@ -1,12 +1,19 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { commerceApi } from './api';
 import { notifySessionChanged } from './auth/sessionEvents';
 import type { Account, Onboarding } from './types';
+/** The ten digits, however the number was typed or autofilled. */
+function nationalNumber(value: string) {
+  const digits = value.replace(/\D/g, '');
+  return (digits.length > 10 && digits.startsWith('91') ? digits.slice(2) : digits).slice(0, 10);
+}
 export function SignIn({
   onSignedIn,
   initialProfile,
+  title = 'Sign in to continue',
 }: {
+  title?: ReactNode;
   initialProfile?: Onboarding | null;
   onSignedIn: (account: Account) => void;
 }) {
@@ -83,7 +90,7 @@ export function SignIn({
           ? profile.step === 'name'
             ? 'What should we call you?'
             : 'A little about you'
-          : 'Sign in to continue'}
+          : title}
       </h1>
       <p>Use the same phone number as the customer app. Your addresses and orders stay together.</p>
       {profile ? (
@@ -115,16 +122,20 @@ export function SignIn({
         <>
           <label>
             Mobile number
-            <input
-              required
-              type="tel"
-              autoComplete="tel-national"
-              placeholder="10-digit mobile number"
-              pattern="(?:\+91|91)?[0-9]{10}"
-              disabled={sent}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/[^+0-9]/g, ''))}
-            />
+            <span className="web-phone">
+              <span aria-hidden="true">+91</span>
+              <input
+                required
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                placeholder="10-digit mobile number"
+                pattern="[0-9]{10}"
+                disabled={sent}
+                value={phone}
+                onChange={(e) => setPhone(nationalNumber(e.target.value))}
+              />
+            </span>
           </label>
           {sent && (
             <label>
@@ -147,7 +158,7 @@ export function SignIn({
           {error}
         </p>
       )}
-      <button className="web-primary" disabled={busy || (!profile && !sent && cooldown > 0)}>
+      <button className="web-primary" disabled={busy || (!profile && !sent && (cooldown > 0 || phone.length !== 10))}>
         {busy
           ? 'Please wait…'
           : profile

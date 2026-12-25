@@ -1,5 +1,7 @@
 'use client';
+import Image from 'next/image';
 import { CloseIcon } from '@/components/icons/iconly';
+import { FooterAppBadges } from '@/components/footer/FooterAppBadges';
 import { useEffect, useRef } from 'react';
 import { SignIn } from '../SignIn';
 import { useWebSession } from '../auth/WebSessionProvider';
@@ -36,25 +38,39 @@ export function LoginDialog({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <div>
-        <button
-          type="button"
-          className="gl-header-login-close"
-          aria-label="Close login"
-          onClick={onClose}
-        >
-          <CloseIcon size={20} />
-        </button>
-        <div className="gl-header-login-brand">
-          Gloceries<span>Local shops. One familiar account.</span>
+      <div className="gl-login-grid">
+        <div className="gl-login-art">
+          <p className="gl-login-brand">Gloceries</p>
+          <h2>
+            Your local shops,
+            <br />
+            <span>at your door</span>
+          </h2>
+          <div className="gl-login-photo" aria-hidden="true">
+            <Image src="/images/cat_morning_needs.jpg" alt="" fill sizes="430px" className="object-cover" />
+          </div>
         </div>
-        <SignIn
-          initialProfile={profile}
-          onSignedIn={() => {
-            void reload();
-            onClose();
-          }}
-        />
+        <div className="gl-login-side">
+          <button type="button" className="gl-header-login-close" aria-label="Close login" onClick={onClose}>
+            <CloseIcon size={20} />
+          </button>
+          <SignIn
+            title={
+              <>
+                Sign in to explore <span className="gl-login-accent">more</span>
+              </>
+            }
+            initialProfile={profile}
+            onSignedIn={() => {
+              void reload();
+              onClose();
+            }}
+          />
+          <div className="gl-login-app">
+            <p>Order faster with the Gloceries app</p>
+            <FooterAppBadges className="flex flex-wrap items-center justify-center gap-2.5" />
+          </div>
+        </div>
       </div>
     </dialog>
   );

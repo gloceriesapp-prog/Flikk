@@ -101,3 +101,17 @@ Official references:
 - https://razorpay.com/docs/webhooks/validate-test/
 - https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/
 - https://razorpay.com/docs/api/refunds/normal/
+
+## Admin payments report (migration 20261225100000)
+
+The reconciliation job also stores each captured payment's method, Razorpay
+fee (GST included), GST, refunded total and capture time in
+`payment_capture_inbox`. No card, UPI ID or contact data is kept.
+
+- Admin `/payments` reads `admin_payment_overview`, `admin_customer_payments`
+  and `admin_payment_transactions` (service role only). All sums are in SQL.
+- "Expected from Razorpay" = captured − refunded − fee, over payments whose fee
+  is known. It is not proof of a bank deposit; settlements are not matched yet.
+- "Sync now" (`request_payment_sync`) only marks the job due. The worker
+  (`src/workers/index.ts`) must be running with Razorpay keys.
+- The job looks back 72 hours, so older payments show "fee not synced".

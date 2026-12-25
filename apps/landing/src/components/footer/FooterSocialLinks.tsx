@@ -1,26 +1,27 @@
-const SOCIALS = [
-  {
-    "label": "LinkedIn",
-    "path": "M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"
-  },
-  {
-    "label": "Instagram",
-    "path": "M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"
-  },
-  {
-    "label": "YouTube",
-    "path": "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
-  }
-] as const;
+import { SITE } from "@/lib/seo/config";
+
+// Round dark buttons for the accounts listed in the site settings.
+const ICONS = [
+  { match: "facebook", label: "Facebook", path: "M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.45c-.28-.04-1.23-.12-2.34-.12-2.31 0-3.9 1.41-3.9 4V10.5H7.75v3h2.61V21h3.14z" },
+  { match: "instagram", label: "Instagram", path: "M12 2.2c3.2 0 3.58.01 4.85.07 3.25.15 4.77 1.69 4.92 4.92.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.15 3.23-1.66 4.77-4.92 4.92-1.27.06-1.64.07-4.85.07s-3.58-.01-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.17 15.62 2.16 15.25 2.16 12s.01-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.21 8.8 2.2 12 2.2zm0 3.64a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.41-11.85a1.44 1.44 0 1 0 0 2.89 1.44 1.44 0 0 0 0-2.89z" },
+  { match: "linkedin", label: "LinkedIn", path: "M6.94 8.98H3.56V20h3.38V8.98zM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92zM20.44 13.67c0-3.31-1.77-4.85-4.13-4.85-1.9 0-2.75 1.05-3.23 1.78V8.98H9.7V20h3.38v-6.15c0-.33.02-.66.12-.9.26-.66.86-1.34 1.86-1.34 1.31 0 2.0 1 2.0 2.47V20h3.38v-6.33z" },
+];
 
 export function FooterSocialLinks() {
   return (
-    <div className="flex items-center gap-2.5" aria-label="Social media">
-      {SOCIALS.map((social) => (
-        <a key={social.label} href="#" aria-label={social.label} className="flex h-8 w-8 items-center justify-center rounded-full bg-[#485466] text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0052FF]">
-          <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d={social.path} /></svg>
-        </a>
-      ))}
-    </div>
+    <ul className="flex items-center gap-3" aria-label="Social media">
+      {ICONS.map((icon) => {
+        const href = SITE.socials.find((url) => url.includes(icon.match));
+        return href ? (
+          <li key={icon.label}>
+            <a href={href} target="_blank" rel="noopener noreferrer" aria-label={icon.label} className="flex h-11 w-11 items-center justify-center rounded-full bg-[#1B1B1B] text-white transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]">
+              <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={icon.path} />
+              </svg>
+            </a>
+          </li>
+        ) : null;
+      })}
+    </ul>
   );
 }

@@ -1,6 +1,6 @@
 /* Home feed at storefront proportions: a 1000px column (968px content),
    320×215 offer cards, 126px product cards, 112px category tiles and a
-   16/14/13/12px type scale. Gloceries colours; Inter on the shelves. */
+   16/14/13/12px type scale. Gloceries colours; Outfit on the shelves. */
 .home-feed {
   --home-ink: rgba(2, 6, 12, 0.92);
   --home-text: rgba(2, 6, 12, 0.75);
@@ -326,9 +326,9 @@
 .home-category-title {
   color: var(--shop-black);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.4px;
 }
 .home-category-name { color: var(--shop-black); font-weight: 600; }
 
@@ -345,3 +345,34 @@
   .home-section-head h2, .home-category-title { font-size: 18px; }
   .home-category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }
 }
+
+/* Brand tiles. */
+.home-brands { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 6px; }
+.home-brand { display: grid; justify-items: center; gap: 12px; width: 108px; }
+.home-brand-tile {
+  display: grid; place-items: center; width: 108px; height: 104px; overflow: hidden; padding: 12px; border-radius: 30px;
+  background: linear-gradient(#fff 62%, #eef4ff); border: 2px solid #e9f0fc; box-shadow: 0 6px 0 #edf3fd;
+  font-size: 34px; font-weight: 700; color: #155dfc; transition: transform 0.15s, box-shadow 0.15s;
+}
+.home-brand-tile img { width: 84px; height: 72px; }
+.home-brand:hover .home-brand-tile { transform: translateY(-3px); box-shadow: 0 9px 0 #e2ecfd; }
+.home-brand-name { max-width: 108px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: #000; }
+@media (prefers-reduced-motion: reduce) { .home-brand-tile { transition: none; } }
+/* Promo cards: three across on a laptop, one and a bit on a phone. */
+.home-promos { display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.home-promos > li { scroll-snap-align: start; }
+@media (min-width: 768px) { .home-promos { grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; } }
+.home-promo { position: relative; display: block; aspect-ratio: 5 / 3; overflow: hidden; border-radius: 24px; background: var(--promo-bg); color: #fff; }
+.home-promo-photo { left: 40% !important; width: 60% !important; -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+.home-promo-copy { position: relative; display: flex; flex-direction: column; align-items: flex-start; height: 100%; max-width: 68%; padding: 18px; gap: 8px; }
+.home-promo-copy strong { font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -0.5px; }
+.home-promo-copy span { font-size: 13px; line-height: 1.35; opacity: 0.9; }
+.home-promo-copy em { margin-top: auto; padding: 8px 14px; border-radius: 9px; background: #fff; color: var(--promo-bg); font-size: 12px; font-style: normal; font-weight: 700; text-transform: uppercase; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
+.home-pager { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 14px; }
+.home-pager span { padding: 4px 14px; border-radius: 999px; background: #3e4152; color: #fff; font-size: 13px; font-weight: 700; }
+.home-pager button { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #93959f; cursor: pointer; }
+.home-pager button::after { content: ''; position: absolute; inset: -17px; }
+.home-pager button:disabled { opacity: 0.35; cursor: default; }
+.home-promo-tag { position: absolute; z-index: 1; top: 0; right: 18px; display: grid; justify-items: center; max-width: 40%; padding: 6px 10px 8px; border-radius: 0 0 14px 14px; background: #fff; color: #8b8e99; font-size: 10px; line-height: 1.2; }
+.home-promo-tag b { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: #02060c; }
+.home-promo:has(.home-promo-tag) .home-promo-copy strong { padding-top: 4px; }

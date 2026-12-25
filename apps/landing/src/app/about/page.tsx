@@ -16,7 +16,7 @@ export default function AboutPage() {
       <Navbar />
       <main>
         <section className="w-full bg-white py-16 sm:py-24">
-          <div className="max-w-[720px] mx-auto px-6 flex flex-col gap-6">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 flex flex-col gap-6">
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-[1.1]">
               Groceries from the stores you already love.
             </h1>

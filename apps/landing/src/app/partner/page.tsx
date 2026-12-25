@@ -65,7 +65,7 @@ export default function PartnerPage() {
           <div className="pointer-events-none absolute -bottom-28 right-[6%] h-[360px] w-[360px] rounded-full bg-[#A8D93A] opacity-[0.16] blur-[110px]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/10 to-transparent" />
 
-          <div className="relative z-10 max-w-[1200px] mx-auto px-6 pt-16 pb-20 sm:pt-24 sm:pb-28 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
+          <div className="relative z-10 mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 pt-16 pb-20 sm:pt-24 sm:pb-28 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
             <div className="flex flex-col gap-6">
               <span className="inline-flex w-fit items-center gap-2 text-[12px] font-semibold bg-white/10 backdrop-blur-sm border border-white/15 px-3.5 py-1.5 rounded-full">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#A8D93A]" />
@@ -117,7 +117,7 @@ export default function PartnerPage() {
 
         {/* BENEFITS */}
         <section className="bg-white py-20 sm:py-28">
-          <div className="max-w-[1200px] mx-auto px-6">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0">
             <div className="max-w-[640px] mb-14">
               <span className="text-[12px] font-bold uppercase tracking-wider text-[#0052FF]">
                 Why sell on {SITE.name}
@@ -149,7 +149,7 @@ export default function PartnerPage() {
 
         {/* HOW IT WORKS */}
         <section className="bg-[#F8FAFC] py-20 sm:py-28 border-y border-slate-100">
-          <div className="max-w-[1200px] mx-auto px-6">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0">
             <div className="text-center max-w-[640px] mx-auto mb-14">
               <span className="text-[12px] font-bold uppercase tracking-wider text-[#0052FF]">
                 From apply to first order
@@ -172,7 +172,7 @@ export default function PartnerPage() {
 
         {/* CATEGORIES */}
         <section className="bg-white py-20 sm:py-28">
-          <div className="max-w-[1200px] mx-auto px-6">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0">
             <div className="text-center max-w-[640px] mx-auto mb-14">
               <span className="text-[12px] font-bold uppercase tracking-wider text-[#0052FF]">
                 Any local store

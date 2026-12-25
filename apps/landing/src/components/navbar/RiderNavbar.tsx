@@ -21,7 +21,7 @@ export default function RiderNavbar({ appUrl }: { appUrl: string }) {
 
   return (
     <header className="sticky top-0 z-50 bg-[#0A1120]/85 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0 h-16 flex items-center justify-between gap-4">
         {/* Brand + role tag */}
         <Link href="/rider" className="flex items-center gap-2 shrink-0 select-none">
           <span className="text-[26px] font-semibold tracking-tight text-white">

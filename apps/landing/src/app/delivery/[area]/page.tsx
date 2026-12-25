@@ -183,7 +183,7 @@ export default async function AreaPage({
 
         {/* Categories */}
         <section className="w-full bg-white py-16 sm:py-24">
-          <div className="max-w-[1120px] mx-auto px-6">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0">
             <div className="text-center mb-12">
               <span className="text-[12px] font-bold uppercase tracking-wider text-[#0052FF]">
                 One app, every store
@@ -219,7 +219,7 @@ export default async function AreaPage({
 
         {/* How it works */}
         <section className="w-full bg-[#F8FAFC] py-16 sm:py-24 border-y border-slate-100">
-          <div className="max-w-[1000px] mx-auto px-6">
+          <div className="mx-auto w-full max-w-[1000px] px-[22px] min-[1051px]:px-0">
             <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 text-center mb-12">
               How {SITE.name} works in {area.area}
             </h2>

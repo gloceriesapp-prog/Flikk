@@ -25,7 +25,7 @@ export { toPaiseStrict as toPaise } from '../../../packages/shared/money/index.j
 export function checkoutReceipt(targetId: string) { return `gl_${targetId.replace(/-/g, '')}`; }
 export function refundRequestKey(key: string) { return `gl_${crypto.createHash('sha256').update(key).digest('hex').slice(0, 32)}`; }
 export interface RazorpayOrder { id: string; amount: number; currency: string; receipt: string; status: string; notes?: Record<string, string>; }
-export interface RazorpayPayment { id: string; order_id: string; amount: number; currency: string; status: string; captured: boolean; created_at?: number; }
+export interface RazorpayPayment { id: string; order_id: string; amount: number; currency: string; status: string; captured: boolean; created_at?: number; method?: string; fee?: number | null; tax?: number | null; amount_refunded?: number; }
 export interface RazorpayUpiIntent { razorpay_payment_id: string; link: string; }
 export interface RazorpayRefund { id: string; payment_id: string; amount: number; status: string; receipt?: string; notes?: Record<string, string>; }
 async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers?: Record<string,string>): Promise<T> {

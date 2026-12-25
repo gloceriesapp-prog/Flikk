@@ -1,9 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { AREAS } from "@/lib/seo/areas";
 import { POLICIES, POLICY_ORDER, policyHref } from "@/lib/legal/policies";
 import { COMPANY as LEGAL_ENTITY } from "@/lib/legal/company";
-import { SITE } from "@/lib/seo/config";
 import { FooterAppBadges } from "./FooterAppBadges";
 import { FooterSocialLinks } from "./FooterSocialLinks";
 
@@ -33,93 +31,175 @@ const LEGAL: FooterLink[] = POLICY_ORDER.filter((slug) => slug !== "contact").ma
   label: POLICIES[slug].label,
   href: policyHref(slug),
 }));
-const CONTACT: FooterLink[] = [
-  { label: "Help & Support", href: policyHref("contact") },
-  ...(LEGAL_ENTITY.supportEmail ? [{ label: LEGAL_ENTITY.supportEmail, href: `mailto:${LEGAL_ENTITY.supportEmail}` }] : []),
+
+// Ready-made searches, so the footer is a way back into the shop. Plain
+// product words only: no brands or "popular" claims we cannot back up.
+const terms = (...labels: string[]): FooterLink[] =>
+  labels.map((label) => ({ label, href: `/shop?q=${encodeURIComponent(label.toLowerCase())}` }));
+const SEARCHES: { title: string; rows: { label: string; items: FooterLink[] }[] }[] = [
+  {
+    title: "Shop Searches",
+    rows: [
+      { label: "Fresh", items: terms("Onion", "Tomato", "Potato", "Carrot", "Banana", "Lemon", "Coconut", "Fresh fish", "Chicken") },
+      { label: "Dairy", items: terms("Milk", "Curd", "Butter", "Paneer", "Ghee", "Eggs", "Bread") },
+    ],
+  },
+  {
+    title: "Kitchen Searches",
+    rows: [
+      { label: "Staples", items: terms("Rice", "Atta", "Toor dal", "Sugar", "Salt", "Poha", "Rava") },
+      { label: "Cooking", items: terms("Coconut oil", "Sunflower oil", "Chilli powder", "Turmeric", "Sambar powder", "Jaggery") },
+      { label: "Daily", items: terms("Tea powder", "Coffee", "Biscuits", "Noodles", "Soap", "Detergent") },
+    ],
+  },
 ];
 
-const HEADING = "mb-4 text-[20px] font-semibold leading-6 tracking-[-0.5px] text-white/92";
-const LINK = "rounded-sm text-[16px] leading-[21px] tracking-[-0.4px] text-white/60 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5B8CFF]";
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]";
+const HEADING = "text-[17px] font-semibold tracking-[-0.3px] text-black";
+const LINK = `rounded-sm text-[15px] leading-[21px] text-[#5E6270] transition-colors hover:text-[#155DFC] ${FOCUS}`;
 
-function Column({ title, items }: { title: string; items: FooterLink[] }) {
+/** "Label : one | two | three", wrapping under the first link. */
+function SearchRow({ label, items }: { label: string; items: FooterLink[] }) {
   return (
-    <nav aria-label={title}>
-      <h3 className={HEADING}>{title}</h3>
-      <ul className="space-y-4">
-        {items.map((item) => (
-          <li key={item.label}>
-            <Link href={item.href} className={LINK}>
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="grid grid-cols-[92px_1fr] items-baseline text-[14px] leading-[30px] md:grid-cols-[112px_1fr]">
+      <span className="font-semibold text-black">{label}</span>
+      <div className="flex">
+        <span aria-hidden="true" className="pr-2 text-[#8B8E99]">:</span>
+        <ul className="flex flex-wrap">
+          {items.map((item, index) => (
+            <li key={item.label} className="whitespace-nowrap">
+              <Link href={item.href} className={`rounded-sm text-[#5E6270] transition-colors hover:text-[#155DFC] ${FOCUS}`}>
+                {item.label}
+              </Link>
+              {index < items.length - 1 && <span aria-hidden="true" className="px-2 text-[#C3C6CF]">|</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
+
+function LinkColumn({ items }: { items: FooterLink[] }) {
+  return (
+    <ul className="space-y-3.5">
+      {items.map((item) => (
+        <li key={item.label}>
+          <Link href={item.href} className={LINK}>
+            {item.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const USEFUL: FooterLink[][] = [
+  COMPANY,
+  [
+    { label: "Help & Support", href: policyHref("contact") },
+    { label: "Your orders", href: "/orders" },
+    { label: "Your cart", href: "/cart" },
+    { label: "Mobile app", href: "#app-download-banner" },
+    ...(LEGAL_ENTITY.supportEmail ? [{ label: "Email us", href: `mailto:${LEGAL_ENTITY.supportEmail}` }] : []),
+  ],
+  LEGAL,
+];
+const CATEGORY_LINKS: FooterLink[] = [...CATEGORIES, { label: "All products", href: "/shop" }];
+const CATEGORY_COLUMNS = [0, 3, 6].map((start) => CATEGORY_LINKS.slice(start, start + 3));
+const PAYMENTS = ["UPI", "Cards", "Net banking", "Cash on delivery"];
 
 export default function Footer() {
   const year = new Date().getFullYear();
   return (
-    <footer className="mx-auto mt-10 w-full max-w-[1000px]">
-      {/* Download band: the target of every "get the app" link. */}
-      <section
-        id="app-download-banner"
-        aria-labelledby="app-banner-heading"
-        className="flex scroll-mt-28 flex-col gap-6 bg-[#F0F0F5] px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-20"
-      >
-        <div>
-          <h2 id="app-banner-heading" className="max-w-[400px] text-[24px] font-semibold leading-[28px] tracking-[-0.6px] text-[rgba(2,6,12,0.92)]">
-            For a better experience, download the Gloceries app now
-          </h2>
-          <FooterAppBadges className="mt-5 flex flex-wrap items-center gap-3" />
-        </div>
-        <div className="hidden shrink-0 rounded-2xl bg-white p-2 sm:block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={QR_SRC} alt="QR code to download the Gloceries app" className="h-[104px] w-[104px] rounded-lg object-cover" draggable={false} />
-        </div>
-      </section>
+    <footer className="mt-14 w-full bg-white">
+      <div className="mx-auto w-full max-w-[1000px] px-4 md:px-[22px] min-[1051px]:!px-0">
+        {/* Download card: the target of every "get the app" link. */}
+        <section
+          id="app-download-banner"
+          aria-labelledby="app-banner-heading"
+          className="relative flex scroll-mt-28 flex-col gap-6 overflow-hidden rounded-[28px] border border-[#E4ECFF] bg-gradient-to-br from-[#F2F6FF] via-white to-[#FFF6E0] px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-12"
+        >
+          <div>
+            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#155DFC]">Local shops at home</p>
+            <h2 id="app-banner-heading" className="mt-2 max-w-[420px] text-[26px] font-semibold leading-[31px] tracking-[-0.7px] text-black">
+              Your neighbourhood shops, in your pocket
+            </h2>
+            <FooterAppBadges className="mt-5 flex flex-wrap items-center gap-3" />
+          </div>
+          <div className="hidden shrink-0 rotate-3 rounded-2xl bg-white p-3 shadow-[0_14px_40px_rgba(21,93,252,0.14)] sm:block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={QR_SRC} alt="QR code to download the Gloceries app" className="h-[112px] w-[112px] rounded-lg object-cover" draggable={false} />
+          </div>
+        </section>
 
-      <div className="bg-[#02060C] px-6 pb-10 pt-12 text-white sm:px-20">
-        <div className="flex items-center gap-3">
-          <Image src={SITE.logoPath} alt="" width={40} height={40} className="rounded-[11px]" />
-          <span className="text-[26px] font-bold tracking-[-0.8px] text-white">Gloceries</span>
+        <div className="mt-12 space-y-9">
+          {SEARCHES.map((group) => (
+            <nav key={group.title} aria-label={group.title}>
+              <h3 className="mb-4 text-[19px] font-semibold tracking-[-0.4px] text-black">{group.title}</h3>
+              <div className="space-y-3">
+                {group.rows.map((row) => (
+                  <SearchRow key={row.label} {...row} />
+                ))}
+              </div>
+            </nav>
+          ))}
         </div>
-        <p className="mt-3 text-[16px] leading-[21px] tracking-[-0.4px] text-white/60">© {year} Gloceries</p>
 
-        <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[240px_1fr_1fr_1fr]">
-          <Column title="Categories" items={CATEGORIES} />
-          <nav aria-label="We deliver to">
-            <h3 className={HEADING}>We deliver to</h3>
-            <ul className="space-y-4">
-              {AREAS.map((area) => (
-                <li key={area.slug}>
-                  <Link href={area.active ? `/?area=${area.slug}` : `/delivery/${area.slug}`} className={`${LINK} inline-flex items-center gap-2`}>
-                    {area.area}
-                    {area.active ? (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#A8D93A]" aria-label="Available now" />
-                    ) : (
-                      <span className="rounded border border-white/25 px-1 text-[10px] font-medium uppercase leading-4 tracking-wide text-white/50">Soon</span>
-                    )}
-                  </Link>
+        <nav aria-label="We deliver to" className="mt-9">
+          <h3 className="mb-4 text-[19px] font-semibold tracking-[-0.4px] text-black">We deliver to</h3>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {AREAS.map((area) => (
+              <li key={area.slug}>
+                <Link href={area.active ? `/?area=${area.slug}` : `/delivery/${area.slug}`} className={LINK}>
+                  {area.area}
+                  {!area.active && <span className="text-[12px] text-[#8B8E99]"> (soon)</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="mt-10 grid gap-12 border-t border-[#EEF0F4] pt-12 md:grid-cols-[1fr_1.2fr]">
+          <nav aria-label="Useful links">
+            <h3 className={`${HEADING} mb-7`}>Useful Links</h3>
+            <div className="grid grid-cols-2 gap-x-5 gap-y-3.5 sm:grid-cols-3">
+              {USEFUL.map((items, index) => (
+                <LinkColumn key={index} items={items} />
+              ))}
+            </div>
+          </nav>
+          <div>
+            <nav aria-label="Categories">
+              <div className="mb-7 flex items-baseline gap-4">
+                <h3 className={HEADING}>Categories</h3>
+                <Link href="/categories" className={`rounded-sm text-[15px] text-[#155DFC] hover:underline ${FOCUS}`}>
+                  see all
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-x-5 gap-y-3.5 sm:grid-cols-3">
+                {CATEGORY_COLUMNS.map((items, index) => (
+                  <LinkColumn key={index} items={items} />
+                ))}
+              </div>
+            </nav>
+            <ul aria-label="Ways to pay" className="mt-9 flex flex-wrap gap-2.5 border-t border-[#EEF0F4] pt-7">
+              {PAYMENTS.map((label) => (
+                <li key={label} className="rounded-md border border-[#E2E4EA] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#5E6270]">
+                  {label}
                 </li>
               ))}
             </ul>
-          </nav>
-          <Column title="Company" items={COMPANY} />
-          <div className="space-y-10">
-            <Column title="Legal" items={LEGAL} />
-            <Column title="Contact us" items={CONTACT} />
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[18px] leading-[22px] tracking-[-0.45px] text-white/92">© {year} Gloceries</p>
+        <p className="mt-12 text-[12.5px] leading-relaxed text-[#8B8E99]">
+          “Gloceries” is a technology platform{LEGAL_ENTITY.legalName ? ` owned & managed by ${LEGAL_ENTITY.legalName}` : ""} connecting customers with trusted local kirana stores. All products are sold by independent partner stores, and Gloceries does not own or maintain product inventory. Prices, availability and delivery times may vary by store and location.
+        </p>
+        <div className="mb-6 mt-5 flex flex-col gap-4 rounded-2xl bg-[#F8F9FB] px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-9">
+          <p className="text-[14px] text-[#5E6270]">© {year} Gloceries. All rights reserved. Made in Udupi.</p>
           <FooterSocialLinks />
         </div>
-        <p className="mt-6 text-[13px] leading-relaxed text-white/45">
-          “Gloceries” is a technology platform{LEGAL_ENTITY.legalName ? ` owned & managed by ${LEGAL_ENTITY.legalName}` : ""} connecting customers with trusted local kirana stores. All products are sold by independent partner stores, and Gloceries does not own or maintain product inventory. Prices, availability and delivery times may vary by store and location. Made in Udupi.
-        </p>
       </div>
     </footer>
   );

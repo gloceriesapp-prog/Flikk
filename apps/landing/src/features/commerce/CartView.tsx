@@ -1,6 +1,7 @@
 'use client';
 import { ChevronRightIcon } from '@/components/icons/iconly';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { SignIn } from './SignIn';
 import { AddressBook } from './AddressBook';
 import { Bill, money } from './Bill';
@@ -8,7 +9,8 @@ import { PaymentRecovery } from './checkout/PaymentRecovery';
 import { CONSUMER_POLICY } from '../../../../../packages/home-content/consumerPolicy.js';
 import { CartItems } from './cart/CartItems';
 import { useCheckout } from './checkout/useCheckout';
-export function Checkout() {
+export function CartView() {
+  const router = useRouter();
   const {
     account,
     profile,
@@ -21,11 +23,6 @@ export function Checkout() {
     quoting,
     error,
     busy,
-    method,
-    setMethod,
-    methods,
-    email,
-    setEmail,
     promo,
     setPromo,
     appliedPromo,
@@ -35,7 +32,6 @@ export function Checkout() {
     setRetry,
     cart,
     done,
-    pay,
     retryAttempt,
     closeAttempt,
     signOut,
@@ -69,10 +65,7 @@ export function Checkout() {
   return (
     <>
       <div className="web-section-heading">
-        <div>
-          <p className="web-eyebrow">Your basket, ready when you are</p>
-          <h1>Checkout</h1>
-        </div>
+        <span />
         <button
           className="web-link"
           disabled={busy || Boolean(attempt) || Boolean(target)}
@@ -82,29 +75,12 @@ export function Checkout() {
         </button>
       </div>
       {target ? (
-        <>
-          <label className="web-panel web-form">
-            Payment receipt email
-            <input
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </label>
-          <PaymentRecovery
-            key={target.orderId ?? target.tripId}
-            target={target}
-            onResolved={done}
-            onResume={() => void pay(target)}
-          />
-          {busy && <p role="status">Checking payment securely…</p>}
-          {error && (
-            <p className="web-error" role="alert">
-              {error}
-            </p>
-          )}
-        </>
+        <PaymentRecovery
+          key={target.orderId ?? target.tripId}
+          target={target}
+          onResolved={done}
+          onResume={() => router.push('/payment')}
+        />
       ) : attempt ? (
         <section className="web-panel">
           <h2>Recover your checkout</h2>
@@ -172,97 +148,25 @@ export function Checkout() {
             </section>
           </div>
           <aside>
+            <div id="bill" />
             {quote ? (
               <Bill quote={quote} />
             ) : (
               <section className="web-panel">Choose an address to get your complete bill.</section>
             )}
-            <section className="web-panel web-form">
-              <h2>Payment method</h2>
-              {methods?.online && (
-                <label className="web-radio">
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={method === 'online'}
-                    onChange={() => setMethod('online')}
-                  />
-                  Pay online securely
-                </label>
-              )}
-              {methods?.cod && (
-                <label className="web-radio">
-                  <input
-                    type="radio"
-                    name="payment"
-                    checked={method === 'cod'}
-                    onChange={() => setMethod('cod')}
-                  />
-                  Cash on delivery
-                </label>
-              )}
-              {!methods && (
-                <p className="web-error">
-                  Payment methods could not load. Refresh this page to retry.
-                </p>
-              )}
-              {methods && !methods.online && !methods.cod && (
-                <p>Ordering is currently unavailable.</p>
-              )}
-              {method === 'online' && (
-                <label>
-                  Payment receipt email
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </label>
-              )}
-              {error && (
-                <p className="web-error" role="alert">
-                  {error}
-                </p>
-              )}
-              {quoting && <p role="status">Updating your bill and checking stock…</p>}
-              <div className="shop-paybar">
-                <button
-                  className="web-primary web-pay"
-                  disabled={
-                    busy ||
-                    quoting ||
-                    !quote ||
-                    !freshQuote ||
-                    !eligible ||
-                    !address ||
-                    Boolean(quote.minimumOrder?.shortfall) ||
-                    !methods?.[method] ||
-                    (method === 'online' && !email.trim())
-                  }
-                  onClick={() => void pay()}
-                >
-                  {busy
-                    ? 'Please wait…'
-                    : method === 'cod'
-                      ? 'Place COD order'
-                      : 'Proceed to payment'}
-                  {quote ? ` · ${money(quote.bill.total)}` : ''}
-                </button>
-              </div>
-              <button
-                className="web-link"
-                disabled={busy || quoting}
-                onClick={() => setRetry((n) => n + 1)}
-              >
-                Refresh bill & availability
-              </button>
-              <small>
-                Online orders are confirmed after server payment verification. No card details are
-                stored by this website.
-              </small>
-            </section>
+            {error && (
+              <p className="web-error" role="alert">
+                {error}
+              </p>
+            )}
+            {quoting && <p role="status">Updating your bill and checking stock…</p>}
+            <button
+              className="web-link"
+              disabled={busy || quoting}
+              onClick={() => setRetry((n) => n + 1)}
+            >
+              Refresh bill & availability
+            </button>
             <section className="web-panel">
               <h2>Cancellations & refunds</h2>
               <p>{CONSUMER_POLICY.cancellation}</p>
@@ -272,6 +176,29 @@ export function Checkout() {
               </Link>
             </section>
           </aside>
+        </div>
+      )}
+      {!target && !attempt && cart.lines.length > 0 && (
+        <div className="shop-paybar cart-paybar">
+          <a href="#bill" className="cart-paybar-total">
+            <strong>{quote ? money(quote.bill.total) : '—'}</strong>
+            <span>View detailed bill</span>
+          </a>
+          <button
+            className="web-primary web-pay"
+            disabled={
+              busy ||
+              quoting ||
+              !quote ||
+              !freshQuote ||
+              !eligible ||
+              !address ||
+              Boolean(quote.minimumOrder?.shortfall)
+            }
+            onClick={() => router.push('/payment')}
+          >
+            {address ? 'Proceed to Pay' : 'Add an address to continue'}
+          </button>
         </div>
       )}
     </>

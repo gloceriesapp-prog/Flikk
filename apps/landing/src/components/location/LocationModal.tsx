@@ -219,7 +219,7 @@ export default function LocationModal({
                   }
                 }}
                 placeholder="search delivery location"
-                className="w-full bg-transparent outline-none text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400"
+                className="gl-location-input w-full bg-transparent outline-none text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400"
               />
               {searchQuery.trim() !== '' && (
                 <button

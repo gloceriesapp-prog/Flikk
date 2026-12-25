@@ -1,9 +1,9 @@
 'use client';
-// The one product card, used by home shelves and every grid. Simple products
-// add in place; anything with packs or choices opens the product page.
+// The one product card, used by home shelves and every grid: picture with ADD
+// in its corner, then price, name and size. Simple products add in place;
+// anything with packs or choices opens the product page.
 import Image from 'next/image';
 import Link from 'next/link';
-import { PlusIcon } from '@/components/icons/iconly';
 import type { Product } from '../types';
 import { useWebCart } from '../CommerceProvider';
 import { QuantityControl } from './QuantityControl';
@@ -23,7 +23,7 @@ import {
 export function ProductTile({ product }: { product: Product }) {
   const { lines } = useWebCart();
   const variant = variantOf(product);
-  const { price, mrp, discountPercent } = pricingOf(product, variant);
+  const { price, mrp } = pricingOf(product, variant);
   const packs = product.product_variants.length;
   const href = `/product/${product.id}`;
   const opensPage = packs > 1 || needsChoice(product);
@@ -56,7 +56,7 @@ export function ProductTile({ product }: { product: Product }) {
               className="shop-add compact"
               aria-label={`Choose options for ${product.name}`}
             >
-              {inCart ? <b>{inCart}</b> : <PlusIcon size={20} />}
+              {inCart ? `${inCart} ADDED` : 'ADD'}
             </Link>
           ) : (
             <QuantityControl line={cartLine(product)} max={maxQuantity(product, variant)} compact />
@@ -64,18 +64,16 @@ export function ProductTile({ product }: { product: Product }) {
         </div>
         <VegMark veg={product.is_veg} />
       </div>
-      <h3 className="shop-name">
-        <Link href={href}>{product.name}</Link>
-      </h3>
-      {product.description && <p className="shop-desc">{product.description}</p>}
-      <p className="shop-unit">
-        {unitOf(product, variant)}
-        {packs > 1 && ` · ${packs} options`}
-      </p>
-      <p className="shop-offer">{discountPercent ? `${discountPercent}% OFF` : ''}</p>
       <p className="shop-price">
         <strong>{formatRupees(price)}</strong>
         {mrp && <del>{formatRupees(mrp)}</del>}
+      </p>
+      <h3 className="shop-name">
+        <Link href={href}>{product.name}</Link>
+      </h3>
+      <p className="shop-unit">
+        {unitOf(product, variant)}
+        {packs > 1 && ` · ${packs} options`}
       </p>
     </article>
   );

@@ -36,6 +36,7 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Checkout quote / pricing | `backend/src/lib/checkoutQuote.ts`, `checkoutQuoteService.ts`, `pricing.ts`, `deliveryFees.ts`, `customerPrice.ts` | The only place money is calculated |
 | Checkout attempts | `backend/src/lib/checkoutAttempts.ts` + DB function `create_checkout_attempt` | Atomic, idempotent |
 | Payments (Razorpay) | `backend/src/payments/` | `PAYMENTS.md`, `RAZORPAY_RELEASE.md` |
+| Payment reports (who paid, fees, Razorpay sync) | admin `/payments`, SQL `admin_payment_*` | `backend/PAYMENTS.md`; don't sum money in the browser |
 | Refunds | `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts` | |
 | Commission / payouts | `backend/src/lib/commission.ts`, `backend/src/payouts/`, `earningsBreakdown.ts` | `PAYOUTS.md` |
 | Welcome offer (first orders) | `backend/src/welcome-delivery/`, `packages/welcome-delivery/`, customer `src/features/welcome-delivery/` | Phone-based; README in the backend folder |

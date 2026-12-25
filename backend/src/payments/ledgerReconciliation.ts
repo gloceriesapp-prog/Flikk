@@ -2,7 +2,7 @@ import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 import { metrics } from '../observability/metrics.js';
 import { listProviderPayments, getProviderOrder, paymentsConfigured } from './razorpayClient.js';
-import { recordCapture, updateCapture } from './captureInbox.js';
+import { recordCapture, saveCaptureDetails, updateCapture } from './captureInbox.js';
 import { resolveCheckoutTarget } from './webhook.js';
 import { paymentTarget, recoverProviderOrder } from './recovery.js';
 import { validateCapturedPayment } from './validateCapturedPayment.js';
@@ -24,6 +24,8 @@ export async function runPaymentReconciliation(_date = new Date(), guard: () => 
       await guard();
       const renewed = await supabase.rpc('renew_payment_ledger_page', { p_token: page.token });
       if (renewed.error || renewed.data !== true) throw new Error('Payment ledger lease lost');
+      // A fully refunded payment is no longer 'captured' but its totals changed.
+      if (payment.status === 'refunded' && payment.captured === true) await saveCaptureDetails(payment);
       if (payment.status !== 'captured' || payment.captured !== true) continue;
       await recordCapture(payment, 'ledger');
       if (payment.currency !== 'INR') { await updateCapture(payment.id, 'review', 'capture_mismatch'); continue; }

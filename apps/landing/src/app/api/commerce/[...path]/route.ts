@@ -94,6 +94,15 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
     refresh = request.cookies.get(REFRESH)?.value;
   if (!publicRoute(path) && !access && !refresh)
     return json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in to continue.' } }, 401);
+  // Vouch for the visitor's address, so the backend limits them and not this
+  // server. The hosting platform sets these headers; a browser cannot.
+  const visitor =
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const vouch: Record<string, string> =
+    process.env.WEB_PROXY_SECRET && visitor
+      ? { 'x-web-proxy-secret': process.env.WEB_PROXY_SECRET, 'x-web-client-ip': visitor }
+      : {};
   try {
     const base = baseUrl();
     const url = new URL(`${base}/${path}`);
@@ -109,6 +118,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
           Accept: 'application/json',
           'User-Agent': 'GloceriesWeb/1.0',
           'Accept-Language': 'en',
+          ...vouch,
           ...(token && !publicRoute(path) ? { Authorization: `Bearer ${token}` } : {}),
         },
         body,
@@ -127,7 +137,7 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
             cache: 'no-store',
             redirect: 'error',
             signal: AbortSignal.timeout(15000),
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...vouch },
             body: JSON.stringify({ refresh_token: refresh }),
           });
           if ([400, 401].includes(response.status)) return null;

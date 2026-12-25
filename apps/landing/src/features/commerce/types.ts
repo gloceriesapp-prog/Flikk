@@ -18,6 +18,7 @@ export interface Product {
   price: number;
   original_price: number | null;
   image_url: string | null;
+  extra_image_urls?: string[] | null;
   description?: string | null;
   is_in_stock?: boolean;
   stock_status?: string;
@@ -30,6 +31,8 @@ export interface Product {
   product_options?: {
     id: string;
     name: string;
+    image_url?: string | null;
+    extra_image_urls?: string[] | null;
     is_available: boolean;
     stock_quantity?: number | null;
     // This flavour's own sizes; absent = the product's sizes.
@@ -49,6 +52,9 @@ export interface CartLine {
   unit: string;
   quantity: number;
   price: number;
+  /** For display: the struck-through price and the shop's name. */
+  mrp?: number;
+  shop?: string;
   cut_size?: 'small' | 'medium' | 'large';
   option_id?: string;
   serving?: string;
