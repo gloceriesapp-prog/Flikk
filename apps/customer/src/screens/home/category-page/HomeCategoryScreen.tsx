@@ -10,6 +10,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useIsFocused } from '@react-navigation/native';
 import type { AppStackParamList } from '../../../navigation/types';
 import { useHomeTabs } from '../data/useHomeTabs';
+import { SlidingBannerRow } from '../sliding-banners/SlidingBannerRow';
+import { useSlidingRows } from '../sliding-banners/useSlidingBanners';
 import { HomeCategoryContent, homeCategoryKind } from './HomeCategoryContent';
 import { useHomeBrowseScroll } from './useHomeBrowseScroll';
 import { FloatingBackButton } from './components/FloatingBackButton';
@@ -33,6 +35,7 @@ export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps
   const tabs = useHomeTabs();
   const sourceTab = (tabs.data ?? []).find((item) => item.id === route.params.tabId);
   const { copy } = useAppConfig();
+  const slidingRows = useSlidingRows(route.params.tabId);
   const override = sourceTab ? quickCategoryBannerImage(copy, sourceTab) : undefined;
   const tab = sourceTab && override ? { ...sourceTab, headerImageUrl: override } : sourceTab;
   const categoryKind = tab ? homeCategoryKind(tab) : undefined;
@@ -60,7 +63,11 @@ export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps
           seamless={isFestival}
         />
         {tab ? (
-          <HomeCategoryContent key={tab.id} tab={tab} />
+          <>
+            {slidingRows.filter((row) => row.placement !== 'bottom').map((row) => <SlidingBannerRow key={row.id} row={row} />)}
+            <HomeCategoryContent key={tab.id} tab={tab} />
+            {slidingRows.filter((row) => row.placement === 'bottom').map((row) => <SlidingBannerRow key={row.id} row={row} />)}
+          </>
         ) : (
           <View className="items-center gap-4 px-6 py-16">
             {tabs.isResolvingTabs ? (

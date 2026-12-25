@@ -13,6 +13,7 @@ import { fetchCardPage, type GridCard } from '../api';
 import { trackImpression } from '../analytics';
 import { BentoProductRow } from './BentoProductRow';
 import { bentoPalette } from './carouselLayout';
+import { cardProductsKey } from './useCardsWithContent';
 
 export interface BentoPanelContent { products: Product[]; isLoading: boolean; isError: boolean }
 interface Props { content?: BentoPanelContent; card: GridCard; index: number; active: number; width: number; slot: string; heroId: string; onPress: () => void; onOverlayChange: (open: boolean) => void; duplicate?: boolean; load?: boolean }
@@ -22,7 +23,7 @@ export function BentoCarouselPanel({ card, index, active, width, slot, heroId, o
   const customerId = useAuthStore(state => state.customerId);
   const palette = bentoPalette(index);
   const query = useQuery({
-    queryKey: ['home', 'today-grid', 'carousel-products', card.id, location?.latitude, location?.longitude, customerId, slot, card.target],
+    queryKey: cardProductsKey(card, slot, location, customerId),
     queryFn: ({ signal }) => fetchCardPage(card.id, signal), enabled: !content && focused && load,
     staleTime: 60_000, gcTime: 30 * 60_000, retry: 1,
   });

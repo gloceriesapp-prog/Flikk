@@ -34,14 +34,14 @@ export default function HomeHeaderPage() {
     } catch (err) { toast.error((err as Error).message); } finally { setBusy(false); }
   }
 
-  const top = theme.topColor ?? '#288237', bottom = theme.bottomColor ?? theme.topColor ?? '#288237';
+  const top = theme.topColor ?? '#0E3C02', bottom = theme.bottomColor ?? theme.topColor ?? '#288237';
   return <div className="max-w-xl space-y-5">
     <div><h1 className="text-xl font-semibold">Home header colour</h1><p className="text-sm text-muted">Switched off, the app uses its normal green.</p></div>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={theme.enabled} onChange={e => set({ enabled: e.target.checked })} />Use these colours</label>
     <div className="h-24 rounded-2xl" style={{ background: `linear-gradient(${top}, ${bottom})` }} aria-label="Preview" />
     {COLOURS.map(([key, label]) => <label key={key} className="block space-y-1 text-sm text-muted"><span>{label}</span>
       <span className="flex gap-2">
-        <input type="color" value={theme[key] ?? '#288237'} onChange={e => set({ [key]: e.target.value })} className="h-10 w-12" />
+        <input type="color" value={theme[key] ?? '#0E3C02'} onChange={e => set({ [key]: e.target.value })} className="h-10 w-12" />
         <input className={field} placeholder="Normal green" value={theme[key] ?? ''} onChange={e => set({ [key]: e.target.value || null })} />
       </span></label>)}
     <label className="block space-y-1 text-sm text-muted"><span>Header text</span>

@@ -36,6 +36,7 @@ export function HomeCompactTiles({ top }: { top: number }) {
     if (id !== selected) selectionHaptic();
     select(id);
   };
+  if (!items.length) return null;
   return <Animated.View testID="home-compact-tiles" pointerEvents={shown ? 'box-none' : 'none'}
     accessibilityElementsHidden={!shown} importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
     style={[styles.strip, { top }, strip]}>

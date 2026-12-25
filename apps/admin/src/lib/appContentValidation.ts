@@ -7,6 +7,7 @@ import { readRootPromotion } from '../../../../packages/home-content/rootPromoti
 import { isQuickCategoryBannerImageKey } from '../../../../packages/home-content/quickCategoryBanners.js';
 import { isSectionHeadingImageKey } from '../../../../packages/home-content/sectionHeadings.js';
 import { COPY_KEYS } from '../../../../packages/home-content/copyKeys.js';
+import { isManagedCopyKey, pickCopy } from '../../../../packages/home-content/managedCopy.js';
 import {isNavigationImageKey} from '../../../../packages/category-navigation/settings.cjs';
 
 export interface AppContent {
@@ -54,7 +55,7 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function mapRowToAppContent(row: AppContentRow | null): AppContent {
   const copy: Record<string, string> = {};
-  for (const [key, value] of Object.entries(row?.copy ?? {})) if (typeof value === 'string') copy[key] = value;
+  for (const [key, value] of Object.entries(pickCopy(row?.copy, false))) if (typeof value === 'string') copy[key] = value;
   return {
     termsUrl: row?.terms_url ?? null,
     privacyUrl: row?.privacy_url ?? null,
@@ -89,7 +90,8 @@ export function validateAppContentInput(body: unknown) {
   if (aboutBody.length > 10000) throw new Error('About text must be 10,000 characters or fewer.');
 
   if (!input.copy || typeof input.copy !== 'object' || Array.isArray(input.copy)) throw new Error('UI copy must be a key/value list.');
-  const entries = Object.entries(input.copy as Record<string, unknown>);
+  // Keys with their own editor are not this page's to change.
+  const entries = Object.entries(input.copy as Record<string, unknown>).filter(([key]) => !isManagedCopyKey(key));
   if (entries.length > COPY_MAX_KEYS) throw new Error(`At most ${COPY_MAX_KEYS} UI copy keys.`);
   const copy: Record<string, string> = {};
   for (const [key, value] of entries) {
@@ -104,6 +106,7 @@ export function validateAppContentInput(body: unknown) {
     if (choices && value !== '' && !choices.some(choice => choice.value === value)) throw new Error(`"${key}" must be one of: ${choices.map(choice => choice.value).join(', ')}.`);
     if (key === 'legal.fssaiNumber' && value.trim() && !/^\d{14}$/.test(value.trim())) throw new Error('FSSAI licence must contain exactly 14 digits.');
     if (key === 'legal.grievanceOfficer.email' && value.trim() && !EMAIL.test(value.trim())) throw new Error('Enter a valid public grievance email.');
+    if (key.startsWith('app.social.') && !['', '-'].includes(value.trim()) && !HTTPS_URL.test(value.trim())) throw new Error(`"${key}" must be an https:// link, or - to hide it.`);
     copy[key] = image ? value.trim() : value;
   }
   if (copy['app.rootPromotion.enabled'] === 'true' && !readRootPromotion(copy)) throw new Error('Root promotion needs a valid campaign ID, an HTTPS poster, a display limit from 1 to 100 and an optional HTTPS button link.');

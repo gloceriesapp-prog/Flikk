@@ -14,11 +14,11 @@ export function QuickCategoryTabSurface({width,selected=false,light=false}:{widt
 const styles=StyleSheet.create({
  card:{position:'absolute',left:QUICK_TAB_GAP/2,top:4,bottom:0,borderTopLeftRadius:15,borderTopRightRadius:15,alignItems:'center',justifyContent:'flex-end'},
  // Translucent tiles keep the shared reference hue. The selected tile
- // layers another white tint above the unselected surface.
- inactive:{backgroundColor:'rgba(255,255,255,0.25)'},
- active:{backgroundColor:'rgba(255,255,255,0.24)'},
- lightInactive:{backgroundColor:'rgba(255,255,255,0.5)'},
- lightActive:{backgroundColor:'rgba(255,255,255,0.7)'},
+ // layers a stronger white tint above the faint unselected surface.
+ inactive:{backgroundColor:'rgba(255,255,255,0.1)'},
+ active:{backgroundColor:'rgba(255,255,255,0.37)'},
+ lightInactive:{backgroundColor:'rgba(255,255,255,0.25)'},
+ lightActive:{backgroundColor:'rgba(255,255,255,0.8)'},
  lightUnderline:{backgroundColor:'#101C10'},
  underline:{width:'60%',height:2.5,borderTopLeftRadius:2,borderTopRightRadius:2,backgroundColor:'#FFFFFF'},
 });

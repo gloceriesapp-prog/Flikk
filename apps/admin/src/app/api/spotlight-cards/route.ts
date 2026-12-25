@@ -9,6 +9,13 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const BUILT_IN_TABS = [
+  { id: 'meat', name: 'Meat' },
+  { id: 'grocery', name: 'Grocery' },
+  { id: 'fresh', name: 'Fruit & Veg' },
+  { id: 'festivals', name: 'Festivals' },
+];
+
 interface CategoryOptionRow {
   id: string;
   name: string;
@@ -20,13 +27,17 @@ export async function GET() {
   const { denied } = await requireAdmin();
   if (denied) return denied;
 
-  const [contentRes, categoriesRes] = await Promise.all([
+  const [contentRes, categoriesRes, subRes, tabsRes, sectionsRes, pinsRes] = await Promise.all([
     supabaseAdmin.from('app_content').select(APP_CONTENT_SELECT).eq('id', true).maybeSingle(),
     supabaseAdmin
       .from('categories')
       .select('id, name, image_url, is_active')
       .eq('is_active', true)
       .order('name', { ascending: true }),
+    supabaseAdmin.from('sub_categories').select('id, category_id, name').eq('is_active', true).order('name'),
+    supabaseAdmin.from('home_tabs').select('id, name').order('sort_order'),
+    supabaseAdmin.from('home_sections').select('key, title').order('sort_index'),
+    supabaseAdmin.from('home_section_products').select('section_key'),
   ]);
 
   if (contentRes.error) {
@@ -46,9 +57,21 @@ export async function GET() {
     imageUrl: row.image_url ?? null,
   }));
 
+  const categoryNames = new Map(categories.map((row) => [row.id, row.name]));
+  const subcategories = ((subRes.data ?? []) as { id: string; category_id: string; name: string }[])
+    .filter((row) => categoryNames.has(row.category_id))
+    .map((row) => ({ id: row.id, categoryId: row.category_id, label: `${categoryNames.get(row.category_id)} / ${row.name}` }));
+  const pins = (pinsRes.data ?? []) as { section_key: string }[];
+  const sections = ((sectionsRes.data ?? []) as { key: string; title: string | null }[])
+    .map((row) => ({ key: row.key, title: row.title ?? row.key, products: pins.filter((pin) => pin.section_key === row.key).length }));
+
   return NextResponse.json(
     {
       ...state,
+      subcategories,
+      // Built-in tabs have no home_tabs row, so they are linked by content key.
+      tabs: [...BUILT_IN_TABS, ...((tabsRes.data ?? []) as { id: string; name: string }[])],
+      sections,
       updatedAt: contentRes.data?.updated_at ?? null,
       categories,
     },

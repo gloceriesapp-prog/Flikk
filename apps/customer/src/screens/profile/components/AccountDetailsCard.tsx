@@ -590,7 +590,7 @@ export function AccountDetailsCard({ profile, onAddAddress: _onAddAddress }: Pro
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18,
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
   },

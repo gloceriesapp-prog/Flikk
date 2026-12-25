@@ -54,6 +54,8 @@ import { availabilityLineFor, useRemoveOutOfStock } from './quote/outOfStock';
 import { useCheckoutQuote } from './quote/useCheckoutQuote';
 import { quoteBlocksCheckout, quoteIsRepricing } from './quote/quoteGate';
 import { useGuestEstimate } from './quote/useGuestEstimate';
+import { useWelcomeOffer } from '../../features/welcome-offer/useWelcomeOffer';
+import { welcomeBillHint } from '../../features/welcome-offer/messages';
 import { GuestCheckoutBar } from './components/GuestCheckoutBar';
 import { quotedCartItems, quoteHasPriceChanges, quoteMatchesCart } from './quote/quoteItems';
 import { cartIdentity } from '../../store/cartIdentity';
@@ -152,6 +154,7 @@ export function CartScreen({ navigation, route }: Props) {
   // promo, tip or address); signing in replaces it with the real quote.
   const isGuest = !accessToken;
   const guestEstimate = useGuestEstimate();
+  const welcomeOffer = useWelcomeOffer().data;
   const shownQuote = isGuest ? guestEstimate.data : quoteQuery.data;
   const quote = shownQuote && quoteMatchesCart(items, shownQuote) ? shownQuote : undefined;
   const isPreorderCart = items.some((item) => item.preorderMinQty != null);
@@ -364,7 +367,7 @@ export function CartScreen({ navigation, route }: Props) {
             {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
               onPendingChange={setDeliveryInstructionsPending}
               onChangeRecipient={changeOrderRecipient} /> }
-            <CartBillPreview onEditTip={accessToken ? () => setTipSheetVisible(true) : undefined} quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
+            <CartBillPreview welcomeHint={subtotal => welcomeBillHint({ welcome: quote?.welcome, offer: welcomeOffer, subtotal, signedIn: !isGuest, needsAddress: !selectedAddress && !addressesLoading })} onEditTip={accessToken ? () => setTipSheetVisible(true) : undefined} quote={quote} items={items} settings={feeSettings.data} tip={tipAmount}
               refreshing={isGuest ? guestEstimate.isFetching : quoteIsRepricing(quoteQuery, availabilityQuery)}
               onRetry={(isGuest ? guestEstimate.isError : quoteQuery.isError) ? () => { void (isGuest ? guestEstimate : quoteQuery).refetch(); } : undefined} />
             {checkoutPaused && (

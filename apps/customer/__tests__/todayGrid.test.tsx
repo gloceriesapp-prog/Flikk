@@ -4,6 +4,10 @@ import { TodayGridSkeleton } from '../src/screens/home/today-grid/components/Tod
 import { bentoCarouselMetrics, bentoLoopItems } from '../src/screens/home/today-grid/carousel/carouselLayout';
 import type { GridCard, TodayGrid } from '../src/screens/home/today-grid/api';
 
+jest.mock('../src/screens/home/today-grid/carousel/useCardsWithContent', () => ({
+  ...jest.requireActual('../src/screens/home/today-grid/carousel/useCardsWithContent'),
+  useCardsWithContent: (cards: unknown[]) => cards,
+}));
 jest.mock('../src/components/AppImage', () => ({ AppImage: jest.requireActual('react-native').Image }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('../src/screens/home/today-grid/analytics',()=>({trackImpression:jest.fn()}));

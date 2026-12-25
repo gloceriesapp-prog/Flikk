@@ -1,3 +1,4 @@
+import { twoLineTitle } from './spotlightCards.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -11,7 +12,7 @@ const CAT_ID = '11111111-2222-3333-4444-555555555555';
 
 test('unconfigured copy returns configured=false, enabled=true, empty cards', () => {
   const result = readSpotlightCards({ 'home.search.placeholder': 'Search milk' });
-  assert.deepEqual(result, { configured: false, enabled: true, cards: [] });
+  assert.deepEqual(result, { configured: false, enabled: true, heading: '', cards: [] });
 });
 
 test('round-trips spotlight cards while preserving unrelated copy keys', () => {
@@ -89,4 +90,25 @@ test('rejects non-https images, invalid hex colors, missing category UUID, and e
     targetType: 'deal_zone',
   }));
   assert.throws(() => validateSpotlightCardsConfig({ enabled: true, cards: tooMany }));
+});
+
+test('keeps the row heading and the new destinations, and refuses a missing target', () => {
+  const base = { title: 'Card', imageUrl: 'https://example.com/a.png' };
+  const uuid = '11111111-1111-4111-8111-111111111111';
+  const { copy } = writeSpotlightCardsToCopy({}, { heading: ' Shop  by store ', cards: [
+    { ...base, targetType: 'home_tab', targetId: 'meat' },
+    { ...base, targetType: 'subcategory', targetId: uuid, targetParentId: uuid },
+    { ...base, targetType: 'home_section', targetId: 'custom-abc123' },
+  ] });
+  const state = readSpotlightCards(copy);
+  assert.equal(state.heading, 'Shop by store');
+  assert.deepEqual(state.cards.map((c) => [c.targetType, c.targetId]), [['home_tab', 'meat'], ['subcategory', uuid], ['home_section', 'custom-abc123']]);
+  assert.throws(() => writeSpotlightCardsToCopy({}, { cards: [{ ...base, targetType: 'subcategory', targetId: uuid }] }), /subcategory/);
+});
+
+test('splits a card title over two balanced lines', () => {
+  assert.equal(twoLineTitle('NIVEA essentials'), 'NIVEA\nessentials');
+  assert.equal(twoLineTitle('For happy tails'), 'For happy\ntails');
+  assert.equal(twoLineTitle('Meat & fish'), 'Meat &\nfish');
+  assert.equal(twoLineTitle('Snacks'), 'Snacks');
 });

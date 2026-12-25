@@ -20,22 +20,20 @@ it('fits all cards without clipping when Meat is unavailable and only four tiles
   expect(2 * APP_TILE.inset + 4 * size + 3 * APP_TILE.gap).toBeLessThanOrEqual(width);
 });
 
-it('lists the visible header tiles in order, with Meat & Seafood tied to the Meat tab', () => {
-  const items = appTileItems([tab('t-fresh', 'fresh'), tab('t-meat', 'meat')]);
-  // Pooja & Flowers, Pre order, and Send are temporarily hidden; their code and products stay intact.
-  expect(items.map(item => item.id)).toEqual(['glo-now', 'meat']);
-  expect(items.find(item => item.id === 'meat')?.tabId).toBe('t-meat');
-  expect(appTileItems([]).map(item => item.id)).toEqual(['glo-now']);
+it('draws no switcher while Glo Now is the only visible tile', () => {
+  // Meat (now a quick tab), Pooja, Pre order and Send are hidden; their code stays.
+  expect(appTileItems([tab('t-fresh', 'fresh'), tab('t-meat', 'meat')])).toEqual([]);
 });
 
 it('keeps hidden tiles hidden even if a remote verticals payload still has enabled: true', () => {
   const { normalizeVerticals } = require('../../../packages/home-content/verticals.js');
   const staleRemote = normalizeVerticals([
+    { id: 'meat', enabled: true },
     { id: 'puja', enabled: true },
     { id: 'preorder', enabled: true },
     { id: 'send', enabled: true },
   ]);
-  expect(appTileItems([tab('t-meat', 'meat')], staleRemote).map(item => item.id)).toEqual(['glo-now', 'meat']);
+  expect(appTileItems([tab('t-meat', 'meat')], staleRemote)).toEqual([]);
 });
 
 it('keeps tile size compact when fewer than four tiles are visible', () => {

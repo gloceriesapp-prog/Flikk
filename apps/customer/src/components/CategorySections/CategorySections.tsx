@@ -21,7 +21,10 @@ import { SectionHeadingScope } from '../../screens/home/section-heading/SectionH
 import { CategorySectionGroup } from './CategorySectionGroup';
 import { useCategorySections } from './useCategorySections';
 
-export function CategorySections({ homeOnly = false }: { homeOnly?: boolean }) {
+export function CategorySections({ homeOnly = false, onPressCategory }: {
+  homeOnly?: boolean;
+  onPressCategory?: React.ComponentProps<typeof CategorySectionGroup>['onPressCategory'];
+}) {
   useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { data: sections = [], isPending } = useCategorySections();
@@ -34,7 +37,7 @@ export function CategorySections({ homeOnly = false }: { homeOnly?: boolean }) {
   return (
     <View>
       {nonEmptySections.map((section) => (
-        homeOnly ? <SectionHeadingScope key={section.id} scope="categories" id={section.id}><CategorySectionGroup section={section} homeOnly onSeeAll={() => navigation.navigate('Categories')} /></SectionHeadingScope> : <CategorySectionGroup key={section.id} section={section} />
+        homeOnly ? <SectionHeadingScope key={section.id} scope="categories" id={section.id}><CategorySectionGroup section={section} homeOnly onSeeAll={() => navigation.navigate('Categories')} /></SectionHeadingScope> : <CategorySectionGroup key={section.id} section={section} onPressCategory={onPressCategory} />
       ))}
       {homeOnly && nonEmptySections.length > 0 && (
         <HomeSectionButton

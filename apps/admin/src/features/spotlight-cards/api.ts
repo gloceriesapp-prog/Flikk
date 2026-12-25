@@ -13,9 +13,9 @@ export async function fetchSpotlightCardsAdmin(): Promise<SpotlightCardsAdminRes
 }
 
 export async function saveSpotlightCardsAdmin(
-  payload: { enabled: boolean; cards: SpotlightCard[] },
+  payload: { enabled: boolean; heading: string; cards: SpotlightCard[] },
   revision: string | null,
-): Promise<Omit<SpotlightCardsAdminResponse, 'categories'>> {
+): Promise<Omit<SpotlightCardsAdminResponse, 'categories' | 'subcategories' | 'tabs' | 'sections'>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   headers['X-Content-Revision'] = revision ?? 'new';
   const res = await fetch('/api/spotlight-cards', {
@@ -23,7 +23,7 @@ export async function saveSpotlightCardsAdmin(
     headers,
     body: JSON.stringify(payload),
   });
-  return readJson<Omit<SpotlightCardsAdminResponse, 'categories'>>(res);
+  return readJson<Omit<SpotlightCardsAdminResponse, 'categories' | 'subcategories' | 'tabs' | 'sections'>>(res);
 }
 
 export async function uploadSpotlightImage(file: File): Promise<string> {

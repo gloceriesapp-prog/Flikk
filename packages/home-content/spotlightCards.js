@@ -9,7 +9,7 @@
 export const SPOTLIGHT_KEY_PREFIX = 'home.spotlightCards.';
 export const MAX_SPOTLIGHT_CARDS = 12;
 export const SPOTLIGHT_TITLE_MAX = 40;
-export const SPOTLIGHT_TARGET_TYPES = Object.freeze(['category', 'deal_zone', 'search', 'store_tab']);
+export const SPOTLIGHT_TARGET_TYPES = Object.freeze(['category', 'subcategory', 'home_tab', 'home_section', 'deal_zone', 'search', 'store_tab']);
 export const SPOTLIGHT_IMAGE_FITS = Object.freeze(['contain', 'cover']);
 export const SPOTLIGHT_TEXT_THEMES = Object.freeze(['dark', 'light']);
 
@@ -28,7 +28,33 @@ const HTTPS_RE = /^https:\/\/\S+$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID_RE = /^[a-zA-Z0-9_-]{1,48}$/;
 
-function cleanText(value, max) {
+// What each destination needs: a category, subcategory or quick-tab id, or a
+// Home section key. The other destinations need nothing.
+export function targetIdFor(type, value) {
+  const id = typeof value === 'string' ? value.trim() : '';
+  if (type === 'category' || type === 'subcategory') return UUID_RE.test(id) ? id : null;
+  if (type === 'home_tab' || type === 'home_section') return ID_RE.test(id) ? id : null;
+  return '';
+}
+
+/** A card title over two lines, split where the longer line is shortest. */
+export function twoLineTitle(title) {
+  const words = String(title ?? '').trim().split(/\s+/);
+  let best = words.join(' ');
+  let longest = Infinity;
+  for (let i = 1; i < words.length; i += 1) {
+    const first = words.slice(0, i).join(' ');
+    const second = words.slice(i).join(' ');
+    // On a tie the later split wins, so the first line is the longer one.
+    if (Math.max(first.length, second.length) <= longest) {
+      longest = Math.max(first.length, second.length);
+      best = `${first}\n${second}`;
+    }
+  }
+  return best;
+}
+
+export function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   return value.trim().replace(/\s+/g, ' ').slice(0, max);
 }
@@ -70,9 +96,10 @@ export function readSpotlightCards(copy = {}) {
     const rawId = typeof safeCopy[`${p}id`] === 'string' ? safeCopy[`${p}id`].trim() : '';
     const preset = DEFAULT_SPOTLIGHT_PRESETS[i % DEFAULT_SPOTLIGHT_PRESETS.length];
     const targetType = SPOTLIGHT_TARGET_TYPES.includes(safeCopy[`${p}targetType`]) ? safeCopy[`${p}targetType`] : 'category';
-    const rawTargetId = typeof safeCopy[`${p}targetId`] === 'string' ? safeCopy[`${p}targetId`].trim() : '';
-    const targetId = targetType === 'category' && UUID_RE.test(rawTargetId) ? rawTargetId : '';
-    if (targetType === 'category' && !targetId) continue;
+    const targetId = targetIdFor(targetType, safeCopy[`${p}targetId`]);
+    // A subcategory page also needs its parent category.
+    const parent = targetType === 'subcategory' ? targetIdFor('category', safeCopy[`${p}targetParentId`]) : '';
+    if (targetId === null || parent === null) continue;
 
     cards.push({
       id: ID_RE.test(rawId) ? rawId : `card-${i}`,
@@ -85,6 +112,7 @@ export function readSpotlightCards(copy = {}) {
       showOverlay: safeCopy[`${p}showOverlay`] !== 'false',
       targetType,
       targetId,
+      targetParentId: parent,
       targetLabel: cleanText(safeCopy[`${p}targetLabel`], SPOTLIGHT_TITLE_MAX) || title,
       enabled: safeCopy[`${p}enabled`] !== 'false',
     });
@@ -93,6 +121,7 @@ export function readSpotlightCards(copy = {}) {
   return {
     configured: hasExplicitConfig,
     enabled: rawEnabled !== 'false',
+    heading: cleanText(safeCopy[`${SPOTLIGHT_KEY_PREFIX}heading`], SPOTLIGHT_TITLE_MAX),
     cards,
   };
 }
@@ -139,12 +168,10 @@ export function validateSpotlightCardsConfig(input) {
     const targetType = raw.targetType ?? 'category';
     if (!SPOTLIGHT_TARGET_TYPES.includes(targetType)) throw new Error(`${label} has an invalid tap destination.`);
 
-    let targetId = '';
-    if (targetType === 'category') {
-      const candidate = typeof raw.targetId === 'string' ? raw.targetId.trim() : '';
-      if (!UUID_RE.test(candidate)) throw new Error(`${label} needs a category destination.`);
-      targetId = candidate;
-    }
+    const targetId = targetIdFor(targetType, raw.targetId);
+    if (targetId === null) throw new Error(`${label} needs a ${targetType.replace('home_', '').replace('_', ' ')} destination.`);
+    const targetParentId = targetType === 'subcategory' ? targetIdFor('category', raw.targetParentId) : '';
+    if (targetParentId === null) throw new Error(`${label} needs a subcategory destination.`);
 
     let id = typeof raw.id === 'string' && ID_RE.test(raw.id.trim()) ? raw.id.trim() : `card-${index + 1}`;
     if (seenIds.has(id)) id = `${id.slice(0, 42)}-${index}`;
@@ -161,12 +188,13 @@ export function validateSpotlightCardsConfig(input) {
       showOverlay: raw.showOverlay !== false,
       targetType,
       targetId,
+      targetParentId,
       targetLabel: cleanText(raw.targetLabel, SPOTLIGHT_TITLE_MAX) || title,
       enabled: raw.enabled !== false,
     };
   });
 
-  return { enabled, cards };
+  return { enabled, heading: cleanText(input.heading, SPOTLIGHT_TITLE_MAX), cards };
 }
 
 /**
@@ -183,6 +211,7 @@ export function writeSpotlightCardsToCopy(baseCopy, input) {
   }
   next[`${SPOTLIGHT_KEY_PREFIX}enabled`] = normalized.enabled ? 'true' : 'false';
   next[`${SPOTLIGHT_KEY_PREFIX}count`] = String(normalized.cards.length);
+  if (normalized.heading) next[`${SPOTLIGHT_KEY_PREFIX}heading`] = normalized.heading;
   normalized.cards.forEach((card, index) => {
     const p = `${SPOTLIGHT_KEY_PREFIX}${index}.`;
     next[`${p}id`] = card.id;
@@ -195,6 +224,7 @@ export function writeSpotlightCardsToCopy(baseCopy, input) {
     next[`${p}showOverlay`] = card.showOverlay ? 'true' : 'false';
     next[`${p}targetType`] = card.targetType;
     if (card.targetId) next[`${p}targetId`] = card.targetId;
+    if (card.targetParentId) next[`${p}targetParentId`] = card.targetParentId;
     next[`${p}targetLabel`] = card.targetLabel;
     next[`${p}enabled`] = card.enabled ? 'true' : 'false';
   });

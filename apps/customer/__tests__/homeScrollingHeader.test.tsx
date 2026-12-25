@@ -14,11 +14,10 @@ jest.mock('../src/screens/home/top-header/AppTopHeader', () => ({ AppTopHeader: 
 jest.mock('../src/screens/home/app-tiles/HomeCompactTiles', () => ({ HomeCompactTiles: () => null }));
 jest.mock('../src/screens/home/app-tiles/HomeAppTiles', () => ({ useAppTileRow: () => ({ height: 90 }) }));
 jest.mock('../src/screens/home/app-tiles/useTileCollapse', () => ({ TileCollapseContext: jest.requireActual('react').createContext(null), useTileCollapse: () => ({ value: 0 }) }));
-jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ HOME_HEADER_COLOR: '#87AADD', useHomeHeaderThemeStore: (select:(state:{homeVideoVisible:boolean})=>unknown)=>select({homeVideoVisible:mockHomeVideoVisible}), fadeProgress: (y:number)=>Math.max(0,Math.min(1,y/120)), useHeaderTint: (kind?: string) => ({ value: kind === 'bottom' ? '#288237' : '#0C1413' }) }));
+jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ HOME_HEADER_COLOR: '#87AADD', useHomeHeaderThemeStore: (select:(state:object)=>unknown)=>select({homeVideoVisible:mockHomeVideoVisible,color:'#0C1413',stops:['#0C1413','#288237']}), fadeProgress: (y:number)=>Math.max(0,Math.min(1,y/120)) }));
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, default: { View: jest.requireActual('react-native').View },
   useAnimatedStyle: (factory: () => unknown) => factory(),
-  interpolateColor: (value:number,_range:number[],colours:string[])=>colours[value<=0?0:1],
 }));
 
 it('moves a stable native header out while passing empty-space taps through', async () => {
@@ -80,5 +79,6 @@ it('continues the gradient base into the status strip after the header scrolls a
   mockHomeVideoVisible = false;
   const scroll = { value: 200 } as SharedValue<number>;
   const view = await render(<TopHeaderScrollContext.Provider value={scroll}><HomeScrollingHeader top={24} height={190} onLayout={jest.fn()} /></TopHeaderScrollContext.Provider>);
-  expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#288237');
+  // The strip keeps the top colour; the search row's colour fades fully over it.
+  expect(StyleSheet.flatten(view.getByTestId('home-status-strip-collapsed', { includeHiddenElements: true }).props.style)).toMatchObject({ backgroundColor: '#288237', opacity: 1 });
 });

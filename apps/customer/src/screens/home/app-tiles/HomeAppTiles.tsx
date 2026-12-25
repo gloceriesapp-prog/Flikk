@@ -27,7 +27,7 @@ export function useAppTileRow() {
     tileWidth: tile.width,
     tileHeight: tile.height,
     tileRadius: tile.radius,
-    height: tile.height + ROW_PAD.top + ROW_PAD.bottom,
+    height: items.length ? tile.height + ROW_PAD.top + ROW_PAD.bottom : 0,
     padTop: ROW_PAD.top,
   };
 }
@@ -54,6 +54,7 @@ export function HomeAppTiles() {
   });
   // Fades as the pills (HomeCompactTiles) take over.
   const fade = useAnimatedStyle(() => ({ opacity: 1 - (collapse?.progress.value ?? 0) }));
+  if (!items.length) return null;
   return <Animated.View style={[{ zIndex: 1 }, pinned]}><Animated.View style={fade}>
     <ScrollView testID="home-app-tiles" horizontal showsHorizontalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"

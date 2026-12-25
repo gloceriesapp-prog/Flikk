@@ -1,54 +1,48 @@
 'use client';
 
-import { ChevronRight } from '@/components/icons';
-import type { SpotlightCard } from '../../../../../packages/home-content/spotlightCards.js';
+import { twoLineTitle, type SpotlightCard } from '../../../../../packages/home-content/spotlightCards.js';
 
 interface Props {
   card: Pick<SpotlightCard, 'title' | 'imageUrl' | 'bgFrom' | 'bgTo' | 'textTheme' | 'imageFit' | 'showOverlay'>;
   muted?: boolean;
 }
 
-/** Pixel-accurate 104×133 preview matching apps/customer CategoryCard.tsx. */
+/** Matches the app's card (apps/customer CategoryCard.tsx): ring, centred title, glow. */
 export function SpotlightCardPreview({ card, muted = false }: Props) {
-  const isLightText = card.textTheme === 'light';
-  const titleColor = isLightText ? '#FFFFFF' : '#101C10';
-  const arrowBg = isLightText ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.58)';
+  const titleColor = card.textTheme === 'light' ? '#FFFFFF' : '#101C10';
+  const cover = card.imageFit === 'cover';
 
   return (
     <div
-      className={`relative h-[133px] w-[104px] shrink-0 overflow-hidden rounded-[16px] ${muted ? 'opacity-45' : ''}`}
-      style={{ background: `linear-gradient(180deg, ${card.bgFrom} 0%, ${card.bgTo} 100%)` }}
+      className={`h-[142px] w-[108px] shrink-0 rounded-[20px] p-[2.5px] ${muted ? 'opacity-45' : ''}`}
+      style={{ background: 'linear-gradient(225deg, #FFC531, #FF6A2B)' }}
     >
-      {card.imageFit === 'cover' && card.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={card.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      ) : null}
-
-      {card.showOverlay ? (
-        <div className="relative z-10 px-[10px] pt-[10px]">
-          <p
-            className="line-clamp-2 text-[13.5px] font-bold leading-[16px] tracking-[-0.2px]"
-            style={{ color: titleColor }}
-          >
-            {card.title.trim() || 'Card title'}
-          </p>
-          <span
-            className="mt-[6px] inline-flex h-[16px] w-[24px] items-center justify-center rounded-full"
-            style={{ backgroundColor: arrowBg, color: titleColor }}
-          >
-            <ChevronRight className="h-[11px] w-[11px]" strokeWidth={2.5} />
-          </span>
+      <div className="h-full w-full rounded-[17.5px] bg-white p-[2.5px]">
+        <div
+          className="relative h-full w-full overflow-hidden rounded-[15px]"
+          style={{ background: `linear-gradient(180deg, ${card.bgFrom} 0%, ${card.bgTo} 100%)` }}
+        >
+          {cover && card.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={card.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <span className="absolute -bottom-[18px] left-1/2 h-[92px] w-[92px] -translate-x-1/2 rounded-full bg-white/20" />
+          )}
+          <span className="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-transparent" />
+          {card.showOverlay ? (
+            <p
+              className="relative z-10 line-clamp-2 whitespace-pre-line px-2 pt-[10px] text-center text-[14px] font-extrabold leading-[17px] tracking-[-0.2px]"
+              style={{ color: titleColor }}
+            >
+              {twoLineTitle(card.title.trim() || 'Card title')}
+            </p>
+          ) : null}
+          {!cover && card.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={card.imageUrl} alt="" className="pointer-events-none absolute bottom-[5px] left-[6px] h-[56%] w-[calc(100%-12px)] object-contain object-bottom" />
+          ) : null}
         </div>
-      ) : null}
-
-      {card.imageFit !== 'cover' && card.imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={card.imageUrl}
-          alt=""
-          className="pointer-events-none absolute bottom-0 left-[4px] right-[4px] z-0 h-[62%] w-[calc(100%-8px)] object-contain object-bottom"
-        />
-      ) : null}
+      </div>
     </div>
   );
 }

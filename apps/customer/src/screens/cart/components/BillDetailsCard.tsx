@@ -9,7 +9,7 @@ import { originalBillTotal } from '../quote/billComparison';
 import { APP_FONT } from '../../../theme/fonts';
 import { BillFeeTooltip, type BillFeeExplanation, type FeeAnchor } from './BillFeeTooltip';
 
-interface Props { quote: Pick<CheckoutQuote, 'bill' | 'welcome'>; itemCount: number; onEditTip?: () => void }
+interface Props { quote: Pick<CheckoutQuote, 'bill' | 'welcome'>; itemCount: number; onEditTip?: () => void; welcomeHint?: { reward: string; note: string } | null }
 const formatAmount = (amount: number) => amount.toFixed(2);
 const PRICE_STYLE = { fontFamily: APP_FONT.semibold };
 const ORIGINAL_PRICE_STYLE = { fontFamily: APP_FONT.regular };
@@ -37,7 +37,7 @@ function BillRow({ label, amount, originalAmount, discount = false, showFree = f
 
 // Charged amounts, comparisons, discounts and optional tips come from the
 // supplied bill. Styling and fee help never recalculate the payable total.
-export function BillDetailsCard({ quote, onEditTip }: Props) {
+export function BillDetailsCard({ quote, onEditTip, welcomeHint }: Props) {
   useLanguageRender();
   const bill = quote.bill;
   const originalTotal = originalBillTotal(bill);
@@ -54,6 +54,10 @@ export function BillDetailsCard({ quote, onEditTip }: Props) {
       {/* Free delivery shows its saving on the delivery row; a gift is a ₹0 line. */}
       {welcomeStep ? <BillRow label={translateUI('welcomeOffer.bill.line', { reward: rewardTitle(welcomeStep) }, 'Welcome offer: {reward}')} amount={bill.discountAmount} discount showFree />
         : bill.discountAmount > 0 && <BillRow label={translateCopy('Coupon discount')} amount={bill.discountAmount} discount />}
+      {welcomeHint ? <View testID="bill-welcome-hint" accessible>
+        <Text style={styles.label}>{translateUI('welcomeOffer.bill.line', { reward: welcomeHint.reward }, 'Welcome offer: {reward}')}</Text>
+        <Text style={[styles.free, { fontSize: 12 }]}>{welcomeHint.note}</Text>
+      </View> : null}
     </View>
     {((bill.tipAmount ?? 0) > 0 || onEditTip) && <>
       <Divider />

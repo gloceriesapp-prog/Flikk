@@ -1,11 +1,9 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { headerHexWithOpacity } from '../../../../../../packages/home-content/headerTheme.js';
 import { AppImage as Image } from '../../../components/AppImage';
-import { HOME_HEADER_COLOR, useHeaderTint, useHomeHeaderThemeStore } from './homeHeaderTheme';
-import { HeaderColorBackdrop } from './HeaderColorBackdrop';
+import { HOME_HEADER_COLOR, useHomeHeaderThemeStore } from './homeHeaderTheme';
 import {
   ALL_HEADER_GRADIENT,
   ALL_HEADER_GRADIENT_LOCATIONS,
@@ -19,13 +17,12 @@ import {
 } from './homeHeaderPalette';
 import { useCustomHeaderTheme } from './useCustomHeaderTheme';
 
-// The ETA, mode switch and search share the same animated top colour.
+// The ETA, mode switch and search share the same top colour.
 // When the admin enables a custom header theme (Admin -> Header & verticals),
 // its colors, background image, overlay tint, and text contrast apply cleanly.
 export function HomeHeaderGradient() {
-  const tint = useHeaderTint();
-  const style = useAnimatedStyle(() => ({ backgroundColor: tint.value }));
   const color = useHomeHeaderThemeStore((state) => state.color ?? HOME_HEADER_COLOR);
+  const stops = useHomeHeaderThemeStore((state) => state.stops);
   const setCustomTextMode = useHomeHeaderThemeStore((state) => state.setCustomTextMode);
   const custom = useCustomHeaderTheme();
 
@@ -34,12 +31,13 @@ export function HomeHeaderGradient() {
   }, [custom.enabled, custom.textMode, setCustomTextMode]);
 
   const palette = paletteForHeaderColor(color);
-  const topColor = (custom.enabled && custom.topColor) || palette.header;
+  // A category's own colours win over the all-category header theme.
+  const topColor = stops?.[0] ?? ((custom.enabled && custom.topColor) || palette.header);
   const bottomColor = (custom.enabled && custom.bottomColor) || palette.headerTo || palette.bottom;
-  const hasCustomColors = custom.enabled && Boolean(custom.topColor || custom.bottomColor);
+  const hasCustomColors = !stops && custom.enabled && Boolean(custom.topColor || custom.bottomColor);
   const hasCustomImage = custom.enabled && Boolean(custom.imageUrl);
 
-  const colors = hasCustomColors
+  const builtInColors = hasCustomColors
     ? ([topColor, bottomColor] as const)
     : palette === EMERALD_NIGHT_PALETTE
       ? EMERALD_NIGHT_GRADIENT
@@ -49,7 +47,7 @@ export function HomeHeaderGradient() {
           ? MEAT_HEADER_GRADIENT
           : ([palette.header, palette.headerTo ?? palette.bottom] as const);
 
-  const locations = hasCustomColors
+  const builtInLocations = hasCustomColors
     ? undefined
     : palette === EMERALD_NIGHT_PALETTE
       ? EMERALD_NIGHT_LOCATIONS
@@ -59,19 +57,23 @@ export function HomeHeaderGradient() {
           ? MEAT_HEADER_GRADIENT_LOCATIONS
           : undefined;
 
-  const showGradient =
-    hasCustomColors || Boolean(palette.headerTo && palette.headerTo !== palette.header);
+  const colors = stops && stops.length > 1 ? (stops as [string, string, ...string[]]) : builtInColors;
+  const locations = stops ? undefined : builtInLocations;
+  const showGradient = stops
+    ? stops.length > 1
+    : hasCustomColors || Boolean(palette.headerTo && palette.headerTo !== palette.header);
 
   return (
-    <Animated.View
+    <View
       testID="home-header-gradient-current"
       pointerEvents="none"
       accessible={false}
-      style={[StyleSheet.absoluteFill, style]}
+      style={[StyleSheet.absoluteFill, { backgroundColor: topColor }]}
     >
-      <HeaderColorBackdrop color={topColor} />
       {showGradient && (
         <LinearGradient
+          // Android can keep painting the old colours when only the props change.
+          key={colors.join()}
           testID="home-header-sky"
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
@@ -103,6 +105,6 @@ export function HomeHeaderGradient() {
           ) : null}
         </>
       ) : null}
-    </Animated.View>
+    </View>
   );
 }

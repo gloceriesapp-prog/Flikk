@@ -27,7 +27,7 @@ it('retains the welcome header until the third delivered purchase and restores i
 });
 
 it('keeps the original gift green separate from the returning-shopper palette', () => {
-  expect(ALL_HEADER_GRADIENT).toEqual(['#6BB353', '#288237', '#288237']);
+  expect(ALL_HEADER_GRADIENT).toEqual(['#0E3C02', '#0D3802', '#0C3102', '#0B2B02', '#082501']);
   expect(EMERALD_NIGHT_GRADIENT).toEqual(['#083F3A', '#176B5B', '#73B5A0', '#DDEEE5', '#FFFFFF', '#FFFFFF']);
   expect(EMERALD_NIGHT_LOCATIONS).toEqual([0, 0.25, 0.45, 0.65, 0.9, 1]);
   expect(paletteForHeaderColor('#083F3A')).toBe(EMERALD_NIGHT_PALETTE);
