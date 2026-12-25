@@ -83,17 +83,17 @@ it('folds icons away after the delivery header scrolls off and restores them at 
     <HomeCategoryTabs activeId="all" onSelect={jest.fn()} scrollY={scroll} />
   </HomeHeaderHeightContext.Provider>;
   const view = await render(screen());
-  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 44, opacity: 1 });
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 50, opacity: 1 });
   scroll.value = 70;
   await view.rerender(screen());
-  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 44 });
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 50 });
   scroll.value = 160;
   await view.rerender(screen());
   expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 0, opacity: 0 });
   expect(view.getByRole('tab', { name: 'All' })).toBeTruthy();
   scroll.value = 0;
   await view.rerender(screen());
-  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 44, opacity: 1 });
+  expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 50, opacity: 1 });
 });
 
 it('keeps the bottom open without a divider or native content insets', async () => {

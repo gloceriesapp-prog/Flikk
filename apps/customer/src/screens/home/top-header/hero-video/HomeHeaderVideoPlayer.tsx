@@ -13,7 +13,7 @@ export function HomeHeaderVideoPlayer({ uri, onError, topOffset = 0, height = 11
   const [reduceMotion, setReduceMotion] = useState(true);
   const colour = useHomeHeaderThemeStore(s => s.color ?? HOME_HEADER_COLOR);
   const palette = paletteForHeaderColor(colour);
-  const bottomColour = fullBleed ? ALL_HEADER_GRADIENT[2] : palette.headerTo ?? colour;
+  const bottomColour = fullBleed ? ALL_HEADER_GRADIENT[ALL_HEADER_GRADIENT.length - 1]! : palette.headerTo ?? colour;
   const progress = topOffset / Math.max(1, topOffset + height);
   const topColour = palette.headerTo ? blendColour(palette.header, palette.headerTo, progress) : colour;
   const player = useVideoPlayer({ uri, useCaching: true }, instance => {

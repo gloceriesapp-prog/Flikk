@@ -9,7 +9,11 @@ export interface SpotlightCategoryOption {
 export interface SpotlightCardsAdminResponse {
   configured: boolean;
   enabled: boolean;
+  heading: string;
   cards: SpotlightCard[];
   updatedAt: string | null;
   categories: SpotlightCategoryOption[];
+  subcategories: { id: string; categoryId: string; label: string }[];
+  tabs: { id: string; name: string }[];
+  sections: { key: string; title: string; products: number }[];
 }

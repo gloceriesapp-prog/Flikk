@@ -7,6 +7,7 @@ import { IconlyDiscount } from '../icons/IconlyDiscount';
 import { IconlyDelivery } from '../icons/IconlyDelivery';
 import { NavCategoryIcon } from '../icons/NavCategoryIcon';
 import type { NavTab } from './data';
+import { LiveOrderDot } from './LiveOrderDot';
 
 interface Props {
   tab: NavTab;
@@ -41,21 +42,25 @@ export function BottomNavBarItem({ tab, isActive, onPress }: Props) {
   const size = ICON_SIZE[tab.id] ?? 22;
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: isActive }} className="min-w-0 flex-1 items-center px-0">
-      {/* A soft active surface keeps selection clear without changing size. */}
+      {/* A soft active surface keeps selection clear without changing size.
+          Android: a fixed real radius plus clipping, or the fill draws square. */}
       <View
-        style={Platform.OS === 'android' ? { height: 56, maxWidth: '100%', borderRadius: 999, backgroundColor: isActive ? '#EDEDED' : 'transparent' } : undefined}
+        style={Platform.OS === 'android' ? { height: 56, maxWidth: '100%', borderRadius: 28, overflow: 'hidden', backgroundColor: isActive ? '#EDEDED' : 'transparent' } : undefined}
         className={`items-center justify-center gap-1 rounded-full h-[54px] w-full max-w-[72px] ${isActive
             ? 'bg-black/10'
             : 'bg-transparent'
           }`}
       >
-        {CustomIcon ? (
-          <CustomIcon size={size} color={color} active={isActive} />
-        ) : tab.icon ? (
-          <AppIcon icon={tab.icon} size={size} color={color} strokeWidth={isActive ? 2.2 : 1.8} />
-        ) : (
-          <IconlyHome size={size} color={color} active={isActive} />
-        )}
+        <View>
+          {CustomIcon ? (
+            <CustomIcon size={size} color={color} active={isActive} />
+          ) : tab.icon ? (
+            <AppIcon icon={tab.icon} size={size} color={color} strokeWidth={isActive ? 2.2 : 1.8} />
+          ) : (
+            <IconlyHome size={size} color={color} active={isActive} />
+          )}
+          {tab.id === 'orders' ? <LiveOrderDot viewing={isActive} /> : null}
+        </View>
 
         <Text
           numberOfLines={1}

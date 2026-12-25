@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Download, FileImage } from '@/components/icons';
 import clsx from 'clsx';
 import { MarkPaidModal } from '@/components/payouts/MarkPaidModal';
+import { MoneyStrip } from '@/components/payouts/MoneyStrip';
 import { RevealAccountNumber } from '@/components/payouts/RevealAccountNumber';
 import { formatDateTime, formatRupees, sumRupees } from '@/lib/format';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
@@ -141,6 +142,8 @@ export default function PayoutsPage() {
           Export pending CSV
         </button>
       </div>
+
+      <MoneyStrip payee="riders" />
 
       {loadError && <p className="text-sm text-danger">{loadError}</p>}
       {proofError && <p className="text-sm text-danger">{proofError}</p>}

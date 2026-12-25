@@ -21,6 +21,7 @@ import { translateUI, useLanguageRender } from "../features/language/translate";
 import { HeartIcon } from '@hugeicons/core-free-icons';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import { AppIcon } from './AppIcon';
+import { useCopy } from '../api/appConfig';
 import { colors } from '../theme/tokens';
 import { SocialIcon } from './social/SocialIcon';
 import { FssaiFooter } from './brand/FssaiFooter';
@@ -34,16 +35,23 @@ interface Props {
 }
 
 const SOCIAL_LINKS = [
-  { name: 'instagram', get label() { return translateUI("ui.40bb6b3dfcf70258", undefined, "Open Gloceries on Instagram"); }, url: 'https://www.instagram.com/gloceriesnow?psln=MWNodGRxYzN5OTNqbA==' },
-  { name: 'linkedin', get label() { return translateUI("ui.da822ea074b94636", undefined, "Open Gloceries on LinkedIn"); }, url: 'https://www.linkedin.com/company/gloceries/' },
-  { name: 'whatsapp', get label() { return translateUI("ui.72a8c6ec4cdb2a99", undefined, "Contact Gloceries on WhatsApp"); }, url: 'https://wa.me/918296530609' },
+  { name: 'instagram', get label() { return translateUI("ui.40bb6b3dfcf70258", undefined, "Open Gloceries on Instagram"); }, copyKey: 'app.social.instagramUrl' },
+  { name: 'linkedin', get label() { return translateUI("ui.da822ea074b94636", undefined, "Open Gloceries on LinkedIn"); }, copyKey: 'app.social.linkedinUrl' },
+  { name: 'whatsapp', get label() { return translateUI("ui.72a8c6ec4cdb2a99", undefined, "Contact Gloceries on WhatsApp"); }, copyKey: 'app.social.whatsappUrl' },
 ] as const;
 
-function SocialLinksRow() {
+export function SocialLinksRow() {
   useLanguageRender();
+  // Admin App copy; anything but an https link (a "-" for example) hides it.
+  const urls = {
+    'app.social.instagramUrl': useCopy('app.social.instagramUrl'),
+    'app.social.linkedinUrl': useCopy('app.social.linkedinUrl'),
+    'app.social.whatsappUrl': useCopy('app.social.whatsappUrl'),
+  };
+  const links = SOCIAL_LINKS.map(link => ({ ...link, label: link.label, url: urls[link.copyKey].trim() })).filter(link => /^https:\/\/\S+$/.test(link.url));
   return (
     <View className="mt-4 flex-row items-center gap-3">
-      {SOCIAL_LINKS.map(link => <Pressable key={link.name} accessibilityRole="link" accessibilityLabel={link.label}
+      {links.map(link => <Pressable key={link.name} accessibilityRole="link" accessibilityLabel={link.label}
         className="h-11 w-11 items-center justify-center rounded-full bg-ink/5"
         onPress={() => { void Linking.openURL(link.url).catch(() => Alert.alert('Could not open link', 'Please check your connection and try again.')); }}>
         <SocialIcon name={link.name} />

@@ -2,12 +2,13 @@ import { useRoute } from '@react-navigation/native';
 import { EmeraldNightBackground } from './EmeraldNightBackground';
 /** @jsxImportSource react */
 import { useContext, useMemo } from 'react';
-import { type LayoutChangeEvent } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
+import { StyleSheet, type LayoutChangeEvent } from 'react-native';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { TopHeaderScrollContext } from './topHeaderScroll';
-import { useHeaderTint, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
+import { useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
+import { useHeaderColors } from '../header-theme/useHeaderColors';
 import { useCustomHeaderTheme } from '../header-theme/useCustomHeaderTheme';
-import { ALL_HEADER_GRADIENT_LOCATIONS, EMERALD_NIGHT_GRADIENT, HOME_TAB_PALETTES, MEAT_HEADER_GRADIENT, MEAT_HEADER_GRADIENT_LOCATIONS } from '../header-theme/homeHeaderPalette';
+import { EMERALD_NIGHT_GRADIENT } from '../header-theme/homeHeaderPalette';
 import { homeHeaderTranslation, homeSkyFrame } from './homeHeaderLayout';
 import { useAppTileStore } from '../app-tiles/useAppTileStore';
 import { SendBackground } from '../app-tiles/views/send/SendBackground';
@@ -28,21 +29,14 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
   const homeVideo = route.name === 'Home' && videoEnabled;
   const sendHeader = useAppTileStore(state => state.selected === 'send') && route.name === 'Home';
   const scroll = useContext(TopHeaderScrollContext);
-  const tint = useHeaderTint();
-  const bottomTint = useHeaderTint('bottom');
-  const meatHeader = useHomeHeaderThemeStore(state => state.color === HOME_TAB_PALETTES.meat.header);
+  const { top: topColor, bottom: bottomColor } = useHeaderColors();
   const customTheme = useCustomHeaderTheme();
-  const customStrip = customTheme.enabled && !sendHeader ? (customTheme.statusStripColor ?? customTheme.topColor) : null;
-  const meatGradient = meatHeader && !!HOME_TAB_PALETTES.meat.mid;
-  // Keep the status strip in the same palette as the visible header while
-  // it scrolls away; Android's solid Meat palette stays solid throughout.
-  const statusStyle = useAnimatedStyle(() => ({ backgroundColor: customStrip ? customStrip : homeVideo ? EMERALD_NIGHT_GRADIENT[0] : meatGradient ? interpolateColor(
-    Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height))),
-    [...MEAT_HEADER_GRADIENT_LOCATIONS], [...MEAT_HEADER_GRADIENT],
-  ) : interpolateColor(
-    Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height * ALL_HEADER_GRADIENT_LOCATIONS[1]))),
-    [0, 1], [tint.value, bottomTint.value],
-  ) }));
+  const hasOwnColors = useHomeHeaderThemeStore(state => !!state.stops);
+  const customStrip = customTheme.enabled && !sendHeader && !hasOwnColors ? (customTheme.statusStripColor ?? customTheme.topColor) : null;
+  // The strip is the header's top colour, and turns into the search row's
+  // colour as the header scrolls away. Only opacity animates.
+  const stripColor = customStrip ?? (homeVideo ? EMERALD_NIGHT_GRADIENT[0] : topColor);
+  const collapsedStyle = useAnimatedStyle(() => ({ opacity: customStrip || homeVideo ? 0 : Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height))) }));
   const skyWindowStyle = useAnimatedStyle(() => ({ height: homeSkyFrame(scroll?.value ?? 0, height || 100, top).height }));
   const skyArtworkStyle = useAnimatedStyle(() => {
     const frame = homeSkyFrame(scroll?.value ?? 0, height || 100, top);
@@ -66,7 +60,10 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
         <EmeraldNightBackground height={top + (height || 100)} />
       </Animated.View>
     </Animated.View>}
-    <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: homeVideo ? 28 : 31 }, statusStyle]}>{sendHeader && <SendBackground offset={0} headerHeight={height} />}</Animated.View>
+    <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: homeVideo ? 28 : 31, backgroundColor: stripColor }]}>
+      <Animated.View testID="home-status-strip-collapsed" style={[StyleSheet.absoluteFill, { backgroundColor: bottomColor }, collapsedStyle]} />
+      {sendHeader && <SendBackground offset={0} headerHeight={height} />}
+    </Animated.View>
     <Animated.View testID="home-header-window" collapsable={false} pointerEvents="box-none" style={{ position: 'absolute', top, left: 0, right: 0, height: height || undefined, overflow: 'hidden', zIndex: 30 }}>
       <Animated.View testID="home-moving-header" collapsable={false} pointerEvents="box-none" onLayout={onLayout} style={movingStyle}>
         {sendHeader && <SendBackground offset={top} headerHeight={height} />}

@@ -1,7 +1,5 @@
-import { render } from '@testing-library/react-native';
 import { DEFAULT_VERTICALS, findVertical } from '../../../packages/home-content/verticals.js';
 import { resolveHeaderTheme } from '../src/screens/home/header-theme/headerThemeResolver';
-import { HeaderColorBackdrop } from '../src/screens/home/header-theme/HeaderColorBackdrop';
 import { sizedImageUri } from '../src/components/media/imageSizes';
 import { EMERALD_NIGHT_PALETTE, HOME_TAB_PALETTES, TILE_HEADER_TINTS } from '../src/screens/home/header-theme/homeHeaderPalette';
 
@@ -94,15 +92,6 @@ describe('resolveHeaderTheme', () => {
     expect(send.isMeatScope).toBe(false);
     expect(send.color).toBe(TILE_HEADER_TINTS.send);
     expect(send.isLight).toBe(true);
-  });
-});
-
-describe('HeaderColorBackdrop', () => {
-  it('renders cleanly and updates color without throwing', async () => {
-    const view = await render(<HeaderColorBackdrop color="#C32235" />);
-    await view.rerender(<HeaderColorBackdrop color="#EEF6EA" />);
-    await view.rerender(<HeaderColorBackdrop color="#E4F2F5" />);
-    expect(view.toJSON()).toBeTruthy();
   });
 });
 

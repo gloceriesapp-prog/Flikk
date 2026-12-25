@@ -57,7 +57,7 @@ export function OrderRow({ order, onPress, now }: Props) {
             {delivered ? getPurchaseArrivedInLabel(order) : getPurchaseArrivalLabel(order, now)}
           </Text>
           <Text className="mt-0.5 text-[12px] font-medium text-ink/55">
-            {order.items.length} {translateUI("ui.a5f3c2e9f903f3c8", undefined, " item")}{order.items.length === 1 ? '' : 's'}
+            {order.items.length}{translateUI("ui.a5f3c2e9f903f3c8", undefined, " item")}{order.items.length === 1 ? '' : 's'}
           </Text>
         </View>
         <View className="h-8 w-8 items-center justify-center rounded-full bg-[#F3F4F6]">

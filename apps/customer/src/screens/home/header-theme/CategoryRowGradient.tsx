@@ -11,11 +11,13 @@ import { MID_STOP, paletteForHeaderColor } from './homeHeaderPalette';
 export function CategoryRowGradient({ scrollY }: { scrollY: SharedValue<number> }) {
   const color = useHomeHeaderThemeStore((state) => state.color ?? HOME_HEADER_COLOR);
   const palette = paletteForHeaderColor(color);
+  const stops = useHomeHeaderThemeStore((state) => state.stops);
   const fadeOut = useAnimatedStyle(() => ({ opacity: 1 - fadeProgress(scrollY.value) }));
-  if (!palette.mid && !palette.row) return null;
+  // With admin colours the row is the solid last colour already.
+  if (stops || (!palette.mid && !palette.row)) return null;
   return (
     <Animated.View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, fadeOut]}>
-      <LinearGradient testID="category-row-gradient" colors={palette.row?.colors ?? [palette.header, palette.mid ?? palette.bottom, palette.bottom]}
+      <LinearGradient key={color} testID="category-row-gradient" colors={palette.row?.colors ?? [palette.header, palette.mid ?? palette.bottom, palette.bottom]}
         locations={palette.row?.locations ?? [0, MID_STOP, 1]} style={StyleSheet.absoluteFill} />
     </Animated.View>
   );

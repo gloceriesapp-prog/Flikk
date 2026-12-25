@@ -3,6 +3,10 @@ import { ScheduledTodayGridSection as TodayGridSection } from '../src/screens/ho
 
 const mockQuery: { data: unknown; isPending: boolean; isError: boolean } = { data: undefined, isPending: false, isError: false };
 const mockSchedule = jest.fn(() => ({ enabled: true, hero: { id: 'fallback' }, cards: [], slot: 'morning' }));
+jest.mock('../src/screens/home/today-grid/carousel/useCardsWithContent', () => ({
+  ...jest.requireActual('../src/screens/home/today-grid/carousel/useCardsWithContent'),
+  useCardsWithContent: (cards: unknown[]) => cards,
+}));
 jest.mock('../src/screens/home/today-grid/useTodayGrid', () => ({ useTodayGrid: () => mockQuery }));
 jest.mock('../src/screens/home/today-grid/scheduleGrid', () => ({ scheduleGrid: () => mockSchedule() }));
 jest.mock('../src/api/appConfig', () => ({ useCopyImage: () => 'https://images.gloceries.com/header.webp' }));

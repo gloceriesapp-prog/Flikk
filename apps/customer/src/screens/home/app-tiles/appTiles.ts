@@ -72,7 +72,8 @@ export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id
 
 // Tiles temporarily hidden on Home regardless of remote /home/verticals
 // response until re-enabled. All code, views, and catalogue products stay intact.
-export const HIDDEN_TILES: ReadonlySet<string> = new Set(['puja', 'preorder', 'send']);
+// With Meat hidden, its Home tab moves into the quick tabs (HomeCategoryTabs).
+export const HIDDEN_TILES: ReadonlySet<string> = new Set(['meat', 'puja', 'preorder', 'send']);
 
 // Driven by the unified vertical config (backend GET /home/verticals with
 // bundled DEFAULT_VERTICALS for instant cold start). A vertical linked to a
@@ -90,5 +91,6 @@ export function appTileItems(tabs: RemoteHomeTab[], verticals: readonly Vertical
       items.push({ id: vertical.id, label: vertical.label });
     }
   }
-  return items;
+  // A switcher with one choice switches nothing, so the row is not drawn.
+  return items.length > 1 ? items : [];
 }

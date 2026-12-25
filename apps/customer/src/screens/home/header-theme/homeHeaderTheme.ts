@@ -115,8 +115,11 @@ interface HeaderThemeState {
   setCustomTextMode: (mode: 'auto' | 'white' | 'dark') => void;
   // null: no tint (Home not showing), the header falls back to HOME_HEADER_COLOR.
   color: string | null;
+  // Admin's top-to-bottom colours for the picked category; null = built-in look.
+  stops: string[] | null;
   gloceriesColor: string;
-  setColor: (color: string | null) => void;
+  gloceriesStops: string[] | null;
+  setColor: (color: string | null, stops?: string[] | null) => void;
   setModeColor: (udupi: boolean) => void;
 }
 
@@ -126,20 +129,23 @@ export const useHomeHeaderThemeStore = create<HeaderThemeState>((set) => ({
   customTextMode: 'auto',
   setCustomTextMode: (customTextMode) => set(state => state.customTextMode === customTextMode ? state : { customTextMode }),
   color: null,
+  stops: null,
   gloceriesColor: HOME_HEADER_COLOR,
-  setColor: (color) =>
+  gloceriesStops: null,
+  setColor: (color, stops = null) =>
     set((state) =>
-      state.color === color
+      state.color === color && state.stops?.join() === stops?.join()
         ? state
         : {
             color,
-            ...(color && color !== HEADER_COLORS.udupi ? { gloceriesColor: color } : {}),
+            stops,
+            ...(color && color !== HEADER_COLORS.udupi ? { gloceriesColor: color, gloceriesStops: stops } : {}),
           },
     ),
   setModeColor: (udupi) =>
     set((state) => {
       const color = udupi ? HEADER_COLORS.udupi : state.gloceriesColor;
-      return state.color === color ? state : { color };
+      return state.color === color ? state : { color, stops: udupi ? null : state.gloceriesStops };
     }),
 }));
 
@@ -154,25 +160,29 @@ const HeaderTintContext = createContext<HeaderTint | null>(null);
 // One controller for the shell, search sheet and category row. Subscribe to
 // intent directly: schedule native animations before heavy content renders,
 // rather than waiting for a separate React effect in every header component.
-function headerColors(color: string) {
+export function headerColors(color: string, stops?: string[] | null) {
   const palette = paletteForHeaderColor(color);
-  return { tint: color, bottom: palette.bottom, deep: palette.strip, accent: palette.accent };
+  return { tint: color, bottom: stops?.[stops.length - 1] ?? palette.bottom, deep: palette.strip, accent: palette.accent };
 }
+const currentColors = () => {
+  const { color, stops } = useHomeHeaderThemeStore.getState();
+  return headerColors(color ?? HOME_HEADER_COLOR, stops);
+};
 
 export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
-  const initial = headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR);
+  const initial = currentColors();
   const tint = useSharedValue(initial.tint);
   const bottom = useSharedValue(initial.bottom);
   const deep = useSharedValue(initial.deep);
   const accent = useSharedValue(initial.accent);
   const value = useMemo(() => ({ tint, bottom, deep, accent }), [tint, bottom, deep, accent]);
   useLayoutEffect(() => {
-    let requested = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
+    let requested = '';
     const update = () => {
-      const next = useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR;
+      const nextColors = currentColors();
+      const next = `${nextColors.tint}|${nextColors.bottom}`;
       if (requested === next) return;
       requested = next;
-      const nextColors = headerColors(next);
       // Reanimated string withTiming from a JS store subscriber can lag or
       // retain the previous header background across heavy tab/tile mounts on
       // both iOS and Android (leaving e.g. green status strip/search bar over
@@ -184,11 +194,7 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
     };
     const unsubscribe = useHomeHeaderThemeStore.subscribe(update);
     // Subscribe before reconciling: child layout effects may publish a tint.
-    const nextColors = headerColors(useHomeHeaderThemeStore.getState().color ?? HOME_HEADER_COLOR);
-    tint.set(nextColors.tint);
-    bottom.set(nextColors.bottom);
-    deep.set(nextColors.deep);
-    accent.set(nextColors.accent);
+    update();
     return unsubscribe;
   }, [tint, bottom, deep, accent]);
   return createElement(HeaderTintContext.Provider, { value }, children);

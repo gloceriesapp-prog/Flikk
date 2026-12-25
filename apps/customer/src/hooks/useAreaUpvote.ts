@@ -35,8 +35,9 @@ export function useAreaUpvote() {
     };
   }, [addressLabel]);
 
+  // True only when this call saved a new vote.
   async function upvote() {
-    if (voted || submitting || !location) return;
+    if (voted || submitting || !location) return false;
     setSubmitting(true);
     try {
       await submitAreaUpvote({
@@ -46,8 +47,10 @@ export function useAreaUpvote() {
       });
       await AsyncStorage.setItem(STORAGE_KEY_PREFIX + location.addressLabel, 'true');
       setVoted(true);
+      return true;
     } catch {
       Alert.alert('Could not submit', 'Please check your connection and try again.');
+      return false;
     } finally {
       setSubmitting(false);
     }

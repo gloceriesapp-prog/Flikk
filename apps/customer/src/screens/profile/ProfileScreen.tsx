@@ -6,7 +6,7 @@ import { translateUI, useLanguageRender } from '../../features/language/translat
 import { LanguageSettingsCard } from '../../features/language/LanguageSettingsCard';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import { AccountPageHeader } from '../../components/AccountPageHeader';
-import { BrandFooter } from '../../components/BrandFooter';
+import { ProfileFooter } from './components/ProfileFooter';
 import {
   IconlyAddUser,
   IconlyArrowRight,
@@ -14,7 +14,6 @@ import {
   IconlyHeart,
   IconlyIncognito,
   IconlyInfoSquare,
-  IconlyLogout,
   IconlyNotification,
   IconlyPinMap,
   IconlySend,
@@ -66,7 +65,7 @@ function MenuRow({
         className="active:bg-[#F7F7FA]"
       >
         <View style={styles.menuIconWrap}>
-          <Icon size={20} color={INK} />
+          <Icon size={22} color={INK} />
         </View>
         <Text style={styles.menuLabel} numberOfLines={1}>
           {label}
@@ -179,8 +178,13 @@ export function ProfileScreen({ navigation }: Props) {
           <MenuRow
             icon={IconlyNotification}
             label={translateUI('ui.788011833a5a0f22', undefined, 'Notifications')}
-            showDivider={false}
             onPress={() => navigation.navigate('Notifications')}
+          />
+          <MenuRow
+            icon={IconlyAddUser}
+            label={translateUI('ui.30461cbde12ae2de', undefined, 'Invite Friends')}
+            onPress={() => navigation.navigate('Referral')}
+            showDivider={false}
           />
         </SectionGroup>
 
@@ -196,11 +200,6 @@ export function ProfileScreen({ navigation }: Props) {
             icon={IconlyHeadphone}
             label={translateUI('ui.1f8ecc2426e4040e', undefined, 'Help & Support')}
             onPress={() => navigation.navigate('Support')}
-          />
-          <MenuRow
-            icon={IconlyAddUser}
-            label={translateUI('ui.30461cbde12ae2de', undefined, 'Invite Friends')}
-            onPress={() => navigation.navigate('Referral')}
           />
           <MenuRow
             icon={IconlySend}
@@ -221,23 +220,24 @@ export function ProfileScreen({ navigation }: Props) {
             icon={IconlyInfoSquare}
             label={translateUI('ui.c8da5e52e44530f2', undefined, 'About Gloceries')}
             onPress={() => navigation.navigate('AboutGloceries')}
-          />
-          <MenuRow
-            icon={IconlyLogout}
-            label={
-              isLoggingOut
-                ? translateUI('ui.5a79edda3e34d40e', undefined, 'Logging out…')
-                : translateUI('ui.49616145514e9abf', undefined, 'Log out')
-            }
-            onPress={handleLogout}
-            disabled={isLoggingOut}
-            showChevron={false}
             showDivider={false}
           />
         </SectionGroup>
 
-        <BrandFooter variant="compact" />
+        <View style={styles.dashes} />
+
+        <Pressable accessibilityRole="button" onPress={handleLogout} disabled={isLoggingOut}
+          style={[styles.signOut, isLoggingOut && styles.menuRowDisabled]} className="active:bg-[#F7F7FA]">
+          <Text style={styles.signOutText}>
+            {isLoggingOut
+              ? translateUI('ui.5a79edda3e34d40e', undefined, 'Logging out…')
+              : translateUI('ui.49616145514e9abf', undefined, 'Log out')}
+          </Text>
+        </Pressable>
+
+        <ProfileFooter onRefundPolicy={() => navigation.navigate('RefundPolicy')} />
       </ScrollView>
+
 
       <RateUsModal visible={isRateModalOpen} onClose={() => setIsRateModalOpen(false)} />
     </View>
@@ -256,15 +256,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 6,
     paddingBottom: 48,
-    gap: 16,
+    gap: 18,
   },
   section: {
     gap: 8,
   },
   sectionTitle: {
     fontFamily: APP_FONT.semibold,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 21,
     letterSpacing: -0.1,
     color: SECTION_TITLE,
     paddingHorizontal: 4,
@@ -272,11 +272,11 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     overflow: 'hidden',
-    borderRadius: 18,
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
   },
   menuRow: {
-    minHeight: 54,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -294,14 +294,18 @@ const styles = StyleSheet.create({
   menuLabel: {
     flex: 1,
     fontFamily: APP_FONT.semibold,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 21,
     color: INK,
     includeFontPadding: false,
   },
   divider: {
     marginLeft: 54,
+    marginRight: 16,
     height: StyleSheet.hairlineWidth,
     backgroundColor: '#EBEBEF',
   },
+  dashes: { marginHorizontal: 4, borderTopWidth: 1, borderStyle: 'dashed', borderColor: '#D4D6DB' },
+  signOut: { minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#FFFFFF' },
+  signOutText: { fontFamily: APP_FONT.semibold, fontSize: 16, color: INK },
 });

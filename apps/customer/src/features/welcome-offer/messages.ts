@@ -30,6 +30,25 @@ export function cartBarWelcomeMessage(offer: WelcomeOffer | undefined, subtotal:
     : translateUI('welcomeOffer.bar.unlocked', { reward }, 'Welcome offer: {reward}');
 }
 
+// The bill's line for an open step the server has not taken off yet, so the
+// offer never silently disappears. It never changes a total: the discount only
+// appears once the server's quote applies it.
+export function welcomeBillHint({ welcome, offer, subtotal, signedIn, needsAddress }: {
+  welcome: CheckoutQuote['welcome']; offer: WelcomeOffer | undefined; subtotal: number; signedIn: boolean; needsAddress: boolean;
+}): { reward: string; note: string } | null {
+  if (welcome?.applied === 'welcome') return null;
+  // The quote knows best; without one (guest, or no address yet) use the offer itself.
+  const source = welcome ?? offer;
+  const step = source?.status === 'active' ? source.current : null;
+  if (!step || step.reserved || !Number.isFinite(subtotal)) return null;
+  const reward = rewardTitle(step);
+  const short = Math.ceil(welcome ? welcome.shortfall : step.minCart - subtotal);
+  if (short > 0) return { reward, note: translateUI('welcomeOffer.bar.addMore', { amount: short, reward }, 'Add ₹{amount} more · {reward}') };
+  if (welcome) return welcome.applied === 'promo' ? { reward, note: 'Your coupon saves more. This stays for your next order.' } : null;
+  if (!signedIn) return { reward, note: 'Sign in to use it on this order.' };
+  return needsAddress ? { reward, note: 'Add a delivery address to apply it.' } : null;
+}
+
 export type QuoteWelcome = NonNullable<CheckoutQuote['welcome']>;
 export interface CartWelcomeNotice { title: string; detail?: string; tone: 'applied' | 'nudge' | 'info' }
 // What the cart says about the welcome offer on this exact bill.

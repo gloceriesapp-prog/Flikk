@@ -5,12 +5,15 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from '@/components/icons';
 import {
   DEFAULT_SPOTLIGHT_PRESETS,
   MAX_SPOTLIGHT_CARDS,
+  SPOTLIGHT_TITLE_MAX,
   type SpotlightCard,
 } from '../../../../../packages/home-content/spotlightCards.js';
 import { fetchSpotlightCardsAdmin, saveSpotlightCardsAdmin } from './api';
 import { SpotlightCardEditorModal } from './SpotlightCardEditorModal';
 import { SpotlightCardPreview } from './SpotlightCardPreview';
-import type { SpotlightCategoryOption } from './types';
+import type { SpotlightCardsAdminResponse, SpotlightCategoryOption } from './types';
+
+type Destinations = Pick<SpotlightCardsAdminResponse, 'subcategories' | 'tabs' | 'sections'>;
 
 function makeBlankCard(index: number): SpotlightCard {
   const preset = DEFAULT_SPOTLIGHT_PRESETS[index % DEFAULT_SPOTLIGHT_PRESETS.length]!;
@@ -30,6 +33,18 @@ function makeBlankCard(index: number): SpotlightCard {
   };
 }
 
+function destinationName(card: SpotlightCard, categories: SpotlightCategoryOption[], to: Destinations): string {
+  switch (card.targetType) {
+    case 'category': return categories.find((c) => c.id === card.targetId)?.name ?? 'Category';
+    case 'subcategory': return to.subcategories.find((s) => s.id === card.targetId)?.label ?? 'Subcategory';
+    case 'home_tab': return `${to.tabs.find((t) => t.id === card.targetId)?.name ?? 'Quick'} tab`;
+    case 'home_section': return `${to.sections.find((s) => s.key === card.targetId)?.title ?? 'Section'} products`;
+    case 'deal_zone': return 'Deal Zone';
+    case 'search': return 'Search';
+    default: return 'Stores tab';
+  }
+}
+
 export function SpotlightCardsManager() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,6 +52,8 @@ export function SpotlightCardsManager() {
   const [enabled, setEnabled] = useState(true);
   const [cards, setCards] = useState<SpotlightCard[]>([]);
   const [categories, setCategories] = useState<SpotlightCategoryOption[]>([]);
+  const [destinations, setDestinations] = useState<Destinations>({ subcategories: [], tabs: [], sections: [] });
+  const [heading, setHeading] = useState('');
   const [revision, setRevision] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +69,8 @@ export function SpotlightCardsManager() {
         setEnabled(data.enabled);
         setCards(data.cards);
         setCategories(data.categories);
+        setDestinations({ subcategories: data.subcategories, tabs: data.tabs, sections: data.sections });
+        setHeading(data.heading);
         setRevision(data.updatedAt);
         setDirty(false);
         setError(null);
@@ -120,10 +139,11 @@ export function SpotlightCardsManager() {
     setError(null);
     setNotice(null);
     try {
-      const saved = await saveSpotlightCardsAdmin({ enabled, cards }, revision);
+      const saved = await saveSpotlightCardsAdmin({ enabled, heading, cards }, revision);
       setConfigured(true);
       setEnabled(saved.enabled);
       setCards(saved.cards);
+      setHeading(saved.heading);
       setRevision(saved.updatedAt);
       setDirty(false);
       setNotice('Saved. The customer app updates automatically within a minute.');
@@ -142,7 +162,7 @@ export function SpotlightCardsManager() {
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-ink">Spotlight cards</h1>
           <p className="mt-1 text-sm text-muted">
-            Curate the horizontal 104×133pt card row on the Home screen. Uploads go directly to R2.
+            Curate the horizontal 108×142pt card row on the Home screen. Uploads go directly to R2.
           </p>
         </div>
 
@@ -183,9 +203,16 @@ export function SpotlightCardsManager() {
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>
       ) : null}
 
+      <label className="flex flex-col gap-1.5 rounded-2xl border border-border bg-white p-5 text-xs font-medium text-ink">
+        Row title (optional, shown centred above the cards)
+        <input type="text" maxLength={SPOTLIGHT_TITLE_MAX} value={heading} disabled={loading} placeholder="e.g. Shop by store"
+          onChange={(e) => { setHeading(e.target.value); setDirty(true); setNotice(null); }}
+          className="max-w-sm rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink outline-none focus:border-ink" />
+      </label>
+
       <section className="rounded-2xl border border-border bg-white p-5">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Mobile preview (104×133pt)</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">Mobile preview (108×142pt)</h2>
           <span className="text-xs text-muted">
             {!configured && cards.length === 0
               ? 'Fallback active: showing live Home categories until you save custom cards'
@@ -195,7 +222,7 @@ export function SpotlightCardsManager() {
         {loading ? (
           <div className="flex gap-[10px] overflow-hidden">
             {[0, 1, 2, 3].map((n) => (
-              <div key={n} className="h-[133px] w-[104px] shrink-0 animate-pulse rounded-[16px] bg-black/5" />
+              <div key={n} className="h-[142px] w-[108px] shrink-0 animate-pulse rounded-[16px] bg-black/5" />
             ))}
           </div>
         ) : !enabled ? (
@@ -224,18 +251,12 @@ export function SpotlightCardsManager() {
           </div>
         ) : (
           <div>
+            {heading.trim() ? <p className="mb-3 text-center text-base font-extrabold text-ink">{heading}</p> : null}
             <div className="flex gap-[10px] overflow-x-auto pb-1">
               {visiblePreview.map((card) => (
                 <SpotlightCardPreview key={card.id} card={card} />
               ))}
             </div>
-            {visiblePreview.length > 3 ? (
-              <div className="mt-3 flex justify-center">
-                <div className="h-[4px] w-[40px] overflow-hidden rounded-full bg-[#E5E5E5]">
-                  <div className="h-full w-[20px] rounded-full bg-[#404553]" />
-                </div>
-              </div>
-            ) : null}
           </div>
         )}
       </section>
@@ -247,14 +268,7 @@ export function SpotlightCardsManager() {
           </div>
           <ul className="divide-y divide-border">
             {cards.map((card, index) => {
-              const catName =
-                card.targetType === 'category'
-                  ? categories.find((c) => c.id === card.targetId)?.name ?? 'Category'
-                  : card.targetType === 'deal_zone'
-                    ? 'Deal Zone'
-                    : card.targetType === 'search'
-                      ? 'Search'
-                      : 'Stores tab';
+              const opens = destinationName(card, categories, destinations);
               return (
                 <li key={card.id} className="flex flex-wrap items-center gap-4 px-5 py-3.5">
                   <div className="scale-[0.58] origin-left -mr-[44px] -my-[28px]">
@@ -263,7 +277,7 @@ export function SpotlightCardsManager() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{card.title}</p>
                     <p className="mt-0.5 text-xs text-muted">
-                      Opens {catName} · {card.imageFit === 'cover' ? 'Full-bleed poster' : 'Bottom cutout'}
+                      Opens {opens} · {card.imageFit === 'cover' ? 'Full-bleed poster' : 'Bottom cutout'}
                       {!card.enabled ? ' · Hidden' : ''}
                     </p>
                   </div>
@@ -315,6 +329,7 @@ export function SpotlightCardsManager() {
           initial={editing.card}
           isNew={editing.index === null}
           categories={categories}
+          destinations={destinations}
           onClose={() => setEditing(null)}
           onConfirm={(updated) => {
             if (editing.index === null) {

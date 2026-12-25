@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { APP_CONTENT_SELECT, mapRowToAppContent, validateAppContentInput, type AppContentRow } from '@/lib/appContentValidation';
+import { pickCopy } from '../../../../../../packages/home-content/managedCopy.js';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
 export async function GET() {
@@ -32,6 +33,10 @@ export async function PUT(request: Request) {
   const revision = request.headers.get('X-Content-Revision');
   if (revision !== null && revision !== 'new' && (revision.length > 40 || !Number.isFinite(Date.parse(revision))))
     return NextResponse.json({ error: 'Send a valid content revision.' }, { status: 400 });
+  // Settings owned by other admin pages are kept exactly as they are.
+  const current = await supabaseAdmin.from('app_content').select('copy').eq('id', true).maybeSingle();
+  if (current.error) return NextResponse.json({ error: 'Could not read current app content.' }, { status: 500 });
+  row.copy = { ...row.copy, ...(pickCopy(current.data?.copy, true) as Record<string, string>) };
   const write = revision === null
     ? supabaseAdmin.from('app_content').upsert({ id: true, ...row, updated_at: new Date().toISOString(), updated_by: user.id })
     : revision === 'new'

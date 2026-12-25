@@ -8,6 +8,8 @@ export interface ResolvedHeaderTheme {
   color: string;
   /** Lower tint shared by search bar row and quick-category row. */
   bottom: string;
+  /** Admin's gradient for this view, null for the built-in look. */
+  stops: string[] | null;
   /** Status bar strip color. */
   strip: string;
   /** Accent color for active pills/actions. */
@@ -31,6 +33,8 @@ export interface HeaderThemeInput {
   ownsHeader: boolean;
   /** Optional active carousel card tint reported by PujaCarousel (Puja only). */
   pujaCardColor?: string | null;
+  /** Admin's colours for the picked category, top to bottom. */
+  adminColors?: string[] | null;
 }
 
 /**
@@ -50,9 +54,11 @@ export function resolveHeaderTheme({
   emeraldNightEligible,
   ownsHeader,
   pujaCardColor,
+  adminColors,
 }: HeaderThemeInput): ResolvedHeaderTheme {
+  const stops = !udupi && !tileView && adminColors?.length ? adminColors : null;
   const showEmeraldNight =
-    ownsHeader && emeraldNightEligible && !udupi && !sweets && !activeTab && !tileView && tile === 'glo-now';
+    !stops && ownsHeader && emeraldNightEligible && !udupi && !sweets && !activeTab && !tileView && tile === 'glo-now';
 
   const baseColor = headerColorFor({
     udupi,
@@ -84,11 +90,12 @@ export function resolveHeaderTheme({
     sectionColor = baseColor;
   }
 
-  const color = showEmeraldNight ? EMERALD_NIGHT_PALETTE.header : sectionColor;
+  const color = stops?.[0] ?? (showEmeraldNight ? EMERALD_NIGHT_PALETTE.header : sectionColor);
   const palette = paletteForHeaderColor(color);
   return {
     color,
-    bottom: palette.bottom,
+    bottom: stops?.[stops.length - 1] ?? palette.bottom,
+    stops,
     strip: palette.strip,
     accent: palette.accent,
     isLight: isLightHeaderColor(color),

@@ -8,6 +8,7 @@ interface Props {
   section: RemoteCategorySection;
   homeOnly?: boolean;
   onSeeAll?: () => void;
+  onPressCategory?: React.ComponentProps<typeof CategoryTile>['onPress'];
 }
 
 // Exactly 4 columns, guaranteed — each cell is a true 25% width (not
@@ -22,7 +23,7 @@ interface Props {
 // Tight gap and a narrower gutter so 4 tiles get as much width as possible.
 const GAP = 8;
 
-export function CategorySectionGroup({ section, homeOnly = false, onSeeAll }: Props) {
+export function CategorySectionGroup({ section, homeOnly = false, onSeeAll, onPressCategory }: Props) {
   return (
     <View className={homeOnly ? "px-4" : "px-4 pt-8"}>
       {/* Same visual spec as home/components/SectionTitle, kept inline (no
@@ -32,7 +33,7 @@ export function CategorySectionGroup({ section, homeOnly = false, onSeeAll }: Pr
       <View className="flex-row flex-wrap" style={{ marginHorizontal: -GAP / 2 }}>
         {section.categories.map((item) => (
           <View key={item.id} style={{ width: '25%', paddingHorizontal: GAP / 2, paddingBottom: 20 }}>
-            <CategoryTile category={item} />
+            <CategoryTile category={item} onPress={onPressCategory} />
           </View>
         ))}
       </View>

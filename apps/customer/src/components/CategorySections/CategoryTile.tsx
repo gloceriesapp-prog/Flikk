@@ -11,13 +11,15 @@ export { CATEGORY_TILE_BG } from './CategoryTileContent';
 
 interface Props {
   category: RemoteCategory;
+  // Replaces opening the category, e.g. where nothing can be ordered yet.
+  onPress?: (category: RemoteCategory) => void;
 }
 
 // One flat light grey behind every category photo (the earlier tile grey),
 // so cut-out product art reads cleanly on any category.
 
 
-export function CategoryTile({ category }: Props) {
+export function CategoryTile({ category, onPress }: Props) {
   const displayName = useContentText('category', category.id, 'name', category.name);
   const navigation =
     useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -25,10 +27,9 @@ export function CategoryTile({ category }: Props) {
   return (
     <Pressable
       onPress={() =>
-        navigation.navigate('CategoryDetail', {
-          categoryId: category.id,
-          label: category.name,
-        })
+        onPress
+          ? onPress(category)
+          : navigation.navigate('CategoryDetail', { categoryId: category.id, label: category.name })
       }
       className="w-full"
     >

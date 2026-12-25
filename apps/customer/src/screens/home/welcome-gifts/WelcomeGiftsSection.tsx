@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from '@react-navigation/native';
 import Svg, { Path } from 'react-native-svg';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
-import { translateUI, useLanguageRender } from '../../../features/language/translate';
+import { translateCopy, translateUI, useLanguageRender } from '../../../features/language/translate';
+import { useAppConfig } from '../../../api/appConfig';
 import { useHeaderPanelColour } from '../header-theme/useHeaderPanelColour';
 import { APP_FONT } from '../../../theme/fonts';
 import { markWelcomeCompletionSeen, type WelcomeOffer, type WelcomeStep } from '../../../api/welcomeOffer';
@@ -14,7 +15,7 @@ import { WelcomeTexture } from './WelcomeTexture';
 
 const INK = '#102014', YELLOW = '#FFE14D';
 // Sizes in dp, measured on a 360 dp wide screen.
-const SIDE = 16, GAP = 10, CARD_HEIGHT = 66, ROOT_BOTTOM = 8, GREEN_BELOW_CARD_TOP = 31, MAX_SCALE = 1.15;
+const SIDE = 16, GAP = 10, CARD_HEIGHT = 66, ROOT_BOTTOM = 14, GREEN_BELOW_CARD_TOP = 31, MAX_SCALE = 1.15;
 const ORDINALS = ['st', 'nd', 'rd'];
 const condensed = Platform.select({ android: 'sans-serif-condensed', ios: 'HelveticaNeue-CondensedBlack', default: APP_FONT.extrabold });
 const LOCK_BODY = 'M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Zm6 4a2 2 0 0 0-1 3.73V19h2v-1.27A2 2 0 0 0 12 14Z';
@@ -70,6 +71,7 @@ function StepCard({ step, now, width }: { step: WelcomeStep; now: number; width:
   const surpriseLabel = translateUI('welcomeOffer.surprise', undefined, 'Surprise gift');
   return <View testID={`welcome-step-${step.step}-${step.state}`} style={[styles.cell, { width }]} accessible
     accessibilityLabel={[number, surprise ? surpriseLabel : title, current ? minimum : null, note].filter(Boolean).join('. ')}>
+    <View style={styles.lift}>
     <View style={[styles.card, current && styles.current, step.state === 'done' && styles.done]}>
       {!current && step.state !== 'done' && <LinearGradient colors={['#F4F5F2', '#D8DAD4', '#BCBFB7']} style={styles.gradient} />}
       {current ? <>
@@ -87,6 +89,7 @@ function StepCard({ step, now, width }: { step: WelcomeStep; now: number; width:
             <Text maxFontSizeMultiplier={MAX_SCALE} numberOfLines={1} adjustsFontSizeToFit style={styles.surprise}>{surpriseLabel}</Text>
           </>}
     </View>
+    </View>
     <View style={[styles.badge, current && styles.openBadge]}>
       {current && <Unlock />}
       {current ? <Text numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} style={[styles.badgeText, styles.openText]}>{translateUI('welcomeOffer.availableNow', undefined, 'Available now')}</Text> : <OrderLabel step={step.step} />}
@@ -95,7 +98,8 @@ function StepCard({ step, now, width }: { step: WelcomeStep; now: number; width:
 }
 
 function Welcome() {
-  return <View style={styles.welcome}><Text style={styles.welcomeText}>{translateUI('welcomeOffer.welcomeTo', undefined, 'WELCOME TO')}</Text><View style={styles.brand}><Text style={styles.brandText}>gloceries</Text></View></View>;
+  const custom = useAppConfig()?.copy?.['home.welcomeGifts.headline.top']?.trim();
+  return <View style={styles.welcome}><Text style={styles.welcomeText}>{custom ? translateCopy(custom) : translateUI('welcomeOffer.welcomeTo', undefined, 'WELCOME TO')}</Text><View style={styles.brand}><Text style={styles.brandText}>gloceries</Text></View></View>;
 }
 
 // Shown once: seeing it on Home tells the server, which then hides the card
@@ -118,11 +122,13 @@ export function WelcomeGiftsSection() {
   const { data: offer, dataUpdatedAt } = useWelcomeOffer();
   const { width: screen } = useWindowDimensions();
   const header = useHeaderPanelColour();
+  const copy = useAppConfig()?.copy;
   if (offer?.showCompletion) return <Completion steps={offer.steps} />;
   if (offer?.status !== 'active' || !offer.steps.length) return null;
   const { steps } = offer, total = steps.length;
-  const gifts = total === 1 ? translateUI('welcomeOffer.gift', undefined, '1 GIFT') : translateUI('welcomeOffer.gifts', { total }, '{total} GIFTS');
-  const rest = total === 1 ? translateUI('welcomeOffer.onOrder', undefined, 'ON YOUR FIRST ORDER') : translateUI('welcomeOffer.onOrders', { total }, 'ON YOUR FIRST {total} ORDERS');
+  const own = (key: string) => { const text = copy?.[key]?.trim(); return text ? translateCopy(text.replace(/\{total\}/g, String(total))) : null; };
+  const gifts = own('home.welcomeGifts.headline.highlight') ?? (total === 1 ? translateUI('welcomeOffer.gift', undefined, '1 GIFT') : translateUI('welcomeOffer.gifts', { total }, '{total} GIFTS'));
+  const rest = own('home.welcomeGifts.headline.rest') ?? (total === 1 ? translateUI('welcomeOffer.onOrder', undefined, 'ON YOUR FIRST ORDER') : translateUI('welcomeOffer.onOrders', { total }, 'ON YOUR FIRST {total} ORDERS'));
   // Up to four cards fill the screen; five or six scroll sideways.
   const visible = Math.min(Math.max(total, 1), 4);
   const cell = Math.min(120, Math.floor((screen - SIDE * 2 - GAP * (visible - 1)) / visible));
@@ -156,7 +162,7 @@ export function WelcomeGiftsSection() {
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: '#FFFFFF', paddingTop: 16, paddingBottom: ROOT_BOTTOM, marginBottom: 16 },
+  root: { backgroundColor: '#FFFFFF', paddingTop: 16, marginBottom: 10 },
   green: { position: 'absolute', top: 0, left: 0, right: 0 },
   welcome: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, height: 24, paddingLeft: 8, paddingRight: 6, borderRadius: 5, backgroundColor: '#FFFFFF', borderLeftWidth: 2, borderBottomWidth: 2, borderColor: '#CFD6C9' },
   welcomeText: { fontFamily: condensed, fontWeight: '900', fontSize: 15, lineHeight: 19, color: INK },
@@ -165,7 +171,7 @@ const styles = StyleSheet.create({
   heading: { paddingHorizontal: 24, marginTop: 13, alignItems: 'center' },
   headline: { fontFamily: condensed, fontWeight: '900', fontSize: 28, lineHeight: 32, color: '#FFFFFF', textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.18)', textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 2 },
   yellow: { color: YELLOW },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: SIDE, paddingTop: 9 },
+  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: SIDE, paddingTop: 9, paddingBottom: ROOT_BOTTOM },
   progress: { flexDirection: 'row', gap: GAP, height: 8, marginBottom: 22 },
   track: { position: 'absolute', height: 1.2, top: 3.4, backgroundColor: '#0E2A14' },
   fill: { position: 'absolute', height: 1.6, top: 3.2, backgroundColor: YELLOW },
@@ -174,7 +180,7 @@ const styles = StyleSheet.create({
   activeDot: { backgroundColor: YELLOW },
   gifts: { flexDirection: 'row', gap: GAP },
   cell: {},
-  card: { height: CARD_HEIGHT, borderRadius: 6, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingTop: 4, backgroundColor: '#D8DAD4' },
+  card: { height: CARD_HEIGHT, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, paddingTop: 4, backgroundColor: '#D8DAD4' },
   gradient: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
   current: { backgroundColor: '#D6FBDB' },
   done: { backgroundColor: '#E8F3E9' },
@@ -197,5 +203,7 @@ const styles = StyleSheet.create({
   lock: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#111111', alignItems: 'center', justifyContent: 'center', elevation: 3 },
   check: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#2FA84F', alignItems: 'center', justifyContent: 'center' },
   complete: { paddingBottom: 20 },
+  // Soft lift, on a wrapper because the card itself clips its contents.
+  lift: { borderRadius: 8, boxShadow: '0px 6px 12px rgba(16,32,20,0.18), 0px 1px 3px rgba(16,32,20,0.10)' },
   completeText: { marginTop: 12, paddingHorizontal: 22 },
 });

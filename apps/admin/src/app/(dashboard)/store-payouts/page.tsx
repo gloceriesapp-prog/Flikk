@@ -7,6 +7,7 @@
 // records it here with the UTR and the payment screenshot; the store sees
 // both in its partner app. Every number comes from the server in paise.
 
+import { MoneyStrip } from '@/components/payouts/MoneyStrip';
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { Download, ExternalLink, Plus, X } from '@/components/icons';
@@ -316,10 +317,11 @@ export default function StorePayoutsPage() {
         </div>
       </div>
       {error && <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
+      <MoneyStrip payee="stores" />
       <MoneySettingsCard />
       {!rows ? (!error && <p className="text-sm text-muted">Loading…</p>) : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_td+td]:pl-4 [&_th+th]:pl-4">
             <thead>
               <tr className="text-left text-xs text-muted">
                 <th className="px-4 py-3">Store</th><th>Pay to</th><th className="text-right">Payable now</th><th className="text-right">Pending</th>

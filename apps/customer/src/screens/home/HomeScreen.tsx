@@ -19,6 +19,8 @@ import { BackToTopButton } from './back-to-top/BackToTopButton';
 import { useSettledHomeContent } from './browse/useSettledHomeContent';
 import { homeBrowseDestination } from './browse/homeBrowseDestination';
 import { useQueryClient } from '@tanstack/react-query';
+import { useAppConfig } from '../../api/appConfig';
+import { ALL_TAB_HEADER_ID, readTabHeaderColours } from '../../../../../packages/home-content/tabHeaderColors.js';
 import { HomeLoader } from './loading/HomeLoader';
 import { HomeTabSkeleton } from './loading/HomeTabSkeleton';
 import { useHomeStartupCover } from './loading/homeStartupCover';
@@ -39,8 +41,9 @@ import { useHomeTabs } from './data/useHomeTabs';
 import { useNearestStore } from './useNearestStore';
 import { useWarmHomeBrowse } from './loading/useWarmHomeBrowse';
 import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
-import { headerColorFor, useHeaderTint, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
+import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { resolveHeaderTheme } from './header-theme/headerThemeResolver';
+import { useHeaderColors } from './header-theme/useHeaderColors';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { HIDDEN_TILES, isTileView } from './app-tiles/appTiles';
 import { useVerticalConfig, useVerticals } from './app-tiles/useVerticals';
@@ -94,10 +97,14 @@ export function HomeScreen({ navigation, route }: Props) {
       if (fallback !== tile) useAppTileStore.getState().select(fallback);
     }
   }, [activeVertical.enabled, activeVertical.id, tile, verticals]);
+  // Admin -> Category header colours.
+  const { copy } = useAppConfig();
+  const adminColorsFor = useCallback((tabId: string) => readTabHeaderColours(copy, tabId), [copy]);
+  const adminColors = useMemo(() => adminColorsFor(activeTab?.id ?? (sweets ? SWEETS_TAB.id : ALL_TAB_HEADER_ID)), [adminColorsFor, activeTab?.id, sweets]);
   const emeraldNightEligible = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader);
   const resolvedHeader = useMemo(
-    () => resolveHeaderTheme({ tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader }),
-    [tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader],
+    () => resolveHeaderTheme({ tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader, adminColors }),
+    [tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader, adminColors],
   );
   useLayoutEffect(() => {
     if (!isFocused) return;
@@ -172,8 +179,8 @@ export function HomeScreen({ navigation, route }: Props) {
   // A retained Home screen must not overwrite Store's mode-switch intent.
   useLayoutEffect(() => {
     if (!ownsHeader) return;
-    setHeaderColor(headerColor);
-  }, [ownsHeader, headerColor, setHeaderColor]);
+    setHeaderColor(headerColor, resolvedHeader.stops);
+  }, [ownsHeader, headerColor, resolvedHeader.stops, setHeaderColor]);
   // Keep the selected tint across routes. Unmounting an older Home instance
   // must not reset the active Store/Home header during a navigation pop.
   const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);
@@ -187,9 +194,10 @@ export function HomeScreen({ navigation, route }: Props) {
     const nextUdupi = !!selected && isUdupiTab(selected);
     setHomeVideoVisible(false);
     setMode(nextUdupi ? 'udupi' : 'gloceries');
-    setHeaderColor(headerColorFor({ udupi: nextUdupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }));
+    const own = nextUdupi ? null : adminColorsFor(id === ALL_TAB.id ? ALL_TAB_HEADER_ID : id);
+    setHeaderColor(own?.[0] ?? headerColorFor({ udupi: nextUdupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }), own);
     setSelection({ id, enabled: quickCategoriesEnabled });
-  }, [selectedCategoryId, realTabs, setHeaderColor, setMode, quickCategoriesEnabled, setHomeVideoVisible]);
+  }, [selectedCategoryId, realTabs, setHeaderColor, setMode, quickCategoriesEnabled, setHomeVideoVisible, adminColorsFor]);
   // Header tiles and quick tabs stay in step. Picking Meat & Seafood shows the
   // Meat tab and Glo Now returns to All, both in place; picking a quick tab
   // moves the tile to Meat & Seafood (Meat tab) or Glo Now (any other).
@@ -205,7 +213,8 @@ export function HomeScreen({ navigation, route }: Props) {
     else if (state.selected === 'glo-now') select(ALL_TAB.id);
   }), []);
   const selectQuickTab = useCallback((id: string) => {
-    const next = id === meatTabId ? 'meat' : 'glo-now';
+    // A hidden tile is never selected: the fallback above would undo the tab.
+    const next = id === meatTabId && !HIDDEN_TILES.has('meat') ? 'meat' : 'glo-now';
     if (useAppTileStore.getState().selected !== next) {
       tileFromTab.current = true;
       useAppTileStore.getState().select(next);
@@ -218,11 +227,11 @@ export function HomeScreen({ navigation, route }: Props) {
   // Keep a pale tint behind the rounded search corners, including while
   // pinned. The search sheet itself fades to white with the header.
 
-  // Share the exact same animated bottom tint as HomeScrollingHeader so the
+  // Share the exact same bottom colour as HomeScrollingHeader so the
   // status strip, top header, search row and quick tabs never split into two
   // different colours during a tab/tile switch.
-  const bottomTint = useHeaderTint('bottom');
-  const stickyBackground = useAnimatedStyle(() => ({ backgroundColor: bottomTint.value }));
+  const { bottom: rowColor } = useHeaderColors();
+  const stickyBackground = useMemo(() => ({ backgroundColor: rowColor }), [rowColor]);
 
   // Search and quick categories live outside the per-tab list, so a tab tap
   // swaps only the content below: the row keeps its scroll, images and state

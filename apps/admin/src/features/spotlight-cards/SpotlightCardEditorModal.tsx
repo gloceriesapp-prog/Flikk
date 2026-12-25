@@ -13,24 +13,28 @@ import {
 } from '../../../../../packages/home-content/spotlightCards.js';
 import { uploadSpotlightImage } from './api';
 import { SpotlightCardPreview } from './SpotlightCardPreview';
-import type { SpotlightCategoryOption } from './types';
+import type { SpotlightCardsAdminResponse, SpotlightCategoryOption } from './types';
 
 interface Props {
   initial: SpotlightCard;
   isNew: boolean;
   categories: SpotlightCategoryOption[];
+  destinations: Pick<SpotlightCardsAdminResponse, 'subcategories' | 'tabs' | 'sections'>;
   onClose: () => void;
   onConfirm: (card: SpotlightCard) => void;
 }
 
 const TARGET_LABEL: Record<SpotlightTargetType, string> = {
   category: 'Category page',
+  subcategory: 'Subcategory page',
+  home_tab: 'Quick category tab (Meat, Grocery…)',
+  home_section: 'Product list from a Home section',
   deal_zone: 'Deal Zone',
   search: 'Search screen',
   store_tab: 'Stores tab',
 };
 
-export function SpotlightCardEditorModal({ initial, isNew, categories, onClose, onConfirm }: Props) {
+export function SpotlightCardEditorModal({ initial, isNew, categories, destinations, onClose, onConfirm }: Props) {
   const [draft, setDraft] = useState<SpotlightCard>(initial);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,8 +72,8 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, onClose, 
     if (!/^#[0-9A-Fa-f]{6}$/.test(draft.bgFrom) || !/^#[0-9A-Fa-f]{6}$/.test(draft.bgTo)) {
       return setError('Background colours must be 6-digit hex codes (e.g. #FFD131).');
     }
-    if (draft.targetType === 'category' && !draft.targetId) {
-      return setError('Choose a category destination.');
+    if (['category', 'subcategory', 'home_tab', 'home_section'].includes(draft.targetType) && !draft.targetId) {
+      return setError('Choose where the card opens.');
     }
     onConfirm({
       ...draft,
@@ -87,7 +91,7 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, onClose, 
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-ink">{isNew ? 'Add spotlight card' : 'Edit spotlight card'}</h2>
-            <p className="text-xs text-muted">Shown at 104×133pt on the Home screen.</p>
+            <p className="text-xs text-muted">Shown at 108×142pt on the Home screen.</p>
           </div>
           <button
             type="button"
@@ -199,7 +203,7 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, onClose, 
                 checked={draft.showOverlay}
                 onChange={(e) => patch({ showOverlay: e.target.checked })}
               />
-              Show title & arrow badge (turn off if your image already has text baked in)
+              Show the title (turn off if your image already has text baked in)
             </label>
 
             <div className="flex flex-col gap-2">
@@ -259,7 +263,7 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, onClose, 
                   value={draft.targetType}
                   onChange={(e) => {
                     const nextType = e.target.value as SpotlightTargetType;
-                    patch({ targetType: nextType, targetId: nextType === 'category' ? draft.targetId : '' });
+                    patch({ targetType: nextType, targetId: nextType === draft.targetType ? draft.targetId : '', targetParentId: '' });
                   }}
                   className="rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink outline-none focus:border-ink"
                 >
@@ -293,6 +297,24 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, onClose, 
                       </option>
                     ))}
                   </select>
+                </label>
+              ) : ['subcategory', 'home_tab', 'home_section'].includes(draft.targetType) ? (
+                <label className="flex flex-col gap-1.5 text-xs font-medium text-ink">
+                  Choose
+                  <select
+                    value={draft.targetId}
+                    onChange={(e) => {
+                      const sub = destinations.subcategories.find((item) => item.id === e.target.value);
+                      patch({ targetId: e.target.value, targetParentId: sub?.categoryId ?? '' });
+                    }}
+                    className="rounded-lg border border-border bg-white px-3 py-2 text-sm text-ink outline-none focus:border-ink"
+                  >
+                    <option value="">Choose…</option>
+                    {draft.targetType === 'subcategory' && destinations.subcategories.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                    {draft.targetType === 'home_tab' && destinations.tabs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    {draft.targetType === 'home_section' && destinations.sections.map((s) => <option key={s.key} value={s.key}>{s.title} ({s.products} picked)</option>)}
+                  </select>
+                  {draft.targetType === 'home_section' ? <span className="font-normal text-muted">Opens the products picked for that section in Home sections. The card stays hidden until it has some.</span> : null}
                 </label>
               ) : (
                 <label className="flex flex-col gap-1.5 text-xs font-medium text-ink">

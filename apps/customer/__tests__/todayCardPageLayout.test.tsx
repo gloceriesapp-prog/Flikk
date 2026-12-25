@@ -4,6 +4,10 @@ import { TodayCardScreen } from '../src/screens/home/today-grid/card-page/TodayC
 import { defaultCardPage } from '../../../packages/today-grid/index.js';
 const mockProductSection = jest.fn((_props: unknown) => null);
 let mockData: Record<string, unknown> = {};
+jest.mock('../src/screens/home/today-grid/carousel/useCardsWithContent', () => ({
+  ...jest.requireActual('../src/screens/home/today-grid/carousel/useCardsWithContent'),
+  useCardsWithContent: (cards: unknown[]) => cards,
+}));
 jest.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: mockData, isPending: false, isError: false }) }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => true }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));

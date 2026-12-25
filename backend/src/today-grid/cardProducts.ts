@@ -4,6 +4,8 @@ import type { LiveProduct, NearbyLive } from './availability.js';
 import type { ItemConfig, UserSummary } from '../../../packages/today-grid/index.js';
 
 export const CARD_PRODUCT_LIMIT = 60;
+// What a tab card lists when the admin gives it no categories of its own.
+const TAB_CATEGORIES: Record<string, string[]> = { fresh: ['Fruits & Vegetables'], udupi: ['Local & Seasonal'] };
 
 export function cardProductIds(item: ItemConfig, live: Pick<NearbyLive, 'products' | 'ranked' | 'popularWeek' | 'availability'>, user: UserSummary): string[] {
   const { products } = live;
@@ -15,7 +17,11 @@ export function cardProductIds(item: ItemConfig, live: Pick<NearbyLive, 'product
       case 'subcategory': return pick(p => p.sub_category_id === t.id);
       case 'products': { const inStock = new Set(products.map(p => p.id)); return t.productIds.filter(id => inStock.has(id)); }
       case 'brands': { const local = new Set(live.availability.localBrands.brandIds); return pick(p => !!p.brand_id && local.has(p.brand_id)); }
-      case 'tab': return [];
+      case 'tab': {
+        if (t.id === 'preorder') return pick(p => !!p.morning_slot);
+        const names = item.categories.length ? item.categories : TAB_CATEGORIES[t.id] ?? [];
+        return pick(p => !!p.category && names.includes(p.category));
+      }
       case 'action':
         switch (t.id) {
           case 'add-usuals': return user.usualIds;

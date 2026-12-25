@@ -8,7 +8,7 @@ const contrast = (a: string, b: string) => {
   return (values[0] + 0.05) / (values[1] + 0.05);
 };
 it.each([
-  ['All', '#6BB353', '#6BB353', '#288237', '#FFFFFF'],
+  ['All', '#0E3C02', '#0E3C02', '#082501', '#FFFFFF'],
   ['Christmas', '#C8102E', '#E8505B', '#FFE6E8', '#101C10'],
   ['Grocery', '#D98C0B', '#F5A623', '#FFF1D9', '#101C10'],
   ['Fresh', '#5AA63A', '#72C150', '#E5FAD6', '#101C10'],
@@ -17,7 +17,7 @@ it.each([
   ['Sweets', '#D9568F', '#F07AAE', '#FFE8F2', '#101C10'],
 ])('uses the exact %s header endpoints, strip and foreground', (name, strip, top, bottom, text) => {
   // All is green; categories have their own colour; anything else is steel blue.
-  const own: Record<string, string> = { All: '#6BB353', Grocery: '#8A5A2B', Fresh: '#2E7D46', 'Non Veg': HOME_TAB_PALETTES.meat.header, Christmas: '#1A396A', Sweets: '#B36469' };
+  const own: Record<string, string> = { All: '#0E3C02', Grocery: '#8A5A2B', Fresh: '#2E7D46', 'Non Veg': HOME_TAB_PALETTES.meat.header, Christmas: '#1A396A', Sweets: '#B36469' };
   expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe(own[name] ?? '#4F7FA8');
   expect(paletteForHeaderColor(top)).toMatchObject({ header: top, bottom, strip, sectionTint: '#FFFFFF' });
   const mid = paletteForHeaderColor(top).mid;
@@ -47,7 +47,7 @@ it('resolves translated titles by stable keys and common meat aliases', () => {
   expect(headerColorFor({ udupi: false, preorder: false, tabName: 'ಹಬ್ಬ', tabKey: 'festivals' })).toBe('#1A396A');
   for (const name of ['Non-Veg', 'non_veg', 'Meat & Fish', 'Chicken']) expect(headerColorFor({ udupi: false, preorder: false, tabName: name })).toBe(HOME_TAB_PALETTES.meat.header);
   expect(headerColorFor({ udupi: false, preorder: false, tabName: 'Dairy', tabKey: 'grocery' })).toBe('#8A5A2B');
-  expect(headerColorFor({ udupi: false, preorder: false })).toBe('#6BB353');
+  expect(headerColorFor({ udupi: false, preorder: false })).toBe('#0E3C02');
 });
 it('retains the existing gold Udupi header', () => {
   expect(HEADER_COLORS.udupi).toBe('#FFC93C');
@@ -64,7 +64,7 @@ it('keeps legacy mode strips distinct while All and Meat use continuous headers'
 
 it('gives every quick category its own header colour, all with white text', () => {
   const color = (tabName: string, tabKey?: string) => headerColorFor({ udupi: false, preorder: false, tabName, tabKey });
-  expect(color('All', 'all')).toBe('#6BB353');
+  expect(color('All', 'all')).toBe('#0E3C02');
   expect(color('Meat', 'meat')).toBe(HOME_TAB_PALETTES.meat.header);
   expect(color('Fresh', 'fresh')).toBe('#2E7D46');
   expect(color('Grocery', 'grocery')).toBe('#8A5A2B');

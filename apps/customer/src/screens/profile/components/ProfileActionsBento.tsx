@@ -71,9 +71,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderRadius: 18,
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
-    paddingVertical: 20,
+    paddingVertical: 24,
     paddingHorizontal: 12,
   },
   label: {

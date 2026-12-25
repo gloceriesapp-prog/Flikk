@@ -17,6 +17,7 @@ import { HomeNavigationProgressContext } from './HomeNavigationProgressContext';
 import { TopHeaderScrollContext } from '../../screens/home/top-header/topHeaderScroll';
 import { HomeScrollingHeader } from '../../screens/home/top-header/HomeScrollingHeader';
 import { HOME_TILE_STRIP, HomeHeaderHeightContext } from '../../screens/home/top-header/homeHeaderLayout';
+import { useAppTileRow } from '../../screens/home/app-tiles/HomeAppTiles';
 import { HomeHeaderThemeProvider } from '../../screens/home/header-theme/homeHeaderTheme';
 import { HomeRevealSurface } from '../../screens/home/components/HomeReveal';
 import { useHomeStartupCover } from '../../screens/home/loading/homeStartupCover';
@@ -51,7 +52,9 @@ export function HomeNavigationShell({ children, route, navigation }: Props) {
   };
   // Home's tiles fold into a pinned strip; its content starts below it and
   // reserves only the part of the header that scrolls away.
-  const tileStrip = showHomeHeader && route.name === 'Home' ? HOME_TILE_STRIP : 0;
+  // No switcher, no pinned strip: search then sits right under the status bar.
+  const hasTiles = useAppTileRow().items.length > 0;
+  const tileStrip = showHomeHeader && route.name === 'Home' && hasTiles ? HOME_TILE_STRIP : 0;
   const headerScroll = useSharedValue(0);
   const startupCovered = useHomeStartupCover(state => state.covered) && route.name === 'Home';
   const showCart = showStandaloneCart(route.name, showBar, cartQuantity);

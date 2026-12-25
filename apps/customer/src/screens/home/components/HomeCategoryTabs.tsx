@@ -1,4 +1,5 @@
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { HIDDEN_TILES } from '../app-tiles/appTiles';
 import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 // Home's header category row: picture + label per tab, All first. Tapping a
@@ -66,8 +67,8 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
     Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
   );
   const iconStyle = useAnimatedStyle(() => ({
-    height: 44 * (1 - collapse.value),
-    paddingTop: 8 * (1 - collapse.value),
+    height: 50 * (1 - collapse.value),
+    paddingTop: 14 * (1 - collapse.value),
     opacity: Math.max(0, 1 - collapse.value * 2),
     transform: [{ translateY: -8 * collapse.value }],
   }));
@@ -88,8 +89,8 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   const scrollOffset = useRef(initialOffset.x);
   const restorePending = useRef(true);
   const contentWidth = useRef(0);
-  // Meat lives under the Meat & Seafood header tile, not in this row.
-  const categories = buildHeaderCategories(tabs.filter(tab => tab.contentKey !== 'meat'));
+  // Meat is a quick tab unless the Meat & Seafood header tile is showing.
+  const categories = buildHeaderCategories(HIDDEN_TILES.has('meat') ? tabs : tabs.filter(tab => tab.contentKey !== 'meat'));
   const [rowWidth, setRowWidth] = useState(0);
   const window = useWindowDimensions();
   const viewportWidth = rowWidth || window.width;

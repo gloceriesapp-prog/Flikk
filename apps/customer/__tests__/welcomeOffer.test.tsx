@@ -14,6 +14,8 @@ jest.mock('../src/features/welcome-offer/useWelcomeOffer', () => ({ useWelcomeOf
 jest.mock('../src/screens/home/header-theme/useHeaderPanelColour', () => ({ useHeaderPanelColour: () => '#288237' }));
 jest.mock('../src/api/welcomeOffer', () => ({ markWelcomeCompletionSeen: () => mockSeen() }));
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockFocused }));
+let mockCopy: Record<string, string> = {};
+jest.mock('../src/api/appConfig', () => ({ ...jest.requireActual('../src/api/appConfig'), useAppConfig: () => ({ copy: mockCopy }) }));
 
 const step = (n: number, state: WelcomeStep['state'], rest: Partial<WelcomeStep> = {}): WelcomeStep =>
   ({ step: n, type: 'flat_off', amount: 40 + n, giftItem: null, minCart: 100 + n, state, expiresAt: null, reserved: false, ...rest });
@@ -21,9 +23,14 @@ const offer = (rest: Partial<WelcomeOffer> = {}): WelcomeOffer => {
   const steps = [step(1, 'done'), step(2, 'current', { expiresAt: '2026-12-28T09:00:00Z' }), step(3, 'locked', { type: 'free_delivery', amount: null }), step(4, 'locked', { type: 'gift', amount: null, giftItem: 'Cloth bag' })];
   return { status: 'active', steps, current: steps[1]!, showCompletion: false, ...rest };
 };
-beforeEach(() => { mockOffer = offer(); mockFocused = true; mockSeen.mockClear(); });
+beforeEach(() => { mockOffer = offer(); mockFocused = true; mockCopy = {}; mockSeen.mockClear(); });
 
 describe('Home card', () => {
+  it('uses the headline typed in admin, with the gift count filled in', async () => {
+    mockCopy = { 'home.welcomeGifts.headline.highlight': '{total} SURPRISES' };
+    const view = await render(<WelcomeGiftsSection />);
+    expect(view.getByText(/4 SURPRISES/)).toBeTruthy();
+  });
   it('draws every step from the server: used, open and locked', async () => {
     const view = await render(<WelcomeGiftsSection />);
     expect(view.getByText('4 GIFTS')).toBeTruthy();

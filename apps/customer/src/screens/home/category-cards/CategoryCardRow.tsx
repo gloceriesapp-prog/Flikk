@@ -1,107 +1,46 @@
-import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { AppStackParamList } from '../../../navigation/types';
+import { useCallback, useMemo } from 'react';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useAppConfig } from '../../../api/appConfig';
 import { useCategorySections } from '../../../components/CategorySections/useCategorySections';
-import { CATEGORY_CARD } from './categoryCardLayout';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { APP_FONT } from '../../../theme/fonts';
+import { readSpotlightCards } from '../../../../../../packages/home-content/spotlightCards.js';
+import { categoryCardSize } from './categoryCardLayout';
 import { CategoryCard } from './CategoryCard';
 import { resolveSpotlightCardItems, type CategoryCardItem } from './categoryCards';
+import { useOpenTarget } from './useOpenTarget';
 
 // Home spotlight card row: admin-curated cards (with live category fallback)
-// in the 104×133pt Noon layout with a smooth scroll-linked capsule pager bar.
+// in Noon's layout: three cards and the edge of a fourth.
 export function CategoryCardRow() {
-  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
-  const { width: screenWidth } = useWindowDimensions();
+  const size = categoryCardSize(useWindowDimensions().width);
   const { copy } = useAppConfig();
   const { data } = useCategorySections();
-  const items = useMemo(() => resolveSpotlightCardItems(copy, data), [copy, data]);
+  const { open, canOpen } = useOpenTarget();
+  const target = (item: CategoryCardItem) => ({ targetType: item.targetType, targetId: item.targetId, targetParentId: item.targetParentId, label: item.targetLabel || item.name });
+  // A card whose tab or product list has nothing to open is not shown.
+  const items = useMemo(() => resolveSpotlightCardItems(copy, data).filter((item) => canOpen(target(item))), [copy, data, canOpen]);
+  const heading = useMemo(() => readSpotlightCards(copy).heading, [copy]);
 
-  const scrollX = useSharedValue(0);
-  const [contentWidth, setContentWidth] = useState(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollX.value = event.contentOffset.x;
-  });
-
-  const maxScroll = Math.max(0, contentWidth - screenWidth);
-  const showPager = items.length > 0 && maxScroll > 8;
-  const thumbWidth = showPager
-    ? Math.max(14, Math.min(26, Math.round(CATEGORY_CARD.pagerWidth * (screenWidth / contentWidth))))
-    : 20;
-  const thumbTravel = Math.max(0, CATEGORY_CARD.pagerWidth - thumbWidth);
-
-  const thumbStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          maxScroll > 0
-            ? interpolate(scrollX.value, [0, maxScroll], [0, thumbTravel], Extrapolation.CLAMP)
-            : 0,
-      },
-    ],
-  }));
-
-  const handlePress = useCallback(
-    (item: CategoryCardItem) => {
-      switch (item.targetType) {
-        case 'deal_zone':
-          navigation.navigate('DealZone');
-          break;
-        case 'search':
-          navigation.navigate('Search');
-          break;
-        case 'store_tab':
-          navigation.navigate('Store');
-          break;
-        case 'category':
-        default:
-          if (item.targetId) {
-            navigation.navigate('CategoryDetail', {
-              categoryId: item.targetId,
-              label: item.targetLabel || item.name,
-            });
-          }
-          break;
-      }
-    },
-    [navigation],
-  );
+  const handlePress = useCallback((item: CategoryCardItem) => open(target(item)), [open]);
 
   if (!items.length) return null;
 
   return (
     <View testID="home-category-cards" className="bg-white" style={styles.root}>
-      <Animated.ScrollView
+      {heading ? <Text accessibilityRole="header" style={styles.heading}>{heading}</Text> : null}
+      <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToInterval={CATEGORY_CARD.width + CATEGORY_CARD.gap}
+        snapToInterval={size.width + size.gap}
         snapToAlignment="start"
-        scrollEventThrottle={16}
-        onScroll={onScroll}
-        onContentSizeChange={(nextWidth) => setContentWidth(nextWidth)}
-        contentContainerStyle={styles.row}
+        contentContainerStyle={{ paddingHorizontal: size.inset, gap: size.gap }}
       >
         {items.map((item) => (
           <CategoryCard key={item.id} item={item} onPress={handlePress} />
         ))}
-      </Animated.ScrollView>
-
-      {showPager ? (
-        <View style={styles.pagerWrap} accessible={false}>
-          <View style={styles.pagerTrack}>
-            <Animated.View style={[styles.pagerThumb, { width: thumbWidth }, thumbStyle]} />
-          </View>
-        </View>
-      ) : null}
+      </ScrollView>
     </View>
   );
 }
@@ -111,24 +50,5 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
   },
-  row: {
-    paddingHorizontal: CATEGORY_CARD.inset,
-    gap: CATEGORY_CARD.gap,
-  },
-  pagerWrap: {
-    marginTop: 12,
-    alignItems: 'center',
-  },
-  pagerTrack: {
-    width: CATEGORY_CARD.pagerWidth,
-    height: CATEGORY_CARD.pagerHeight,
-    borderRadius: 999,
-    backgroundColor: CATEGORY_CARD.pagerTrack,
-    overflow: 'hidden',
-  },
-  pagerThumb: {
-    height: CATEGORY_CARD.pagerHeight,
-    borderRadius: 999,
-    backgroundColor: CATEGORY_CARD.pagerActive,
-  },
+  heading: { textAlign: 'center', fontFamily: APP_FONT.extrabold, fontSize: 19, lineHeight: 24, color: '#101C10', paddingHorizontal: 16, marginBottom: 12 },
 });

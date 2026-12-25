@@ -18,6 +18,7 @@ export interface CategoryCardItem {
   showOverlay: boolean;
   targetType: SpotlightTargetType;
   targetId: string;
+  targetParentId?: string;
   targetLabel: string;
 }
 
@@ -74,6 +75,7 @@ export function resolveSpotlightCardItems(
         showOverlay: card.showOverlay,
         targetType: card.targetType,
         targetId: card.targetId,
+        targetParentId: card.targetParentId,
         targetLabel: card.targetLabel || card.title,
       }));
     }
