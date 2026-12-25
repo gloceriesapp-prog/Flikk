@@ -13,7 +13,7 @@ import { useOpenTarget } from './useOpenTarget';
 
 // Home spotlight card row: admin-curated cards (with live category fallback)
 // in Noon's layout: three cards and the edge of a fourth.
-export function CategoryCardRow() {
+export function CategoryCardRow({ inPanel = false }: { inPanel?: boolean }) {
   const size = categoryCardSize(useWindowDimensions().width);
   const { copy } = useAppConfig();
   const { data } = useCategorySections();
@@ -33,8 +33,8 @@ export function CategoryCardRow() {
   if (!items.length) return null;
 
   return (
-    <View testID="home-category-cards" className="bg-white" style={styles.root}>
-      <Text accessibilityRole="header" style={styles.heading}>{heading}</Text>
+    <View testID="home-category-cards" className={inPanel ? undefined : 'bg-white'} style={inPanel ? styles.inPanel : styles.root}>
+      {inPanel ? null : <Text accessibilityRole="header" style={styles.heading}>{heading}</Text>}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -56,5 +56,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
   },
+  // On the festive panel's colour: the panel's own title is the heading.
+  inPanel: { paddingTop: 6 },
   heading: { fontFamily: APP_FONT.semibold, fontSize: 17, lineHeight: 22, color: '#101C10', paddingHorizontal: 16, marginBottom: 12 },
 });

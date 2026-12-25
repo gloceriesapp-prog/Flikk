@@ -5,6 +5,7 @@ import { AppImage as Image } from '../../../components/AppImage';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 import { APP_FONT } from '../../../theme/fonts';
+import { CategoryCardRow } from '../category-cards/CategoryCardRow';
 import { useOpenTarget } from '../category-cards/useOpenTarget';
 import { useHeaderPanelColour } from '../header-theme/useHeaderPanelColour';
 import { WelcomeTexture } from '../welcome-gifts/WelcomeTexture';
@@ -40,7 +41,7 @@ export function FestivePanel({ panel }: { panel: Panel }) {
           <WelcomeTexture bottom={0} />
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={styles.stripTitle}>{translateCopy(panel.title)}</Text>
         </View> : null}
-      {panel.cards.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
+      {panel.cardSource === 'categories' ? <CategoryCardRow inPanel /> : panel.cards.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards}>
         {panel.cards.map((card, index) => <Pressable key={`${index}:${card.title}`} testID={`festive-card-${index}`} accessibilityRole="button" accessibilityLabel={card.title}
           onPress={() => press(card)} style={[styles.card, { width: cardWidth, height: panel.cardHeight }, card.colour ? { backgroundColor: card.colour } : null]}>
           <View style={styles.cardArt}>

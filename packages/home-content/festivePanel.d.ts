@@ -4,6 +4,7 @@ export interface FestiveCard { title: string; imageUrl: string; colour: string; 
 export interface FestivePanel {
   enabled: boolean;
   showWhen: 'after-welcome' | 'always';
+  cardSource: 'categories' | 'custom';
   title: string;
   bannerUrl: string;
   bannerHeight: number;

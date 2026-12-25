@@ -41,7 +41,8 @@ import { HomeSectionBanner } from '../components/HomeSectionBanner';
 import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
 import { HomeTopPanel } from '../festive-panel/HomeTopPanel';
-import { CategoryCardRow } from '../category-cards/CategoryCardRow';
+import { ShopByCategory } from '../category-cards/ShopByCategory';
+import { NammaBrandsRow } from '../namma-brands/NammaBrandsRow';
 import { DiscoverSwitchSection } from '../discover-switch/DiscoverSwitchSection';
 import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
 import { BuyAgainSection } from '../buy-again/BuyAgainSection';
@@ -332,12 +333,13 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <HomeTopPanel /> }];
     const recommendation = sections.find(section => section.key === RECOMMENDED_SECTION_KEY);
     items.push(
-      { key: 'category-cards', node: <CategoryCardRow /> },
+      { key: 'category-cards', node: <ShopByCategory /> },
       // Admin's recommended list and the newest products, behind one switch. It
       // keeps the recommended section's key, so banner placements still work.
       { key: RECOMMENDED_SECTION_KEY,
         getImageUrls: () => (recommendation ? picks[RECOMMENDED_SECTION_KEY] ?? [] : []).slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl),
         node: <DiscoverSwitchSection bestsellers={recommendation ? picks[RECOMMENDED_SECTION_KEY] ?? EMPTY_PRODUCTS : EMPTY_PRODUCTS} /> },
+      { key: 'namma-brands', node: <NammaBrandsRow /> },
       // Returning signed-in customers see repeat buys; hidden when empty/guest.
       { key: 'buy-again', node: <BuyAgainSection /> });
     if (welcomeOn) items.push({
