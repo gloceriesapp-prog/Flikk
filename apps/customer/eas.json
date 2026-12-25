@@ -59,6 +59,19 @@
         "simulator": false,
         "buildConfiguration": "Release"
       }
+    },
+    "device-test": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "device-test",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "APP_ENV": "production",
+        "SENTRY_ORG": "gloceries",
+        "SENTRY_PROJECT": "customer-app"
+      }
     }
   },
   "submit": {
