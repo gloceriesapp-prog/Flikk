@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 13, borderWidth: 1, borderColor: 'rgba(255,255,255,0.26)', overflow: 'hidden' },
   art: { position: 'absolute', right: 3, bottom: 2, width: '72%', height: '62%', alignItems: 'flex-end', justifyContent: 'flex-end' },
   fill: { width: '100%', height: '100%' },
-  title: { paddingHorizontal: 8, paddingTop: 7, fontFamily: APP_FONT.semibold, fontSize: 12, lineHeight: 14, color: '#FFFFFF' },
+  title: { paddingHorizontal: 8, paddingTop: 7, fontFamily: APP_FONT.semibold, fontSize: 13, lineHeight: 15.5, color: '#FFFFFF' },
 });

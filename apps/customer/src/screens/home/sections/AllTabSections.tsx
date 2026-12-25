@@ -334,6 +334,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     const recommendation = sections.find(section => section.key === RECOMMENDED_SECTION_KEY);
     items.push(
       { key: 'category-cards', node: <ShopByCategory /> },
+      // Every Home category title, straight under the header's cards.
+      { key: 'category-sections', node: <CategorySections homeOnly /> },
       // Admin's recommended list and the newest products, behind one switch. It
       // keeps the recommended section's key, so banner placements still work.
       { key: RECOMMENDED_SECTION_KEY,
@@ -357,7 +359,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       ),
     });
     for (const cfg of sections) {
-      if (cfg.key === RECOMMENDED_SECTION_KEY) continue;
+      // Both already have their fixed places above.
+      if (cfg.key === RECOMMENDED_SECTION_KEY || cfg.key === 'category-sections') continue;
       const usesPicks = cfg.custom || !!cfg.sourceCategoryId;
       const render = usesPicks ? renderPickedSection : SECTION_REGISTRY[cfg.key];
       if (!render) continue; // config key with no code section yet
