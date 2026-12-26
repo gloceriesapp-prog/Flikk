@@ -10,7 +10,7 @@ const fx = vi.hoisted(() => ({
 vi.mock('@/lib/auth/requireAdmin', () => ({
   requireAdmin: async () =>
     fx.authorized
-      ? { actor: { id: 'admin', email: 'nishalpoojary810@gmail.com' }, denied: null }
+      ? { actor: { id: 'admin', email: 'admin@example.com' }, denied: null }
       : { actor: null, denied: new Response(JSON.stringify({ error: 'Sign in to continue.' }), { status: 401 }) },
 }));
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: { from: (table: string) => {

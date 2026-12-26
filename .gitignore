@@ -68,3 +68,7 @@ credentials.json
 .claude/settings.local.json
 # Personal Claude notes
 CLAUDE.local.md
+
+# Kept outside this public repository: licensed or trial fonts, strategy notes.
+/apps/font/
+/*STRATEGY-ANALYSIS*.md
