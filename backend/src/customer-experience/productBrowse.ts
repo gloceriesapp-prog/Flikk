@@ -67,7 +67,7 @@ productBrowseRouter.get('/popular', async (req, res, next) => {
     const stores = await deliveryStores(req.query);
     const { data, error } = stores.length ? await supabase.rpc('popular_customer_product_ids', { p_stores: stores, p_days: days }) : { data: [], error: null };
     if (error) throw error;
-    res.json(await hydrateBrowse(data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT));
+    res.json(applyCustomerPrices(await hydrateBrowse(data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT)));
   } catch (error) { next(error); }
 });
 // Biggest real discounts (original_price > price) across delivery stores, by %.
@@ -76,7 +76,7 @@ productBrowseRouter.get('/deals', async (req, res, next) => {
     const stores = await deliveryStores(req.query);
     const { data, error } = stores.length ? await supabase.rpc('deal_customer_product_ids', { p_stores: stores, p_limit: 20 }) : { data: [], error: null };
     if (error) throw error;
-    res.json(await hydrateBrowse(data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT));
+    res.json(applyCustomerPrices(await hydrateBrowse(data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT)));
   } catch (error) { next(error); }
 });
 // Home section previews use products from the customer's delivery stores.
@@ -94,7 +94,7 @@ productBrowseRouter.get('/home-picks', async (req, res, next) => {
     // Fetch bounded 100-ID PostgREST chunks concurrently instead of serially.
     const products = await hydrateBrowseInChunks(ids, stores, PRODUCT_WITH_VARIANTS_SELECT);
     const byId = new Map(products.map(row => [
-      (row as unknown as { id: string }).id, supportsCategories ? applyCustomerPrices(row) : row,
+      (row as unknown as { id: string }).id, applyCustomerPrices(row),
     ]));
     const picks: Record<string, unknown[]> = {};
     for (const pin of pins) {
@@ -117,7 +117,7 @@ productBrowseRouter.get('/preorders', async (req, res, next) => {
     ]);
     if (ids.error) throw ids.error;
     if (slots.error) throw slots.error;
-    res.json({ products: await hydrateBrowse(ids.data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT, true), slots: slots.data ?? [] });
+    res.json({ products: applyCustomerPrices(await hydrateBrowse(ids.data ?? [], stores, PRODUCT_WITH_VARIANTS_SELECT, true)), slots: slots.data ?? [] });
   } catch (error) { next(error); }
 });
 productBrowseRouter.get('/category', async (req, res, next) => {
