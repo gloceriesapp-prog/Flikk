@@ -1,4 +1,7 @@
 {
+  "cart.delivery.meatReason": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
   "copy.cart.empty.subtitle": [
     "packages/home-content/copyKeys.js"
   ],

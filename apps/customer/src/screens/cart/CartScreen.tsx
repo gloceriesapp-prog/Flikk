@@ -323,7 +323,9 @@ export function CartScreen({ navigation, route }: Props) {
                 </Pressable>
               </View>
               {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category && <Text className="text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
-                {translateUI('ui.9c010729f282eb68', undefined, 'Includes ')}{deliveryWindow.category}{deliveryWindow.note ? `, ${deliveryWindow.note}` : ''} · {formatWindow(deliveryWindow)}
+                {deliveryWindow.category === 'Meat' && deliveryWindow.min > estimatedMinutes
+                  ? translateUI('cart.delivery.meatReason', { value1: formatWindow(deliveryWindow), value2: estimatedMinutes }, '{value1} instead of {value2} mins: your meat or fish is cut after you order.')
+                  : <>{translateUI('ui.9c010729f282eb68', undefined, 'Includes ')}{deliveryWindow.category}{deliveryWindow.note ? `, ${deliveryWindow.note}` : ''} · {formatWindow(deliveryWindow)}</>}
               </Text>}
               {offerScheduling && schedule && (!storeClosed || closedButSchedulable) && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} nowClosed={closedButSchedulable} />}
               {offerScheduling && morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}

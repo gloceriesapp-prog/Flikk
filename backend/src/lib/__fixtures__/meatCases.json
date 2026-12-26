@@ -1,0 +1,102 @@
+[
+ {
+  "name": "White Pomfret",
+  "category": "Meat, Poultry & Seafood",
+  "meat": true
+ },
+ {
+  "name": "Indian Prawns",
+  "category": "Meat, Poultry & Seafood",
+  "meat": true
+ },
+ {
+  "name": "Buthai (Indian Oil Sardine)",
+  "category": "Meat, Poultry & Seafood",
+  "meat": true
+ },
+ {
+  "name": "Broiler Skinless Chicken",
+  "category": "Meat, Poultry & Seafood",
+  "meat": true
+ },
+ {
+  "name": "Nati Kori",
+  "category": "Meat, Poultry & Seafood",
+  "meat": true
+ },
+ {
+  "name": "Mackerel",
+  "category": "Non Veg",
+  "meat": true
+ },
+ {
+  "name": "Prawns",
+  "category": "Fish",
+  "meat": true
+ },
+ {
+  "name": "Blue Crab",
+  "category": "Seafood",
+  "meat": true
+ },
+ {
+  "name": "Disco (Finned Bullseye)",
+  "category": "Meat & Fish",
+  "meat": true
+ },
+ {
+  "name": "Curry Cut",
+  "category": "Chicken",
+  "meat": true
+ },
+ {
+  "name": "Farm Eggs",
+  "category": "Meat, Poultry & Seafood",
+  "meat": false
+ },
+ {
+  "name": "Country Egg",
+  "category": "Chicken & Eggs",
+  "meat": false
+ },
+ {
+  "name": "Dry Fish Bangude",
+  "category": "Fish",
+  "meat": false
+ },
+ {
+  "name": "Dried Prawns",
+  "category": "Seafood",
+  "meat": false
+ },
+ {
+  "name": "Chicken Masala",
+  "category": "Spices & Masala",
+  "meat": false
+ },
+ {
+  "name": "Fish Fry Masala",
+  "category": "Fish & Meat Masalas",
+  "meat": false
+ },
+ {
+  "name": "Prawn Pickle",
+  "category": "Fish",
+  "meat": false
+ },
+ {
+  "name": "Chicken Puppy Food",
+  "category": "Dog Food",
+  "meat": false
+ },
+ {
+  "name": "Milk",
+  "category": "Dairy",
+  "meat": false
+ },
+ {
+  "name": "Onion",
+  "category": "Fruits & Vegetables",
+  "meat": false
+ }
+]
