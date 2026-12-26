@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const RIDER = '00000000-0000-4000-8000-0000000008e1';
 const COLLECTION = '00000000-0000-4000-8000-0000000008c9';
 const mocks = vi.hoisted(() => ({
-  user: { id: 'admin-user', email: 'nishalpoojary810@gmail.com' } as { id: string; email: string } | null,
+  user: { id: 'admin-user', email: 'admin@example.com' } as { id: string; email: string } | null,
   rpc: vi.fn(),
   tables: {} as Record<string, unknown[]>,
 }));
@@ -30,7 +30,7 @@ const settle = (body: unknown) => POST(new Request('http://localhost/api/cash-co
 }));
 
 beforeEach(() => {
-  mocks.user = { id: 'admin-user', email: 'nishalpoojary810@gmail.com' };
+  mocks.user = { id: 'admin-user', email: 'admin@example.com' };
   mocks.rpc.mockReset();
   mocks.tables = {};
 });

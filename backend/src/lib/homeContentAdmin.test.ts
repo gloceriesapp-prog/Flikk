@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONTENT } from '../../../packages/home-content/index.js';
 
 const mocks = vi.hoisted(() => ({
-  user: { id: '00000000-0000-4000-8000-000000000001', email: 'nishalpoojary810@gmail.com' } as {
+  user: { id: '00000000-0000-4000-8000-000000000001', email: 'admin@example.com' } as {
     id: string;
     email: string;
   } | null,
@@ -32,7 +32,7 @@ const publish = (body: unknown, origin = 'http://localhost:3000') =>
     body: JSON.stringify(body),
   });
 beforeEach(() => {
-  mocks.user = { id: '00000000-0000-4000-8000-000000000001', email: 'nishalpoojary810@gmail.com' };
+  mocks.user = { id: '00000000-0000-4000-8000-000000000001', email: 'admin@example.com' };
   mocks.row = {
     tab_key: 'grocery',
     home_tab_id: null,

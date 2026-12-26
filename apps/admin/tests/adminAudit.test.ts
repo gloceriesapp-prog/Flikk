@@ -21,6 +21,6 @@ test('failed and unknown order statuses never render blank', () => {
   assert.equal(orderStatusPresentation('new-status').label, 'Unknown status');
 });
 test('canonical admin allowlist rejects unrelated authenticated users', () => {
-  assert.equal(isAllowedAdminEmail(' NishalPoojary810@gmail.com '), true);
+  assert.equal(isAllowedAdminEmail(' admin@example.com '), true);
   assert.equal(isAllowedAdminEmail('customer@example.com'), false);
 });
