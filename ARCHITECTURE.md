@@ -47,6 +47,7 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Login / OTP | `backend/src/auth/loginOtp.ts`, `routes/auth.ts` | `AUTH_TRACKING.md` |
 | Rider dispatch | `backend/src/lib/riderDispatch.ts` | |
 | Server-driven app content | `backend/src/routes/appConfig.ts`, `homeSections.ts`, `homeTabs.ts`, `packages/home-content/` | Prefer config over hard-coding |
+| Card rows on Home and category tabs (wide banners, tall cards) | `packages/home-content/slidingBanners.js`, admin `sliding-banners/` (wide) and `category-cards/` (tall), customer `screens/home/sliding-banners/` | Stored in `app_content.copy`; tall rows use `home.cardRows.` |
 | Website home layout | `packages/home-content/webHome.js`, admin `website-home/`, backend `GET /app-config/web-home`, landing `components/home/` | Sections and order for laptop and phone; stored in `app_content.web_home` |
 | Notifications | `backend/src/notifications/` | `CUSTOMER_NOTIFICATIONS.md` |
 | Customer experience (cart reminders, care, ratings…) | `backend/src/customer-experience/` | `CUSTOMER_EXPERIENCE.md` |

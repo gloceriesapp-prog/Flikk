@@ -18,6 +18,9 @@ export const MEAT_GROUPS: { key: MeatGroupKey; title: string }[] = [
   { key: 'masalas', title: 'Masalas' },
 ];
 
+// Subcategories with a card of their own on the Meat tab.
+export const MEAT_EXTRAS: [page: string, group: string][] = [['Meat & Fish', 'Prawns & Crab'], ['Meat & Fish', 'Nati Kori']];
+
 function groupIds(key: MeatGroupKey) {
   return PARTS[key].map(([pageName, groupName]) =>
     CATEGORY_PAGES.find(page => page.name === pageName)?.groups.find(group => group.name === groupName)?.id);

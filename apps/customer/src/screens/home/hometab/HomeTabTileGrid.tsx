@@ -1,4 +1,5 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
+import { ANDROID_SECTION_HEADING } from '../../../theme/typography';
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 import { ScreenSkeleton } from '../../../components/loading/ScreenSkeleton';
 // Generic body for any admin-managed Home tab (Bakery, Protein, Meat & Fish
@@ -100,7 +101,7 @@ export function HomeTabExtras({ tab, categoryStyle = 'default', showCategoryTile
     <View>
       {showCategoryTiles && tab.tiles.length > 0 && (
         <View className="px-5 pt-6" style={isMeat ? { width: '100%', maxWidth: 560, alignSelf: 'center' } : undefined}>
-          {isMeat && <Text accessibilityRole="header" className="mb-4 text-[20px] font-bold tracking-tight text-ink">{translateUI("ui.a9dbe2a0f2abbd84", undefined, "Shop by category")}</Text>}
+          {isMeat && <Text accessibilityRole="header" className="mb-4 text-[20px] font-bold tracking-tight text-ink" style={ANDROID_SECTION_HEADING}>{translateUI("ui.a9dbe2a0f2abbd84", undefined, "Shop by category")}</Text>}
           <View className="flex-row flex-wrap" style={{ marginHorizontal: -GAP / 2 }}>
             {tab.tiles.map((tile) => (
               <Pressable

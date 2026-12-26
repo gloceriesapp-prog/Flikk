@@ -8,6 +8,7 @@ import { LocalizedText as Text } from '../../../features/language/LocalizedText'
 import { translateUI, useLanguageRender } from '../../../features/language/translate';
 import type { AppStackParamList } from '../../../navigation/types';
 import { APP_FONT } from '../../../theme/fonts';
+import { ANDROID_SECTION_HEADING } from '../../../theme/typography';
 import { categoryCardSize } from '../category-cards/categoryCardLayout';
 import { useNammaBrands } from './useNammaBrands';
 
@@ -23,7 +24,7 @@ export function NammaBrandsRow() {
 
   return (
     <View testID="home-namma-brands" className="bg-white" style={styles.root}>
-      <Text accessibilityRole="header" style={styles.heading}>{translateUI('home.nammaBrands.title', undefined, 'Namma Brands')}</Text>
+      <Text accessibilityRole="header" style={[styles.heading, ANDROID_SECTION_HEADING]}>{translateUI('home.nammaBrands.title', undefined, 'Namma Brands')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={size.width + size.gap}
         contentContainerStyle={{ paddingHorizontal: size.inset, gap: size.gap }}>
         {brands.map(({ brand, photoUrl, logoUrl, pill }, index) => (

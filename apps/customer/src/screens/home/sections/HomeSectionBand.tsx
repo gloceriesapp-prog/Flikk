@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { ANDROID_SECTION_HEADING, ANDROID_SECTION_SUBHEADING } from '../../../theme/typography';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { MANAGED_FONT } from '../../../theme/fonts';
@@ -20,8 +21,8 @@ export function HomeSectionBand({ theme, backgroundColor, textColor, title, subt
   const palette = theme ? BAND_THEMES[theme] : undefined;
   const background = backgroundColor || CUSTOM_BACKGROUND;
   return <LinearGradient testID="home-section-band" colors={palette ? [palette.top, palette.bottom] : [background, background]} style={styles.band}>
-    <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, { color: palette?.title ?? textColor ?? CUSTOM_TEXT }]}>{title}</Text>
-    {subtitle ? <Text numberOfLines={2} style={[styles.subtitle, { color: palette?.sub ?? textColor ?? CUSTOM_TEXT }]}>{subtitle}</Text> : null}
+    <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, ANDROID_SECTION_HEADING, { color: palette?.title ?? textColor ?? CUSTOM_TEXT }]}>{title}</Text>
+    {subtitle ? <Text numberOfLines={2} style={[styles.subtitle, ANDROID_SECTION_SUBHEADING, { color: palette?.sub ?? textColor ?? CUSTOM_TEXT }]}>{subtitle}</Text> : null}
     <View style={styles.panel}>
       <BandHeadingContext.Provider value>
         <ProductCardSurfaceContext.Provider value="standard">{children}</ProductCardSurfaceContext.Provider>

@@ -1,8 +1,7 @@
-import { StyleSheet } from 'react-native';
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { createSection } from '../src/screens/home/content/contracts';
 import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
-import { freshChoiceItemCount, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
+import { freshChoiceProducts, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
 // Explicit legacy fixture: new-install seeds intentionally changed, but old
 // published documents still partition by these IDs when placement is absent.
@@ -67,24 +66,18 @@ it('renders published titles, using the default for a choice saved before it exi
   expect(view.getByRole('tab', { name: 'Local Harvest', selected: true })).toBeTruthy();
   expect(view.getByText('Daily Veg')).toBeTruthy();
 });
-it('counts each nearby product of a choice once and shows it under the title', async () => {
+it('counts each nearby product of a choice once', () => {
   const a = { ...createSection('products', 'a', 'A'), selection: { ...createSection('products', 'a', 'A').selection, mode: 'manual' as const, productIds: ['p1', 'p2'] } };
   const b = { ...a, id: 'b', selection: { ...a.selection, productIds: ['p2', 'p3'] } };
   const products = ['p1', 'p2', 'p3', 'p4'].map(id => ({ id, name: id, category: 'Vegetables', store_id: 's1', price: 10, original_price: null }));
-  expect(freshChoiceItemCount([a, b], products)).toBe(3);
-  expect(freshChoiceItemCount([], products)).toBe(0);
-  const view = await render(<FreshProduceTabs value="everyday" onChange={jest.fn()} counts={{ everyday: 12, fruits: 1, village: 0 }} />);
-  expect(view.getByText('12 items')).toBeTruthy();
-  expect(view.getByText('1 item')).toBeTruthy();
-  expect(view.getByText('0 items')).toBeTruthy();
+  expect(freshChoiceProducts([a, b], products)).toHaveLength(3);
+  expect(freshChoiceProducts([], products)).toHaveLength(0);
 });
 
-it('bounds every outline to its own tab instead of translating a shared canvas', async () => {
+it('gives each choice its own card, with no item numbers', async () => {
   const view = await render(<FreshProduceTabs value="fruits" onChange={jest.fn()} images={{ everyday: 'https://example.com/veg.png', fruits: 'https://example.com/fruits.png', village: 'https://example.com/village.png' }} />);
   for (const [name, id] of [['Vegetables', 'everyday'], ['Fruits', 'fruits'], ['Village Fresh', 'village']]) {
-    const tab = view.getByRole('tab', { name });
-    const outline = within(tab).getByTestId(`fresh-choice-outline-${id}`);
-    expect(outline.props).toMatchObject({ minX: 0, minY: 0, vbWidth: 200, vbHeight: 96 });
-    expect(StyleSheet.flatten(tab.props.style)).toMatchObject({ overflow: 'hidden', height: 112 });
+    expect(within(view.getByRole('tab', { name })).getByTestId(`fresh-choice-card-${id}`)).toBeTruthy();
   }
+  expect(view.queryByText(/\bitems?\b/)).toBeNull();
 });

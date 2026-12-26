@@ -91,7 +91,7 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
         <View className="flex-row items-center gap-0.5">
           <Text className={closedTitle
             ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`
-            : `shrink text-lg font-semibold ${primaryText}`} numberOfLines={1}>
+            : `shrink text-base font-semibold ${primaryText}`} numberOfLines={1}>
             {verticalClosed && activeVertical.hours
               ? translateUI("home.vertical.opensAt", { time: formatIstMinute(activeVertical.hours.opensMinute) }, "Opens at {time}")
               : isClosed ? (reopen.day === 'today'

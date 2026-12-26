@@ -26,3 +26,24 @@ test('keeps the slide speed within range, and 0 switches it off', () => {
   const { rows } = writeSlidingBannersToCopy({}, [{ id: 'a', seconds: 0, cards: [] }, { id: 'b', seconds: 99, cards: [] }, { id: 'c', cards: [] }]);
   assert.deepEqual(rows.map((row) => row.seconds), [0, 10, 3]);
 });
+
+test('tall rows are kept under their own key, so older apps ignore them', () => {
+  const tall = { id: 't', layout: 'tall', enabled: true, screen: 'meat', cards: [{ bgImageUrl: 'https://x.test/bg.webp', targetType: 'search' }] };
+  const { copy } = writeSlidingBannersToCopy({}, [tall, { id: 'w', enabled: true, cards: [card] }]);
+  assert.deepEqual(Object.keys(copy).sort(), ['home.cardRows.t', 'home.slidingBanners.w']);
+  assert.deepEqual(readSlidingBanners(copy).map((row) => [row.id, row.layout]), [['t', 'tall'], ['w', 'wide']]);
+  assert.equal(readSlidingBanners(copy)[0].cards[0].bgImageUrl, 'https://x.test/bg.webp');
+  assert.deepEqual(Object.keys(writeSlidingBannersToCopy(copy, []).copy), []);
+  assert.throws(() => writeSlidingBannersToCopy({}, [{ ...tall, cards: [{ title: 'x', bgImageUrl: 'http://x', targetType: 'search' }] }]), /https/);
+});
+
+test('card rows have their own limits and can open the Meat pages', () => {
+  const tall = (id, cards) => ({ id, layout: 'tall', enabled: true, screen: id, cards });
+  const fish = { title: 'Fish', targetType: 'meat_group', targetId: 'fish' };
+  const wide = Array.from({ length: 8 }, (_, i) => ({ id: `w${i}`, cards: [card] }));
+  const { rows } = writeSlidingBannersToCopy({}, [...wide, tall('meat', Array(12).fill(fish))]);
+  assert.equal(rows.at(-1).cards.length, 12);
+  assert.equal(rows.at(-1).cards[0].targetId, 'fish');
+  assert.throws(() => writeSlidingBannersToCopy({}, [tall('meat', Array(13).fill(fish))]), /up to 12/);
+  assert.throws(() => writeSlidingBannersToCopy({}, [tall('meat', [{ ...fish, targetId: 'goat' }])]), /where/);
+});

@@ -2,10 +2,15 @@ import type { SpotlightTargetType } from './spotlightCards.js';
 
 export interface SlidingCard {
   title: string; subtitle: string; buttonLabel: string; imageUrl: string; imageFit: 'corner' | 'cover';
-  bgFrom: string; bgTo: string; targetType: SpotlightTargetType; targetId: string; targetParentId: string; broken?: boolean;
+  bgImageUrl?: string;
+  bgFrom: string; bgTo: string; targetType: SpotlightTargetType | 'meat_group'; targetId: string; targetParentId: string; broken?: boolean;
 }
-export interface SlidingRow { id: string; enabled: boolean; order: number; screen: string; placement: string; seconds: number; cards: SlidingCard[] }
+export interface SlidingRow { id: string; enabled: boolean; order: number; screen: string; placement: string; seconds: number; cards: SlidingCard[]; layout?: 'wide' | 'tall' }
 export declare const SLIDING_PREFIX: string;
+export declare const TALL_PREFIX: string;
+export declare const TALL_MAX_ROWS: number;
+export declare const TALL_MAX_CARDS: number;
+export declare const MEAT_PAGES: ReadonlyArray<{ id: string; label: string }>;
 export declare const SLIDING_ALL_SCREEN: string;
 export declare const SLIDING_DEFAULT_SECONDS: number;
 export declare const SLIDING_MAX_ROWS: number;

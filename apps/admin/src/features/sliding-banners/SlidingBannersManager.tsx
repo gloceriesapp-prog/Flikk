@@ -10,10 +10,17 @@ const newRow = (): SlidingRow => ({ id: `row-${Date.now().toString(36)}`, enable
 
 export function SlidingBannersManager() {
   const [rows, setRows] = useState<SlidingRow[] | null>(null);
+  // Edited on the Quick category cards page; kept as they are here.
+  const [cardRows, setCardRows] = useState<SlidingRow[]>([]);
   const [options, setOptions] = useState<SpotlightCardsAdminResponse | null>(null);
   const [revision, setRevision] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const show = (all: SlidingRow[]) => {
+    setRows(all.filter((row) => row.layout !== 'tall'));
+    setCardRows(all.filter((row) => row.layout === 'tall'));
+  };
 
   useEffect(() => {
     Promise.all([
@@ -23,7 +30,7 @@ export function SlidingBannersManager() {
       }),
       fetchSpotlightCardsAdmin(),
     ])
-      .then(([saved, lists]) => { setRows(saved.rows); setRevision(saved.updatedAt); setOptions(lists); })
+      .then(([saved, lists]) => { show(saved.rows); setRevision(saved.updatedAt); setOptions(lists); })
       .catch((err: Error) => setMessage(err.message || 'Could not load.'));
   }, []);
 
@@ -34,10 +41,10 @@ export function SlidingBannersManager() {
   async function save() {
     setBusy(true);
     const res = await fetch('/api/sliding-banners', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Content-Revision': revision ?? 'new' }, body: JSON.stringify({ rows }),
+      method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Content-Revision': revision ?? 'new' }, body: JSON.stringify({ rows: [...rows!, ...cardRows] }),
     }).catch(() => null);
     const data = (res ? await res.json().catch(() => ({})) : {}) as { rows?: SlidingRow[]; updatedAt?: string; error?: string };
-    if (res?.ok && data.rows) { setRows(data.rows); setRevision(data.updatedAt ?? null); setMessage('Saved. The app updates within a minute.'); }
+    if (res?.ok && data.rows) { show(data.rows); setRevision(data.updatedAt ?? null); setMessage('Saved. The app updates within a minute.'); }
     else setMessage(data.error ?? 'Could not save.');
     setBusy(false);
   }
@@ -46,7 +53,7 @@ export function SlidingBannersManager() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 pb-10">
       <div>
         <h1 className="text-xl font-semibold tracking-tight text-ink">Sliding banners</h1>
-        <p className="mt-1 text-sm text-muted">Rows of large cards that slide sideways, on Home or on any quick category.</p>
+        <p className="mt-1 text-sm text-muted">Rows of large cards that slide sideways, on Home or on any quick category. Small upright cards are under Quick category cards.</p>
       </div>
       {rows.map((row, index) => (
         <section key={row.id} className="flex flex-col gap-4 rounded-2xl border border-border bg-white p-5">

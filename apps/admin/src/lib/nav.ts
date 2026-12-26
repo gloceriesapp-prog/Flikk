@@ -106,6 +106,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/spotlight-cards', label: 'Spotlight cards', icon: Sparkles },
       { href: '/wave-banner', label: 'Wave banner', icon: Sparkles },
       { href: '/festive-panel', label: 'Festive panel', icon: Sparkles },
+      { href: '/category-cards', label: 'Quick category cards', icon: LayoutGrid },
       { href: '/sliding-banners', label: 'Sliding banners', icon: Sparkles },
       { href: '/deal-zone', label: 'Deal Zone', icon: Tag },
       { href: '/namma-brands', label: 'Namma Brands', icon: Tag },

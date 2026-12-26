@@ -23,8 +23,14 @@ export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): 
   const saved = useSlidingRows(screen);
   const config = useAppConfig();
   const fallback = useDefaultSlidingRow();
-  // Any saved row, even a switched-off one, means admin is in charge.
-  const untouched = useMemo(() => !readSlidingBanners(config?.copy).length, [config?.copy]);
+  // Any saved row, even a switched-off one, means admin is in charge. Tall
+  // cards on a category tab say nothing about Home, so they don't count.
+  const untouched = useMemo(() => !readSlidingBanners(config?.copy).some((row) => row.layout !== 'tall' || row.screen === 'all'), [config?.copy]);
   const rows = useMemo(() => (screen === 'all' && untouched && fallback.cards.length > 1 ? [fallback] : saved), [screen, untouched, fallback, saved]);
-  return useMemo(() => (rows.length ? placeBanners(items, rows, toItem) : items), [items, rows]);
+  return useMemo(() => {
+    if (!rows.length) return items;
+    // Admin's own cards under the header replace the built-in Meat or Grocery cards.
+    const own = rows.some((row) => row.layout === 'tall' && row.placement === 'top');
+    return placeBanners(own ? items.filter((item) => item.key !== 'meat-category-tiles' && item.key !== 'grocery-categories') : items, rows, toItem);
+  }, [items, rows]);
 }

@@ -4,6 +4,7 @@ import { useAppConfig } from '../../../api/appConfig';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateUI, useLanguageRender } from '../../../features/language/translate';
 import { APP_FONT } from '../../../theme/fonts';
+import { ANDROID_SECTION_HEADING } from '../../../theme/typography';
 import { readSpotlightCards } from '../../../../../../packages/home-content/spotlightCards.js';
 import { categoryCardSize } from './categoryCardLayout';
 import { CategoryCard } from './CategoryCard';
@@ -26,7 +27,7 @@ export function CategoryCardRow() {
 
   return (
     <View testID="home-category-cards" className="bg-white" style={styles.root}>
-      <Text accessibilityRole="header" style={styles.heading}>{heading}</Text>
+      <Text accessibilityRole="header" style={[styles.heading, ANDROID_SECTION_HEADING]}>{heading}</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
