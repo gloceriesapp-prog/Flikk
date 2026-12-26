@@ -3,17 +3,17 @@
 // exists yet). middleware.ts keeps /api/auth/otp/* public for exactly this.
 // Throttled: 3 sends per minute for the one admin (claim_auth_budget,
 // migration 082), and no send at all while the wrong-guess budget is spent
-// (lib/otpWindow.ts).
+// (lib/otpWindow.ts). A browser that has signed in before has its own budgets.
 
 import { createHmac } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { adminUserId } from '@/lib/adminIdentity';
-import { issueOtp, maskEmail, otpRecipient, OtpLockedError, OTP_TTL_MINUTES } from '@/lib/adminOtp';
+import { issueOtp, maskEmail, otpLane, otpRecipient, OtpLockedError, OTP_TTL_MINUTES } from '@/lib/adminOtp';
 
 const SENDS_PER_MINUTE = 3;
 
-export async function POST() {
+export async function POST(request: Request) {
   let userId: string;
   let recipient: string;
   try {
@@ -23,7 +23,8 @@ export async function POST() {
     return NextResponse.json({ error: 'Admin sign-in is not configured.' }, { status: 503 });
   }
 
-  const key = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').update(`admin-otp-send:${userId}`).digest('hex');
+  const lane = await otpLane(request);
+  const key = createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY ?? '').update(`admin-otp-send:${userId}${lane === 'trusted' ? ':trusted' : ''}`).digest('hex');
   const { data: wait, error: budgetError, status } = await supabaseAdmin.rpc('claim_auth_budget', {
     p_buckets: [{ key, limit: SENDS_PER_MINUTE }],
   });
@@ -38,7 +39,7 @@ export async function POST() {
   }
 
   try {
-    await issueOtp(userId, recipient);
+    await issueOtp(userId, recipient, lane);
   } catch (err) {
     if (err instanceof OtpLockedError) {
       console.error('Admin sign-in locked: too many wrong codes in the last hour');

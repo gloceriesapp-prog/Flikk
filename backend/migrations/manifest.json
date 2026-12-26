@@ -1096,6 +1096,10 @@
     {
       "file": "20261224100000_web_home_layout.sql",
       "sha256": "435091f8ea50cfeb46c4bdb74e4b599bb3bff78101c7d7bbadef0a8996378267"
+    },
+    {
+      "file": "20261227093000_admin_otp_trusted_lane.sql",
+      "sha256": "892c66ea9e8c8f2181a12352600affbae0b64684b00085c9c91e2d6ff7f54826"
     }
   ]
 }
