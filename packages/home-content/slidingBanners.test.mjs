@@ -47,3 +47,16 @@ test('card rows have their own limits and can open the Meat pages', () => {
   assert.throws(() => writeSlidingBannersToCopy({}, [tall('meat', Array(13).fill(fish))]), /up to 12/);
   assert.throws(() => writeSlidingBannersToCopy({}, [tall('meat', [{ ...fish, targetId: 'goat' }])]), /where/);
 });
+
+test('a framed tall row keeps its two border colours; other rows never get a frame', () => {
+  const card = { title: 'Fruits', targetType: 'search' };
+  const { rows, copy } = writeSlidingBannersToCopy({}, [
+    { id: 'story-cards', layout: 'tall', enabled: true, frame: true, frameFrom: '#112233', frameTo: 'red', cards: [card] },
+    { id: 'wide-1', enabled: true, frame: true, cards: [card] },
+  ]);
+  assert.equal(rows[0].frame, true);
+  assert.equal(rows[0].frameFrom, '#112233');
+  assert.equal(rows[0].frameTo, '#1F7A3A');
+  assert.equal(rows[1].frame, undefined);
+  assert.equal(readSlidingBanners(copy).find((row) => row.id === 'story-cards').frameFrom, '#112233');
+});

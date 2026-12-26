@@ -4,7 +4,7 @@ import { useAppConfig } from '../../../api/appConfig';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
 import { placeBanners, rowsForScreen } from './placeBanners';
 import { SlidingBannerRow } from './SlidingBannerRow';
-import { useDefaultSlidingRow } from './useDefaultSlidingRow';
+import { useDefaultSlidingRow, useDefaultStoryRow } from './useDefaultSlidingRow';
 
 export function useSlidingRows(screen: string) {
   const config = useAppConfig();
@@ -23,10 +23,20 @@ export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): 
   const saved = useSlidingRows(screen);
   const config = useAppConfig();
   const fallback = useDefaultSlidingRow();
+  const storyFallback = useDefaultStoryRow();
   // Any saved row, even a switched-off one, means admin is in charge. Tall
   // cards on a category tab say nothing about Home, so they don't count.
-  const untouched = useMemo(() => !readSlidingBanners(config?.copy).some((row) => row.layout !== 'tall' || row.screen === 'all'), [config?.copy]);
-  const rows = useMemo(() => (screen === 'all' && untouched && fallback.cards.length > 1 ? [fallback] : saved), [screen, untouched, fallback, saved]);
+  // Framed cards are separate: saving them leaves the sliding row alone.
+  const untouched = useMemo(() => !readSlidingBanners(config?.copy).some((row) => !row.frame && (row.layout !== 'tall' || row.screen === 'all')), [config?.copy]);
+  const noStory = useMemo(() => !readSlidingBanners(config?.copy).some((row) => row.frame && row.screen === 'all'), [config?.copy]);
+  const rows = useMemo(() => {
+    if (screen !== 'all') return saved;
+    return [
+      ...(noStory && storyFallback.cards.length > 1 ? [storyFallback] : []),
+      ...saved,
+      ...(untouched && fallback.cards.length > 1 ? [fallback] : []),
+    ];
+  }, [screen, noStory, storyFallback, untouched, fallback, saved]);
   return useMemo(() => {
     if (!rows.length) return items;
     // Admin's own cards under the header replace the built-in Meat or Grocery cards.

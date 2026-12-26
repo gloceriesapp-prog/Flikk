@@ -11,8 +11,10 @@ jest.mock('../src/screens/home/components/HomeSectionButton', () => ({ HomeProdu
 
 const best = [{ id: 'b', name: 'Top seller', isAvailable: true }] as never;
 
-it('shows bestsellers first and swaps to new arrivals', async () => {
+it('shows Popular first and swaps to Arrivals', async () => {
   const view = await render(<DiscoverSwitchSection bestsellers={best} />);
+  expect(view.getByRole('tab', { name: 'Popular' })).toBeTruthy();
+  expect(view.getByRole('tab', { name: 'Arrivals' })).toBeTruthy();
   expect(view.getByText('Top seller')).toBeTruthy();
   await fireEvent.press(view.getByTestId('discover-tab-new'));
   expect(view.getByText('Fresh arrival')).toBeTruthy();

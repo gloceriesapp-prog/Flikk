@@ -5,7 +5,11 @@ export interface SlidingCard {
   bgImageUrl?: string;
   bgFrom: string; bgTo: string; targetType: SpotlightTargetType | 'meat_group'; targetId: string; targetParentId: string; broken?: boolean;
 }
-export interface SlidingRow { id: string; enabled: boolean; order: number; screen: string; placement: string; seconds: number; cards: SlidingCard[]; layout?: 'wide' | 'tall' }
+export interface SlidingRow { id: string; enabled: boolean; order: number; screen: string; placement: string; seconds: number; cards: SlidingCard[]; layout?: 'wide' | 'tall'; frame?: boolean; frameFrom?: string; frameTo?: string }
+export declare const FRAME_FROM: string;
+export declare const FRAME_TO: string;
+export declare const STORY_ROW_ID: string;
+export declare const STORY_PLACEMENT: string;
 export declare const SLIDING_PREFIX: string;
 export declare const TALL_PREFIX: string;
 export declare const TALL_MAX_ROWS: number;

@@ -1,11 +1,10 @@
-// One product row with a two-way switch above it: Bestsellers (admin's "Most
-// bought near you" list) and New in (the catalogue, newest first).
+// One product row with a two-way switch above it: Popular (admin's "Most bought
+// near you" list) and Arrivals (the catalogue, newest first). Nothing animates.
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeInRight, ZoomIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateUI, useLanguageRender } from '../../../features/language/translate';
-import { IconlyStars, IconlyTrendUp } from '../../../components/icons/iconly';
+import { IconlyFire, IconlyStars } from '../../../components/icons/iconly';
 import { APP_FONT } from '../../../theme/fonts';
 import { actionColors } from '../../../theme/tokens';
 import { HomeProductCollectionButton } from '../components/HomeSectionButton';
@@ -23,14 +22,12 @@ export function DiscoverSwitchSection({ bestsellers }: { bestsellers: Product[] 
   const [picked, setPicked] = useState<TabId>('bestsellers');
   const width = Math.min(MAX_WIDTH, useWindowDimensions().width - 64);
   const tabs = [
-    { id: 'bestsellers' as const, label: translateUI('discover.bestsellers', undefined, 'Bestsellers'), Icon: IconlyTrendUp, products: bestsellers },
-    { id: 'new' as const, label: translateUI('discover.newIn', undefined, 'New in'), Icon: IconlyStars, products: newest },
+    { id: 'bestsellers' as const, label: translateUI('discover.popular', undefined, 'Popular'), Icon: IconlyFire, products: bestsellers },
+    { id: 'new' as const, label: translateUI('discover.arrivals', undefined, 'Arrivals'), Icon: IconlyStars, products: newest },
   ].map(tab => ({ ...tab, products: tab.products.filter(product => product.isAvailable !== false) }))
     .filter(tab => tab.products.length);
   const index = Math.max(0, tabs.findIndex(tab => tab.id === picked));
   const step = (width - PADDING * 2) / Math.max(1, tabs.length);
-  const position = useSharedValue(0);
-  const highlight = useAnimatedStyle(() => ({ transform: [{ translateX: position.value }] }));
   const active = tabs[index];
   if (!active) return null;
   const preview = active.products.slice(0, PREVIEW);
@@ -38,23 +35,21 @@ export function DiscoverSwitchSection({ bestsellers }: { bestsellers: Product[] 
   return (
     <View testID="home-discover-switch" className="bg-white" style={styles.root}>
       <View accessibilityRole="tablist" style={[styles.track, { width }]}>
-        <Animated.View style={[styles.highlight, { width: step }, highlight]} />
+        <View testID="discover-highlight" style={[styles.highlight, { width: step, transform: [{ translateX: index * step }] }]} />
         {tabs.map(({ id, label, Icon }, i) => {
           const selected = i === index;
           return (
             <Pressable key={id} testID={`discover-tab-${id}`} accessibilityRole="tab" accessibilityState={{ selected }} accessibilityLabel={label}
-              style={styles.tab} onPress={() => { setPicked(id); position.set(withSpring(i * step, { damping: 18, stiffness: 220, mass: 0.7 })); }}>
-              <Animated.View key={selected ? 'on' : 'off'} entering={selected ? ZoomIn.springify().damping(12) : undefined}>
-                <Icon size={17} color={selected ? actionColors.fill : MUTED} />
-              </Animated.View>
+              style={styles.tab} onPress={() => setPicked(id)}>
+              <Icon size={17} color={selected ? actionColors.fill : MUTED} />
               <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.label, selected && styles.selected]}>{label}</Text>
             </Pressable>
           );
         })}
       </View>
-      <Animated.View key={active.id} entering={FadeInRight.duration(260)} style={styles.rail}>
+      <View key={active.id} style={styles.rail}>
         <ProductSection products={preview} layout="horizontal" showDiscountBadge cardScale={0.95} />
-      </Animated.View>
+      </View>
       <HomeProductCollectionButton label={translateUI('ui.bc9f6e64fddd13f2', { value1: active.label }, 'See all {value1}')}
         title={active.label} products={active.products} preview={preview} />
     </View>

@@ -1,8 +1,12 @@
-import type { SlidingCard, SlidingRow } from '../../../../../packages/home-content/slidingBanners.js';
+import { FRAME_FROM, FRAME_TO, STORY_PLACEMENT, STORY_ROW_ID, type SlidingCard, type SlidingRow } from '../../../../../packages/home-content/slidingBanners.js';
 
 export const newCard = (): SlidingCard => ({ title: '', subtitle: '', buttonLabel: '', imageUrl: '', bgImageUrl: '', imageFit: 'corner', bgFrom: '#3F6FE3', bgTo: '#1B3FA6', targetType: 'search', targetId: '', targetParentId: '' });
 
 export const newCardRow = (tabId: string): SlidingRow => ({ id: `cards-${tabId}`.slice(0, 48), layout: 'tall', enabled: true, order: 0, screen: tabId, placement: 'top', seconds: 0, cards: [] });
+
+// "All" holds the framed cards shown below the welcome banner.
+export const STORY_TAB = { id: 'all', name: 'All: framed cards below the welcome banner' };
+export const newStoryRow = (): SlidingRow => ({ ...newCardRow(STORY_TAB.id), id: STORY_ROW_ID, placement: STORY_PLACEMENT, frame: true, frameFrom: FRAME_FROM, frameTo: FRAME_TO });
 
 export const rowFor = (rows: SlidingRow[], tabId: string) => rows.find((row) => row.layout === 'tall' && row.screen === tabId);
 

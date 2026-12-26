@@ -23,11 +23,17 @@ export const SLIDING_TITLE_MAX = 40;
 export const SLIDING_SUBTITLE_MAX = 60;
 export const SLIDING_BUTTON_MAX = 14;
 export const SLIDING_DEFAULT_SECONDS = 3;
+// A tall row can be framed: every card gets a two-colour ring. Admin's framed
+// row on All sits under the welcome banner.
+export const FRAME_FROM = '#A8D93A';
+export const FRAME_TO = '#1F7A3A';
+export const STORY_ROW_ID = 'story-cards';
+export const STORY_PLACEMENT = 'welcome-gifts';
 export const SLIDING_IMAGE_FITS = Object.freeze(['corner', 'cover']);
 // Fixed spots on All; admin also offers every Home section key.
 export const SLIDING_ALL_PLACEMENTS = Object.freeze([
   { id: 'top', label: 'At the top' },
-  { id: 'welcome-gifts', label: 'Below the welcome gifts / festive panel' },
+  { id: 'welcome-gifts', label: 'Below the welcome banner' },
   { id: 'category-cards', label: 'Below the spotlight cards' },
   { id: 'namma-brands', label: 'Below Namma Brands' },
   { id: 'deals-showcase', label: "Below today's best deals" },
@@ -87,6 +93,8 @@ function cleanRow(input, index) {
     screen: safeId(input?.screen, SLIDING_ALL_SCREEN),
     placement: safeId(input?.placement, 'top'),
     seconds: slideSeconds(input?.seconds),
+    ...(input?.layout === 'tall' && input?.frame === true
+      ? { frame: true, frameFrom: colour(input?.frameFrom, FRAME_FROM), frameTo: colour(input?.frameTo, FRAME_TO) } : {}),
     cards: cards.filter((card) => card.title || card.imageUrl || card.bgImageUrl),
   };
 }
