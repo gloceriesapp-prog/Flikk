@@ -1,6 +1,8 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { SendRoutePlanner } from '../src/screens/home/app-tiles/views/send/SendRoutePlanner';
 import { useSendRouteStore } from '../src/features/send-route/store';
+// The booking flow as it will be once parcels can be ordered.
+jest.mock('../src/features/send-route/booking', () => ({ SEND_BOOKING_OPEN: true }));
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
 jest.mock('../src/components/AppImage', () => ({ AppImage: () => null }));
