@@ -95,6 +95,7 @@ export function RootNavigator() {
   const [checkedSessionEpoch, setCheckedSessionEpoch] = useState<number | null>(null);
   const [failedSessionEpoch, setFailedSessionEpoch] = useState<number | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [failures, setFailures] = useState(0);
   // A short brand floor, flipped by a one-shot timer so the gate re-evaluates
   // once the floor passes even if hydration finished first. Boolean-flag
   // pattern (same as apps/customer's RootNavigator) — never read a ref's
@@ -168,6 +169,7 @@ export function RootNavigator() {
           void clear();
         } else if (!cancelled) {
           setFailedSessionEpoch(sessionEpoch);
+          setFailures((value) => value + 1);
         }
       })
       .finally(() => {
@@ -186,9 +188,10 @@ export function RootNavigator() {
   const checkFailed = failedSessionEpoch === sessionEpoch;
   useEffect(() => {
     if (!hasSession || !checkFailed) return;
+    // Counted when a check fails, so a slow one is never cut off by the next.
     const timer = setTimeout(() => setAttempt((value) => value + 1), 5000);
     return () => clearTimeout(timer);
-  }, [hasSession, checkFailed, attempt]);
+  }, [hasSession, checkFailed, failures]);
 
   // The branded splash is cold-start only. Login/account changes have their
   // own status gate; silent token refresh keeps both the gate and stack intact.
