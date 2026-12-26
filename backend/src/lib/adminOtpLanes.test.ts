@@ -8,23 +8,33 @@ const state = vi.hoisted(() => ({
   sends: {} as Record<string, number>,
   codes: [] as string[],
   trustedMissing: false,
+  afterRead: undefined as undefined | (() => void),
 }));
 
 vi.mock('@/lib/supabase/admin', () => {
   const missing = (table: string) => state.trustedMissing && table.includes('trusted');
   const from = (table: string) => ({
     select: () => ({
-      eq: () => ({ maybeSingle: async () => (missing(table) ? { data: null, error: { code: 'PGRST205' } } : { data: state.tables[table] ?? null, error: null }) }),
+      eq: () => ({ maybeSingle: async () => {
+        if (missing(table)) return { data: null, error: { code: 'PGRST205' } };
+        const data = state.tables[table] ? { ...state.tables[table] } : null;
+        state.afterRead?.();
+        return { data, error: null };
+      } }),
       limit: async () => (missing(table) ? { data: null, error: { code: 'PGRST205' } } : { data: [], error: null }),
     }),
     upsert: async (row: Row) => { state.tables[table] = { ...row }; return { error: null }; },
+    update: (patch: Partial<Row>) => ({ eq: async () => { Object.assign(state.tables[table]!, patch); return { error: null }; } }),
     delete: () => ({ eq: async () => { delete state.tables[table]; return { error: null }; } }),
   });
   const rpc = async (name: string, args: { p_max?: number; p_buckets?: { key: string; limit: number }[] }) => {
     if (name === 'claim_auth_budget') {
-      const [{ key, limit }] = args.p_buckets!;
-      state.sends[key] = (state.sends[key] ?? 0) + 1;
-      return { data: state.sends[key] > limit ? 60 : 0, error: null, status: 200 };
+      let wait = 0;
+      for (const { key, limit } of args.p_buckets!) {
+        state.sends[key] = (state.sends[key] ?? 0) + 1;
+        if (state.sends[key] > limit) wait = 60;
+      }
+      return { data: wait, error: null, status: 200 };
     }
     const row = state.tables[name === 'claim_admin_otp_trusted_attempt' ? 'admin_otp_trusted_challenges' : 'admin_otp_challenges'];
     if (!row || row.attempts >= args.p_max!) return { data: [], error: null };
@@ -58,7 +68,7 @@ async function spendPublicBudget() {
 }
 
 beforeEach(() => {
-  state.tables = {}; state.sends = {}; state.codes = []; state.trustedMissing = false;
+  state.tables = {}; state.sends = {}; state.codes = []; state.trustedMissing = false; state.afterRead = undefined;
   process.env.ADMIN_USER_ID = '00000000-0000-4000-8000-000000000001';
   process.env.ADMIN_OTP_EMAIL = 'admin@example.com';
   process.env.ADMIN_2FA_SECRET = 'x'.repeat(40);
@@ -94,5 +104,20 @@ describe('admin sign-in lanes', () => {
     state.trustedMissing = true;
     state.sends = {};
     expect((await signIn(device)).status).toBe(200);
+  });
+
+  it('keeps guesses made while a new code is being written', async () => {
+    expect((await send(request())).status).toBe(200);
+    state.afterRead = () => { state.tables.admin_otp_challenges!.attempts += 3; };
+    expect((await send(request())).status).toBe(200);
+    expect(state.tables.admin_otp_challenges!.attempts).toBe(3);
+  });
+
+  it('stops emailing codes after twenty in a day', async () => {
+    expect((await send(request())).status).toBe(200);
+    // Forget the minute and hour counters; the day one keeps counting.
+    const dayKey = Object.keys(state.sends)[2]!;
+    state.sends = { [dayKey]: 20 };
+    expect((await send(request())).status).toBe(429);
   });
 });

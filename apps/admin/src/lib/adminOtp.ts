@@ -64,9 +64,12 @@ export async function issueOtp(userId: string, recipient: string, lane: OtpLane 
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000);
-  const { error } = await supabaseAdmin.from(table).upsert({
-    user_id: userId, code_hash: hashCode(userId, code), expires_at: expiresAt.toISOString(), attempts: next.attempts, created_at: next.windowStart,
-  });
+  const challenge = { code_hash: hashCode(userId, code), expires_at: expiresAt.toISOString() };
+  // Inside a window the guess count is left alone: writing back the number read
+  // above would erase guesses made in the meantime.
+  const { error } = prior && next.windowStart === (prior as { created_at: string }).created_at
+    ? await supabaseAdmin.from(table).update(challenge).eq('user_id', userId)
+    : await supabaseAdmin.from(table).upsert({ user_id: userId, ...challenge, attempts: next.attempts, created_at: next.windowStart });
   if (error) throw new Error('Could not create a sign-in code.');
 
   await sendAdminMail({
