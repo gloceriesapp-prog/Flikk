@@ -28,11 +28,9 @@
 //    a real store existing should always mean approved given how it's
 //    created now, but this doesn't trust that invariant blindly.
 //
-// Also re-checks approval/store/application status once after hydration
-// when a token exists — useAuthStore.ts's own note explains why that
-// triple isn't persisted alongside the token (a returning session could
-// easily be approved since the last time the app was open; trusting a
-// stale local flag would show the wrong screen).
+// Also re-checks approval/store/application status after hydration when a
+// token exists. A failed check never counts as "not approved": the last
+// confirmed status is used, or a retry screen (statusGate.ts).
 
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -53,6 +51,8 @@ import { useAuthStore } from '../store/useAuthStore';
 import { colors } from '../theme/tokens';
 import { navigationRef } from './navigationRef';
 import { computeColdStartDone } from './coldStart';
+import { statusGate } from './statusGate';
+import { StatusUnavailableScreen } from '../screens/onboarding/StatusUnavailableScreen';
 import { AuthNavigator } from './AuthNavigator';
 import { AppNavigator } from './AppNavigator';
 
@@ -88,9 +88,14 @@ export function RootNavigator() {
     partnerSuspended,
     setPartnerSuspension,
     clear,
+    statusKnown,
+    confirmStatus,
   } = useAuthStore();
   const hasSession = !!accessToken;
   const [checkedSessionEpoch, setCheckedSessionEpoch] = useState<number | null>(null);
+  const [failedSessionEpoch, setFailedSessionEpoch] = useState<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [failures, setFailures] = useState(0);
   // A short brand floor, flipped by a one-shot timer so the gate re-evaluates
   // once the floor passes even if hydration finished first. Boolean-flag
   // pattern (same as apps/customer's RootNavigator) — never read a ref's
@@ -144,6 +149,8 @@ export function RootNavigator() {
         setApplicationSubmitted(application_submitted);
         setRejection(!!is_rejected, rejection_reason ?? null);
         setPartnerSuspension(partner_suspended === true, partner_suspended_reason ?? null);
+        setFailedSessionEpoch(null);
+        confirmStatus();
       })
       .catch((err) => {
         // A 401 here means the stored token is genuinely invalid (expired,
@@ -160,6 +167,9 @@ export function RootNavigator() {
         // out just because one status check didn't get through.
         if (err instanceof ApiError && err.status === 401) {
           void clear();
+        } else if (!cancelled) {
+          setFailedSessionEpoch(sessionEpoch);
+          setFailures((value) => value + 1);
         }
       })
       .finally(() => {
@@ -172,7 +182,16 @@ export function RootNavigator() {
     // Recheck on login/account change, not token rotation or this effect's
     // own approval/store updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHydrated, hasSession, sessionEpoch]);
+  }, [isHydrated, hasSession, sessionEpoch, attempt]);
+
+  // Keep trying after a failed check, so the app recovers on its own.
+  const checkFailed = failedSessionEpoch === sessionEpoch;
+  useEffect(() => {
+    if (!hasSession || !checkFailed) return;
+    // Counted when a check fails, so a slow one is never cut off by the next.
+    const timer = setTimeout(() => setAttempt((value) => value + 1), 5000);
+    return () => clearTimeout(timer);
+  }, [hasSession, checkFailed, failures]);
 
   // The branded splash is cold-start only. Login/account changes have their
   // own status gate; silent token refresh keeps both the gate and stack intact.
@@ -186,11 +205,14 @@ export function RootNavigator() {
     return <WelcomeScreen />;
   }
 
-  // Past cold start, but a fresh login's own status check hasn't resolved
-  // yet — a plain, unbranded spinner, not WelcomeScreen again.
-  const isCheckingLoginStatus = hasSession && checkedSessionEpoch !== sessionEpoch;
+  // Past cold start, but this account's status is not known yet.
+  const gate = hasSession ? statusGate({ statusKnown, checkSettled: checkedSessionEpoch === sessionEpoch, checkFailed }) : 'ready';
 
-  if (isCheckingLoginStatus) {
+  if (gate === 'unavailable') {
+    return <StatusUnavailableScreen onRetry={() => setAttempt((value) => value + 1)} onLogOut={() => void clear()} />;
+  }
+
+  if (gate === 'checking') {
     return (
       <View className="flex-1 items-center justify-center bg-white">
         <ActivityIndicator color={colors.ink} />

@@ -33,6 +33,9 @@ import { getSessionEpoch, isCurrentSession, resetSessionScope } from './sessionS
 
 const TOKEN_KEY = 'gloceries_partner_access_token';
 const REFRESH_TOKEN_KEY = 'gloceries_partner_refresh_token';
+// The last status the server confirmed, so a cold start with no network does
+// not forget that this owner is approved. The API still enforces access.
+const STATUS_KEY = 'gloceries_partner_status';
 
 interface AuthState {
   sessionEpoch: number;
@@ -51,6 +54,10 @@ interface AuthState {
   partnerSuspended: boolean;
   partnerSuspendedReason: string | null;
   isHydrated: boolean; // true once we've checked SecureStore on cold start
+  // isApproved / hasStore / applicationSubmitted came from the server (now or
+  // saved from before), rather than being the empty defaults.
+  statusKnown: boolean;
+  confirmStatus: () => void;
   hydrate: () => Promise<void>;
   setSession: (
     token: string,
@@ -83,10 +90,16 @@ function persistSession(token: string | null, refreshToken: string | null): Prom
     } else {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
       await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      await SecureStore.deleteItemAsync(STATUS_KEY);
     }
   });
   persistence = operation;
   return operation;
+}
+
+function persistStatus(status: { isApproved: boolean; hasStore: boolean; applicationSubmitted: boolean }) {
+  persistence = persistence.catch(() => {}).then(() => SecureStore.setItemAsync(STATUS_KEY, JSON.stringify(status)));
+  void persistence.catch(() => {});
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -101,6 +114,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   partnerSuspended: false,
   partnerSuspendedReason: null,
   isHydrated: false,
+  statusKnown: false,
+  confirmStatus: () => set({ statusKnown: true }),
 
   hydrate: async () => {
     // Navigator remounts also happen at sign-in/account changes. Hydration
@@ -108,22 +123,25 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // with the authoritative in-memory session at those later mounts.
     if (get().isHydrated) return;
     const epoch = getSessionEpoch();
-    const [token, refreshToken] = await Promise.all([
+    const [token, refreshToken, savedStatus] = await Promise.all([
       SecureStore.getItemAsync(TOKEN_KEY),
       SecureStore.getItemAsync(REFRESH_TOKEN_KEY),
+      SecureStore.getItemAsync(STATUS_KEY).catch(() => null),
     ]);
-    // Approval/store status aren't persisted alongside the token — a
-    // returning session re-checks both via checkApprovalStatus() rather
-    // than trusting a stale local flag that could be wrong by the time
-    // the app is reopened (e.g. approved since the last session).
+    let saved: { isApproved?: boolean; hasStore?: boolean; applicationSubmitted?: boolean } | null = null;
+    try { saved = savedStatus ? JSON.parse(savedStatus) : null; } catch { saved = null; }
+    // A returning session still re-checks status; the saved copy only covers
+    // the time until that answers, or when it cannot.
     if (isCurrentSession(epoch) && !get().isHydrated) {
-      set({ accessToken: token, refreshToken, isHydrated: true });
+      set({ accessToken: token, refreshToken, isHydrated: true,
+        ...(token && saved ? { statusKnown: true, isApproved: saved.isApproved === true, hasStore: saved.hasStore === true,
+          applicationSubmitted: saved.applicationSubmitted === true } : {}) });
     }
   },
 
   setSession: async (token, refreshToken, isApproved, hasStore, applicationSubmitted) => {
     const sessionEpoch = resetSessionScope();
-    set({ sessionEpoch, isHydrated: true, accessToken: token, refreshToken, isApproved, hasStore, applicationSubmitted,
+    set({ sessionEpoch, isHydrated: true, statusKnown: true, accessToken: token, refreshToken, isApproved, hasStore, applicationSubmitted,
       isRejected: false, rejectionReason: null, partnerSuspended: false, partnerSuspendedReason: null });
     await persistSession(token, refreshToken);
   },
@@ -145,6 +163,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       sessionEpoch,
       isHydrated: true,
+      statusKnown: false,
       accessToken: null,
       refreshToken: null,
       isApproved: false,
@@ -158,3 +177,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     await persistSession(null, null);
   },
 }));
+
+// Saved whenever a known status changes, whichever screen changed it.
+useAuthStore.subscribe((state, previous) => {
+  if (!state.accessToken || !state.statusKnown) return;
+  if (previous.statusKnown && previous.accessToken && state.isApproved === previous.isApproved
+    && state.hasStore === previous.hasStore && state.applicationSubmitted === previous.applicationSubmitted) return;
+  persistStatus({ isApproved: state.isApproved, hasStore: state.hasStore, applicationSubmitted: state.applicationSubmitted });
+});
