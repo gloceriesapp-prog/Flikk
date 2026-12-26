@@ -5,16 +5,13 @@ import { ProductShadowSwitchSync } from './src/components/ProductImage';
 import { CartSync } from './src/features/cart-reminders/cartSync';
 import { startAnalytics } from './src/analytics/send';
 import { withCrashReporting } from './src/observability/crashReporting';
-import { detachNotifications } from './src/features/notifications/native';
+import { resetDeviceStores, stampCartOwner } from './src/features/account-session/deviceReset';
 import './global.css';
 import { accountQueryClient, configureQueryPersistence, registerAccountReset } from './src/features/account-session/accountCache';
 import { createQueryPersistence } from './src/features/account-session/queryPersistence';
 import { API_BASE_URL } from './src/api/baseUrl';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuthStore } from './src/store/useAuthStore';
-import { useCartStore } from './src/store/useCartStore';
-import { useWishlistStore } from './src/store/useWishlistStore';
-import { useLocationStore } from './src/store/useLocationStore';
 import { useCallback, useState } from 'react';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
@@ -39,12 +36,8 @@ import { APP_VERSION, ReleaseGate } from './src/features/app-release/ReleaseGate
 // explicit name to prevent headers and checkout controls entering system areas.
 Object.assign(SafeAreaProvider, { displayName: 'SafeAreaProvider' });
 
-registerAccountReset(() => {
-  detachNotifications();
-  useCartStore.getState().clear();
-  useWishlistStore.getState().reset();
-  void useLocationStore.getState().clear().catch(() => {});
-});
+registerAccountReset(resetDeviceStores);
+stampCartOwner();
 
 // Public catalogue queries survive a relaunch so an offline start shows the
 // last Home under OfflineBanner. Busted per app version (cached shapes can

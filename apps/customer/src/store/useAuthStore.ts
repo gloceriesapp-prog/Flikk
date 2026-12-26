@@ -78,7 +78,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           // guest browsing instead of looping on "Retry startup".
           await persistSession(null, null).catch(() => {});
           if (get().sessionEpoch !== epoch) return;
-          clearAccountCache();
+          // Nobody can tell whose cart and pin these are, so they go too.
+          resetAccountData();
           set({ customerId: null, accessToken: null, refreshToken: null, isGuest: true, isHydrated: true });
           return;
         }
