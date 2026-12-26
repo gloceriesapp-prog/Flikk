@@ -19,7 +19,7 @@ function load(file, shared, fetch) {
 
 test('refresh keeps sessions on transient failures and expires only rejected credentials', async () => {
   const sharedFile = path.resolve(__dirname, '../../../../packages/shared/src/auth/client.ts');
-  const refreshFile = path.resolve(__dirname, '../../src/api/refreshSession.ts');
+  const refreshFile = path.resolve(__dirname, '../../../../packages/shared/src/auth/refreshSession.ts');
   let refreshResponse;
   const fetch = async (url, options) => {
     if (!url.endsWith('/auth/refresh')) return { status: 401, ok: false, json: async () => ({}) };

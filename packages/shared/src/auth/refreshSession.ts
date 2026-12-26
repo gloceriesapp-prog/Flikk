@@ -1,4 +1,4 @@
-import { ApiError } from '@gloceries/shared';
+import { ApiError } from './client';
 
 interface SessionTokens { access_token: string; refresh_token: string }
 

@@ -8,10 +8,9 @@
 // call site in this app (storeOnboarding calls, etc. — not just the OTP
 // endpoints) keeps working unchanged.
 
-import { ApiError, createApiClient } from '@gloceries/shared';
+import { ApiError, createApiClient, requestSessionRefresh } from '@gloceries/shared';
 import { useAuthStore } from '../store/useAuthStore';
 import { API_BASE_URL } from './baseUrl';
-import { requestSessionRefresh } from './refreshSession';
 
 // Plain fetch, not this file's own apiRequest — apiRequest is what calls
 // this on a 401 (via the shared client's own `refresh` option below);
