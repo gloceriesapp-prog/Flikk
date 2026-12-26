@@ -17,9 +17,11 @@ export function resetDeviceStores({ keepGuestDraft }: AccountResetOptions): void
 }
 
 // The saved cart carries its owner and is only restored for that owner, so it
-// is written again as soon as a sign-in completes.
+// is written again as soon as a sign-in completes. Not when a restart restores
+// the session (not hydrated yet): the cart is read after that, and writing the
+// empty one first would erase it.
 export function stampCartOwner(): () => void {
   return useAuthStore.subscribe((state, previous) => {
-    if (state.customerId && state.customerId !== previous.customerId) useCartStore.setState({});
+    if (previous.isHydrated && state.customerId && state.customerId !== previous.customerId) useCartStore.setState({});
   });
 }
