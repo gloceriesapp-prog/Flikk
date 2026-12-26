@@ -5,6 +5,7 @@
 import 'server-only';
 import { db } from './supabase';
 import { packPrice } from './pricing';
+import { priceChange, type PricedPack } from './priceLog';
 import { planEdit, unitLabel, type ApprovalStatus, type PackInput, type ProductInput, type ReviewState, type UnitType } from './review';
 
 const COLUMNS = 'id,store_id,name,unit,price,original_price,category,sub_category_id,image_url,extra_image_urls,approval_status,'
@@ -132,6 +133,15 @@ async function save(id: string | null, fields: Record<string, unknown>, variants
   return data as string;
 }
 
+// Every price an editor sets is recorded with the old value. Written before the
+// save, so no price can change without a row.
+async function logPriceChange(productId: string, before: PricedPack[], after: PackInput[], email: string): Promise<void> {
+  const change = priceChange(before, after);
+  if (!change) return;
+  const { error } = await db.rpc('record_admin_control', { p_action: 'catalogue_price_edit', p_target: productId, p_detail: change, p_admin_email: email });
+  if (error) throw new Error('Could not record the price change. Nothing was saved; try again.');
+}
+
 // New product: always 'pending', so customers never see it before admin approves.
 export async function createProduct(input: ProductInput, email: string): Promise<CatalogueProduct> {
   const { data: store } = await db.from('stores').select('id').eq('id', input.storeId).maybeSingle();
@@ -144,12 +154,14 @@ export async function createProduct(input: ProductInput, email: string): Promise
   }, variants(input.packs.map((p) => ({ ...p, id: null }))));
   const { error } = await db.from('products').update({ extra_image_urls: input.photos.slice(1), submitted_by: email }).eq('id', id);
   if (error) throw new Error('Product saved, but its extra photos could not be attached. Open it and save again.');
+  // A new product has no id until saved, and stays hidden until approved.
+  await logPriceChange(id, [], input.packs, email);
   await saveMarkups(id, input.packs);
   return (await getProduct(id))!;
 }
 
 // Edit: packs and category apply now; name/photos per review.ts.
-export async function updateProduct(id: string, input: ProductInput): Promise<{ product: CatalogueProduct; queued: string[] }> {
+export async function updateProduct(id: string, input: ProductInput, email: string): Promise<{ product: CatalogueProduct; queued: string[] }> {
   const { data } = await db.from('products').select(COLUMNS).eq('id', id).maybeSingle();
   if (!data) throw new InputError('Product not found.');
   const row = data as unknown as Row;
@@ -157,6 +169,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<{ 
   // Only this product's own pack ids are kept; anything else is a new pack.
   const own = new Set(sortedVariants(row).map((v) => v.id));
   const packs = input.packs.map((p) => ({ ...p, id: p.id && own.has(p.id) ? p.id : null }));
+  await logPriceChange(id, map(row).packs, packs, email);
   await save(id, packFields(input, category), variants(packs));
   await saveMarkups(id, packs);
   const plan = planEdit(row, input);
