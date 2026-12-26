@@ -10,6 +10,7 @@
 // (homeTabValidation.ts's own pattern) — three numeric/boolean fields with
 // one real constraint each doesn't earn a whole extra file yet.
 
+import { recordAdminChange } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { DELIVERY_SETTINGS_SELECT, mapRowToDeliverySettings, type DeliverySettingsRow } from '@/lib/supabase/deliverySettings';
@@ -28,7 +29,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   try {
     const body = await request.json();
@@ -174,12 +175,10 @@ export async function PATCH(request: Request) {
     }
 
     const { data: settings, error: readError } = await supabaseAdmin
-      .from('delivery_settings').select('id').single();
+      .from('delivery_settings').select('*').single();
     if (readError) throw readError;
 
-    const { data, error } = await supabaseAdmin
-      .from('delivery_settings')
-      .update({
+    const next = {
         flat_delivery_fee: flatDeliveryFee,
         free_delivery_enabled: Boolean(body.freeDeliveryEnabled),
         free_delivery_threshold: freeDeliveryThreshold,
@@ -191,8 +190,12 @@ export async function PATCH(request: Request) {
         ...hours,
         ...storeResponse,
         ...holds,
-        updated_at: new Date().toISOString(),
-      })
+    };
+    await recordAdminChange(actor, 'delivery_settings', settings.id, settings, next);
+
+    const { data, error } = await supabaseAdmin
+      .from('delivery_settings')
+      .update({ ...next, updated_at: new Date().toISOString() })
       .eq('id', settings.id)
       .select(DELIVERY_SETTINGS_SELECT)
       .single();

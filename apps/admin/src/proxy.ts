@@ -14,6 +14,10 @@
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_SESSION_COOKIE, isValidAdminSessionCookie } from '@/lib/adminSession';
+import { adminEmail } from '@/lib/adminIdentity';
+import { recordAdminAudit } from '@/lib/audit';
+
+const READS = ['GET', 'HEAD', 'OPTIONS'];
 
 // Open only to the routes that PERFORM sign-in/out, before any session can
 // exist: the OTP entry page, the OTP send/verify API, and logout. Everything
@@ -37,6 +41,16 @@ export async function proxy(request: NextRequest) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Every admin write is recorded here, so a new route cannot be missed. No
+  // row, no write. Money settings also record old and new values themselves.
+  if (pathname.startsWith('/api') && !READS.includes(request.method)) {
+    try {
+      await recordAdminAudit({ email: adminEmail() }, 'write', 'api', pathname, { method: request.method });
+    } catch (err) {
+      return NextResponse.json({ error: (err as Error).message }, { status: 503 });
+    }
   }
 
   const response = NextResponse.next({ request });

@@ -10,6 +10,7 @@
 // the next ring without a deploy. Kept out of /api/delivery-settings so a save
 // here never rewrites the fee columns.
 
+import { recordAdminChange } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -43,22 +44,23 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const parsed = parseDispatchSettings(await request.json().catch(() => null));
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
   try {
-    const { data: settings, error: readError } = await supabaseAdmin.from('delivery_settings').select('id').single();
+    const { data: settings, error: readError } = await supabaseAdmin.from('delivery_settings').select('*').single();
     if (readError) throw readError;
-    const { data, error } = await supabaseAdmin
-      .from('delivery_settings')
-      .update({
+    const next = {
         dispatch_radius_steps_m: parsed.value.radiusStepsKm.map((km) => Math.round(km * 1000)),
         dispatch_step_seconds: parsed.value.stepSeconds,
         max_active_trips_per_rider: parsed.value.maxActiveTripsPerRider,
         dispatch_after_accept_seconds: parsed.value.acceptDelaySeconds,
-        updated_at: new Date().toISOString(),
-      })
+    };
+    await recordAdminChange(actor, 'dispatch_settings', settings.id, settings, next);
+    const { data, error } = await supabaseAdmin
+      .from('delivery_settings')
+      .update({ ...next, updated_at: new Date().toISOString() })
       .eq('id', settings.id)
       .select(COLUMNS)
       .single();

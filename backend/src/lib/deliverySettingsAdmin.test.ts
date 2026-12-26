@@ -18,7 +18,7 @@ beforeEach(() => {
   mocks.eq.mockClear();
   mocks.error = null;
   mocks.from.mockImplementation(() => {
-    const query = { update: vi.fn((value) => { mocks.update(value); return query; }),
+    const query = { insert: async () => ({ error: null }), update: vi.fn((value) => { mocks.update(value); return query; }),
       eq: vi.fn((key, value) => { mocks.eq(key, value); return query; }),
       select: vi.fn(() => query), single: async () => ({ error: mocks.error, data: {
         id: 'settings-id',

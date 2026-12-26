@@ -5,6 +5,7 @@
 // backend service-role calls). This is the first and only place a promo
 // code is ever created — POST /promos/validate only ever looks one up.
 
+import { recordAdminAudit } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { PROMO_CODE_SELECT, mapRowToPromoCode, type PromoCodeRow } from '@/lib/supabase/promoCodes';
@@ -25,7 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const body = await request.json();
 
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
     const input: Partial<PromoCodeWriteInput> = body;
     validatePromoCodeInput(input);
 
+    await recordAdminAudit(actor, 'create', 'promo_code', null, { to: toPromoCodeRow(input) });
     const { data, error } = await supabaseAdmin.from('promo_codes').insert(toPromoCodeRow(input)).select(PROMO_CODE_SELECT).single();
     if (error) throw error;
 
