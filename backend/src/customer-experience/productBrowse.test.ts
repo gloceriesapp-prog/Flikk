@@ -118,3 +118,25 @@ it('pages only the chosen brand at delivery stores and applies customer prices',
   const changed = await request('/brand/:id', { ...pin, after: result.nextCursor }, { id: brandId });
   expect(changed.next).toHaveBeenCalledWith(expect.objectContaining({ code: 'INVALID_CURSOR' }));
 });
+
+// Every feed a shopper can read: our markup and unapproved photos never leave the API.
+const marked = { id: 'p1', price: 20, original_price: 30, image_url: 'https://img/live.webp',
+  pending_image_url: 'https://img/unapproved.webp', pending_extra_image_urls: ['https://img/unapproved-2.webp'],
+  pending_changes: { name: 'x' }, submitted_by: 'editor@example.com',
+  product_variants: [{ id: 'v1', unit_type: 'g', quantity: 500, price: 20, platform_markup: 5, original_price: 30, is_default: true }] };
+it.each([
+  ['/popular', {}], ['/deals', {}], ['/home-picks', {}], ['/home-picks', { category_sources: '1' }], ['/preorders', {}], ['/catalog', {}],
+] as [string, Record<string, string>][])('%s %o shows customer prices and no internal fields', async (path, query) => {
+  const builder: Record<string, unknown> = {};
+  for (const method of ['select', 'in', 'eq', 'is', 'order', 'limit', 'gt']) builder[method] = () => builder;
+  builder.then = (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [structuredClone(marked)], error: null }).then(resolve);
+  mocks.fromProducts.mockReturnValue(builder);
+  mocks.rpc.mockResolvedValue({ data: [{ section_key: 'trending', id: 'p1' }], error: null });
+  const { res, next } = await request(path, { ...pin, ...query });
+  expect(next).not.toHaveBeenCalled();
+  const body = vi.mocked(res.json).mock.calls[0]![0] as Record<string, unknown>;
+  // The one mock also answers the delivery-slot query; only products are checked.
+  const sent = JSON.stringify('slots' in body ? body.products : body);
+  expect(sent).toContain('"price":25');
+  for (const secret of ['platform_markup', 'unapproved', 'pending_', 'submitted_by']) expect(sent).not.toContain(secret);
+});

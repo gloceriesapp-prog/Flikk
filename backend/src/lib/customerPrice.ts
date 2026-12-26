@@ -29,6 +29,11 @@ interface PricedProduct {
   product_variants?: PricedVariant[];
 }
 
+// Admin and review-only columns. No customer app reads them, and the pending
+// ones hold edits and photos that admin has not approved.
+const INTERNAL_FIELDS = ['waive_commission', 'pending_changes', 'pending_changes_at', 'pending_image_url',
+  'pending_extra_image_urls', 'rejection_reason', 'submitted_by'];
+
 // A product row as a customer sees it: every pack at its customer price, the
 // product's own price/MRP taken from its default pack, markup removed.
 function customerProduct<T extends PricedProduct>(product: T): T {
@@ -65,13 +70,6 @@ function customerProduct<T extends PricedProduct>(product: T): T {
     }));
     return { ...option, ...available(option.stock_quantity !== 0), customer_prices };
   });
-  delete shown.waive_commission;
-  // Strip admin/review-only fields that customer apps never read (keeps
-  // responses leaner and avoids leaking pending partner edits).
-  delete shown.pending_changes;
-  delete shown.pending_changes_at;
-  delete shown.rejection_reason;
-  delete shown.submitted_by;
   return shown as T;
 }
 
@@ -83,6 +81,7 @@ export function applyCustomerPrices<T>(rows: T): T {
   const row = rows as Record<string, unknown>;
   if (row.products && typeof row.products === 'object') return { ...row, products: applyCustomerPrices(row.products) } as T;
   const product = { ...customerProduct(row as PricedProduct) } as Record<string, unknown>;
+  for (const field of INTERNAL_FIELDS) delete product[field];
   // Not set (null) is omitted: app builds from before optional veg treat a
   // null as non-veg (red mark), while a missing field falls back to their old
   // veg default. Current builds hide the mark either way.
