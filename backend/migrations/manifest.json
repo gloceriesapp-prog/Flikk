@@ -1096,6 +1096,10 @@
     {
       "file": "20261224100000_web_home_layout.sql",
       "sha256": "435091f8ea50cfeb46c4bdb74e4b599bb3bff78101c7d7bbadef0a8996378267"
+    },
+    {
+      "file": "20261227092000_missing_migrations.sql",
+      "sha256": "654b834c301f8f912f9dd4a31a050618c62317af2949f4788989a53f942b38e7"
     }
   ]
 }
