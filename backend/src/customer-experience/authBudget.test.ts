@@ -74,7 +74,7 @@ it('verify claims per-number minute, hour and day buckets', async () => {
   mocks.rpc.mockResolvedValue({ data: 0, error: null });
   await run('verify', '1.0.0.7', '9000000007');
   const buckets = mocks.rpc.mock.calls[0][1].p_buckets as { limit: number; window: string }[];
-  expect(buckets.map((b) => `${b.window}:${b.limit}`).sort()).toEqual(['day:20', 'hour:10', 'minute:120', 'minute:5']);
+  expect(buckets.map((b) => `${b.window}:${b.limit}`).sort()).toEqual(['day:20', 'day:400', 'hour:10', 'minute:120', 'minute:5']);
 });
 
 it('a long wait on verify talks about attempts, not about sending codes', async () => {

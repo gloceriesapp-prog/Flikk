@@ -24,9 +24,13 @@ export const AUTH_LIMITS: Record<Action, Rule[]> = {
     { by: 'phone', window: 'hour', limit: 5 },
     { by: 'phone', window: 'day', limit: 10 },
   ],
-  // Guesses need hour and day caps too: 5 a minute alone is 7,200 a day.
+  // A code allows 5 guesses and sends are capped, so guessing is already
+  // bounded; these cap it lower. Attempts are counted before the code is
+  // checked, so the per-network day cap is what stops one machine from using up
+  // many numbers' day. Above send's 200: mobile networks share addresses.
   verify: [
     { by: 'ip', window: 'minute', limit: 120 },
+    { by: 'ip', window: 'day', limit: 400 },
     { by: 'phone', window: 'minute', limit: 5 },
     { by: 'phone', window: 'hour', limit: 10 },
     { by: 'phone', window: 'day', limit: 20 },
