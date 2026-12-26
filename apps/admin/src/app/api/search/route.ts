@@ -3,6 +3,7 @@
 // phone) and stores (name, owner name or phone). Five of each, linked to
 // their detail pages.
 
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
         return { id: order.id, label: order.orderNumber, detail: `${order.storeName} · ${order.status.replace(/_/g, ' ')}` };
       }),
       customers: ((customers.data ?? []) as { id: string; name: string | null; phone: string | null }[]).map((row) => ({
-        id: row.id, label: row.name?.trim() || 'Unnamed customer', detail: row.phone ?? '',
+        id: row.id, label: row.name?.trim() || 'Unnamed customer', detail: maskPhone(row.phone),
       })),
       stores: ((stores.data ?? []) as { id: string; name: string; owner_name: string | null; phone: string | null; district: string | null }[]).map((row) => ({
         id: row.id, label: row.name, detail: [row.owner_name, row.district].filter(Boolean).join(' · '),

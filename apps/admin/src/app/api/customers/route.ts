@@ -9,6 +9,7 @@
 // own topStores uses), not stored columns — computed here per matching
 // customer so the list stays honest as new orders land.
 
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { activeBlock, sanitizeCustomerSearch, type CustomerBlockRow } from '@/lib/customerBlocks';
@@ -62,7 +63,7 @@ export async function GET(request: Request) {
     const customers = ((users ?? []) as UserRow[]).map((u) => ({
       id: u.id,
       name: u.name,
-      phone: u.phone,
+      phone: maskPhone(u.phone),
       createdAt: u.created_at,
       orderCount: statsByCustomer.get(u.id)?.orderCount ?? 0,
       totalSpend: statsByCustomer.get(u.id)?.totalSpend ?? 0,

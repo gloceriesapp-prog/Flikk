@@ -1,6 +1,7 @@
 // Customer push outbox for admin: queued / failed / sent rows with the last
 // error, newest first, plus per-status counts. Read-only; retry is
 // ./[id]/retry. See lib/pushOutbox.ts for the status rules.
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -49,7 +50,7 @@ export async function GET(request: Request) {
         return {
           id: r.id,
           customerId: r.customer_id,
-          customerLabel: customer ? customer.name ?? customer.phone : 'Unknown customer',
+          customerLabel: customer ? customer.name ?? maskPhone(customer.phone) : 'Unknown customer',
           orderId: r.order_id,
           tripId: r.trip_id,
           kind: r.admin_message_id ? 'admin' : 'order',

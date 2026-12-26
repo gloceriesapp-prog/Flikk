@@ -1,3 +1,4 @@
+import { maskPhone } from '@/lib/affiliates';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 export async function GET(request: Request) {
@@ -14,6 +15,9 @@ export async function GET(request: Request) {
   }
   const { data, error } = await query.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(26);
   if (error) return Response.json({ error: 'Could not load deletion requests.' }, { status: 503 });
-  const items = (data ?? []).slice(0, 25); const last = items.at(-1);
+  const items = (data ?? []).slice(0, 25).map((row) => {
+    const user = row.users as unknown as { name: string | null; phone: string | null } | null;
+    return { ...row, users: user && { ...user, phone: maskPhone(user.phone) } };
+  }); const last = items.at(-1);
   return Response.json({ items, nextCursor: data && data.length > 25 && last ? Buffer.from(JSON.stringify({ at: last.created_at, id: last.id })).toString('base64url') : null });
 }

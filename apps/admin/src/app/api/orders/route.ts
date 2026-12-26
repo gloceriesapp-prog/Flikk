@@ -13,6 +13,7 @@
 //                                   array (Overview, Revenue, Zones and the
 //                                   sidebar badge read this shape)
 
+import { recordAdminAudit } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import {
@@ -25,7 +26,7 @@ const CSV_ROW_CAP = 10_000;
 const CSV_CHUNK = 1000;
 
 export async function GET(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const params = new URL(request.url).searchParams;
   const filters = parseOrderFilters(params);
@@ -45,6 +46,7 @@ export async function GET(request: Request) {
       const customers = await loadCustomers(rows);
       const csv = ordersToCsv(rows.map((row) => mapOrderRow(row, customers)));
       const stamp = new Date().toISOString().slice(0, 10);
+      await recordAdminAudit(actor, 'export', 'orders', null, { rows: rows.length, filters: Object.fromEntries([...params].filter(([key]) => key !== 'q')) });
       return new NextResponse(csv, {
         headers: {
           'Content-Type': 'text/csv; charset=utf-8',

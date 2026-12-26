@@ -1,5 +1,6 @@
 // Server-side order list filters for GET /api/orders (paged JSON and CSV).
 // Server-only: uses the service-role client for the customer search lookup.
+import { maskPhone } from '../affiliates';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Order, OrderStatus } from '@/lib/types';
 import { isUuid } from './adminActor';
@@ -136,7 +137,7 @@ export function mapOrderRow(row: OrderListRow, customers: Map<string, { name: st
     cancelReason: row.cancel_reason,
     cancelledBy: row.cancelled_by,
     customerName: customer?.name ?? null,
-    customerPhone: customer?.phone ?? null,
+    customerPhone: customer?.phone ? maskPhone(customer.phone) : null,
   };
 }
 

@@ -2,6 +2,7 @@
 // history. Service-role, same rationale as app/api/customers/route.ts's
 // own note.
 
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { activeBlock, type CustomerBlockRow } from '@/lib/customerBlocks';
@@ -52,7 +53,7 @@ export async function GET(request: Request, ctx: RouteContext<'/api/customers/[i
       id: userRes.data.id,
       name: userRes.data.name,
       email: userRes.data.email,
-      phone: userRes.data.phone,
+      phone: maskPhone(userRes.data.phone),
       createdAt: userRes.data.created_at,
       block,
       blockHistory: blockRows.map((b) => ({ reason: b.reason, blockedAt: b.blocked_at, blockedUntil: b.blocked_until, unblockedAt: b.unblocked_at })),
