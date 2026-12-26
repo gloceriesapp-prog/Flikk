@@ -115,7 +115,8 @@ export function mapOrderGroup(group: ApiOrderListItem[]): PurchaseOrder {
     // the terminal-status timestamp (delivered/cancelled), not when the
     // order was placed, same as every real delivery app's own history list.
     placedAtLabel: formatRelativeDateTime(timestamp),
-    total: isTrip ? (leg.trips?.total ?? group.reduce((sum, order) => sum + order.total, 0)) : leg.total,
+    total: isTrip ? (leg.trips?.total != null ? Number(leg.trips.total) - Number(leg.trips.removed_amount ?? 0)
+      : group.reduce((sum, order) => sum + order.total, 0)) : leg.total,
     placedAtIso: leg.placed_at,
     deliveredAtIso,
     estimatedDeliveryMinutes: leg.estimated_delivery_minutes,

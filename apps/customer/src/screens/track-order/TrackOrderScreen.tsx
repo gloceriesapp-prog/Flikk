@@ -25,6 +25,7 @@ import { DeliveryRiderCard } from './components/DeliveryRiderCard';
 import { OnTheWayCard } from './components/OnTheWayCard';
 import { RiderLiveMap } from './components/RiderLiveMap';
 import { useRiderLocation } from './state/useRiderLocation';
+import { MeatOrderNotes } from './components/MeatOrderNotes';
 import { OrderInfoCard } from './components/OrderInfoCard';
 import { DeliveryDetailsSection } from './sections/delivery-details/DeliveryDetailsSection';
 import { OrderSummarySection } from './sections/order-summary/OrderSummarySection';
@@ -82,7 +83,7 @@ function TrackingDetails({ navigation, route }: Props) {
     ? legs.some((l) => isCancellable(l.status)) && legs.every((l) => isCancellable(l.status) || l.status === 'cancelled')
     : !!order && isCancellable(order.status);
   const queryClient = useQueryClient();
-  const cancellationDetails: TripCancellation | undefined = cancellationResult || legs.some(leg => leg.status === 'cancelled') ? {
+  const cancellationDetails: TripCancellation | undefined = cancellationResult || legs.some(leg => leg.status === 'cancelled' && !leg.leg_declined_at) ? {
     outcome: legs.every(leg => leg.status === 'cancelled') ? 'cancelled' : 'blocked',
     shops: legs.map(leg => ({ order_id: leg.id, store_name: leg.stores?.name ?? 'Shop', status: leg.status,
       outcome: leg.status === 'cancelled' ? 'cancelled' : isCancellable(leg.status) ? 'not_cancelled' : 'blocked',
@@ -164,7 +165,7 @@ function TrackingDetails({ navigation, route }: Props) {
           const leg = representativeLeg(legs);
           // Preview and expanded summary include every store leg's
           // ordered items; billing uses the trip's combined totals.
-          const combinedOrder: ApiOrder = { ...leg, order_items: legs.flatMap((l) => l.order_items) };
+          const combinedOrder: ApiOrder = { ...leg, order_items: legs.filter((l) => !l.leg_declined_at).flatMap((l) => l.order_items) };
 
           return (
             <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
@@ -174,6 +175,7 @@ function TrackingDetails({ navigation, route }: Props) {
                 hideRefund
                 onContactSupport={() => navigation.navigate('Support', { target: { orderId, isTrip: true }, category: 'payment' })}
               />
+              <MeatOrderNotes legs={legs} total={trip?.total} removedAmount={trip?.removed_amount} />
               <TripCancellationResult result={cancellationDetails} refund={trip?.cancellation_refund} />
 
               {liveMap}
@@ -194,6 +196,7 @@ function TrackingDetails({ navigation, route }: Props) {
       ) : (
         <ScrollView className="flex-1" contentContainerClassName="items-center gap-3 px-5 pb-8 pt-4">
           {delayPrompt}
+          {!order!.trip_id && <MeatOrderNotes legs={[order!]} />}
           {/* On the way with a rider: the map, then the rider card (minutes,
               call), which replaces the status card. Delivered
               by a rider: the delivered card (time taken, rating, call). Every other

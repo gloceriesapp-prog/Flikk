@@ -1,3 +1,4 @@
+import { hasMeat } from '../lib/meatOrder.js';
 import { partnerOrderError } from '../partner/orders.js';
 import { resolveStoreAccess } from '../stores/access.js';
 import { logger } from '../lib/logger.js';
@@ -276,7 +277,7 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     // here is filtered defensively so a route bug can't leak cross-role data.
     const { data, error } = await supabase
       .from('orders')
-      .select('*, order_items(*, products(name, image_url, unit)), stores(name, avg_prep_minutes), addresses(label, line1, landmark, recipient_name, recipient_phone, map_address)')
+      .select('*, order_items(*, products(name, image_url, unit, category)), stores(name, avg_prep_minutes), addresses(label, line1, landmark, recipient_name, recipient_phone, map_address)')
       .eq('id', req.params.id)
       .maybeSingle();
     if (error) throw new AppError(503, 'TRACKING_UNAVAILABLE', 'Tracking is temporarily unavailable. Please retry.');
@@ -315,7 +316,7 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     }
 
     res.set('Cache-Control','private, no-store');
-    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), riders: rider });
+    res.json({ ...withReceiptAddress(data), has_meat: hasMeat(data.order_items), order_items: receiptItems(data.order_items), riders: rider });
   } catch (err) {
     next(err);
   }

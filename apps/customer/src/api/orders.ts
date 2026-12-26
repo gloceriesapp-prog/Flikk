@@ -88,6 +88,11 @@ export interface ApiOrder {
   deliver_until?: string | null;
   id: string;
   order_number: string;
+  // Set when this shop's meat or fish was removed from a multi-shop order.
+  leg_declined_at?: string | null;
+  // Meat or fish orders: the ready time the shop gave when it accepted.
+  has_meat?: boolean;
+  preparation_deadline_at?: string | null;
   // Detail endpoints return the address linked to this order, rather
   // than whichever address the customer currently has selected.
   addresses?: OrderDeliveryAddress | null;
@@ -167,7 +172,7 @@ export interface ApiOrder {
   // own `total` above is deliberately just its item_total with
   // delivery_fee 0 (backend's own note on why), so this is the one real
   // source for what a multi-store trip actually charged in total.
-  trips?: { total: number; delivery_fee: number } | null;
+  trips?: { total: number; delivery_fee: number; removed_amount?: number | string } | null;
 }
 
 export async function createOrder(input: CreateOrderInput): Promise<ApiOrder> {

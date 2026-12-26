@@ -1156,5 +1156,9 @@
   "ui.ff5ed5e05a72d985": "Retry banks",
   "ui.ffd0313199b0862f": "{value1} minutes left",
   "ui.ffdcc94164716ea4": "Couldn’t load festival products. Tap to retry.",
-  "cart.delivery.meatReason": "{value1} instead of {value2} mins: your meat or fish is cut after you order."
+  "cart.delivery.meatReason": "{value1} instead of {value2} mins: your meat or fish is cut after you order.",
+  "track.meat.removedTitle": "{value1} could not take your meat or fish",
+  "track.meat.removedCash": "Those items were removed. The rest is still coming. You now pay {value1} in cash.",
+  "track.meat.removedOnline": "Those items were removed. The rest is still coming. {value1} is being refunded.",
+  "track.meat.late": "Your meat or fish is taking longer than expected."
 }

@@ -119,6 +119,18 @@
   "copy.wishlist.unavailable.note": [
     "packages/home-content/copyKeys.js"
   ],
+  "track.meat.late": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
+  "track.meat.removedCash": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
+  "track.meat.removedOnline": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
+  "track.meat.removedTitle": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
   "ui.007f7d4876b09f6b": [
     "apps/customer/src/screens/reorder/ReorderScreen.tsx"
   ],
