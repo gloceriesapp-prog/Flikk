@@ -35,6 +35,12 @@ export function isOutsideOperatingHours(hours: OrderingHours = DEFAULT_ORDERING_
   return minutesOfDay >= hours.closesMinute || minutesOfDay < hours.opensMinute;
 }
 
+// Whether opening hours stop payment. A booked delivery slot may be ordered
+// while closed (the server decides; lib/checkoutEligibility does the same).
+export function blocksPayment(hours: OrderingHours, hasBookedSlot: boolean, now = Date.now()): boolean {
+  return !hasBookedSlot && isOutsideOperatingHours(hours, now);
+}
+
 // 360 -> "6:00 AM", 750 -> "12:30 PM". Same format as the backend message.
 export function formatIstMinute(minuteOfDay: number): string {
   const m = ((Math.trunc(minuteOfDay) % 1440) + 1440) % 1440;
