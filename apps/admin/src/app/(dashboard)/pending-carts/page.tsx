@@ -4,6 +4,7 @@
 // The app reminds them by push at 24 h and again at 48 h (09:00–21:00 IST,
 // only if promotional push is on). Placing an order removes the cart here.
 
+import { RevealPhone } from '@/components/RevealPhone';
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import type { PendingCart } from '@/app/api/pending-carts/route';
@@ -86,6 +87,9 @@ export default function PendingCartsPage() {
                 <span className="text-sm font-semibold tabular-nums text-ink">{formatPaise(cart.estimatedPaise)}</span>
                 <span className={clsx('rounded-full px-2.5 py-1 text-xs font-semibold', stage.tone)}>{stage.label}</span>
               </button>
+              {expanded && cart.phone && (
+                <p className="mt-3 text-sm text-muted"><RevealPhone customerId={cart.customerId} masked={cart.phone} /></p>
+              )}
               {expanded && (
                 <ul className="mt-3 flex flex-col gap-1 rounded-2xl bg-[#F9FAFB] px-4 py-3 text-sm">
                   {cart.items.map((item) => (

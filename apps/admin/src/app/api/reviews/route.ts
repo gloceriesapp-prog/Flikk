@@ -9,6 +9,7 @@
 // neither of which is a real admin session, same "no admin login yet" gap
 // every other admin route works around.
 
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -45,7 +46,7 @@ export async function GET() {
       createdAt: row.created_at,
       storeId: row.store_id,
       storeName: row.stores?.name ?? 'Unknown store',
-      customerName: row.users?.name ?? row.users?.phone ?? 'Unknown customer',
+      customerName: row.users?.name ?? (row.users ? maskPhone(row.users.phone) : 'Unknown customer'),
     }));
 
     return NextResponse.json(reviews);

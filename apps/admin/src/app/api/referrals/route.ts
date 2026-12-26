@@ -2,6 +2,7 @@
 // The referral system only tracks who invited whom: there is no reward or
 // credit ledger anywhere (022's note: rewards are out of scope for now), so
 // this lists invites and whether the invited customer went on to order.
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -27,9 +28,10 @@ export async function GET() {
     if (signupsRes.error) throw signupsRes.error;
     if (codesRes.error) throw codesRes.error;
 
+    const masked = (p: Person | null) => (p ? { ...p, phone: maskPhone(p.phone) } : null);
     const rows = (signupsRes.data ?? []).map((s) => {
       const code = s.referral_codes as unknown as { code: string; referrer: Person | null } | null;
-      return { id: s.id, createdAt: s.created_at, code: code?.code ?? '', referrer: code?.referrer ?? null, referred: s.referred as unknown as Person | null };
+      return { id: s.id, createdAt: s.created_at, code: code?.code ?? '', referrer: masked(code?.referrer ?? null), referred: masked(s.referred as unknown as Person | null) };
     });
     const referredIds = rows.map((r) => r.referred?.id).filter((id): id is string => !!id);
     const { data: delivered, error: deliveredError } = referredIds.length

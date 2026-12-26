@@ -9,6 +9,7 @@
 //   reassign rider   POST /api/orders/[id]/reassign-rider   (trip-wide)
 //   complaint        POST /api/orders/[id]/complaint             (mark / clear)
 
+import { RevealPhone } from '@/components/RevealPhone';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -324,11 +325,11 @@ export default function OrderDetailPage() {
 
           <Section title="Customer">
             <Row label="Name">{order.customer.name ?? '—'}</Row>
-            <Row label="Phone">{order.customer.phone ?? '—'}</Row>
+            <Row label="Phone"><RevealPhone customerId={order.customer.id} masked={order.customer.phone} /></Row>
             {order.address && (
               <>
                 <Row label="Address">{order.address.text}</Row>
-                {order.address.recipientName && <Row label="Recipient">{order.address.recipientName} {order.address.recipientPhone ?? ''}</Row>}
+                {order.address.recipientName && <Row label="Recipient">{order.address.recipientName} {order.address.recipientPhone && <RevealPhone customerId={order.customer.id} orderId={order.id} masked={order.address.recipientPhone} />}</Row>}
                 {order.address.instructions && <Row label="Instructions">{order.address.instructions}</Row>}
               </>
             )}

@@ -4,6 +4,7 @@
 // notification log (one row per status change, incl. cancelled/failed) and
 // the admin_order_actions audit (migration 109). Service role; admin only.
 
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -160,12 +161,12 @@ export async function GET(_request: Request, ctx: RouteContext<'/api/orders/[id]
         unitPrice: num(item.unit_price_at_order),
         imageUrl: item.product_image_at_order ?? item.products?.image_url ?? null,
       })),
-      customer: { id: o.customer_id, name: customer?.name ?? null, phone: customer?.phone ?? null },
+      customer: { id: o.customer_id, name: customer?.name ?? null, phone: customer?.phone ? maskPhone(customer.phone) : null },
       address: snapshot
         ? {
             text: [snapshot.label, snapshot.line1, snapshot.landmark].filter(Boolean).join(', '),
             recipientName: snapshot.recipient_name ?? null,
-            recipientPhone: snapshot.recipient_phone ?? null,
+            recipientPhone: snapshot.recipient_phone ? maskPhone(snapshot.recipient_phone) : null,
             instructions: snapshot.delivery_instructions ?? null,
           }
         : null,

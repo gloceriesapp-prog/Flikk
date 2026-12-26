@@ -7,6 +7,7 @@
 // board) — see /api/failed-deliveries/route.ts for why they must not merge.
 // Styling mirrors the Refunds page: same table shell, same status pills.
 
+import { RevealPhone } from '@/components/RevealPhone';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Banknote } from '@/components/icons';
@@ -131,7 +132,7 @@ export default function FailedDeliveriesPage() {
                   <td className="px-4 py-3 text-ink">
                     <div className="leading-tight">
                       <p className="text-ink">{order.customerName}</p>
-                      <p className="text-xs tabular-nums text-muted">{order.customerPhone}</p>
+                      <p className="text-xs text-muted"><RevealPhone customerId={order.customerId} masked={order.customerPhone} /></p>
                     </div>
                   </td>
                   <td className="max-w-[10rem] truncate px-4 py-3 text-muted">{order.storeName}</td>
