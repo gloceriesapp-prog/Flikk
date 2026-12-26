@@ -8,6 +8,7 @@
 // - refunds not completed: order_refund_jobs / trip_refunds still queued,
 //   processing, failed or manual_required. Actions: the existing retry
 //   (/api/orders/[id]/retry-refund) and manual-refund flows on Refunds.
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -85,7 +86,7 @@ export async function GET(request: Request) {
     const session = (kind: string, id: string) => (sessions ?? []).find((s) => s.kind === kind && s.target_id === id) ?? null;
     const who = (u: unknown) => {
       const user = u as { name: string | null; phone: string } | null;
-      return user ? user.name ?? user.phone : 'Unknown customer';
+      return user ? user.name ?? maskPhone(user.phone) : 'Unknown customer';
     };
 
     const checkouts = [

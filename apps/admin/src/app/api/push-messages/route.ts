@@ -4,6 +4,7 @@
 // notification worker delivers it, and the send is rate-limited (one
 // all-customers message per hour, three per day; 30 single-customer messages
 // per hour, three per customer) and audited. GET lists recent sends.
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -27,7 +28,7 @@ export async function GET() {
         id: m.id,
         audience: m.audience,
         customerId: m.customer_id,
-        customerLabel: customer ? customer.name ?? customer.phone : null,
+        customerLabel: customer ? customer.name ?? maskPhone(customer.phone) : null,
         title: m.title,
         body: m.body,
         recipients: m.recipient_count,

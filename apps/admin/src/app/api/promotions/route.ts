@@ -10,6 +10,7 @@
 // POST: queue a campaign for explicit customers (up to 100).
 // PATCH: turn the kill switch on/off.
 
+import { recordAdminAudit } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { CampaignError, deliveryRows, parseCampaign } from '../../../../../../packages/promotions/campaign.cjs';
@@ -49,7 +50,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   let campaign;
   try {
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
     if (customers?.length !== campaign.customerIds.length) {
       return NextResponse.json({ error: 'Select existing customer accounts.' }, { status: 400 });
     }
+    await recordAdminAudit(actor, 'create', 'promotion', campaign.campaignId, { recipients: campaign.customerIds.length });
     const { error } = await supabaseAdmin.from('promotional_deliveries')
       .upsert(deliveryRows(campaign), { onConflict: 'campaign_id,customer_id,channel', ignoreDuplicates: true });
     if (error) throw error;
@@ -78,7 +80,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   try {
     const body = await request.json();
@@ -86,6 +88,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'promotionsEnabled must be true or false.' }, { status: 400 });
     }
     const current = await readSwitch();
+    await recordAdminAudit(actor, 'change', 'promotions_switch', current.id, { from: current.enabled, to: body.promotionsEnabled });
     const { data, error } = await supabaseAdmin.from('platform_settings')
       .update({ promotions_enabled: body.promotionsEnabled, updated_at: new Date().toISOString() })
       .eq('id', current.id).select('promotions_enabled').single();

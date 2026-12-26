@@ -1,6 +1,7 @@
 // Server-side update/delete for one promo code — same service_role
 // rationale as app/api/promo-codes/route.ts's own note.
 
+import { recordAdminAudit, recordAdminChange } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { PROMO_CODE_SELECT, mapRowToPromoCode, type PromoCodeRow } from '@/lib/supabase/promoCodes';
@@ -8,7 +9,7 @@ import { toPromoCodeErrorMessage, toPromoCodeRow, validatePromoCodeInput, type P
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 
 export async function PATCH(request: Request, ctx: RouteContext<'/api/promo-codes/[id]'>) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const { id } = await ctx.params;
   const body = await request.json();
@@ -16,6 +17,10 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/promo-code
   try {
     const input: Partial<PromoCodeWriteInput> = body;
     validatePromoCodeInput(input);
+
+    const { data: current, error: readError } = await supabaseAdmin.from('promo_codes').select('*').eq('id', id).maybeSingle();
+    if (readError) throw readError;
+    await recordAdminChange(actor, 'promo_code', id, current, { ...toPromoCodeRow(input) });
 
     const { data, error } = await supabaseAdmin
       .from('promo_codes')
@@ -32,7 +37,7 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/promo-code
 }
 
 export async function DELETE(request: Request, ctx: RouteContext<'/api/promo-codes/[id]'>) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const { id } = await ctx.params;
 
@@ -42,6 +47,9 @@ export async function DELETE(request: Request, ctx: RouteContext<'/api/promo-cod
     // reasoning as backend's own DELETE /partner/products/:id note on
     // order_items.product_id). Deactivating instead of deleting is the
     // real fix for "stop this code," same UX either way from the table.
+    const { data: current, error: readError } = await supabaseAdmin.from('promo_codes').select('*').eq('id', id).maybeSingle();
+    if (readError) throw readError;
+    await recordAdminAudit(actor, 'delete', 'promo_code', id, { from: current });
     const { error } = await supabaseAdmin.from('promo_codes').delete().eq('id', id);
     if (error) {
       if (error.code === '23503') {

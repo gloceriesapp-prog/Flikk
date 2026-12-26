@@ -6,6 +6,7 @@
 // service-role only, same "no anon-key read policy" reason every other
 // service-role admin page is a client component calling its own API route.
 
+import { RevealPhone } from '@/components/RevealPhone';
 import { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, MapPin } from '@/components/icons';
@@ -139,7 +140,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               </div>
               <div className="flex-1">
                 <p className="text-lg font-semibold text-ink">{customer.name ?? 'No name on file'}</p>
-                <p className="text-sm text-muted">{customer.phone}</p>
+                <p className="text-sm text-muted"><RevealPhone customerId={customer.id} masked={customer.phone} /></p>
                 {customer.email && <p className="text-sm text-muted">{customer.email}</p>}
               </div>
               {!editing && (

@@ -11,6 +11,7 @@
 // starts showing in the Refunds tab (where a failed refund gets its Retry and
 // a 'manual_required' one gets "Mark refunded manually") — so no retry logic
 // is duplicated here.
+import { maskPhone } from '@/lib/affiliates';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -21,6 +22,7 @@ export interface FailedDeliveryOrder {
   id: string;
   orderNumber: string;
   customerName: string;
+  customerId: string;
   customerPhone: string;
   storeName: string;
   amount: number;
@@ -102,7 +104,8 @@ export async function GET() {
       id: row.id,
       orderNumber: row.order_number,
       customerName: byId.get(row.customer_id)?.name ?? 'Unknown',
-      customerPhone: byId.get(row.customer_id)?.phone ?? '—',
+      customerId: row.customer_id,
+      customerPhone: maskPhone(byId.get(row.customer_id)?.phone),
       storeName: row.stores?.name ?? 'Unknown store',
       amount: Number(row.total),
       reasonCode: row.cancel_reason,

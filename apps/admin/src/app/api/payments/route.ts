@@ -2,6 +2,7 @@
 // Sums come from migration 20261225100000; the split with stores and riders
 // from admin_money_summary. Phones are masked before they leave.
 
+import { recordAdminAudit } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -28,7 +29,7 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export async function GET(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const params = new URL(request.url).searchParams;
   const range = parseMoneyRange(params.get('range'));
@@ -54,6 +55,7 @@ export async function GET(request: Request) {
         rows.push(...page.rows);
         if (page.rows.length < CSV_CHUNK) break;
       }
+      await recordAdminAudit(actor, 'export', 'payments', customer, { rows: rows.length, range });
       return new NextResponse(transactionsCsv(rows), {
         headers: { ...headers, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="payments-${range}.csv"` },
       });

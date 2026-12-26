@@ -110,7 +110,16 @@ export default function PayoutsPage() {
     window.open(body.url, '_blank', 'noopener,noreferrer');
   }
 
-  function exportCsv() {
+  async function exportCsv() {
+    setProofError(null);
+    const recorded = await fetch('/api/payouts/export', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ week: selectedWeek, rows: pendingInView.length }),
+    }).catch(() => null);
+    if (!recorded?.ok) {
+      setProofError('Could not record the export, so no file was made. Try again.');
+      return;
+    }
     const header = ['Type', 'Payee', 'Phone', 'Method', 'UPI ID', 'Account number', 'IFSC', 'Bank', 'Holder name', 'Verified', 'Amount', 'Week start', 'Week end'];
     const lines = pendingInView.map((r) =>
       [r.kind, r.payeeName, r.phone, r.method, r.upiId, r.accountNumber, r.ifsc, r.bankName, r.accountHolderName, r.verification, r.netAmount.toFixed(2), r.weekStart, r.weekEnd]

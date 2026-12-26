@@ -16,6 +16,7 @@ vi.mock('@/lib/auth/requireAdmin', () => ({ requireAdmin: async () => db.authori
   ? { actor: { id: 'admin', email: 'ops@example.com' }, denied: null }
   : { actor: null, denied: new Response(JSON.stringify({ error: 'Sign in to continue.' }), { status: 401 }) } }));
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: { from: (table: string) => {
+  if (table === 'admin_audit_log') return { insert: async () => ({ error: null }) };
   if (table === 'category_commission_rates') {
     return {
       select: () => Promise.resolve({ data: db.rates, error: null }),

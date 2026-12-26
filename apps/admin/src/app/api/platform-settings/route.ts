@@ -6,6 +6,7 @@
 // key. Same "guaranteed singleton, no [id] sub-route" shape as
 // app/api/delivery-settings/route.ts.
 
+import { recordAdminChange } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -34,7 +35,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const body = await request.json();
 
@@ -45,8 +46,9 @@ export async function PATCH(request: Request) {
     }
 
     const { data: settings, error: readError } = await supabaseAdmin
-      .from('platform_settings').select('id').single();
+      .from('platform_settings').select('id, commission_rate').single();
     if (readError) throw readError;
+    await recordAdminChange(actor, 'platform_settings', settings.id, settings, { commission_rate: commissionRate });
 
     const { data, error } = await supabaseAdmin
       .from('platform_settings')

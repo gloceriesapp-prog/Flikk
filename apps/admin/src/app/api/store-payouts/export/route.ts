@@ -2,6 +2,7 @@
 // with store gross, commission, GST on commission, TCS, TDS and net, then
 // every ledger movement (reversals, adjustments, payouts with UTR). Amounts in
 // rupees with two decimals, computed from integer paise.
+import { recordAdminAudit } from '@/lib/audit';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -15,7 +16,7 @@ const cell = (value: unknown) => {
 };
 
 export async function GET(request: NextRequest) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const from = request.nextUrl.searchParams.get('from') ?? '';
   const to = request.nextUrl.searchParams.get('to') ?? '';
@@ -50,6 +51,7 @@ export async function GET(request: NextRequest) {
         new Date(e.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), store?.name, '', '', order?.order_number ?? '',
         '', '', '', '', '', '', '', '', money(e.amount_paise), e.reference, e.notes].map(cell).join(','));
     }
+    await recordAdminAudit(actor, 'export', 'store_money', null, { from, to, rows: out.length - 1 });
     return new NextResponse(`${out.join('\r\n')}\r\n`, {
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',

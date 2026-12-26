@@ -5,6 +5,7 @@
 // The very next checkout uses a saved change; placed orders keep their
 // commission.
 
+import { recordAdminChange } from '@/lib/audit';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
@@ -39,7 +40,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   let input: CommissionSettings;
   try {
@@ -48,6 +49,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid commission rates.' }, { status: 400 });
   }
   try {
+    await recordAdminChange(actor, 'commission_rates', null, await load(), { ...input });
     const now = new Date().toISOString();
     const withRate = input.categories.filter((row) => row.commissionRate !== null);
     const cleared = input.categories.filter((row) => row.commissionRate === null).map((row) => row.category);
