@@ -1096,6 +1096,10 @@
     {
       "file": "20261224100000_web_home_layout.sql",
       "sha256": "435091f8ea50cfeb46c4bdb74e4b599bb3bff78101c7d7bbadef0a8996378267"
+    },
+    {
+      "file": "20261227094000_search_path_and_fk_indexes.sql",
+      "sha256": "f501a156e0a9a489c31990c4ad1355f00bdbc6eda6b2f0b4c0f0dc52ccf18cff"
     }
   ]
 }
