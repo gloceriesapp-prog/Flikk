@@ -62,7 +62,8 @@ it('restores tokens once on cold start and skips subsequent navigator hydration'
   secure.getItemAsync.mockResolvedValueOnce('saved-access').mockResolvedValueOnce('saved-refresh');
   await useAuthStore.getState().hydrate();
   await useAuthStore.getState().hydrate();
-  expect(secure.getItemAsync).toHaveBeenCalledTimes(2);
+  // Two tokens and the last confirmed store status, each read once.
+  expect(secure.getItemAsync).toHaveBeenCalledTimes(3);
   expect(useAuthStore.getState().accessToken).toBe('saved-access');
   expect(useAuthStore.getState().refreshToken).toBe('saved-refresh');
 });
