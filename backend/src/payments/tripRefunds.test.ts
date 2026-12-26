@@ -28,3 +28,23 @@ it('recognizes completion without sending another refund',async()=>{
  await processTripRefund(job);expect(m.create).not.toHaveBeenCalled();
  expect(m.rpc).toHaveBeenLastCalledWith('save_trip_refund',expect.objectContaining({p_patch:expect.objectContaining({status:'completed'})}));
 });
+
+it('sends only the rest under a new key when the target grows after a paid refund',async()=>{
+ m.list.mockResolvedValue([{id:'rfnd_leg',requestKey:refundRequestKey(job.id),amount:2000,status:'completed'}]);
+ m.create.mockResolvedValue({id:'rfnd_two',requestKey:refundRequestKey(`${job.id}:1`),amount:3000,status:'processing'});
+ await processTripRefund({...job,request_paise:2000,refunded_paise:2000});
+ expect(m.create).toHaveBeenCalledTimes(1);
+ expect(m.create).toHaveBeenCalledWith('pay_one',refundRequestKey(`${job.id}:1`),3000,expect.any(String));
+ expect(m.rpc).toHaveBeenNthCalledWith(1,'save_trip_refund',expect.objectContaining({p_patch:{round:1,request_paise:3000}}));
+});
+it('retries a lost second round with the same key and amount',async()=>{
+ m.list.mockResolvedValue([{id:'rfnd_leg',requestKey:refundRequestKey(job.id),amount:2000,status:'completed'}]);
+ m.create.mockResolvedValue({id:'rfnd_two',requestKey:refundRequestKey(`${job.id}:1`),amount:3000,status:'processing'});
+ await processTripRefund({...job,round:1,request_paise:3000});
+ expect(m.create).toHaveBeenCalledWith('pay_one',refundRequestKey(`${job.id}:1`),3000,expect.any(String));
+});
+it('does not start another round while the first refund is still pending',async()=>{
+ m.list.mockResolvedValue([{id:'rfnd_leg',requestKey:refundRequestKey(job.id),amount:2000,status:'processing'}]);
+ await processTripRefund({...job,request_paise:2000});
+ expect(m.create).not.toHaveBeenCalled();
+});

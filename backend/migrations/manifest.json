@@ -1100,6 +1100,10 @@
     {
       "file": "20261225100000_payment_ledger_details.sql",
       "sha256": "e013c92f4a896ba6dfd71573d602fe3c94dd0414d0eb42568edfdbeaafdfc2e8"
+    },
+    {
+      "file": "20261226100000_meat_order_flow.sql",
+      "sha256": "9d00b2bc4e680b9fe5a748f2388afad6eaf574f009395e1dc9fa107263d63933"
     }
   ]
 }

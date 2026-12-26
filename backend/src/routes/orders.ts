@@ -413,6 +413,20 @@ ordersRouter.patch(
         // Authorized merchants/riders/admin cancel the whole pre-pickup trip.
         // cancel_trip_from_leg (migration 109) wraps cancel_customer_trip and
         // records which leg/store (and role) caused the trip cancellation.
+        // A shop that cannot take the meat or fish part is removed alone while
+        // another shop is live; only its items are refunded (or not collected).
+        if (req.user!.role === 'store_owner') {
+          const { data: declined, error: declineError } = await supabase.rpc('decline_meat_trip_leg', {
+            p_order: order.id, p_reason: reason ?? 'Order cancelled', p_actor_role: req.user!.role,
+          });
+          if (declineError) throw declineError;
+          if ((declined as { outcome: string }).outcome === 'declined') {
+            const { data: removed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
+            if (readError) throw readError;
+            res.json(removed);
+            return;
+          }
+        }
         const { data: outcome, error: cancelError } = await supabase.rpc('cancel_trip_from_leg', {
           p_order: order.id, p_reason: reason ?? 'Order cancelled', p_actor_role: req.user!.role,
         });
