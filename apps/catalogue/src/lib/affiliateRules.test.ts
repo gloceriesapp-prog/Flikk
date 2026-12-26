@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { AFFILIATE_CODE, canonicalPhone, clicksByDay, deliveredByCustomer, generateAffiliateCode, maskPhone, phoneVariants } from './affiliateRules.ts';
+import { AFFILIATE_CODE, canonicalPhone, clicksByDay, deliveredByCustomer, generateAffiliateCode, maskPhone, phoneVariants } from '../../../../packages/affiliate-rules/index.ts';
 
 test('phones: every stored shape maps to one canonical number', () => {
   for (const raw of ['9876543210', '+91 98765 43210', '919876543210', '098-7654-3210'.slice(1)]) {
