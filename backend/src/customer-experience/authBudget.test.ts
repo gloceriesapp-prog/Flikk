@@ -68,3 +68,18 @@ it('trusts the website-forwarded client IP only with the shared secret', async (
   delete process.env.WEB_CLIENT_IP_SECRET;
   expect(clientIp(req({ 'x-gloceries-client-ip': '49.37.1.2', 'x-gloceries-web-key': 's3cret-value' }))).toBe('10.0.0.1');
 });
+
+// Five guesses a minute is 7,200 a day. Guessing also needs an hour and a day cap.
+it('verify claims per-number minute, hour and day buckets', async () => {
+  mocks.rpc.mockResolvedValue({ data: 0, error: null });
+  await run('verify', '1.0.0.7', '9000000007');
+  const buckets = mocks.rpc.mock.calls[0][1].p_buckets as { limit: number; window: string }[];
+  expect(buckets.map((b) => `${b.window}:${b.limit}`).sort()).toEqual(['day:20', 'day:400', 'hour:10', 'minute:120', 'minute:5']);
+});
+
+it('a long wait on verify talks about attempts, not about sending codes', async () => {
+  mocks.rpc.mockResolvedValue({ data: 40000, error: null });
+  expect(((await run('verify', '1.0.0.8', '9000000008')) as AppError).message).toBe('Too many wrong codes for this number. Please try again tomorrow.');
+  mocks.rpc.mockResolvedValue({ data: 900, error: null });
+  expect(((await run('verify', '1.0.0.9', '9000000009')) as AppError).message).toBe('Too many wrong codes for this number. Please try again later.');
+});
