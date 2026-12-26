@@ -1,0 +1,10 @@
+# Findings checked on 2026-12-26 and found to be no secret: a UI label, an icon
+# import, tool cache hashes, and the Firebase Android config (client keys that
+# ship inside the app). One exact finding per line, so anything new still fails.
+8f836c358ea08965d05914f28d054a999d44c042:apps/customer/src/components/BrandFooter.tsx:linkedin-client-id:19
+a23ea22fce18430cc215319afcc3d473162a8412:packages/localization/locales/en.json:generic-api-key:48
+d15f0e9b1da6a159a8c3f9a126a706a2e3605cd2:backend/graphify-out/cache/stat-index.json:generic-api-key:1
+e02f05e135e2be9874d3b48716c1c3480cdc0fa9:config/firebase/google-services.json:gcp-api-key:18
+e02f05e135e2be9874d3b48716c1c3480cdc0fa9:config/firebase/google-services.json:gcp-api-key:37
+e02f05e135e2be9874d3b48716c1c3480cdc0fa9:config/firebase/google-services.json:gcp-api-key:56
+e9169b23a5eae681e481edb6351fae48d1937fc8:.token-savior-cache.json:generic-api-key:1

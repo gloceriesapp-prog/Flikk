@@ -15,6 +15,8 @@ export function verifyCiResults(event, needs) {
   if (event === 'pull_request' && changes?.result !== 'success') {
     throw new Error('Change detection did not succeed; skipped checks cannot approve this PR');
   }
+  // Not filtered by path: a secret can be committed anywhere.
+  if (needs.secrets?.result !== 'success') throw new Error(`secrets: expected success, got ${needs.secrets?.result ?? 'missing'}`);
   for (const [job, filter] of Object.entries(filters)) {
     const selected = changes?.outputs?.[filter];
     if (event === 'pull_request' && !['true', 'false'].includes(selected)) {
