@@ -321,11 +321,30 @@ jobs:
           pnpm --ignore-workspace build
 
 
+  # Scans this commit's whole history for secrets on every run. The binary is
+  # pinned by version and checksum; .gitleaksignore lists checked findings.
+  secrets:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Scan for secrets
+        # HEAD: the history being merged, not every other branch on the remote.
+        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts=HEAD .'
+
   # One stable check: filtering failures or unexpected skips cannot look green.
   ci-gate:
     # Skipped with the rest on a draft; a draft can't be merged anyway.
     if: always() && !github.event.pull_request.draft
-    needs: [changes, backend, commerce-security, customer, mobile-apps, web-apps]
+    needs: [changes, secrets, backend, commerce-security, customer, mobile-apps, web-apps]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

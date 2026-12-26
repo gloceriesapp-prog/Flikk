@@ -5,6 +5,7 @@ import { verifyCiResults } from './ci-gate.mjs';
 function jobs() {
   return {
     changes: { result: 'success', outputs: { backend: 'true', sql: 'false', customer: 'false', mobile: 'false', web: 'true' } },
+    secrets: { result: 'success' },
     backend: { result: 'success' },
     'commerce-security': { result: 'skipped' },
     customer: { result: 'skipped' },
@@ -50,4 +51,12 @@ test('rejects missing or malformed filter output rather than silently skipping',
   }
   assert.throws(() => verifyCiResults('workflow_dispatch', jobs()), /Unsupported/);
   assert.throws(() => verifyCiResults('pull_request', null), /Missing CI/);
+});
+
+test('the secret scan must succeed on every run', () => {
+  for (const result of ['failure', 'skipped', 'cancelled', undefined]) {
+    const needs = jobs();
+    needs.secrets = { result };
+    assert.throws(() => verifyCiResults('pull_request', needs), /secrets/);
+  }
 });
