@@ -321,7 +321,7 @@ jobs:
           pnpm --ignore-workspace build
 
 
-  # Scans the whole history for committed secrets on every run. The binary is
+  # Scans this commit's whole history for secrets on every run. The binary is
   # pinned by version and checksum; .gitleaksignore lists checked findings.
   secrets:
     if: ${{ !github.event.pull_request.draft }}
@@ -337,7 +337,8 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
       - name: Scan for secrets
-        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact .'
+        # HEAD: the history being merged, not every other branch on the remote.
+        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --log-opts=HEAD .'
 
   # One stable check: filtering failures or unexpected skips cannot look green.
   ci-gate:
