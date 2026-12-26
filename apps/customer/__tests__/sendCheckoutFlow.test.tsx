@@ -3,6 +3,8 @@ import { SendDeliveryDetailsScreen } from '../src/screens/send/SendDeliveryDetai
 import { SendCheckoutScreen } from '../src/screens/send/SendCheckoutScreen';
 import { useSendRouteStore } from '../src/features/send-route/store';
 import { detailsError, emptySendDetails, approximateDistance, normalizeIndianMobile } from '../src/features/send-route/details';
+// The booking flow as it will be once parcels can be ordered.
+jest.mock('../src/features/send-route/booking', () => ({ SEND_BOOKING_OPEN: true }));
 jest.mock('react-native-keyboard-controller',()=>({KeyboardAwareScrollView:jest.requireActual('react-native').ScrollView}));
 jest.mock('react-native-safe-area-context',()=>({useSafeAreaInsets:()=>({top:0,bottom:20,left:0,right:0})}));
 jest.mock('../src/components/AppImage',()=>({AppImage:()=>null}));
