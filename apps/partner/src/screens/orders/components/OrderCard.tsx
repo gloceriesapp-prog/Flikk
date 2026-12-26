@@ -1,3 +1,4 @@
+import { ReadyTimeAccept } from '../../../features/incoming-order-alert/components/ReadyTimeAccept';
 import { Alert02Icon, ArrowRight01Icon, CheckmarkCircle02Icon, Clock01Icon, DeliveryTruck01Icon, Time03Icon } from '@hugeicons/core-free-icons';
 import { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -14,7 +15,7 @@ import { ItemAvatarStack } from './ItemAvatarStack';
 
 interface Props {
   order: PartnerOrder;
-  onAcknowledge: (orderId: string) => void;
+  onAcknowledge: (orderId: string, readyMinutes?: number) => void;
   onMarkPacked: (orderId: string) => void;
   onViewOrder: () => void;
 }
@@ -176,7 +177,9 @@ export const OrderCard = memo(function OrderCard({ order, onAcknowledge, onMarkP
       </View>
 
       <View className="gap-2.5">
-        {waitingForOpen ? <AcceptWhenOpenNote /> : isPending ? (
+        {waitingForOpen ? <AcceptWhenOpenNote /> : isPending && order.hasMeat ? (
+          <ReadyTimeAccept onAccept={(minutes) => onAcknowledge(order.id, minutes)} />
+        ) : isPending ? (
           // Real green (success token) — distinct from the black/coral
           // actions below it, so accepting reads as its own unmistakable
           // state, not just "a button of some color".

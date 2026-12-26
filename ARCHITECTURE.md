@@ -20,14 +20,16 @@ Roles (`users.role`): `customer`, `store_owner` (partner), `rider`, `admin`. Eve
 2. **Quote** — `POST /checkout/quote`: the server prices the cart (items, delivery, handling, promo, welcome offer, tip). `backend/src/lib/checkoutQuote*.ts`, `backend/CHECKOUT_QUOTES.md`.
 3. **Checkout attempt** — `create_checkout_attempt` (DB function) atomically creates the order(s) and reserves any offer. Idempotent. `backend/src/lib/checkoutAttempts.ts`.
 4. **Payment** — Razorpay order → app checkout → verify + webhook. `backend/src/payments/`, `backend/PAYMENTS.md`.
-5. **Shop** — partner app accepts and packs.
-6. **Dispatch** — on `packed`, `backend/src/lib/riderDispatch.ts` offers the order to online riders in widening rings (3 → 5 → 8 km); first atomic accept wins; admin can assign manually.
+5. **Shop** — partner app accepts and packs. For meat or fish the shop gives a ready time (15/25/35 min) on accept.
+6. **Dispatch** — on `packed`, `backend/src/lib/riderDispatch.ts` offers the order to online riders in widening rings (3 → 5 → 8 km); first atomic accept wins; admin can assign manually. Meat and fish orders wait until every shop has accepted and the meat is within `delivery_settings.dispatch_lead_minutes` of ready (`meat_dispatch_due`); the meat shop is the last pickup.
 7. **Delivery** — `out_for_delivery` → `delivered` (or `failed` / `cancelled`). Refunds: `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts`.
 8. **Money out** — shop and rider payouts are recorded in admin (`backend/PAYOUTS.md`).
 
 Order `status`: `placed → packed → out_for_delivery → delivered`, plus `cancelled`, `failed` (check the latest migration before relying on this list).
 
 **Trips:** one cart can span several shops. Each shop gets its own `orders` row; they share a `trip_id`, one payment and one delivery fee. The rider does one multi-stop pickup. (`backend/src/lib/trips.ts`, `routes/trips.ts`.)
+
+**Removed meat shop:** if the meat or fish shop rejects or never answers while another shop is live, only its order is cancelled (`decline_meat_trip_leg`). `trips.removed_amount` records what came off the bill (never more than was paid for items; fees and tip stay); online it is refunded, in cash it is not collected. Any other shop cancelling still cancels the whole trip. What counts as meat: `packages/product-options/meatDelivery.cjs` and its SQL twin `is_meat_delivery_product`.
 
 ## Existing systems — extend, never duplicate
 

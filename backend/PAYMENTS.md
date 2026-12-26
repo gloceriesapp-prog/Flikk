@@ -102,6 +102,15 @@ Official references:
 - https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/
 - https://razorpay.com/docs/api/refunds/normal/
 
+## Trip refunds in rounds (migration 20261226100000)
+
+`trip_refunds` is one row per trip. Removing a meat shop refunds its share
+first (`decline_paise`); a later full cancel raises `target_paise` on the same
+row. The worker then sends only the remainder under the next `round`'s request
+key, with amount and round frozen together before the provider call. A row is
+never marked completed while `refunded_paise < target_paise`. If an admin paid
+an earlier part by hand (`manual:` reference), the rest stays manual too.
+
 ## Admin payments report (migration 20261225100000)
 
 The reconciliation job also stores each captured payment's method, Razorpay

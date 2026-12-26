@@ -20,6 +20,7 @@ export function updateRiderStatus(patch: { status?: 'online' | 'offline'; lat?: 
 }
 
 interface RawDispatchOffer {
+  has_meat?: boolean;
   id: string;
   order_number: string;
   trip_id: string | null;
@@ -47,6 +48,8 @@ interface RawDispatchOffer {
 }
 
 export interface DispatchOffer {
+  // Meat or fish to collect: that store is the last pickup.
+  hasMeat?: boolean;
   orderId: string;
   orderNumber: string;
   storeName: string;
@@ -129,6 +132,7 @@ function toDispatchOffer(row: RawDispatchOffer): DispatchOffer {
     paymentMethod: row.payment_method === 'online' ? 'online' : 'cod',
     cashToCollect: Number(row.cash_to_collect) || 0,
     cashLimitBlocked: row.cash_limit_blocked === true,
+    hasMeat: row.has_meat === true,
     packing: row.status === 'placed',
     readyAt: row.status === 'placed' ? readyAtOf(row.preparation_deadline_at) : null,
   };

@@ -268,7 +268,7 @@ export function OrdersScreen({ navigation }: Props) {
                     <OrderCard
                       key={order.id}
                       order={order}
-                      onAcknowledge={(id) => { void acknowledgeOrder(id).catch(err => Alert.alert('Could not accept order', err instanceof Error ? err.message : 'Please retry.')); }}
+                      onAcknowledge={(id, readyMinutes) => { void acknowledgeOrder(id, readyMinutes).catch(err => Alert.alert('Could not accept order', err instanceof Error ? err.message : 'Please retry.')); }}
                       onMarkPacked={handleMarkPacked}
                       onViewOrder={() => navigation.navigate('OrderDetail', { orderId: order.id })}
                     />

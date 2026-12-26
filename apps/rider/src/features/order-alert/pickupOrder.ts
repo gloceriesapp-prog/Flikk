@@ -6,11 +6,11 @@
 import type { DispatchOffer } from '../../api/dispatch';
 import { bestPickupOrder } from '../../utils/pickupRoute';
 
-type Stop = Pick<DispatchOffer, 'orderId' | 'pickupKm' | 'storeCoords' | 'dropCoords'>;
+type Stop = Pick<DispatchOffer, 'orderId' | 'pickupKm' | 'storeCoords' | 'dropCoords' | 'hasMeat'>;
 
 export function orderPickupStops<T extends Stop>(stops: readonly T[]): T[] {
   const customer = stops.find((s) => s.dropCoords)?.dropCoords ?? null;
-  return bestPickupOrder(stops, (s) => ({ coords: s.storeCoords, fromRiderKm: s.pickupKm }), customer);
+  return bestPickupOrder(stops, (s) => ({ coords: s.storeCoords, fromRiderKm: s.pickupKm, last: s.hasMeat }), customer);
 }
 
 // Every open offer in the same trip as `lead` (just `lead` for a single-store

@@ -41,6 +41,7 @@ export function orderTripLegs(legs: readonly RiderOrder[], origin: Coordinates |
     legs,
     (o) => ({
       coords: o.storeCoords,
+      last: o.hasMeat,
       fromRiderKm: from && !(o.storeCoords.latitude === 0 && o.storeCoords.longitude === 0) ? distanceKm(from, o.storeCoords) : null,
     }),
     customer,

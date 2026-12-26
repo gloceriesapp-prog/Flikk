@@ -17,7 +17,7 @@ interface OrdersState {
   refreshUpdates: () => Promise<void>;
   loadMore: () => Promise<void>;
   nextCursor: string | null;
-  acknowledgeOrder: (id: string) => Promise<void>;
+  acknowledgeOrder: (id: string, readyMinutes?: number) => Promise<void>;
   markPacked: (id: string) => Promise<void>;
   rejectOrder: (id: string, reason: string) => Promise<void>;
   clearNewlyArrived: (id: string) => void;
@@ -150,10 +150,10 @@ export const useOrdersStore = create<OrdersState>((set) => ({
       throw error;
     } finally { if (isCurrentSession(epoch) && generation === readGeneration) set({ loading: false }); }
   },
-  acknowledgeOrder: id => runAction(id, async () => {
+  acknowledgeOrder: (id, readyMinutes) => runAction(id, async () => {
     const epoch = getSessionEpoch();
     revision += 1;
-    const row = await acceptOrder(id);
+    const row = await acceptOrder(id, readyMinutes);
     if (!isCurrentSession(epoch)) return;
     set(state => ({
       orders: state.orders.map(order => order.id === id ? mapApiOrder(row, [row]) : order),

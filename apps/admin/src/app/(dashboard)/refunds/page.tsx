@@ -287,8 +287,14 @@ export default function RefundsPage() {
                     ))}
                   </td>
                   <td className="px-4 py-3 tabular-nums text-ink">
-                    ₹{(trip.targetPaise / 100).toFixed(2)}
-                    {trip.refundedPaise > 0 && <span className="block text-xs text-muted">refunded ₹{(trip.refundedPaise / 100).toFixed(2)}</span>}
+                    {/* By hand: show only what is still to be sent, so it is never paid twice. */}
+                    {trip.status === 'manual_required' && trip.refundedPaise > 0 ? <>
+                      ₹{((trip.targetPaise - trip.refundedPaise) / 100).toFixed(2)} to send
+                      <span className="block text-xs text-muted">already refunded ₹{(trip.refundedPaise / 100).toFixed(2)} of ₹{(trip.targetPaise / 100).toFixed(2)}</span>
+                    </> : <>
+                      ₹{(trip.targetPaise / 100).toFixed(2)}
+                      {trip.refundedPaise > 0 && <span className="block text-xs text-muted">refunded ₹{(trip.refundedPaise / 100).toFixed(2)}</span>}
+                    </>}
                   </td>
                   <td className="px-4 py-3 text-xs text-muted">
                     <p className="font-semibold text-ink">{paymentProviderLabel(trip.paymentProvider)}</p>

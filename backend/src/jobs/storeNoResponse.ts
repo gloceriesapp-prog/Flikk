@@ -11,7 +11,9 @@ import { metrics } from '../observability/metrics.js';
 // expiry) with reason STORE_NO_RESPONSE_REASON, through the same paths as a
 // partner reject: single orders get the guarded status write (stock released,
 // refund queued, customer notification row -> customerNotifications push
-// worker), trip legs cancel the whole trip via cancel_trip_from_leg.
+// worker), trip legs cancel the whole trip via cancel_trip_from_leg, except a
+// meat or fish shop with another shop still live: only that shop is removed
+// (decline_meat_trip_leg, migration 20261226100000).
 export const STORE_NO_RESPONSE_REASON = 'store_no_response';
 export const STORE_NO_RESPONSE_BATCH = 50;
 
