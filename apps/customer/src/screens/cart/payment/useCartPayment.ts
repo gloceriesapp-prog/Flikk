@@ -34,7 +34,7 @@ import { keepsCheckoutAttempt } from './attemptPolicy';
 import { confirmAddressMismatch } from './addressDistanceGuard';
 import { cachedPaymentMethods, rememberPaymentMethods, type PaymentMethodState } from './methodCache';
 import { selectCartStoreCount, useCartStore } from '../../../store/useCartStore';
-import { formatIstMinute, isOutsideOperatingHours } from '../../../utils/operatingHours';
+import { blocksPayment, formatIstMinute } from '../../../utils/operatingHours';
 import { useOrderingHours } from '../../../utils/useOperatingHours';
 import { availablePaymentMethod, type PaymentMethod } from '../../../payments/paymentMethod';
 import { usePaymentAvailability } from '../../../payments/usePaymentAvailability';
@@ -143,7 +143,7 @@ export function useCartPayment({ navigation, selectedAddress, selectedPaymentMet
   async function handlePay(card?: CardFields): Promise<CardFailure | void> {
     if (!stillOwner() || !paymentMethod || placingOrder.current || !methodsReady || !quote) return;
     if (!accessToken) { useAuthStore.getState().exitGuestMode(); return; }
-    if (isOutsideOperatingHours(orderingHours)) {
+    if (blocksPayment(orderingHours, !!useCartStore.getState().preorder)) {
       const msg = `Orders reopen at ${formatIstMinute(orderingHours.opensMinute)} IST. Your cart is saved.`;
       if (card) return { reason: null, cancelled: false, detail: msg };
       Alert.alert('We’re closed right now', msg);
