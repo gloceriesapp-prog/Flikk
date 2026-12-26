@@ -53,12 +53,16 @@ export async function createAdminSessionCookie(now = Date.now()): Promise<string
   return `${payload}.${await sign(payload)}`;
 }
 
-export async function isValidAdminSessionCookie(value: string | undefined, now = Date.now()): Promise<boolean> {
+export function isValidAdminSessionCookie(value: string | undefined, now = Date.now()): Promise<boolean> {
+  return isValid(ADMIN_PREFIX, value, now);
+}
+
+async function isValid(expectedPrefix: string, value: string | undefined, now: number): Promise<boolean> {
   if (!value) return false;
   const parts = value.split('.');
   if (parts.length !== 4) return false;
   const [prefix, iat, exp, signature] = parts;
-  if (prefix !== ADMIN_PREFIX) return false;
+  if (prefix !== expectedPrefix) return false;
   if (!/^\d+$/.test(iat) || !/^\d+$/.test(exp)) return false;
   if (Number(exp) * 1000 <= now) return false;
   try {
@@ -67,6 +71,30 @@ export async function isValidAdminSessionCookie(value: string | undefined, now =
     return false;
   }
 }
+
+// Marks a browser that has signed in before. It opens nothing: it only gives
+// that browser its own sign-in code budget (lib/adminOtp.ts).
+export const ADMIN_DEVICE_COOKIE = 'admin_device';
+export const ADMIN_DEVICE_TTL_SECONDS = 180 * 24 * 60 * 60;
+const DEVICE_PREFIX = 'device';
+
+export async function createAdminDeviceCookie(now = Date.now()): Promise<string> {
+  const iat = Math.floor(now / 1000);
+  const payload = `${DEVICE_PREFIX}.${iat}.${iat + ADMIN_DEVICE_TTL_SECONDS}`;
+  return `${payload}.${await sign(payload)}`;
+}
+
+export function isValidAdminDeviceCookie(value: string | undefined, now = Date.now()): Promise<boolean> {
+  return isValid(DEVICE_PREFIX, value, now);
+}
+
+export const adminDeviceCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'strict' as const,
+  path: '/api/auth/otp',
+  maxAge: ADMIN_DEVICE_TTL_SECONDS,
+};
 
 export const adminSessionCookieOptions = {
   httpOnly: true,

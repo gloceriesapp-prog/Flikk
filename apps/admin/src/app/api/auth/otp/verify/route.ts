@@ -4,8 +4,11 @@
 
 import { NextResponse } from 'next/server';
 import { adminUserId } from '@/lib/adminIdentity';
-import { checkOtp } from '@/lib/adminOtp';
-import { ADMIN_SESSION_COOKIE, adminSessionCookieOptions, createAdminSessionCookie } from '@/lib/adminSession';
+import { checkOtp, otpLane } from '@/lib/adminOtp';
+import {
+  ADMIN_DEVICE_COOKIE, adminDeviceCookieOptions, createAdminDeviceCookie,
+  ADMIN_SESSION_COOKIE, adminSessionCookieOptions, createAdminSessionCookie,
+} from '@/lib/adminSession';
 
 const MESSAGES = {
   invalid: 'That code is incorrect.',
@@ -27,7 +30,7 @@ export async function POST(request: Request) {
 
   let result;
   try {
-    result = await checkOtp(userId, code);
+    result = await checkOtp(userId, code, await otpLane(request));
   } catch {
     return NextResponse.json({ error: 'Could not check the code. Please try again.' }, { status: 503 });
   }
@@ -35,5 +38,6 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json({ ok: true });
   response.cookies.set(ADMIN_SESSION_COOKIE, await createAdminSessionCookie(), adminSessionCookieOptions);
+  response.cookies.set(ADMIN_DEVICE_COOKIE, await createAdminDeviceCookie(), adminDeviceCookieOptions);
   return response;
 }
