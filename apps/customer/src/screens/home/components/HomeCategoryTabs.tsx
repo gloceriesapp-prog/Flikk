@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
@@ -27,6 +27,7 @@ import {
   quickTabWidth,
   quickTabScrollOffset,
   QUICK_TAB_VISIBLE_COUNT,
+  ANDROID_QUICK_TAB,
 } from '../quick-tab-icons/policy';
 import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
@@ -66,9 +67,12 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   const collapse = useDerivedValue(() =>
     Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
   );
+  const android = Platform.OS === 'android';
+  const iconArea = android ? ANDROID_QUICK_TAB.iconArea : 50;
+  const iconTop = android ? ANDROID_QUICK_TAB.iconTop : 14;
   const iconStyle = useAnimatedStyle(() => ({
-    height: 50 * (1 - collapse.value),
-    paddingTop: 14 * (1 - collapse.value),
+    height: iconArea * (1 - collapse.value),
+    paddingTop: iconTop * (1 - collapse.value),
     opacity: Math.max(0, 1 - collapse.value * 2),
     transform: [{ translateY: -8 * collapse.value }],
   }));
@@ -225,7 +229,8 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 onSelect(category.id);
               }}
               className="items-center"
-              style={{ width: tabWidth, zIndex: 2, paddingBottom: 5 }}
+              // On Android the tile ends one gap short of its slot, so the content does too.
+              style={{ width: tabWidth, zIndex: 2, paddingBottom: 5, paddingRight: android ? ANDROID_QUICK_TAB.gap : 0 }}
             >
               <Animated.View testID={`quick-tab-icon-${category.id}`} style={[{ overflow: 'hidden' }, iconStyle]}>
                 <QuickTabIcon uri={imageUrl} icon={category.icon} color={labelColor} />
@@ -235,6 +240,8 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
+                // The tile has a fixed width; very large system text stays inside it.
+                maxFontSizeMultiplier={android ? 1.2 : undefined}
                 className="text-[11px] leading-[15px]"
                 style={{color:labelColor,opacity:selected?1:0.85}}
               >
