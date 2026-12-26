@@ -6,9 +6,13 @@ import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { db } from './supabase';
 import { sessionSecret } from './session';
+import { nextChallenge, OTP_MAX_ATTEMPTS } from '../../../../packages/otp-window/otpWindow.js';
 
 export const OTP_TTL_MINUTES = 10;
-const OTP_MAX_ATTEMPTS = 5;
+
+export class OtpLockedError extends Error {
+  constructor(public retryAfterSeconds: number) { super('Too many wrong codes.'); }
+}
 
 const hashCode = (email: string, code: string) => createHmac('sha256', sessionSecret()).update(`catalogue-otp:${email}:${code}`).digest('hex');
 
@@ -16,11 +20,19 @@ export async function sendOtp(email: string): Promise<void> {
   const user = process.env.GMAIL_SMTP_USER;
   const pass = process.env.GMAIL_SMTP_APP_PASSWORD?.replace(/\s+/g, '');
   if (!user || !pass) throw new Error('Gmail SMTP is not configured.');
+  // Wrong guesses carry over from the earlier code: created_at holds the start
+  // of the guess window and `attempts` the wrong guesses in it.
+  const { data: prior, error: readError } = await db.from('catalogue_otp_challenges').select('attempts, created_at').eq('email', email).maybeSingle();
+  if (readError) throw new Error('Could not create a sign-in code.');
+  const next = nextChallenge(prior as { attempts: number; created_at: string } | null);
+  if (next.locked) throw new OtpLockedError(next.retryAfterSeconds);
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  const { error } = await db.from('catalogue_otp_challenges').upsert({
-    email, code_hash: hashCode(email, code), attempts: 0,
-    expires_at: new Date(Date.now() + OTP_TTL_MINUTES * 60_000).toISOString(), created_at: new Date().toISOString(),
-  });
+  const challenge = { code_hash: hashCode(email, code), expires_at: new Date(Date.now() + OTP_TTL_MINUTES * 60_000).toISOString() };
+  // Inside a window the guess count is left alone: writing back the number read
+  // above would erase guesses made in the meantime.
+  const { error } = prior && next.windowStart === prior.created_at
+    ? await db.from('catalogue_otp_challenges').update(challenge).eq('email', email)
+    : await db.from('catalogue_otp_challenges').upsert({ email, ...challenge, attempts: next.attempts, created_at: next.windowStart });
   if (error) throw new Error('Could not create a sign-in code.');
   await nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } }).sendMail({
     from: `Gloceries Catalogue <${user}>`,

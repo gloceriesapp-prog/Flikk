@@ -6,7 +6,7 @@ import { SESSION_COOKIE, createSession, sessionCookieOptions } from '@/lib/sessi
 const MESSAGES = {
   invalid: 'That code is incorrect.',
   expired: 'That code has expired. Send a new one.',
-  locked: 'Too many wrong attempts. Send a new code.',
+  locked: 'Too many wrong attempts. Try again in an hour.',
   missing: 'No code is active. Send a new one.',
 } as const;
 
