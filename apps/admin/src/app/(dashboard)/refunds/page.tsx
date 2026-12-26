@@ -80,14 +80,14 @@ export default function RefundsPage() {
     }
   }
 
-  async function handleManual(id: string) {
+  async function handleManual(id: string, expectedPaise?: number) {
     setSavingManual(true);
     setLoadError(null);
     try {
       const res = await fetch(`/api/orders/${id}/manual-refund`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reference: manualRef }),
+        body: JSON.stringify({ reference: manualRef, expectedPaise }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Could not record manual refund.');
@@ -315,7 +315,7 @@ export default function RefundsPage() {
                           className="flex items-center justify-end gap-2"
                           onSubmit={(e) => {
                             e.preventDefault();
-                            void handleManual(manualLeg.id);
+                            void handleManual(manualLeg.id, trip.targetPaise - trip.refundedPaise);
                           }}
                         >
                           <input

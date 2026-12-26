@@ -110,6 +110,8 @@ row. The worker then sends only the remainder under the next `round`'s request
 key, with amount and round frozen together before the provider call. A row is
 never marked completed while `refunded_paise < target_paise`. If an admin paid
 an earlier part by hand (`manual:` reference), the rest stays manual too.
+Admin shows the amount still to send and passes it to
+`mark_order_refund_manual`, which refuses if that amount has changed since.
 
 ## Admin payments report (migration 20261225100000)
 

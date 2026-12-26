@@ -39,12 +39,15 @@ export function buildOrderSummary(order?: ApiOrder, trip?: ApiTrip): OrderSummar
   // A removed shop's items were never delivered or charged.
   const kept = legs.filter((leg) => !leg.leg_declined_at);
   const removed = Number(trip?.removed_amount ?? 0);
+  // A discount larger than what is still coming was not all given.
+  const unused = Math.max(0, legs.filter((leg) => leg.leg_declined_at).reduce((sum, leg) => sum + Number(leg.total), 0) - removed);
   const bill = trip && removed > 0
-    ? { ...trip, item_total: kept.reduce((sum, leg) => sum + Number(leg.item_total), 0), total: Number(trip.total) - removed }
+    ? { ...trip, item_total: kept.reduce((sum, leg) => sum + Number(leg.item_total), 0),
+      discount_amount: Number(trip.discount_amount ?? 0) - unused, total: Number(trip.total) - removed }
     : payment;
   const items = kept.flatMap((leg) => leg.order_items.map((item) => ({ ...item, storeName: leg.stores?.name ?? 'Store' })));
   return {
-    refunds: trip?.cancellation_refund ? [{ targetId: trip.id, kind: 'trip', status: trip.cancellation_refund.status, providerRefundId: first.provider_refund_id }]
+    refunds: trip?.cancellation_refund ? [{ targetId: trip.id, kind: 'trip', status: trip.cancellation_refund.status, providerRefundId: legs.find(leg => leg.provider_refund_id)?.provider_refund_id ?? null }]
       : legs.filter(leg => leg.refund_status && leg.refund_status !== 'none').map(leg => ({ targetId: leg.id, kind: 'order', status: leg.refund_status, providerRefundId: leg.provider_refund_id })),
     sellers: kept.map(leg => ({ orderNumber: leg.order_number, name: leg.seller_snapshot?.name || leg.stores?.name || 'Seller',
       address: leg.seller_snapshot?.address, fssaiNumber: leg.seller_snapshot?.fssaiNumber, gstin: leg.seller_snapshot?.gstin,

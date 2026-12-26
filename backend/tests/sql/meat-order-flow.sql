@@ -72,8 +72,9 @@ BEGIN
  ASSERT rider_search_start(milk)=now()+interval '25 minutes', 'no-rider clock starts before the rider is called';
  ASSERT (admin_attention_counts(now()+interval '30 minutes')->>'lateToPack')::int = 0;
  ASSERT (admin_attention_counts(now()+interval '40 minutes')->>'lateToPack')::int = 1, 'late meat not counted';
- UPDATE orders SET status='packed' WHERE id IN (milk,fish);
+ UPDATE orders SET status='packed', packed_at=now() WHERE id IN (milk,fish);
  ASSERT meat_dispatch_due(milk,0), 'packed order must dispatch at once';
+ ASSERT rider_search_start(milk)=now(), 'packing early moved the clock back';
 END $$;
 
 -- Online: only the fish shop is removed (trip 1).
@@ -188,6 +189,32 @@ DO $$ BEGIN
  ASSERT (SELECT removed_amount FROM trips WHERE id='00000000-0000-4000-8000-000022670000')=50;
  ASSERT (SELECT body FROM customer_notifications WHERE order_id='00000000-0000-4000-8000-000022610002' AND event='refund_completed') IS NOT NULL,
   'no refund message for the removed shop';
+END $$;
+
+-- Removing the meat shop late does not move the no-rider clock back.
+SET LOCAL session_replication_role=replica;
+UPDATE orders SET leg_declined_at=now()+interval '31 minutes', preparation_deadline_at=now()+interval '35 minutes'
+ WHERE id='00000000-0000-4000-8000-000022640002';
+-- Trip 7 delivered: only the milk, on a day of its own for the reports.
+UPDATE orders SET status='delivered', delivered_at='2031-01-06 12:00+05:30' WHERE id='00000000-0000-4000-8000-000022670001';
+SET LOCAL session_replication_role=origin;
+DO $$ DECLARE e jsonb; BEGIN
+ ASSERT rider_search_start('00000000-0000-4000-8000-000022640001')=now()+interval '25 minutes', 'clock moved back after removal';
+ e := admin_money_summary('2031-01-06 00:00+05:30','2031-01-07 00:00+05:30')->'earned';
+ ASSERT (e->>'deliveries')::int=1 AND (e->>'customerPaid')::numeric=45 AND (e->>'discounts')::numeric=30, e::text;
+ ASSERT EXISTS(SELECT 1 FROM admin_revenue_trend() WHERE week_start='2031-01-06');
+END $$;
+
+-- A manual refund is closed only for the amount the admin saw.
+DO $$
+DECLARE trip uuid := '00000000-0000-4000-8000-000022630000'; leg uuid := '00000000-0000-4000-8000-000022630001';
+BEGIN
+ UPDATE trip_refunds SET status='manual_required', refunded_paise=0 WHERE trip_id=trip;
+ UPDATE orders SET refund_status='manual_required' WHERE id=leg;
+ BEGIN PERFORM mark_order_refund_manual(leg,'utr-2',1); RAISE EXCEPTION 'closed a different amount';
+ EXCEPTION WHEN raise_exception THEN IF SQLERRM NOT LIKE '%amount changed%' THEN RAISE; END IF; END;
+ PERFORM mark_order_refund_manual(leg,'utr-2',(SELECT target_paise FROM trip_refunds WHERE trip_id=trip));
+ ASSERT (SELECT status FROM trip_refunds WHERE trip_id=trip)='completed';
 END $$;
 
 DO $$ BEGIN

@@ -15,3 +15,9 @@ it('bills only what is still coming after a shop is removed', () => {
   expect(summary.ourPrice).toBe(30);
   expect(summary.total).toBe(75);
 });
+
+it('shows only the discount that was really used', () => {
+  const trip = { id: 't', item_total: 250, delivery_fee: 45, handling_fee: 0, discount_amount: 200, total: 95, removed_amount: 50,
+    provider_payment_id: null, created_at: '2026-12-26T10:00:00Z', orders: [leg('grocer', 30), leg('fish', 220, '2026-12-26T10:05:00Z')] } as unknown as ApiTrip;
+  expect(buildOrderSummary(undefined, trip)).toMatchObject({ ourPrice: 30, discount: 30, total: 45 });
+});

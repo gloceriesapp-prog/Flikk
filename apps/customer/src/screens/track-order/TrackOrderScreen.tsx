@@ -183,7 +183,7 @@ function TrackingDetails({ navigation, route }: Props) {
               <DeliveryDetailsSection address={trip!.addresses} />
               <OrderSummarySection key={trip!.id} items={combinedOrder.order_items} orderNumbers={legs.map((l) => l.order_number)} placedAt={leg.placed_at} onViewSummary={() => navigation.navigate('OrderSummary', { orderId, isTrip: true })} />
 
-              {legs.every((l) => l.status === 'delivered') ? <ThanksNote /> : <Text className="mt-4 text-center text-sm font-medium text-gray-500">
+              {legs.filter((l) => !l.leg_declined_at).every((l) => l.status === 'delivered') ? <ThanksNote /> : <Text className="mt-4 text-center text-sm font-medium text-gray-500">
                 {legs.some((l) => l.status === 'failed')
                   ? translateUI("ui.8acf3c5b8c01c262", undefined, "Part of this trip couldn't be delivered — see the details above.")
                   : legs.every((l) => l.status === 'cancelled')

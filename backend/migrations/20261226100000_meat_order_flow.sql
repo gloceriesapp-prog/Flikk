@@ -385,21 +385,25 @@ CREATE OR REPLACE FUNCTION public.cod_cash_due(p_order uuid)
   WHERE o.id = p_order;
 $$;
 
--- When the rider search for this order starts. Meat orders wait for every shop
--- and the ready time, so the no-rider prompt and cancel must not run before.
+-- When a rider could first be called for this order. Meat orders wait for every
+-- shop and the ready time, so the no-rider prompt and cancel must not run
+-- before. Packing early or removing the meat shop must not move it back.
 CREATE OR REPLACE FUNCTION public.rider_search_start(p_order uuid) RETURNS timestamptz
  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
- WITH me AS (SELECT id, trip_id, accepted_at, deliver_from FROM public.orders WHERE id = p_order), legs AS (
-  SELECT l.status, l.accepted_at, l.preparation_deadline_at, public.order_has_meat(l.id) AS meat
+ WITH me AS (SELECT id, trip_id, accepted_at, deliver_from FROM public.orders WHERE id = p_order), cfg AS (
+  SELECT make_interval(mins => coalesce((SELECT dispatch_lead_minutes FROM public.delivery_settings LIMIT 1), 10)) AS lead
+ ), legs AS (
+  SELECT l.status, l.accepted_at, l.preparation_deadline_at, l.packed_at, l.leg_declined_at, public.order_has_meat(l.id) AS meat
   FROM me JOIN public.orders l ON coalesce(l.trip_id, l.id) = coalesce(me.trip_id, me.id)
-  WHERE l.status <> 'cancelled'
+  WHERE l.status <> 'cancelled' OR l.leg_declined_at IS NOT NULL
  )
  SELECT CASE
   WHEN me.deliver_from IS NOT NULL OR NOT coalesce((SELECT bool_or(meat) FROM legs), false) THEN me.accepted_at
   WHEN EXISTS(SELECT 1 FROM legs WHERE status = 'placed' AND accepted_at IS NULL) THEN 'infinity'::timestamptz
-  ELSE greatest(me.accepted_at, (SELECT max(accepted_at) FROM legs),
-    (SELECT max(preparation_deadline_at) FROM legs WHERE meat AND status = 'placed')
-      - make_interval(mins => coalesce((SELECT dispatch_lead_minutes FROM public.delivery_settings LIMIT 1), 10)))
+  -- least/greatest skip NULLs: a removed shop that never accepted counts from its removal.
+  ELSE greatest(me.accepted_at, (SELECT max(accepted_at) FROM legs WHERE leg_declined_at IS NULL),
+    (SELECT max(CASE WHEN leg_declined_at IS NULL THEN least(preparation_deadline_at - cfg.lead, packed_at)
+       ELSE least(preparation_deadline_at - cfg.lead, leg_declined_at) END) FROM legs, cfg WHERE meat))
  END FROM me;
 $$;
 REVOKE ALL ON FUNCTION public.rider_search_start(uuid) FROM PUBLIC, anon, authenticated;
@@ -529,7 +533,10 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_
     union all
     select t.id, l.done_at, l.item_total, l.store_items, l.commission,
            coalesce(t.delivery_fee, 0), coalesce(t.handling_fee, 0),
-           coalesce(t.discount_amount, 0), coalesce(t.total, 0) - coalesce(t.removed_amount, 0)
+           -- A discount larger than what was still sent is not all given.
+           coalesce(t.discount_amount, 0) - greatest(coalesce((select sum(d.total) from orders d
+             where d.trip_id = t.id and d.leg_declined_at is not null), 0) - coalesce(t.removed_amount, 0), 0),
+           coalesce(t.total, 0) - coalesce(t.removed_amount, 0)
     from (
       select o.trip_id, max(o.delivered_at) as done_at, sum(o.item_total) as item_total,
              sum(coalesce(o.store_item_total, o.item_total)) as store_items,
@@ -684,6 +691,40 @@ BEGIN
  ON CONFLICT(order_id,event) DO NOTHING;
  RETURN NEW;
 END $$;
+
+-- 103 plus the amount check.
+DROP FUNCTION IF EXISTS public.mark_order_refund_manual(uuid, text);
+CREATE FUNCTION public.mark_order_refund_manual(p_order uuid, p_reference text, p_expected_paise bigint DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE o public.orders; ref text:='manual:'||btrim(p_reference);
+BEGIN
+ IF coalesce(length(btrim(p_reference)),0) NOT BETWEEN 4 AND 64 THEN RAISE EXCEPTION 'Refund reference must be 4-64 characters'; END IF;
+ SELECT * INTO o FROM public.orders WHERE id=p_order;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Order not found'; END IF;
+ IF o.trip_id IS NOT NULL THEN
+  PERFORM 1 FROM public.trips WHERE id=o.trip_id FOR UPDATE;
+  PERFORM 1 FROM public.orders WHERE trip_id=o.trip_id ORDER BY id FOR UPDATE;
+  SELECT * INTO o FROM public.orders WHERE id=p_order;
+  IF o.refund_status<>'manual_required' THEN RAISE EXCEPTION 'Refund is not awaiting a manual refund'; END IF;
+  -- The amount can grow while the admin is paying; never close more than they saw.
+  IF p_expected_paise IS NOT NULL AND EXISTS(SELECT 1 FROM public.trip_refunds WHERE trip_id=o.trip_id
+     AND status='manual_required' AND target_paise-refunded_paise<>p_expected_paise) THEN
+   RAISE EXCEPTION 'The refund amount changed. Reload and check it before saving.'; END IF;
+  UPDATE public.trip_refunds SET status='completed',provider_refund_id=ref,refunded_paise=target_paise,
+   lease_token=null,lease_until=null,last_error=null,updated_at=now()
+  WHERE trip_id=o.trip_id AND status='manual_required';
+  UPDATE public.orders SET refund_status='completed',provider_refund_id=ref,refunded_at=now()
+  WHERE trip_id=o.trip_id AND refund_status='manual_required';
+ ELSE
+  SELECT * INTO o FROM public.orders WHERE id=p_order FOR UPDATE;
+  IF o.refund_status<>'manual_required' THEN RAISE EXCEPTION 'Refund is not awaiting a manual refund'; END IF;
+  UPDATE public.orders SET refund_status='completed',provider_refund_id=ref,refunded_at=now() WHERE id=p_order;
+  UPDATE public.order_refund_jobs SET status='completed',provider_refund_id=ref,lease_token=null,lease_until=null,
+   last_error=null,updated_at=now() WHERE order_id=p_order;
+ END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.mark_order_refund_manual(uuid, text, bigint) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mark_order_refund_manual(uuid, text, bigint) TO service_role;
 
 COMMIT;
 NOTIFY pgrst, 'reload schema';
