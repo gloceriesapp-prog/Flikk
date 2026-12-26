@@ -50,7 +50,7 @@ it('lists offers from the server-side rider position, ignoring client position a
   expect(err).toBeUndefined();
   expect(db.rpc).toHaveBeenCalledWith('rider_dispatch_offers', { p_rider: 'rider-1' });
   // Free delivery still offers the admin minimum payout; COD shows the cash to collect.
-  expect(res.json).toHaveBeenCalledWith([{ ...db.orders[0], addresses: { line1: 'Approximate delivery area', landmark: null, latitude: 13.22, longitude: 74.74 }, distance_m: 1200, cash_to_collect: 150,
+  expect(res.json).toHaveBeenCalledWith([{ ...db.orders[0], addresses: { line1: 'Approximate delivery area', landmark: null, latitude: 13.22, longitude: 74.74 }, distance_m: 1200, has_meat: false, cash_to_collect: 150,
     rider_payout: 30, rider_payout_base: 30, rider_payout_extra_stop: 0, rider_tip: 0, road_km: null, offer_window_seconds: 30, cash_limit_blocked: false }]);
 });
 

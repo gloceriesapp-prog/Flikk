@@ -48,7 +48,10 @@ BEGIN
   VALUES(item,leg,format('00000000-0000-4000-8000-00000002260%s',i)::uuid,1,'committed');
  END LOOP;
 END $$;
-SELECT pg_temp.make_trip(1,'online'), pg_temp.make_trip(2,'cod'), pg_temp.make_trip(3,'online'), pg_temp.make_trip(4,'cod'), pg_temp.make_trip(5,'cod') \gset made_
+SELECT pg_temp.make_trip(1,'online'), pg_temp.make_trip(2,'cod'), pg_temp.make_trip(3,'online'), pg_temp.make_trip(4,'cod'), pg_temp.make_trip(5,'cod'), pg_temp.make_trip(6,'online'), pg_temp.make_trip(7,'cod') \gset made_
+-- Trips 6 and 7: a 200 rupee discount, more than the milk. Total 95.
+UPDATE trips SET discount_amount=200, total=95 WHERE id IN
+ ('00000000-0000-4000-8000-000022660000','00000000-0000-4000-8000-000022670000');
 SET LOCAL session_replication_role=origin;
 
 -- Ready time and rider timing (trip 1).
@@ -66,6 +69,7 @@ BEGIN
  ASSERT o.preparation_deadline_at = now()+interval '12 minutes', 'grocery keeps the store average';
  ASSERT NOT meat_dispatch_due(milk,10), 'rider called 35 minutes early';
  ASSERT meat_dispatch_due(milk,35), 'rider not called inside the lead time';
+ ASSERT rider_search_start(milk)=now()+interval '25 minutes', 'no-rider clock starts before the rider is called';
  ASSERT (admin_attention_counts(now()+interval '30 minutes')->>'lateToPack')::int = 0;
  ASSERT (admin_attention_counts(now()+interval '40 minutes')->>'lateToPack')::int = 1, 'late meat not counted';
  UPDATE orders SET status='packed' WHERE id IN (milk,fish);
@@ -155,6 +159,35 @@ DO $$ DECLARE r jsonb; BEGIN
  ASSERT (SELECT status FROM orders WHERE id='00000000-0000-4000-8000-000022640001')='placed', 'grocery cancelled with the fish';
  ASSERT (SELECT count(*) FROM orders WHERE trip_id='00000000-0000-4000-8000-000022650000' AND status='cancelled')=2;
  ASSERT (SELECT status FROM trips WHERE id='00000000-0000-4000-8000-000022650000')='cancelled';
+END $$;
+
+-- A discounted trip: the fish never takes the delivery fee with it (95 paid,
+-- 45 of it delivery), online or cash.
+DO $$ BEGIN
+ ASSERT decline_meat_trip_leg('00000000-0000-4000-8000-000022660002','sold out','store_owner')->>'outcome'='declined';
+ ASSERT (SELECT target_paise FROM trip_refunds WHERE trip_id='00000000-0000-4000-8000-000022660000')=5000, 'delivery fee refunded';
+ ASSERT decline_meat_trip_leg('00000000-0000-4000-8000-000022670002','sold out','store_owner')->>'outcome'='declined';
+ ASSERT cod_cash_due('00000000-0000-4000-8000-000022670001')=45, 'delivery fee not collected';
+END $$;
+
+-- The target grows while the worker is paying the first part: not completed.
+DO $$
+DECLARE j trip_refunds; lease uuid := gen_random_uuid(); trip uuid := '00000000-0000-4000-8000-000022660000';
+BEGIN
+ UPDATE trip_refunds SET lease_token=lease, request_paise=5000, status='processing' WHERE trip_id=trip RETURNING * INTO j;
+ PERFORM cancel_trip_from_leg('00000000-0000-4000-8000-000022660001','closing','store_owner');
+ ASSERT save_trip_refund(j.id,lease,'{"status":"completed","refunded_paise":5000}');
+ ASSERT (SELECT status FROM trip_refunds WHERE id=j.id)='processing', 'remainder lost';
+ ASSERT (SELECT refund_status FROM orders WHERE id='00000000-0000-4000-8000-000022660001')='processing';
+ ASSERT (SELECT target_paise FROM trip_refunds WHERE id=j.id)=9500;
+END $$;
+
+-- The removed shop is off the bill, and both reports still count the trip.
+DO $$ BEGIN
+ ASSERT (SELECT removed_amount FROM trips WHERE id='00000000-0000-4000-8000-000022640000')=220;
+ ASSERT (SELECT removed_amount FROM trips WHERE id='00000000-0000-4000-8000-000022670000')=50;
+ ASSERT (SELECT body FROM customer_notifications WHERE order_id='00000000-0000-4000-8000-000022610002' AND event='refund_completed') IS NOT NULL,
+  'no refund message for the removed shop';
 END $$;
 
 DO $$ BEGIN

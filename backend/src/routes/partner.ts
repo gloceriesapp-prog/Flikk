@@ -579,8 +579,14 @@ partnerRouter.get('/orders/:id', async (req: AuthedRequest, res, next) => {
 partnerRouter.post('/orders/:id/accept', async (req: AuthedRequest, res, next) => {
   try {
     const storeId = await ownStoreId(req.user!.id);
+    // Optional: older partner apps send no body.
+    const ready = (req.body as { ready_minutes?: unknown } | undefined)?.ready_minutes;
+    if (ready !== undefined && ready !== null && ![15, 25, 35].includes(ready as number)) {
+      throw new AppError(400, 'INVALID_READY_MINUTES', 'Choose 15, 25 or 35 minutes.');
+    }
     const { error } = await supabase.rpc('partner_accept_order', {
       p_order: req.params.id, p_store: storeId, p_user: req.user!.id,
+      ...(ready ? { p_ready_minutes: ready } : {}),
     });
     if (error) throw partnerOrderError(error);
     const { data, error: readError } = await supabase.from('orders').select(PARTNER_ORDER_SELECT)
