@@ -24,7 +24,13 @@ export const AUTH_LIMITS: Record<Action, Rule[]> = {
     { by: 'phone', window: 'hour', limit: 5 },
     { by: 'phone', window: 'day', limit: 10 },
   ],
-  verify: [{ by: 'ip', window: 'minute', limit: 120 }, { by: 'phone', window: 'minute', limit: 5 }],
+  // Guesses need hour and day caps too: 5 a minute alone is 7,200 a day.
+  verify: [
+    { by: 'ip', window: 'minute', limit: 120 },
+    { by: 'phone', window: 'minute', limit: 5 },
+    { by: 'phone', window: 'hour', limit: 10 },
+    { by: 'phone', window: 'day', limit: 20 },
+  ],
   'partner-check': [{ by: 'ip', window: 'minute', limit: 60 }, { by: 'phone', window: 'minute', limit: 5 }],
   refresh: [{ by: 'ip', window: 'minute', limit: 120 }],
 };
@@ -52,6 +58,12 @@ const fallbackBudget = new TokenBudget(50000, 120, 60);
 let lastRpcErrorLog = 0;
 export function authBucket(action: string, subject: string): string {
   return createHmac('sha256', process.env.AUTH_BUDGET_SECRET || env.supabaseServiceRoleKey).update(`${action}:${subject}`).digest('hex');
+}
+function rateLimitMessage(action: Action, wait: number): string {
+  if (wait <= 60) return 'Too many attempts. Wait a minute and try again.';
+  if (action === 'verify') return `Too many wrong codes for this number. Please try again ${wait > 3600 ? 'tomorrow' : 'later'}.`;
+  return wait > 3600 ? 'Too many codes requested for this number today. Please try again tomorrow.'
+    : 'Too many codes requested. Please try again in a little while.';
 }
 export function authBudget(action: Action): RequestHandler {
   return async (req, res, next) => {
@@ -89,9 +101,7 @@ export function authBudget(action: Action): RequestHandler {
       }
       if (data > 0) {
         res.set('Retry-After', String(data));
-        throw new AppError(429, 'AUTH_RATE_LIMITED', data > 3600
-          ? 'Too many codes requested for this number today. Please try again tomorrow.'
-          : data > 60 ? 'Too many codes requested. Please try again in a little while.' : 'Too many attempts. Wait a minute and try again.');
+        throw new AppError(429, 'AUTH_RATE_LIMITED', rateLimitMessage(action, data));
       }
       next();
     } catch (error) { next(error); }
