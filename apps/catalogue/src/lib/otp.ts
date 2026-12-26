@@ -27,10 +27,12 @@ export async function sendOtp(email: string): Promise<void> {
   const next = nextChallenge(prior as { attempts: number; created_at: string } | null);
   if (next.locked) throw new OtpLockedError(next.retryAfterSeconds);
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
-  const { error } = await db.from('catalogue_otp_challenges').upsert({
-    email, code_hash: hashCode(email, code), attempts: next.attempts,
-    expires_at: new Date(Date.now() + OTP_TTL_MINUTES * 60_000).toISOString(), created_at: next.windowStart,
-  });
+  const challenge = { code_hash: hashCode(email, code), expires_at: new Date(Date.now() + OTP_TTL_MINUTES * 60_000).toISOString() };
+  // Inside a window the guess count is left alone: writing back the number read
+  // above would erase guesses made in the meantime.
+  const { error } = prior && next.windowStart === prior.created_at
+    ? await db.from('catalogue_otp_challenges').update(challenge).eq('email', email)
+    : await db.from('catalogue_otp_challenges').upsert({ email, ...challenge, attempts: next.attempts, created_at: next.windowStart });
   if (error) throw new Error('Could not create a sign-in code.');
   await nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass } }).sendMail({
     from: `Gloceries Catalogue <${user}>`,

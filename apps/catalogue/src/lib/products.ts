@@ -155,8 +155,10 @@ export async function createProduct(input: ProductInput, email: string): Promise
   const { error } = await db.from('products').update({ extra_image_urls: input.photos.slice(1), submitted_by: email }).eq('id', id);
   if (error) throw new Error('Product saved, but its extra photos could not be attached. Open it and save again.');
   // A new product has no id until saved, and stays hidden until approved.
-  await logPriceChange(id, [], input.packs, email);
   await saveMarkups(id, input.packs);
+  // The product is already saved, so a failed record must not report a failed
+  // save (the editor would add it again).
+  await logPriceChange(id, [], input.packs, email).catch(() => console.error('Catalogue: could not record the new prices', { productId: id }));
   return (await getProduct(id))!;
 }
 
