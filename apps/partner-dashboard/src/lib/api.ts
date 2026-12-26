@@ -54,22 +54,26 @@ async function send(path: string, method: string, body: unknown, token: string |
 // client.ts fixed for the mobile app.
 let inFlightRefresh: Promise<string | null> | null = null;
 
+// null only when the server rejects the token. Anything else throws, so a bad
+// connection does not sign the owner out.
 async function doRefresh(): Promise<string | null> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return null;
+  let res: Response;
   try {
-    const res = await fetch(`${API_URL}/auth/refresh`, {
+    res = await fetch(`${API_URL}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
-    if (!res.ok) return null;
-    const { access_token, refresh_token } = (await res.json()) as { access_token: string; refresh_token: string };
-    setTokens(access_token, refresh_token);
-    return access_token;
   } catch {
-    return null;
+    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server. Check your connection and try again.');
   }
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new ApiError(res.status, 'REFRESH_UNAVAILABLE', 'Could not restore your connection. Please try again.');
+  const { access_token, refresh_token } = (await res.json()) as { access_token: string; refresh_token: string };
+  setTokens(access_token, refresh_token);
+  return access_token;
 }
 
 function refreshAccessToken(): Promise<string | null> {

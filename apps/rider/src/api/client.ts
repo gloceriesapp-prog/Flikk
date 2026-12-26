@@ -6,7 +6,7 @@
 // supplies rider's base URL, token getter, refresh, and dead-session clear.
 
 import * as SecureStore from 'expo-secure-store';
-import { createApiClient } from '@gloceries/shared';
+import { createApiClient, requestSessionRefresh } from '@gloceries/shared';
 import { REFRESH_TOKEN_KEY, useAuthStore } from '../store/useAuthStore';
 import { API_BASE_URL } from './baseUrl';
 import { latestRefreshToken } from './refreshToken';
@@ -18,7 +18,7 @@ export { ApiError } from '@gloceries/shared';
 // against the same validated base. Trailing slash already stripped.
 export const API_URL = API_BASE_URL;
 
-// Plain fetch, not apiRequest — apiRequest is what calls this on a 401 (via
+// Not through apiRequest — apiRequest is what calls this on a 401 (via
 // the shared client's `refresh` option); routing it through apiRequest itself
 // would recurse the moment the refresh call also 401s. See apps/customer's
 // client.ts note on why the refresh dance exists (Supabase access tokens are
@@ -31,20 +31,12 @@ async function doRefresh(): Promise<string | null> {
   const refreshToken = latestRefreshToken(stored, useAuthStore.getState().refreshToken);
   if (!refreshToken) return null;
 
-  try {
-    const res = await fetch(`${API_URL}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refresh_token: refreshToken }),
-    });
-    if (!res.ok) return null;
-
-    const { access_token, refresh_token } = (await res.json()) as { access_token: string; refresh_token: string };
-    await useAuthStore.getState().setTokens(access_token, refresh_token);
-    return access_token;
-  } catch {
-    return null;
-  }
+  // null only when the server rejects the token. No signal, a slow server or
+  // an outage throws, so the rider stays signed in and the call is retried.
+  const body = await requestSessionRefresh(API_URL, refreshToken);
+  if (!body) return null;
+  await useAuthStore.getState().setTokens(body.access_token, body.refresh_token);
+  return body.access_token;
 }
 
 // Supabase refresh tokens are single-use — see apps/customer/src/api/
