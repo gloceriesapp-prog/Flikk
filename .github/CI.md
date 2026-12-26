@@ -36,20 +36,8 @@ changes select all five groups; documentation alone selects none.
 
 ## Account-level failures
 
-On 6 November 2026, the latest runs for PRs #140 and #141 were rejected before
-runner startup. GitHub's annotation explicitly reported failed account payments
-or an insufficient spending limit. There are no test logs for jobs that never
-started. A repository/account owner must resolve the account billing issue;
-changing workflow code or repeatedly rerunning cannot resolve it.
-
-Vercel also reported blocked deployments because the commit author `Nishal77`
-was not an authorized member of the Gloceries team. The owner must verify the
-intended GitHub-to-Vercel account connection and legitimate team access. Do not
-make the private repository public, forge commit authorship, bypass checks or
-change a paid plan merely to make checks green.
-
-After access is restored, rerun CI once on the latest PR commit and retry the
-blocked Vercel deployments. Inspect actual job logs for any subsequent code
-failures. A local workflow validation pass does not mean hosted app builds or
-tests have passed. Merge only after those checks are verified; production
-migrations and deployment are separate actions.
+If jobs are rejected before a runner starts, the annotation on the run says why
+(for example a failed account payment). Changing workflow code or rerunning
+cannot fix it; the account owner has to. This repository is public: never commit
+anything on the assumption that only the team can read it, and do not forge
+commit authorship or bypass checks to make a blocked deployment pass.

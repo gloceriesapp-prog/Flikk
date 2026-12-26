@@ -33,7 +33,7 @@ Configure these **environment variables**:
 
 | Variable | Value |
 | --- | --- |
-| `EXPO_PUBLIC_API_URL` | `https://flikk-production.up.railway.app` |
+| `EXPO_PUBLIC_API_URL` | `https://api.gloceries.com` |
 | `EXPO_PUBLIC_SENTRY_DSN` | Existing production Partner DSN |
 | `SENTRY_ORG` | Existing Sentry organization slug |
 | `SENTRY_PROJECT` | Existing Partner Sentry project slug |

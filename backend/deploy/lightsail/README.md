@@ -143,8 +143,9 @@ What is in place (checked 2026-11-01):
 
 - Lightsail automatic snapshots of `gloceries-api`, daily at 05:30 IST, last 7 kept
   (instance → Snapshots tab).
-- Supabase `gloceries-mumbai` is on Pro: daily physical backups, 7 days
-  (Database → Backups). These do not include Storage objects.
+- The production database is Supabase `glocr-main`. It was on the Free plan on
+  2026-12-23, which has no backups: see `docs/RESTORE_DRILL.md` and check the
+  plan before relying on Database → Backups. Storage files are not in either.
 - Sentry uptime monitor "Uptime check for api.gloceries.com" (project
   `backend`): GET `https://api.gloceries.com/` every minute, an issue after 3
   consecutive failures, emailed via the backend project's high-priority alert.

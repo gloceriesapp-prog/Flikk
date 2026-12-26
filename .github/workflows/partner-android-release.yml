@@ -1,7 +1,7 @@
 name: Partner Android Release
 
 # Manual only (Actions -> Run workflow). It used to also validate on every
-# pull request touching the app, which billed Actions minutes on a private repo.
+# pull request touching the app, which is not needed for a manual release.
 on:
   workflow_dispatch:
     inputs:
