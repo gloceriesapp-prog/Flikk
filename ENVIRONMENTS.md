@@ -102,6 +102,7 @@ Account-wide (Global) variables apply to every environment you tick, so make sur
       ```
       DATABASE_URL='<prod URI>' CONFIRM_PRODUCTION=xzaldrqsrvwmxntgrvgc node scripts/db-migrate.mjs --production
       ```
+   The deploy stops before touching the server if `ops.applied_migrations` is missing any file this release ships (`backend/scripts/check-applied-migrations.mjs`, needs migration `20261227092000`). Apply with `db-migrate.mjs` so the ledger gets the row; a file run by hand in the SQL editor needs its ledger row added.
 5. **Merge into `main`.** If backend paths changed, the **Backend → Lightsail** workflow deploys after CI passes. Watch the run and the API and worker logs for 10 minutes.
 6. **Mobile release:** EAS production build → Play internal testing → closed testing → production with a staged rollout (20% → 50% → 100%).
 

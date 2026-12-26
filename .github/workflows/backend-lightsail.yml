@@ -115,6 +115,15 @@ jobs:
           role-duration-seconds: 3600
           allowed-account-ids: '657358297558'
 
+      # Before anything reaches the server: the database must already have every
+      # migration this release ships. Read-only.
+      - name: Require the database to have this release's migrations
+        if: ${{ !inputs.build_only }}
+        env:
+          SUPABASE_URL: https://xzaldrqsrvwmxntgrvgc.supabase.co
+          SUPABASE_KEY: ${{ secrets.BACKEND_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node backend/scripts/check-applied-migrations.mjs
+
       - name: Identify this runner's IPv4 address
         if: ${{ !inputs.build_only }}
         id: runner
