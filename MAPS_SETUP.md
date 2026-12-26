@@ -13,10 +13,10 @@ older builds using that key; ship a replacement build before retiring it.
 | `GOOGLE_GEOCODING_MAP_KEY` | Supported Android SDK alias in each app/EAS environment | Despite its name, this is a native map key, not a Geocoding REST key |
 | `GOOGLE_MAPS_API_KEY` | Existing Android name, still supported | Same Android key; omit when using the platform-specific name |
 | `IOS_GOOGLE_MAPS_API_KEY` | Each app's EAS environment, optional | Maps SDK for iOS; restrict by bundle identifier |
-| `GOOGLE_GEOCODING_API_KEY` | Backend/Railway only | Geocoding API; server IP restriction where static egress is available |
-| `GOOGLE_ROUTES_API_KEY` | Backend/Railway only | Routes API; server IP restriction where available |
+| `GOOGLE_GEOCODING_API_KEY` | Backend only | Geocoding API; server IP restriction where static egress is available |
+| `GOOGLE_ROUTES_API_KEY` | Backend only | Routes API; server IP restriction where available |
 | `GOOGLE_GEOCODING_ROUTE_KEY` | Supported backend routing alias | Routes API; explicit empty value disables routing unless the other routing alias is configured |
-| `GOOGLE_PLACES_API_KEY` | Backend/Railway only | Places API for legacy nearby lookup, if used |
+| `GOOGLE_PLACES_API_KEY` | Backend only | Places API for legacy nearby lookup, if used |
 
 Prefer separate SDK keys for each app to isolate usage and rotation. Never put
 backend web-service credentials in `EXPO_PUBLIC_*`, app config or client code.
@@ -46,7 +46,7 @@ Do not guess fingerprints from another app.
    Maps SDK for Android. Keep the new working Geocoding key in the backend.
 2. Set `ANDROID_GOOGLE_MAPS_API_KEY` in the matching EAS environment for each
    project. Remove a conflicting legacy `GOOGLE_MAPS_API_KEY`, or make it match.
-   Native map configuration is consumed during the build, not by Railway.
+   Native map configuration is consumed during the build, not by the backend server.
 3. For local native builds with generated native folders, run
    `npx expo prebuild --platform android` from that app directory before
    `npx expo run:android`. This refreshes the manifest from config. Review any
