@@ -19,6 +19,7 @@ const fresh = [
 const meat = [
   ['meat-everyday-chicken','Everyday Chicken','For curry, fry and sukka'],
   ['section-7f8b6c4e-dba6-423a-9c86-c0ab76c894b4','Nati Kori','Country chicken for kori gassi',undefined,'nati'],
+  ['meat-mutton','Mutton','Curry cut, keema and chops'],
   ['meat-cuts-starters','Cuts & Starters','Drumsticks, lollipops, mince and more'],
   ['section-df2b81ae-8f89-4103-b5a9-19d648b5f416',"Today's Catch",'Bangude, pomfret, anjal and more',undefined,'catch'],
   ['meat-prawns-crab','Prawns & Crab','For sukka, fry and ghee roast'],

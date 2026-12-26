@@ -32,7 +32,7 @@ describe('Home content publication contract', () => {
   it('validates all seeded tabs and the curated Fresh and meat layouts', () => {
     expect(
       Object.values(DEFAULT_CONTENT).map((doc) => validateContent(doc).sections.length),
-    ).toEqual([11, 15, 10, 10, 8]);
+    ).toEqual([11, 15, 10, 10, 9]);
     expect(DEFAULT_CONTENT.fresh.sections.filter(s => s.kind === 'products').every(s => s.selection.mode === 'manual' && s.selection.productIds.length === 0)).toBe(true);
     expect(DEFAULT_CONTENT.fresh.sections.filter(s => s.style === 'band').map(s => s.bandTheme)).toEqual(['leafy', 'cool', 'localFav', 'season', 'vGreens', 'vRoots']);
   });

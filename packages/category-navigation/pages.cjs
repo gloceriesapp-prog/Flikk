@@ -12,7 +12,7 @@ exports.groupedMatches = groupedMatches;
 exports.groupedProductPage = groupedProductPage;
 exports.CATEGORY_PAGES = [
     { name: 'Fruits & Veg', section: 'Fresh', sources: ['Fruits & Vegetables'], groups: ['Daily Needs', 'Vegetables', 'Gourds', 'Leafy Greens', 'Roots', 'Fruits'] },
-    { name: 'Meat & Fish', section: 'Fresh', sources: ['Meat, Poultry & Seafood'], groups: ['Chicken', 'Nati Kori', 'Fish', 'Prawns & Crab'] },
+    { name: 'Meat & Fish', section: 'Fresh', sources: ['Meat, Poultry & Seafood'], groups: ['Chicken', 'Nati Kori', 'Fish', 'Prawns & Crab', 'Mutton'] },
     { name: 'Dairy & Eggs', section: 'Fresh', sources: ['Dairy & Eggs', 'Bakery'], groups: ['Milk', 'Curd', 'Butter & Paneer', 'Eggs', 'Bread'] },
     { name: 'Rice, Atta & Dal', section: 'Kitchen Staples', sources: ['Rice, Atta & Flours', 'Dals & Pulses', 'Rava, Poha & Vermicelli'], groups: ['Rice', 'Atta', 'Flours', 'Dals', 'Rava & Poha'] },
     { name: 'Oil & Masala', section: 'Kitchen Staples', sources: ['Oil & Ghee', 'Masalas & Spices', 'Fish & Meat Masalas'], groups: ['Oil', 'Ghee', 'Powders', 'Whole Spices', 'Ready Masala', 'Fish Masala'] },
@@ -32,7 +32,7 @@ function groupForProduct(p) {
         return 'Mixes';
     switch (p.category) {
         case 'Fruits & Vegetables': return { 'Daily Essentials': 'Daily Needs', 'Everyday Vegetables': 'Vegetables', 'Roots & Salad': 'Roots' }[sub] ?? (['Gourds', 'Leafy Greens', 'Fruits'].includes(sub) ? sub : 'Vegetables');
-        case 'Meat, Poultry & Seafood': return ['Chicken', 'Nati Kori', 'Fish', 'Prawns & Crab'].includes(sub) ? sub : /nati kori/.test(n) ? 'Nati Kori' : /prawn|crab/.test(n) ? 'Prawns & Crab' : /chicken/.test(n) ? 'Chicken' : 'Fish';
+        case 'Meat, Poultry & Seafood': return ['Chicken', 'Nati Kori', 'Fish', 'Prawns & Crab', 'Mutton'].includes(sub) ? sub : /nati kori/.test(n) ? 'Nati Kori' : /prawn|crab/.test(n) ? 'Prawns & Crab' : /chicken/.test(n) ? 'Chicken' : /\b(mutton|goat|lamb)\b/.test(n) ? 'Mutton' : 'Fish';
         case 'Bakery': return 'Bread';
         case 'Dairy & Eggs': return /bread/.test(n) ? 'Bread' : /egg/.test(n) ? 'Eggs' : /curd|yogurt/.test(n) ? 'Curd' : /butter|paneer|cheese/.test(n) ? 'Butter & Paneer' : 'Milk';
         case 'Rice, Atta & Flours': return /ragi|flour|maida|besan/.test(n) ? 'Flours' : /atta/.test(n) ? 'Atta' : 'Rice';

@@ -10,6 +10,9 @@ it('exposes exactly the eight requested pages and ordered sidebar labels',()=>{
 it.each([
  ['Fruits & Vegetables','Onion','Daily Essentials','Fruits & Veg','Daily Needs'],
  ['Meat, Poultry & Seafood','Nati Kori Chicken Meat - 1','Nati Kori','Meat & Fish','Nati Kori'],
+ ['Meat, Poultry & Seafood','Mutton Curry Cut','Meat, Poultry & Seafood','Meat & Fish','Mutton'],
+ ['Meat, Poultry & Seafood','Goat Keema','Meat, Poultry & Seafood','Meat & Fish','Mutton'],
+ ['Meat, Poultry & Seafood','Bangude','Meat, Poultry & Seafood','Meat & Fish','Fish'],
  ['Dairy & Eggs','White Eggs','Eggs','Dairy & Eggs','Eggs'],
  ['Bakery','Sandwich Bread','Bakery','Dairy & Eggs','Bread'],
  ['Dals & Pulses','Elite Soya Chunks','Dals & Pulses','Rice, Atta & Dal','Dals'],

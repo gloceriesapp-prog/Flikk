@@ -8,13 +8,13 @@ export type MeatGroupKey = 'fish' | 'chicken' | 'masalas';
 // server's own grouping: [page, group] by their stable default names.
 const PARTS: Record<MeatGroupKey, [page: string, group: string][]> = {
   fish: [['Meat & Fish', 'Fish'], ['Meat & Fish', 'Prawns & Crab']],
-  chicken: [['Meat & Fish', 'Chicken'], ['Meat & Fish', 'Nati Kori'], ['Dairy & Eggs', 'Eggs']],
+  chicken: [['Meat & Fish', 'Chicken'], ['Meat & Fish', 'Nati Kori'], ['Meat & Fish', 'Mutton'], ['Dairy & Eggs', 'Eggs']],
   masalas: [['Oil & Masala', 'Fish Masala']],
 };
 
 export const MEAT_GROUPS: { key: MeatGroupKey; title: string }[] = [
   { key: 'fish', title: 'Fish & Seafood' },
-  { key: 'chicken', title: 'Chicken & Eggs' },
+  { key: 'chicken', title: 'Chicken, Mutton & Eggs' },
   { key: 'masalas', title: 'Masalas' },
 ];
 

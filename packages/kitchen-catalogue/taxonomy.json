@@ -5,7 +5,7 @@
   "departments": [
     { "name": "Fresh", "categories": [
       { "name": "Fruits & Vegetables", "chips": ["Daily Essentials", "Leafy Greens", "Everyday Vegetables", "Gourds", "Roots & Salad", "Fruits"], "legacyRate": "Vegetables & Fruits" },
-      { "name": "Meat, Poultry & Seafood", "chips": ["Chicken", "Nati Kori", "Fish", "Prawns & Crab"], "legacyRate": "Meat, Eggs & Fish" },
+      { "name": "Meat, Poultry & Seafood", "chips": ["Chicken", "Nati Kori", "Mutton", "Fish", "Prawns & Crab"], "legacyRate": "Meat, Eggs & Fish" },
       { "name": "Dairy & Eggs", "chips": ["Milk", "Curd", "Butter & Paneer", "Eggs"], "legacyRate": "Dairy, Bread & Eggs" },
       { "name": "Bakery", "chips": [], "legacyRate": "Bakery & Biscuits" }
     ]},
