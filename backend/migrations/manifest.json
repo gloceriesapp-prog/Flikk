@@ -1104,6 +1104,10 @@
     {
       "file": "20261226100000_meat_order_flow.sql",
       "sha256": "2582cf404fdbf442c6a3182e6eb2c7b237747f0dbd6f374a1fd8a43cc91e55de"
+    },
+    {
+      "file": "20261227100000_product_nutrition.sql",
+      "sha256": "b983435a984bf5c7290ddd74979ad82985cc74106c350c74b4ef4074ed174b0c"
     }
   ]
 }

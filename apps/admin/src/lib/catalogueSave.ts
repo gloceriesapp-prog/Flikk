@@ -8,6 +8,7 @@
 
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { HomeContentKey } from '@/lib/homeContent';
+import type { Nutrition } from '@/lib/nutrition';
 import type { VariantPayload } from '@/lib/productValidation';
 
 export class CatalogueSaveError extends Error {
@@ -61,6 +62,16 @@ export async function saveProductExtras(productId: string, extras: ProductExtras
   if (Object.keys(extras).length === 0) return;
   const { error } = await supabaseAdmin.from('products').update(extras).eq('id', productId);
   if (error) throw new CatalogueSaveError(500, 'Product saved, but its extra photos or cut options were not. Try saving again.');
+}
+
+// Written on its own so a database without the column (migration
+// 20261227100000) fails with a clear message instead of losing other extras.
+export async function saveProductNutrition(productId: string, nutrition: Nutrition | null | undefined): Promise<void> {
+  if (nutrition === undefined) return;
+  const { error } = await supabaseAdmin.from('products').update({ nutrition }).eq('id', productId);
+  if (!error) return;
+  if (error.code === 'PGRST204' || error.code === '42703') throw new CatalogueSaveError(503, 'Product saved, but its nutrition info was not: this database needs the nutrition update first.');
+  throw new CatalogueSaveError(500, 'Product saved, but its nutrition info was not. Try saving again.');
 }
 
 // Gloceries' extra per pack sits outside save_catalogue_product too (partner

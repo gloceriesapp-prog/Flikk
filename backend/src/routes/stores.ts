@@ -44,7 +44,7 @@ const MAX_ALLOWED_DISTANCE_KM = 50;
 // backend/src/lib/products.ts. fssai_number/address_line/city/district/
 // photo_url ride along too — ProductDetailSheet's own seller row and
 // seller-details card (apps/customer/src/components/ProductDetailSheet/
-// ProductDetailInfo.tsx, SellerDetailsCard.tsx) need them and they're
+// ProductDetailInfo.tsx, ProductDetailsSection.tsx) need them and they're
 // already real columns on stores (apps/admin's Store onboarding form, see
 // storeValidation.ts; photo_url specifically comes from admin's
 // ProductImageUpload with bucket="store-images"), not invented for this feed.

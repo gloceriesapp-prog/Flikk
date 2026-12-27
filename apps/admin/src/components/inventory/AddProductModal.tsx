@@ -29,6 +29,8 @@ import { ImageStyleChoiceField, type ImageStyleChoice } from './PremiumImagePane
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 import { appendProductPhotos, swapFirstGalleryPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 import { ChickenOptionsEditor } from './ChickenOptionsEditor';
+import { NutritionEditor } from './NutritionEditor';
+import { toNutrition, type Nutrition } from '@/lib/nutrition';
 import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
 import { ProductFlavoursEditor } from './ProductFlavoursEditor';
 import { ServingOptionsEditor } from './ServingOptionsEditor';
@@ -66,6 +68,7 @@ function makeEmptyDraft(stores: StoreOption[]) {
     preorderEnabled: false,
     preorderMinQty: 1,
     preorderLeadDays: 0,
+    nutrition: null as Nutrition | null,
     bulkMinKg: null as number | null,
     bgColor: undefined as string | undefined,
     subCategoryId: undefined as string | undefined,
@@ -161,6 +164,7 @@ export function AddProductModal({
 
     try {
       toProductOptions(draft);
+      toNutrition(draft);
       validateProductInput({ ...draft, category });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Check the product details.');
@@ -197,6 +201,7 @@ export function AddProductModal({
         preorderEnabled: draft.preorderEnabled,
         preorderMinQty: draft.preorderMinQty,
         preorderLeadDays: draft.preorderLeadDays,
+        nutrition: draft.nutrition ?? undefined,
         bulkMinKg: draft.bulkMinKg,
         bgColor: draft.bgColor,
         subCategoryId: draft.subCategoryId,
@@ -307,6 +312,10 @@ export function AddProductModal({
             placeholder="Description — optional"
             aria-label="Description"
           />
+
+          {existingProducts.some((p) => p.nutrition === undefined) ? <p className="text-xs text-muted">Nutrition info needs a database update before it can be added.</p> : (
+            <NutritionEditor value={draft.nutrition} onChange={(nutrition) => setDraft((current) => ({ ...current, nutrition }))} />
+          )}
 
           <ProductVariantsEditor category={category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })}
             onPackChange={(from, to) => setDraft((current) => ({ ...current, options: renamePack(current.options ?? [], from, to) }))} />

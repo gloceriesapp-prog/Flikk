@@ -33,6 +33,8 @@ import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
 import { ProductFlavoursEditor } from './ProductFlavoursEditor';
 import { ServingOptionsEditor } from './ServingOptionsEditor';
 import { PreorderEditor } from './PreorderEditor';
+import { NutritionEditor } from './NutritionEditor';
+import { toNutrition } from '@/lib/nutrition';
 import { HomeSectionChecklist, useHomeSectionChoice } from '@/components/home/HomeSectionChecklist';
 import { createPortal } from 'react-dom';
 
@@ -154,6 +156,7 @@ export function EditProductModal({
 
     try {
       toProductOptions(draft);
+      toNutrition(draft);
       validateProductInput(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Check the product details.');
@@ -165,6 +168,8 @@ export function EditProductModal({
     try {
       await onSave({
         ...draft,
+        // Only a changed table is saved.
+        nutrition: draft.nutrition === product.nutrition ? undefined : draft.nutrition,
         ...(styleChanged.current && imageStyle.style !== 'premium' ? { imageStyle: imageStyle.style } : {}),
         // Kept in sync with variants[0] — see lib/productValidation.ts
         // toProductRow, which the API route recomputes server-side anyway.
@@ -294,6 +299,10 @@ export function EditProductModal({
             placeholder="Description — optional"
             aria-label="Description"
           />
+
+          {product.nutrition === undefined ? <p className="text-xs text-muted">Nutrition info needs a database update before it can be added.</p> : (
+            <NutritionEditor value={draft.nutrition ?? null} onChange={(nutrition) => setDraft((current) => ({ ...current, nutrition }))} />
+          )}
 
           <label className="text-xs font-medium text-muted" htmlFor="product-store">Store{draft.storeId !== product.storeId ? ' (moves this product when you save)' : ''}</label>
           <select

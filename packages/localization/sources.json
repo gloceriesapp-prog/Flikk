@@ -697,9 +697,6 @@
   "ui.2e00ba716fe55018": [
     "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
   ],
-  "ui.2e35d0b72af5ccee": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
-  ],
   "ui.2e3d7173f1e75a22": [
     "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
   ],
@@ -1192,7 +1189,7 @@
     "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
   ],
   "ui.56ef8f20955f2564": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
   ],
   "ui.573cc7163e9813d7": [
     "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx"
@@ -1374,9 +1371,6 @@
   ],
   "ui.6596183266e1aecc": [
     "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
-  ],
-  "ui.65c53ebdf8045599": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.65de8fe2269137fb": [
     "apps/customer/src/components/ProductDetailSheet/ProductDetailInfo.tsx"
@@ -1583,9 +1577,6 @@
   ],
   "ui.7532c4db86e091dc": [
     "apps/customer/src/features/customer-care/SupportScreen.tsx"
-  ],
-  "ui.7582480fb6b95714": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.7599ee1a9440e745": [
     "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
@@ -1961,9 +1952,6 @@
   ],
   "ui.925a46fefcd19d1a": [
     "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
-  ],
-  "ui.92f20835546e90c8": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.9362caacac7b5b81": [
     "apps/customer/src/screens/cart/components/BillDetailsCard.tsx"
@@ -2812,9 +2800,6 @@
   "ui.d74760ec7e665b24": [
     "apps/customer/src/screens/location/SelectLocationScreen.tsx"
   ],
-  "ui.d762d73cacccd54b": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
-  ],
   "ui.d78639cd61c62a7e": [
     "apps/customer/src/screens/location/LocationSearchScreen.tsx"
   ],
@@ -3450,5 +3435,47 @@
   ],
   "cart.recommendations.more": [
     "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
+  ],
+  "product.details.viewAll": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.store": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.storeName": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.fssai": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.nutrition.info": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.per100g": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.per100ml": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.perServing": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.energy": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.protein": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.carbohydrate": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.fiber": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.sugars": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.fat": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
   ]
 }

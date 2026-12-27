@@ -11,7 +11,7 @@ import { translateUI, useLanguageRender } from "../../features/language/translat
 // Separately-boxed white rounded cards on a gray canvas — per an explicit
 // reference image (title/variants block, then each other section, as its
 // own white rounded card with visible gray gutter between them, not one
-// continuous white sheet with hairline dividers). SellerDetailsCard and
+// continuous white sheet with hairline dividers). ProductDetailsSection and
 // SimilarProductsRow still own their own files/logic (collapse state,
 // product grid); this file just wraps each in the shared white-card shell
 // rather than duplicating that chrome into both of them.
@@ -45,7 +45,7 @@ import { ProductServingOptions } from './ProductServingOptions';
 import { ProductPreorderOptions } from './ProductPreorderOptions';
 import type { CartPreorder } from '../../store/preorder';
 import { requiresChickenCut, type CutSize, type Serving } from '../../store/cartIdentity';
-import { SellerDetailsCard } from './SellerDetailsCard';
+import { ProductDetailsSection } from './ProductDetailsSection';
 import { SimilarProductsRow } from './SimilarProductsRow';
 import { ProductServiceHighlights } from './ProductServiceHighlights';
 import type { Product } from '../../screens/home/products/types';
@@ -82,7 +82,7 @@ interface Props {
 
 export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant, selectedCut, onSelectCut, selectedOptionId, onSelectOption, selectedServing, onSelectServing, preorder, onSelectPreorder, onSelectProduct, onOpenStore }: Props) {
   useLanguageRender();
-  const { name, localName, weight, storeName, sellerDetails } = product;
+  const { name, localName, weight, storeName } = product;
   const displayName = useContentText('product', product.id, 'name', name);
   const deliveryWindow = useDeliveryWindow(productDeliveryCategories(product));
   const option = product.options?.find(o => o.id === selectedOptionId);
@@ -178,13 +178,9 @@ export function ProductDetailInfo({ product, selectedVariantId, onSelectVariant,
         )}
       </View>
 
-      <ProductServiceHighlights />
+      <ProductDetailsSection key={product.id} product={product} />
 
-      {sellerDetails && (
-        <View className="overflow-hidden rounded-2xl bg-white">
-          <SellerDetailsCard sellerDetails={sellerDetails} />
-        </View>
-      )}
+      <ProductServiceHighlights />
 
       <View className="-mx-3">
         <SimilarProductsRow product={product} onSelect={onSelectProduct} />
