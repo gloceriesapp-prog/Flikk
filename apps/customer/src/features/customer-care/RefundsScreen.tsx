@@ -54,7 +54,7 @@ export function RefundsScreen({ navigation }: Props) {
         {/* Top explanatory notice card */}
         <View style={styles.noticeCard}>
           <Text style={styles.noticeText}>
-            All Gloceries refunds are returned safely to your{' '}
+            All Anyday refunds are returned safely to your{' '}
             <Text style={styles.noticeBold}>original payment source.</Text>
           </Text>
           <RefundReturnIcon />

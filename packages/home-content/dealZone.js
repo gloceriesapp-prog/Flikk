@@ -101,7 +101,7 @@ export const DEFAULT_DEAL_ZONE_SECTIONS = [
     id: 'exclusive',
     slug: 'exclusive',
     title: 'EXCLUSIVE',
-    subtitle: 'Gloceries specials',
+    subtitle: 'Anyday specials',
     kind: 'grid_tab',
     ruleType: 'min_discount',
     ruleValue: 25,

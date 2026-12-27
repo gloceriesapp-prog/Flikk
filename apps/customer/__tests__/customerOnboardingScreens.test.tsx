@@ -64,7 +64,7 @@ it('keeps the entered name on failure and lets the user retry without another OT
 it('shows only name and optional email without branding, steps or language',async()=>{
  const view=await render(<CustomerNameScreen/>,{wrapper:({children})=><QueryClientProvider client={client}>{children}</QueryClientProvider>});
  expect(view.getByLabelText('Email (optional)')).toBeTruthy();
- expect(view.queryByText('Gloceries')).toBeNull();
+ expect(view.queryByText('Anyday')).toBeNull();
  expect(view.queryByLabelText('App language')).toBeNull();
  expect(view.queryByLabelText('Your age')).toBeNull();
  expect(view.queryByText('Step 1  of 2')).toBeNull();

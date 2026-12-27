@@ -30,7 +30,7 @@ export function mapFlags(value: unknown): FeatureFlags {
 export const DEFAULT_APP_CONFIG: AppConfig = {
   legal: { termsUrl: null, privacyUrl: null, refundPolicyUrl: null },
   support: { phone: null, email: null, whatsapp: null },
-  about: { title: 'About Gloceries', body: '' },
+  about: { title: 'About Anyday', body: '' },
   copy: {},
   faqs: [],
   productShadows: false,

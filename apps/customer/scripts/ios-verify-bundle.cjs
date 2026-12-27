@@ -36,7 +36,7 @@ function verifyBundle(bundle, apiOrigin) {
 if (require.main === module) {
   try {
     const target = process.argv[2];
-    assert.ok(target, 'Pass the built Gloceries.app or .xcarchive path.');
+    assert.ok(target, 'Pass the built Anyday.app or .xcarchive path.');
     const apiOrigin = new URL(process.env.EXPO_PUBLIC_API_URL || 'https://api.gloceries.com').origin;
     const file = findBundle(target);
     verifyBundle(fs.readFileSync(file), apiOrigin);

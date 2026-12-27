@@ -7,5 +7,5 @@ export function readRootPromotion(copy) {
   if (!Number.isInteger(maxShows) || maxShows < 1 || maxShows > 100) return null;
   const secure = value => { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password; } catch { return false; } };
   if (!/^[a-zA-Z0-9_-]{1,80}$/.test(id) || !secure(imageUrl) || (buttonUrl && !secure(buttonUrl))) return null;
-  return { id, imageUrl, buttonUrl, maxShows, title: get('title') || 'Gloceries special', buttonLabel: get('buttonLabel') || 'Explore now' };
+  return { id, imageUrl, buttonUrl, maxShows, title: get('title') || 'Anyday special', buttonLabel: get('buttonLabel') || 'Explore now' };
 }

@@ -38,7 +38,7 @@ const googleServicesFile = resolveGoogleServicesFile(__dirname, 'com.gloceries.c
 
 module.exports = {
   expo: {
-    name: isDemo ? DEMO.name : 'Gloceries',
+    name: isDemo ? DEMO.name : 'Anyday',
     // Slug stays 'customer': it is bound to extra.eas.projectId below —
     // renaming it would detach the EAS project (builds/updates/credentials).
     slug: 'customer',
@@ -72,10 +72,10 @@ module.exports = {
         // expo-status-bar uses React Native's application-level controller.
         // Keep native-stack statusBar options unset to avoid competing owners.
         UIViewControllerBasedStatusBarAppearance: false,
-        NSLocationWhenInUseUsageDescription: 'Gloceries uses your location to find stores near you and set your delivery address.',
+        NSLocationWhenInUseUsageDescription: 'Anyday uses your location to find stores near you and set your delivery address.',
         // expo-image links Photos APIs even when displaying only remote images.
         // Keep this in Expo config so native regeneration preserves it.
-        NSPhotoLibraryUsageDescription: 'Gloceries uses photo-library access to display photos you choose from your device.',
+        NSPhotoLibraryUsageDescription: 'Anyday uses photo-library access to display photos you choose from your device.',
         // Installed-app discovery plus Razorpay's documented iOS UPI schemes.
         // The native checkout owns secure app hand-off.
         LSApplicationQueriesSchemes: ['upi', 'tez', 'phonepe', 'paytmmp', 'bhim', 'credpay', 'amazonpay', 'whatsapp',
@@ -93,10 +93,10 @@ module.exports = {
       // Adaptive icon layers: launchers crop/mask the 108dp canvas differently,
       // so the logo (transparent foreground) stays inside the 66dp safe circle
       // (same size and placement as the Play Store icon, shrunk to the 72dp
-      // visible area) and the blue lives in its own layer. Monochrome = same logo
+      // visible area) and the lime lives in its own layer. Monochrome = same logo
       // shape for Android 13+ themed icons.
       adaptiveIcon: {
-        backgroundColor: '#0A47F5',
+        backgroundColor: '#D5F447',
         backgroundImage: './assets/android-icon-background.png',
         foregroundImage: './assets/android-icon-foreground.png',
         monochromeImage: './assets/android-icon-monochrome.png',
@@ -150,14 +150,14 @@ module.exports = {
       [
         'expo-location',
         {
-          locationWhenInUsePermission: 'Gloceries uses your location to find stores near you and set your delivery address.',
+          locationWhenInUsePermission: 'Anyday uses your location to find stores near you and set your delivery address.',
         },
       ],
       [
         'expo-speech-recognition',
         {
-          microphonePermission: 'Gloceries uses your microphone so you can search by voice.',
-          speechRecognitionPermission: 'Gloceries uses speech recognition to turn what you say into a search.',
+          microphonePermission: 'Anyday uses your microphone so you can search by voice.',
+          speechRecognitionPermission: 'Anyday uses speech recognition to turn what you say into a search.',
           androidSpeechServicePackages: ['com.google.android.googlequicksearchbox'],
         },
       ],

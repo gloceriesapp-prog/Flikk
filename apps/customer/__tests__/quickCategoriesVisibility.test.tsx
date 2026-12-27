@@ -41,7 +41,7 @@ it('removes the entire shortcut section and restores its saved cards when enable
 });
 
 it('validates the master switch through the existing Admin settings save', () => {
-  const input = { aboutTitle: 'Gloceries', copy: { 'home.quickCategories.enabled': 'false', 'home.newForYou.title': 'New arrivals' } };
+  const input = { aboutTitle: 'Anyday', copy: { 'home.quickCategories.enabled': 'false', 'home.newForYou.title': 'New arrivals' } };
   expect(validateAppContentInput(input).copy).toEqual(input.copy);
   expect(() => validateAppContentInput({ ...input, copy: { 'home.quickCategories.enabled': 'off' } })).toThrow('must be true or false');
 });

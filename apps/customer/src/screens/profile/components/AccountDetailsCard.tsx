@@ -212,7 +212,7 @@ export function AccountDetailsCard({ profile, onAddAddress: _onAddAddress }: Pro
       ? 'Add your email for receipts and updates'
       : !hasBirthdate || !hasGender
         ? 'Finish more info to complete your profile'
-        : 'All set for fast delivery on Gloceries';
+        : 'All set for fast delivery on Anyday';
 
   return (
     <>
@@ -451,7 +451,7 @@ export function AccountDetailsCard({ profile, onAddAddress: _onAddAddress }: Pro
                     <View style={styles.infoNoteRow}>
                       <AppIcon icon={InformationCircleIcon} size={14} color="#8E929B" strokeWidth={1.8} />
                       <Text style={styles.infoNoteText}>
-                        This can be used to login to all Gloceries apps
+                        This can be used to login to all Anyday apps
                       </Text>
                     </View>
                   </View>

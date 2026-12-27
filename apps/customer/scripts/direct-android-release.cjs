@@ -41,7 +41,7 @@ function preflight(env = process.env) {
   require('../../../packages/shared/config/api-url.cjs').validateApiUrl(env.EXPO_PUBLIC_API_URL, false);
   assert.equal(new URL(env.EXPO_PUBLIC_API_URL).origin, 'https://api.gloceries.com', 'Use the live Lightsail API for the customer production release.');
   assert.notEqual(env.EXPO_PUBLIC_API_FOLLOW_METRO_HOST, 'true', 'Disable Metro-host API rewriting for production.');
-  assert.equal(env.SENTRY_ORG, 'gloceries', 'Use the Gloceries Sentry organization.');
+  assert.equal(env.SENTRY_ORG, 'gloceries', 'Use the Anyday Sentry organization.');
   assert.equal(env.SENTRY_PROJECT, 'customer-app', 'Use the customer-app Sentry project.');
   assert.equal(new URL(env.EXPO_PUBLIC_SENTRY_DSN).protocol, 'https:', 'Sentry DSN must use HTTPS.');
   require('../../../packages/shared/config/google-maps.cjs').resolveNativeMapKeys(env);

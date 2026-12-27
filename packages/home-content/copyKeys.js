@@ -56,7 +56,7 @@ export const COPY_KEYS = {
   'home.priceDrops.subtitle': { default: '', hint: 'Home price-drop row sub-text' },
   'home.everydayEssentials.title': { default: 'Daily Essentials', hint: 'Home catalogue grid heading' },
   'home.everydayEssentials.subtitle': { default: '', hint: 'Home catalogue grid sub-text' },
-  'home.newOnGloceries.title': { default: 'New on Gloceries', hint: 'Home newly-onboarded stores heading' },
+  'home.newOnGloceries.title': { default: 'New on Anyday', hint: 'Home newly-onboarded stores heading' },
   'home.newOnGloceries.subtitle': { default: '', hint: 'Home new stores sub-text' },
   // Category tabs (Bakery, Protein, Meat & Fish and any admin tab).
   'home.categoryTab.products.title': { default: 'All products', hint: 'Category tab product grid heading' },
@@ -97,7 +97,7 @@ export const COPY_KEYS = {
   'serviceability.unavailable.title': { default: 'Not in your lane just yet', hint: 'Area not serviceable heading' },
   'serviceability.unavailable.badge': { default: 'OUTSIDE OUR RANGE · SOON', hint: 'Small label above that heading' },
   'serviceability.unavailable.message': { default: 'No shop delivers here yet.', hint: 'Line under that heading, above "Move the pin"' },
-  'serviceability.unavailable.button': { default: 'Bring Gloceries to our place', hint: 'Bottom button on the area not serviceable screen' },
+  'serviceability.unavailable.button': { default: 'Bring Anyday to our place', hint: 'Bottom button on the area not serviceable screen' },
 };
 
 export function copyDefault(key) {

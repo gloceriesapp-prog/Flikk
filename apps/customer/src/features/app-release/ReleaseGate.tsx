@@ -58,7 +58,7 @@ export function ReleaseGate({ children }: { children: ReactNode }) {
         <View className="absolute inset-0 bg-black/45" />
         <UpdateSheet
           title={translateUI("ui.210ddabba40a4a3f", undefined, "Update required")}
-          message={translateUI("ui.4a00f69cf58af71b", undefined, "This version of Gloceries is no longer supported. Install the latest version to keep ordering.")}
+          message={translateUI("ui.b5c01f4e1ad13bf5", undefined, "This version of Anyday is no longer supported. Install the latest version to keep ordering.")}
           primary={storeUrl ? { get label() { return translateUI("ui.63bf045213cebbaf", undefined, "Update now"); }, onPress: () => openLink(storeUrl) } : undefined}
         />
       </View>
@@ -71,7 +71,7 @@ export function ReleaseGate({ children }: { children: ReactNode }) {
       {showStoreUpdate ? (
         <UpdateSheet
           title={translateUI("ui.5f2c8067cc3f3b28", undefined, "New version available")}
-          message={translateUI("ui.89873b7bddf1d637", {value1: gate.latestVersion}, "Gloceries {value1} is out with new features and fixes.")}
+          message={translateUI("ui.c3afe5fd32bf9bf7", {value1: gate.latestVersion}, "Anyday {value1} is out with new features and fixes.")}
           secondary={{ get label() { return translateUI("ui.73b6e48a1b552d11", undefined, "Later"); }, onPress: () => setDismissedVersion(gate.latestVersion) }}
           primary={storeUrl ? { get label() { return translateUI("ui.63bf045213cebbaf", undefined, "Update now"); }, onPress: () => openLink(storeUrl) } : undefined}
         />

@@ -55,7 +55,7 @@ function DeliveryEndpoint({ coordinate, isPickup = false }: { coordinate: MapCoo
       coordinate={toLatLng(coordinate)}
       anchor={{ x: 0.5, y: PIN_ANCHOR_Y / height }}
       centerOffset={{ x: 0, y: height / 2 - PIN_ANCHOR_Y }}
-      title={isPickup ? translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries") : translateUI("ui.eb4c6f5640860965", undefined, "Delivery address")}
+      title={isPickup ? translateUI("ui.324928c5bce19f03", undefined, "Anyday") : translateUI("ui.eb4c6f5640860965", undefined, "Delivery address")}
       zIndex={1}
     >
       <View collapsable={false} style={[styles.endpoint, { height }]}>
@@ -64,7 +64,7 @@ function DeliveryEndpoint({ coordinate, isPickup = false }: { coordinate: MapCoo
         </View>
         <View style={styles.endpointStem} />
         <View style={styles.endpointDot} />
-        {isPickup ? <Text numberOfLines={1} style={styles.endpointLabel}>{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text> : null}
+        {isPickup ? <Text numberOfLines={1} style={styles.endpointLabel}>{translateUI("ui.324928c5bce19f03", undefined, "Anyday")}</Text> : null}
       </View>
     </Marker>
   );

@@ -33,7 +33,7 @@ function nativeLauncher(): IntentModule {
   if (Platform.OS !== 'android') throw new Error('Direct UPI app payments are currently available on Android. Choose another payment method.');
   const module = NativeModules.UpiApps as Partial<IntentModule> | undefined;
   if (typeof module?.launchPaymentIntent !== 'function') {
-    throw new Error('Direct UPI payments need the latest Gloceries app build. Update the app or choose another payment method.');
+    throw new Error('Direct UPI payments need the latest Anyday app build. Update the app or choose another payment method.');
   }
   return module as IntentModule;
 }

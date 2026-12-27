@@ -126,7 +126,7 @@ export function RefundTimelineCard({ refund, onPress, showReferenceHintDefault =
       {/* Top summary */}
       <View style={styles.headerBlock}>
         <View style={styles.titleRow}>
-          <Text style={styles.brandTitle}>Gloceries</Text>
+          <Text style={styles.brandTitle}>Anyday</Text>
           <View style={[styles.statusPill, { backgroundColor: meta.bg }]}>
             <Text style={[styles.statusText, { color: meta.color }]}>{meta.label}</Text>
           </View>
@@ -167,8 +167,8 @@ export function RefundTimelineCard({ refund, onPress, showReferenceHintDefault =
           <View style={styles.stepContent}>
             <Text style={styles.stepTitle}>
               {referenceId || isCompleted
-                ? 'Gloceries has started your refund'
-                : 'Refund request received by Gloceries'}
+                ? 'Anyday has started your refund'
+                : 'Refund request received by Anyday'}
             </Text>
             <Text style={styles.stepMeta}>{initiatedDate}</Text>
             <Text style={styles.stepSubStatus}>

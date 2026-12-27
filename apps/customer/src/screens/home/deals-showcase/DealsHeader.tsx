@@ -21,7 +21,7 @@ export function DealsHeader({ minutes }: { minutes: number }) {
     <View style={styles.titleBlock}>
       <Text style={styles.kicker}>{translateCopy("TODAY'S")}</Text>
       <Text style={styles.title}>{translateCopy('BEST DEALS')}</Text>
-      <View style={styles.badge}><Text style={styles.badgeText}>{translateCopy('on Gloceries')}</Text></View>
+      <View style={styles.badge}><Text style={styles.badgeText}>{translateCopy('on Anyday')}</Text></View>
     </View>
     <View style={styles.copy}>
       <View style={styles.pill}><Text style={styles.pillText}>{translateCopy('Limited time!')}</Text></View>
