@@ -4,18 +4,16 @@ jest.mock('../src/screens/cart/components/ForgotToAddModal',()=>({ForgotToAddMod
 let mockCatalog: {id:string;name:string;isAvailable?:boolean;availableQuantity?:number;unavailableReason?:string}[]=[];
 jest.mock('../src/screens/cart/components/useCartRecommendationProducts',()=>({useCartRecommendationProducts:()=>({data:mockCatalog})}));
 jest.mock('../src/screens/home/products/ProductCard',()=>({ProductCard:({product,cartPreview}:{product:{id:string};cartPreview:boolean})=>{const {Text}=jest.requireActual('react-native');return <Text>{product.id}:{cartPreview?'cart':'default'}</Text>;}}));
-it('shows six unique recommendations, excludes cart products and rotates the cached pool',async()=>{
- mockCatalog=Array.from({length:9},(_,i)=>({id:`p${i}`,name:`Product ${i}`,isAvailable:true}));mockCatalog.push(mockCatalog[0]);
+it('shows ten unique recommendations in one row, without cart products', async()=>{
+ mockCatalog=Array.from({length:14},(_,i)=>({id:`p${i}`,name:`Product ${i}`,isAvailable:true}));mockCatalog.push(mockCatalog[1]!);
  const view=await render(<ForgotToAddSection cartItemIds={['p0']}/>);
- expect(view.queryByText('p0:cart')).toBeNull();expect(view.getByText('p1:cart')).toBeTruthy();expect(view.getByText('p6:cart')).toBeTruthy();expect(view.queryByText('p7:cart')).toBeNull();
- await fireEvent.press(view.getByRole('button',{name:'Show other picks'}));
- expect(view.getByText('p7:cart')).toBeTruthy();expect(view.getByText('p8:cart')).toBeTruthy();
+ expect(view.queryByText('p0:cart')).toBeNull();expect(view.getByText('p1:cart')).toBeTruthy();expect(view.getByText('p10:cart')).toBeTruthy();expect(view.queryByText('p11:cart')).toBeNull();
+ expect(view.queryByRole('button',{name:'Show other picks'})).toBeNull();
  await fireEvent.press(view.getByRole('button',{name:'Browse more'}));expect(view.getByText('All recommendations')).toBeTruthy();
 });
-it('hides refresh when every available candidate is already displayed',async()=>{
+it('keeps a tapped card in place after it joins the cart', async()=>{
  mockCatalog=[{id:'only',name:'Only product',isAvailable:true}];
  const view=await render(<ForgotToAddSection cartItemIds={[]}/>);
- expect(view.getByText('only:cart')).toBeTruthy();expect(view.queryByRole('button',{name:'Show other picks'})).toBeNull();
  await view.rerender(<ForgotToAddSection cartItemIds={['only']}/>);expect(view.getByText('only:cart')).toBeTruthy();
  await view.unmount();
  const reopened=await render(<ForgotToAddSection cartItemIds={['only']}/>);expect(reopened.queryByText('Recommended for you')).toBeNull();

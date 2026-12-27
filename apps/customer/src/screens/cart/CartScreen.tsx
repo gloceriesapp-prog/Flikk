@@ -272,6 +272,7 @@ export function CartScreen({ navigation, route }: Props) {
   const reopenLabel = useReopenLabel();
   // Delivery time, or why there is none, shown under "Your order".
   const eta = etaRange(deliveryWindow);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const deliveryLine = preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
     : storeClosed ? translateUI('cart.delivery.storeClosed', undefined, 'Store closed')
     : orderingClosedIssue ? translateUI('cart.delivery.orderingUnavailable', undefined, 'Ordering unavailable')
@@ -322,13 +323,15 @@ export function CartScreen({ navigation, route }: Props) {
             {!selectedAddress && <CartRecipientCard address={selectedAddress} disabled={!addressSettled || deliveryInstructionsPending} onChange={changeOrderRecipient} />}
             <View style={cartStyles.card}>
               <View className="flex-row items-center justify-between gap-3">
-                <Text accessibilityRole="header" className="flex-1" style={cartStyles.title}>{translateUI('cart.order.heading', undefined, 'Your order')}</Text>
+                <Text accessibilityRole="header" className="flex-1" style={cartStyles.title} testID="cart-delivery-line">{deliveryLine}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={translateUI('cart.basket.clear', undefined, 'Empty basket')}
                   onPress={clearCart} hitSlop={8} className="min-h-7 justify-center">
                   <Text style={cartStyles.link}>{translateUI('cart.basket.clear', undefined, 'Empty basket')}</Text>
                 </Pressable>
               </View>
-              <Text className="mt-0.5 text-[13.5px] font-medium" style={{ color: CART_COLORS.muted }} testID="cart-delivery-line">{deliveryLine}</Text>
+              <Text className="mt-0.5 text-[13.5px] font-medium" style={{ color: CART_COLORS.muted }}>
+                {itemCount === 1 ? translateUI('cart.order.oneItem', undefined, '1 item in this order') : translateUI('cart.order.items', { value1: itemCount }, '{value1} items in this order')}
+              </Text>
               {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category && <Text className="text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
                 {deliveryWindow.category === 'Meat' && deliveryWindow.min > estimatedMinutes
                   ? translateUI('cart.delivery.meatReason', { value1: formatWindow(deliveryWindow), value2: estimatedMinutes }, '{value1} instead of {value2} mins: your meat or fish is cut after you order.')
@@ -371,7 +374,7 @@ export function CartScreen({ navigation, route }: Props) {
             <FreeDeliveryProgressCard itemTotal={quote?.bill.itemTotal ?? itemTotal} />
             <WelcomeOfferNotice welcome={quote?.welcome} couponCode={appliedPromo?.code} />
             <ForgotToAddSection cartItemIds={cartItemIds} />
-            <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} replacedByWelcome={quote?.welcome?.applied === 'welcome'} />
+            <PromoCodeCard itemTotal={quote?.bill.itemTotal ?? itemTotal} onSignIn={isGuest ? () => useAuthStore.getState().exitGuestMode() : undefined} onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} replacedByWelcome={quote?.welcome?.applied === 'welcome'} />
             <RiderTipCard />
             {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
               onPendingChange={setDeliveryInstructionsPending}

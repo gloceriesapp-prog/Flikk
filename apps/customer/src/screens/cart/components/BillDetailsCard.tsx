@@ -9,7 +9,6 @@ import { translateCopy, translateUI, useLanguageRender } from '../../../features
 import { RupeePrice } from '../../../components/RupeePrice';
 import type { CheckoutQuote } from '../../../api/checkout';
 import { rewardTitle } from '../../../features/welcome-offer/messages';
-import { originalBillTotal } from '../quote/billComparison';
 import { APP_FONT } from '../../../theme/fonts';
 import { BillFeeTooltip, type BillFeeExplanation, type FeeAnchor } from './BillFeeTooltip';
 
@@ -44,7 +43,8 @@ function BillRow({ label, amount, originalAmount, discount = false, showFree = f
 export function BillDetailsCard({ quote, onEditTip, welcomeHint }: Props) {
   useLanguageRender();
   const bill = quote.bill;
-  const originalTotal = originalBillTotal(bill);
+  // MRP against what the items cost, shown the way the server billed it.
+  const itemDiscount = Math.max(0, Math.round(((bill.originalItemTotal ?? bill.itemTotal) - bill.itemTotal) * 100) / 100);
   const welcomeStep = quote.welcome?.applied === 'welcome' ? quote.welcome.current : null;
   const [explanation, setExplanation] = useState<BillFeeExplanation | null>(null);
   const deliveryLabel = translateUI('ui.43131a04c8e423c3', undefined, 'Delivery fee');
@@ -53,9 +53,17 @@ export function BillDetailsCard({ quote, onEditTip, welcomeHint }: Props) {
    <View style={styles.content}>
     <Text accessibilityRole="header" style={styles.heading}>{translateUI('cart.bill.heading', undefined, 'Order summary')}</Text>
     <View style={styles.itemRows}>
-      <BillRow label={translateUI('cart.bill.subtotal', undefined, 'Item subtotal')} amount={bill.itemTotal} originalAmount={bill.originalItemTotal} />
+      <BillRow label={translateUI('cart.bill.subtotal', undefined, 'Item subtotal')} amount={bill.itemTotal + itemDiscount} />
+      {itemDiscount > 0 && <>
+        <BillRow label={translateCopy('Discount')} amount={itemDiscount} discount />
+        <BillRow label={translateCopy('Item total')} amount={bill.itemTotal} />
+      </>}
       <BillRow label={handlingLabel} amount={bill.handlingFee} originalAmount={bill.originalHandlingFee} showFree={bill.handlingFeeShowFree ?? true}
         onInfo={anchor => setExplanation({ title: handlingLabel, message: translateCopy('This fee helps cover packing and handling your order. The amount shown is included in your total.'), anchor })} />
+      <BillRow label={deliveryLabel} amount={bill.deliveryFee}
+      originalAmount={bill.originalBaseDeliveryFee === undefined ? undefined : bill.originalBaseDeliveryFee + bill.additionalShopFee}
+      showFree={bill.deliveryFeeShowFree ?? true}
+      onInfo={anchor => setExplanation({ title: deliveryLabel, message: translateCopy('This is the charge for bringing your order to your delivery address. For orders from multiple shops, it includes any additional shop pickup charge.'), anchor })} />
       {/* Free delivery shows its saving on the delivery row; a gift is a ₹0 line. */}
       {welcomeStep ? <BillRow label={translateUI('welcomeOffer.bill.line', { reward: rewardTitle(welcomeStep) }, 'Welcome offer: {reward}')} amount={bill.discountAmount} discount showFree />
         : bill.discountAmount > 0 && <BillRow label={translateCopy('Coupon discount')} amount={bill.discountAmount} discount />}
@@ -63,27 +71,17 @@ export function BillDetailsCard({ quote, onEditTip, welcomeHint }: Props) {
         <Text style={styles.label}>{translateUI('welcomeOffer.bill.line', { reward: welcomeHint.reward }, 'Welcome offer: {reward}')}</Text>
         <Text style={[styles.free, { fontSize: 12 }]}>{welcomeHint.note}</Text>
       </View> : null}
-    </View>
-    {((bill.tipAmount ?? 0) > 0 || onEditTip) && <>
-      <Divider />
-      <View style={styles.tipRow}>
-        {(bill.tipAmount ?? 0) > 0 ? <View style={styles.tipAmount}><BillRow label={translateCopy('Tip for your rider')} amount={bill.tipAmount!} /></View>
-          : <Text style={[styles.label, styles.labelColumn]}>{translateCopy('Tip for your rider')}</Text>}
-        {onEditTip && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy((bill.tipAmount ?? 0) > 0 ? 'Change rider tip' : 'Add a tip')} onPress={onEditTip} hitSlop={8}>
-          <Text style={styles.link}>{translateCopy((bill.tipAmount ?? 0) > 0 ? 'Change' : 'Add a tip')}</Text>
+      {(bill.tipAmount ?? 0) > 0 && <View style={styles.tipRow}>
+        <View style={styles.tipAmount}><BillRow label={translateCopy('Tip for your rider')} amount={bill.tipAmount!} /></View>
+        {onEditTip && <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Change rider tip')} onPress={onEditTip} hitSlop={8}>
+          <Text style={styles.link}>{translateCopy('Change')}</Text>
         </Pressable>}
-      </View>
-    </>}
-    <Divider />
-    <BillRow label={deliveryLabel} amount={bill.deliveryFee}
-      originalAmount={bill.originalBaseDeliveryFee === undefined ? undefined : bill.originalBaseDeliveryFee + bill.additionalShopFee}
-      showFree={bill.deliveryFeeShowFree ?? true}
-      onInfo={anchor => setExplanation({ title: deliveryLabel, message: translateCopy('This is the charge for bringing your order to your delivery address. For orders from multiple shops, it includes any additional shop pickup charge.'), anchor })} />
+      </View>}
+    </View>
     <Divider />
     <View style={styles.row}>
-      <Text style={styles.totalLabel}>{translateUI('cart.bill.total', undefined, 'Total due')}</Text>
+      <Text style={styles.totalLabel}>{translateUI('cart.bill.total', undefined, 'Total')}</Text>
       <View style={styles.prices}>
-        {originalTotal !== undefined && <RupeePrice amount={formatAmount(originalTotal)} size={14} strike style={ORIGINAL_PRICE_STYLE} color="#85878B" />}
         <RupeePrice amount={formatAmount(bill.total)} size={17} style={{ fontFamily: APP_FONT.bold }} color={CART_COLORS.title} />
       </View>
     </View>
@@ -96,7 +94,7 @@ const styles = StyleSheet.create({
   card: { ...cartStyles.card, padding: 0, overflow: 'hidden' },
   content: { padding: 16, gap: 16 },
   heading: cartStyles.title,
-  itemRows: { gap: 16 },
+  itemRows: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   labelColumn: { flex: 1, alignItems: 'flex-start' },
   infoLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },

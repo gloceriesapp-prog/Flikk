@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { ArrowRight01Icon, Edit02Icon, NotificationOff01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ArrowRight01Icon, Call02Icon, Door01Icon, HandBag01Icon, Note01Icon, NotificationOff01Icon, UserCircleIcon } from '@hugeicons/core-free-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateCopy } from '../../../features/language/translate';
 import { AppIcon } from '../../../components/AppIcon';
 import { updateAddress, type ApiAddress } from '../../../api/addresses';
 import { useAuthStore } from '../../../store/useAuthStore';
-import { composeDeliveryInstructions, parseDeliveryInstructions, toggleDeliveryInstruction } from '../../address/deliveryInstructions';
+import { composeDeliveryInstructions, DELIVERY_INSTRUCTION_OPTIONS, parseDeliveryInstructions, toggleDeliveryInstruction, type DeliveryInstructionId } from '../../address/deliveryInstructions';
 import { APP_FONT } from '../../../theme/fonts';
 import { actionColors } from '../../../theme/tokens';
 import { CheckoutCheckbox } from './CheckoutCheckbox';
 import { CheckoutTextEditor } from './CheckoutTextEditor';
-import { cartStyles } from '../cartStyles';
+import { CART_COLORS, cartStyles } from '../cartStyles';
+
+const ICONS: Record<DeliveryInstructionId, typeof Call02Icon> = { door: Door01Icon, no_bell: NotificationOff01Icon, hand: HandBag01Icon, call: Call02Icon };
+const TILES = (['door', 'no_bell', 'hand', 'call'] as const).map(id => DELIVERY_INSTRUCTION_OPTIONS.find(option => option.id === id)!);
 
 export function CartDeliveryInstructionsCard({address,onChangeRecipient,onPendingChange}:{address:ApiAddress;onChangeRecipient:()=>void;onPendingChange:(pending:boolean)=>void}){
  const initial=address.delivery_instructions??'';
@@ -44,23 +47,32 @@ export function CartDeliveryInstructionsCard({address,onChangeRecipient,onPendin
   if(next.length>300){setError('Keep all delivery instructions within 300 characters.');return;}
   setInstructions(next);setEditing(false);setError('');
  }
- const noBell=parsed.selected.includes('no_bell');
+ function toggle(id:DeliveryInstructionId){
+  const next=composeDeliveryInstructions(parsed.custom,toggleDeliveryInstruction(parsed.selected,id));
+  if(next.length>300){setError('Keep all delivery instructions within 300 characters.');return;}
+  setInstructions(next);setError('');
+ }
  return <View style={styles.card}>
   <Text accessibilityRole="header" style={styles.title}>{translateCopy('Delivery instructions')}</Text>
-  <View style={styles.options}>
-   <Pressable accessibilityRole="checkbox" accessibilityLabel={translateCopy('Do not ring the bell')} accessibilityState={{checked:noBell,disabled:saving}} disabled={saving}
-    onPress={()=>{const next=composeDeliveryInstructions(parsed.custom,toggleDeliveryInstruction(parsed.selected,'no_bell'));if(next.length<=300)setInstructions(next);else setError('Keep all delivery instructions within 300 characters.');}}
-    style={[styles.option,noBell&&styles.selected]}>
-    <AppIcon icon={NotificationOff01Icon} size={17} color={noBell?actionColors.fill:'#252A34'}/><Text style={styles.optionText}>{translateCopy('Do not ring the bell')}</Text>
-   </Pressable>
-   <Pressable accessibilityRole="button" disabled={saving} accessibilityLabel={translateCopy('Add special request')}
-    onPress={()=>{setDraft(parsed.custom);setEditing(true);setError('');}} style={[styles.option,!!parsed.custom&&styles.selected]}>
-    <AppIcon icon={Edit02Icon} size={18} color="#252A34"/><Text style={styles.optionText}>{translateCopy(parsed.custom?'Edit special request':'Add special request')}</Text>
-   </Pressable>
-  </View>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.options}>
+   {TILES.map(option=>{
+    const checked=parsed.selected.includes(option.id);
+    const label=translateCopy(option.id==='no_bell'?'Do not ring the bell':option.label);
+    return <Pressable key={option.id} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{checked,disabled:saving}} disabled={saving}
+     onPress={()=>toggle(option.id)} style={[styles.option,checked&&styles.selected]}>
+     <AppIcon icon={ICONS[option.id]} size={22} color={checked?actionColors.fill:CART_COLORS.body}/><Text style={styles.optionText}>{label}</Text>
+    </Pressable>;
+   })}
+  </ScrollView>
+  <Pressable accessibilityRole="button" disabled={saving} accessibilityLabel={translateCopy('Add special request')}
+   onPress={()=>{setDraft(parsed.custom);setEditing(true);setError('');}} style={styles.row}>
+   <AppIcon icon={Note01Icon} size={20} color={CART_COLORS.body}/>
+   <Text style={styles.rowTitle}>{translateCopy(parsed.custom?'Edit your note for the delivery rider':'Add a note for the delivery rider')}</Text>
+   <AppIcon icon={ArrowRight01Icon} size={20} color={actionColors.fill}/>
+  </Pressable>
   {!!parsed.custom&&<Text style={styles.request}>{parsed.custom}</Text>}
-  <CheckoutCheckbox label="Save delivery instructions for this address" checked={!!saved&&!dirty} disabled={saving || (!dirty && !saved)}
-   onPress={()=>void save(dirty?instructions:saved?'':instructions)}/>
+  {(dirty||!!saved)&&<CheckoutCheckbox label="Save delivery instructions for this address" checked={!!saved&&!dirty} disabled={saving}
+   onPress={()=>void save(dirty?instructions:'')}/>}
   {dirty&&<View style={styles.draftRow}><Text style={styles.hint}>{translateCopy('Save your changes before checkout.')}</Text>
    <Pressable accessibilityRole="button" onPress={()=>{setInstructions(saved);setError('');}} disabled={saving}><Text style={styles.link}>{translateCopy('Discard')}</Text></Pressable></View>}
   {saving&&<ActivityIndicator color={actionColors.fill} size="small"/>}
@@ -77,9 +89,12 @@ export function CartDeliveryInstructionsCard({address,onChangeRecipient,onPendin
 }
 const styles=StyleSheet.create({
  card:{...cartStyles.card,gap:12},title:cartStyles.title,
- options:{flexDirection:'row',gap:8},option:{flex:1,minWidth:0,alignItems:'flex-start',gap:8,padding:12,minHeight:80,borderRadius:14,borderWidth:1,borderColor:'#ECEDF2',backgroundColor:'#FFFFFF'},
- selected:{backgroundColor:actionColors.soft,borderColor:actionColors.fill},optionText:{flexShrink:1,fontFamily:APP_FONT.semibold,fontSize:13,color:'#252A34'},
- request:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:'#626774'},receiver:{flexDirection:'row',alignItems:'center',gap:12,borderTopWidth:1,borderColor:'#ECEDF2',paddingTop:12,minHeight:56},
- recipient:{flex:1,minWidth:0},receiverLabel:{fontFamily:APP_FONT.medium,fontSize:14.5,lineHeight:20,color:'#2B303A'},phone:{fontFamily:APP_FONT.regular,fontSize:14,lineHeight:20,color:'#2B303A'},
- link:cartStyles.link,hint:{flex:1,fontSize:12,lineHeight:17,color:'#626774'},draftRow:{flexDirection:'row',alignItems:'center',gap:10},error:{fontSize:12,lineHeight:18,color:'#B42318'},
+ rail:{marginHorizontal:-16},options:{paddingHorizontal:16,gap:9},
+ option:{width:89,minHeight:77,padding:11,gap:8,borderRadius:14,borderWidth:1,borderColor:CART_COLORS.line},
+ selected:{backgroundColor:actionColors.soft,borderColor:actionColors.fill},optionText:{fontFamily:APP_FONT.medium,fontSize:14,lineHeight:17,color:CART_COLORS.body},
+ row:{flexDirection:'row',alignItems:'center',gap:12,minHeight:40},rowTitle:{flex:1,fontFamily:APP_FONT.medium,fontSize:14.5,lineHeight:20,color:CART_COLORS.body},
+ request:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:CART_COLORS.muted,paddingLeft:32},
+ receiver:{flexDirection:'row',alignItems:'center',gap:12,borderTopWidth:1,borderColor:CART_COLORS.line,marginHorizontal:-16,paddingHorizontal:16,paddingTop:14,minHeight:60},
+ recipient:{flex:1,minWidth:0},receiverLabel:{fontFamily:APP_FONT.medium,fontSize:14.5,lineHeight:20,color:CART_COLORS.body},phone:{fontFamily:APP_FONT.regular,fontSize:14,lineHeight:20,color:CART_COLORS.body},
+ link:cartStyles.link,hint:{flex:1,fontSize:12,lineHeight:17,color:CART_COLORS.muted},draftRow:{flexDirection:'row',alignItems:'center',gap:10},error:{fontSize:12,lineHeight:18,color:'#B42318'},
 });

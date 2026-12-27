@@ -22,7 +22,7 @@ export function CheckoutScrollLayout({ header, children }: { header: CheckoutHea
     transform: [{ translateY: interpolate(scrollY.value, [32, 64], [-8, 0], Extrapolation.CLAMP) }],
   }));
   return <View style={styles.root}>
-    <Animated.ScrollView testID="checkout-scroll" style={styles.root} onScroll={onScroll}
+    <Animated.ScrollView testID="checkout-scroll" keyboardShouldPersistTaps="handled" style={styles.root} onScroll={onScroll}
       scrollEventThrottle={16} bounces={false} overScrollMode="never" contentInsetAdjustmentBehavior="never">
       <Animated.View testID="checkout-expanded-header" style={largeStyle} pointerEvents={compact ? 'none' : 'auto'}
         accessibilityElementsHidden={compact} importantForAccessibility={compact ? 'no-hide-descendants' : 'auto'}>

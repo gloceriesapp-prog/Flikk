@@ -10,7 +10,7 @@ beforeEach(()=>jest.clearAllMocks());
 it('is a plain Checkout bar with the server-bill saving and no delivery clock',async()=>{
  const view=await render(<CheckoutHeader {...props}/>);
  expect(view.getByRole('header',{name:'Checkout'})).toBeTruthy();
- expect(view.getByText('You saved ₹25 on this order')).toBeTruthy();
+ expect(view.getByText('Congrats! You saved ₹25 from this order')).toBeTruthy();
  expect(view.queryByTestId('checkout-eta-badge',{includeHiddenElements:true})).toBeNull();
 });
 it('does not invent savings without a matched quote, or when there is no discount',async()=>{

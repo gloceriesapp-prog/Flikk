@@ -27,14 +27,16 @@ export function SavingsStrip({ bill }: { bill: CheckoutQuote['bill'] | undefined
       <Path d={WAVE} fill={CART_COLORS.saveBand} />
     </Svg>
     <View style={styles.band}>
+      <View pointerEvents="none" style={styles.watermark}><IconlyDiscountTag size={52} color={CART_COLORS.save} /></View>
       <IconlyDiscountTag size={20} color={CART_COLORS.save} />
-      <Text style={styles.text}>{translateUI('cart.savings.strip', { value1: amount }, 'You saved ₹{value1} on this order')}</Text>
+      <Text style={styles.text}>{translateUI('cart.savings.strip', { value1: amount }, 'Congrats! You saved ₹{value1} from this order')}</Text>
     </View>
   </View>;
 }
 
 const styles = StyleSheet.create({
-  band: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14, marginTop: -1,
+  band: { flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 14, marginTop: -1,
     backgroundColor: CART_COLORS.saveBand, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
-  text: { flexShrink: 1, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 21, color: CART_COLORS.title, textAlign: 'center' },
+  watermark: { position: 'absolute', right: -6, bottom: -10, opacity: 0.14 },
+  text: { flex: 1, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 21, color: CART_COLORS.title },
 });

@@ -3385,9 +3385,6 @@
   "ui.ffdcc94164716ea4": [
     "apps/customer/src/screens/home/festival/greeting/FestivalGreetingPanel.tsx"
   ],
-  "cart.order.heading": [
-    "apps/customer/src/screens/cart/CartScreen.tsx"
-  ],
   "cart.savings.strip": [
     "apps/customer/src/screens/cart/components/SavingsStrip.tsx"
   ],
@@ -3411,5 +3408,47 @@
   ],
   "cart.instructions.receiver": [
     "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.order.oneItem": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.order.items": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.coupon.viewOffers": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "cart.coupon.saved": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "cart.tip.title": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.tip.subtitle": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.tip.share": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.tip.custom": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.instructions.addNote": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.editNote": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.noBell": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.special": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.save": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.recommendations.more": [
+    "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
   ]
 }
