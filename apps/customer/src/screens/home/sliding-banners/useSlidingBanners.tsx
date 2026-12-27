@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { applyPageOrder, cardRowBlockId, readPageLayout } from '../../../../../../packages/home-content/pageLayout.js';
 import { readSlidingBanners } from '../../../../../../packages/home-content/slidingBanners.js';
 import { useAppConfig } from '../../../api/appConfig';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
@@ -13,12 +14,12 @@ export function useSlidingRows(screen: string) {
 }
 
 const toItem = (row: Parameters<typeof SlidingBannerRow>[0]['row']): HomeBrowseItem => ({
-  key: `sliding-banners-${row.id}`,
+  key: cardRowBlockId(row.id),
   getImageUrls: () => row.cards.map((card) => card.imageUrl || undefined),
   node: <SlidingBannerRow row={row} />,
 });
 
-/** A Home list with this screen's banner rows slotted in. */
+/** A Home list with this screen's card rows slotted in, in admin's block order. */
 export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): HomeBrowseItem[] {
   const saved = useSlidingRows(screen);
   const config = useAppConfig();
@@ -37,10 +38,12 @@ export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): 
       ...(untouched && fallback.cards.length > 1 ? [fallback] : []),
     ];
   }, [screen, noStory, storyFallback, untouched, fallback, saved]);
-  return useMemo(() => {
+  const placed = useMemo(() => {
     if (!rows.length) return items;
     // Admin's own cards under the header replace the built-in Meat or Grocery cards.
     const own = rows.some((row) => row.layout === 'tall' && row.placement === 'top');
     return placeBanners(own ? items.filter((item) => item.key !== 'meat-category-tiles' && item.key !== 'grocery-categories') : items, rows, toItem);
   }, [items, rows]);
+  const layout = useMemo(() => readPageLayout(config?.copy, screen), [config?.copy, screen]);
+  return useMemo(() => applyPageOrder(placed, layout), [placed, layout]);
 }

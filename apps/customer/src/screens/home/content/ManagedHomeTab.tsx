@@ -309,7 +309,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
           node: <PromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') setFreshMode(card.target as FreshProduceMode); }} /> }] : []),
         ...sections.intro.map(section => row(section)),
         { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} /> },
-        ...(selected.length ? selected.map(item => row(item.section, item)) : [{ key: 'fresh-empty', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
+        ...(selected.length ? selected.map(item => ({ ...row(item.section, item), block: 'fresh-produce-tabs' })) : [{ key: 'fresh-empty', block: 'fresh-produce-tabs', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
         ...sections.footer.map(section => row(section)),
         ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),
       ];
