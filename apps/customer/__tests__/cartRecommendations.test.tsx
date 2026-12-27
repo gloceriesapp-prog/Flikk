@@ -18,7 +18,7 @@ it('hides refresh when every available candidate is already displayed',async()=>
  expect(view.getByText('only:cart')).toBeTruthy();expect(view.queryByRole('button',{name:'Show other picks'})).toBeNull();
  await view.rerender(<ForgotToAddSection cartItemIds={['only']}/>);expect(view.getByText('only:cart')).toBeTruthy();
  await view.unmount();
- const reopened=await render(<ForgotToAddSection cartItemIds={['only']}/>);expect(reopened.queryByText('A few more good picks')).toBeNull();
+ const reopened=await render(<ForgotToAddSection cartItemIds={['only']}/>);expect(reopened.queryByText('Recommended for you')).toBeNull();
 });
 
 it('replaces sold-out and unconfirmed products with in-stock recommendations', async () => {
