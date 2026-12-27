@@ -92,7 +92,7 @@ export function CartDeliveryInstructionsCard({address,onChangeRecipient,onPendin
 const styles=StyleSheet.create({
  card:{...cartStyles.card,gap:12},title:cartStyles.title,
  rail:{marginHorizontal:-16},options:{paddingHorizontal:16,gap:9},
- option:{minWidth:96,minHeight:77,padding:11,gap:8,borderRadius:14,borderWidth:1,borderColor:CART_COLORS.line},
+ option:{minWidth:89,minHeight:77,padding:11,gap:8,borderRadius:14,borderWidth:1,borderColor:CART_COLORS.line},
  selected:{backgroundColor:actionColors.soft,borderColor:actionColors.fill},optionText:{fontFamily:APP_FONT.medium,fontSize:14,lineHeight:17,color:CART_COLORS.body},
  row:{flexDirection:'row',alignItems:'center',gap:12,minHeight:40},rowTitle:{flex:1,fontFamily:APP_FONT.medium,fontSize:14.5,lineHeight:20,color:CART_COLORS.body},
  request:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:CART_COLORS.muted,paddingLeft:32},
