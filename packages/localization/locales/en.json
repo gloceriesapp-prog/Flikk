@@ -1175,7 +1175,7 @@
   "cart.coupon.saved": "₹{value1} saved",
   "cart.tip.title": "Thank your delivery rider",
   "cart.tip.subtitle": "Support your rider by leaving a tip. Your small act of kindness could go a long way.",
-  "cart.tip.share": "100% of the tip amount goes to your delivery rider",
+  "cart.tip.share": "100% of your tip goes to the rider",
   "cart.tip.custom": "Custom",
   "cart.instructions.addNote": "Add a note for the delivery rider",
   "cart.instructions.editNote": "Edit your note for the delivery rider",

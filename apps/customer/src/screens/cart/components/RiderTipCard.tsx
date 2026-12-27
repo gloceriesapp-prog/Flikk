@@ -61,7 +61,7 @@ export function RiderTipCard(){
    </Pressable>
   </ScrollView>
   <View style={styles.share}><AppIcon icon={SecurityCheckIcon} size={20} color={CART_COLORS.save}/>
-   <Text style={styles.shareText}>{translateCopy('100% of the tip amount goes to your delivery rider')}</Text></View>
+   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.shareText}>{translateCopy('100% of your tip goes to the rider')}</Text></View>
   {!!customerId&&<CheckoutCheckbox checked={!!tip&&saved===tip} disabled={saving} label="Save this option for future orders" onPress={()=>void saveSuggestion()}/>}
   {!!saved&&<Pressable accessibilityRole="button" onPress={()=>setTip(tip===saved?0:saved)}><Text style={styles.hint}>{translateUI('cart.savedTip',{value1:saved},'Saved tip ₹{value1} · tap to apply or remove. Never added automatically.')}</Text></Pressable>}
   {!!error&&!editing&&<Text style={styles.error}>{translateCopy(error)}</Text>}
