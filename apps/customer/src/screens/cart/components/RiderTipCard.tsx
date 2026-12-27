@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { cartStyles } from '../cartStyles';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateCopy, translateUI } from '../../../features/language/translate';
 import { actionColors } from '../../../theme/tokens';
@@ -43,11 +45,12 @@ export function RiderTipCard(){
  }
  const custom=tip>0&&!OPTIONS.some(option=>option.amount===tip);
  return <View style={styles.card}>
-  <View style={styles.heading}>
+  <LinearGradient colors={['#FFF3E0', '#FFFAF2']} style={styles.heading}>
    <View style={styles.copy}><Text accessibilityRole="header" style={styles.title}>{translateCopy('A thank-you for your rider')}</Text>
     <Text style={styles.subtitle}>{translateCopy('Tips are optional. Your delivery partner receives 100% of the amount.')}</Text></View>
    <DeliveryPartnerArtwork/>
-  </View>
+  </LinearGradient>
+  <View style={styles.body}>
   <View style={styles.options}>
    {OPTIONS.map(({amount,emoji})=><Pressable key={amount} accessibilityRole="button" accessibilityState={{selected:tip===amount}}
     accessibilityLabel={translateUI('cart.tipAmount',{value1:amount},'Tip ₹{value1}')} onPress={()=>{setTip(tip===amount?0:amount);setError('');}}
@@ -61,12 +64,13 @@ export function RiderTipCard(){
   {!!saved&&<Pressable accessibilityRole="button" onPress={()=>setTip(tip===saved?0:saved)}><Text style={styles.hint}>{translateUI('cart.savedTip',{value1:saved},'Saved tip ₹{value1} · tap to apply or remove. Never added automatically.')}</Text></Pressable>}
   {!!error&&!editing&&<Text style={styles.error}>{translateCopy(error)}</Text>}
   <CheckoutTextEditor visible={editing} title="Enter tip amount (₹)" value={draft} onChange={setDraft} onClose={()=>{setEditing(false);setError('');}} onSave={applyCustom} numeric error={error}/>
+  </View>
  </View>;
 }
 const styles=StyleSheet.create({
- card:{backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#E3E4E9',borderRadius:24,padding:14,gap:9},heading:{flexDirection:'row',alignItems:'center',gap:8},copy:{flex:1},
- title:{fontFamily:APP_FONT.bold,fontSize:18,lineHeight:23,color:'#1B2027'},subtitle:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:18,color:'#70737A',marginTop:5},
- options:{flexDirection:'row',gap:7},option:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,minHeight:40,borderWidth:1,borderColor:'#DFE1E8',borderRadius:9,backgroundColor:'#FFFFFF'},
+ card:{...cartStyles.card,padding:0,overflow:'hidden'},heading:{flexDirection:'row',alignItems:'center',gap:8,padding:16},body:{padding:16,paddingTop:14,gap:10},copy:{flex:1},
+ title:cartStyles.title,subtitle:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:18,color:'#70737A',marginTop:5},
+ options:{flexDirection:'row',gap:7},option:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,minHeight:44,borderWidth:1,borderColor:'#ECEDF2',borderRadius:12,backgroundColor:'#FFFFFF'},
  emoji:{fontSize:17},amount:{fontFamily:APP_FONT.semibold,fontSize:13,color:'#50545E'},selected:{borderColor:actionColors.fill,backgroundColor:actionColors.soft},selectedText:{color:actionColors.fill},
  hint:{fontFamily:APP_FONT.regular,fontSize:11,lineHeight:16,color:'#70737A'},error:{fontSize:12,color:'#B42318'},
 });

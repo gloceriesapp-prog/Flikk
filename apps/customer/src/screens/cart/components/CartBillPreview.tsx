@@ -16,7 +16,7 @@ export function CartBillPreview({ quote, items, settings, tip, refreshing, onRet
   const bill = quote?.bill ?? estimateCartBill(items, settings, tip);
   return <View className="gap-2">
     {bill ? <BillDetailsCard welcomeHint={welcomeHint?.(bill.itemTotal)} quote={{ bill, welcome: quote?.welcome }} onEditTip={onEditTip} itemCount={items.reduce((sum, item) => sum + item.quantity, 0)} /> : (
-      <View className="gap-3 rounded-3xl bg-white px-5 py-5">
+      <View className="gap-3 rounded-2xl bg-white px-4 py-4">
         <Text className="text-[18px] leading-6 font-bold text-[#1B2027]">{translateUI("cart.bill.heading", undefined, "Order breakdown")}</Text>
         <View className="flex-row justify-between"><Text className="text-[15px] text-[#737579]">{translateUI("cart.bill.subtotal", undefined, "Item subtotal")}</Text>{subtotal == null ? <Text className="text-[13px] text-[#737579]">{translateUI("ui.4237b3b44dd9a860", undefined, "To be confirmed")}</Text> : <RupeePrice amount={subtotal} size={14} color="#505257" />}</View>
         {['Delivery fee', 'Handling fee'].map(label => <View key={label} className="flex-row justify-between"><Text className="text-[15px] text-[#737579]">{label}</Text><Text className="text-[13px] text-[#737579]">{translateUI("ui.4237b3b44dd9a860", undefined, "To be confirmed")}</Text></View>)}

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { CheckoutHeader, type CheckoutHeaderProps } from '../src/screens/cart/components/CheckoutHeader';
 import { reopeningTime } from '../src/screens/cart/CartScreen';
 
-const base = { hasItems: true, window: { min: 10, max: 15 }, onBack: jest.fn(), onWishlist: jest.fn() } as unknown as CheckoutHeaderProps;
+const base = { hasItems: true, onBack: jest.fn(), onWishlist: jest.fn() } as unknown as CheckoutHeaderProps;
 
 it('reads the reopening time only from the server message', () => {
   expect(reopeningTime('Ordering is closed. We reopen at 7:00 AM IST.')).toBe('Opens at 7:00 AM');
@@ -10,8 +10,8 @@ it('reads the reopening time only from the server message', () => {
   expect(reopeningTime(undefined)).toBeUndefined();
 });
 
-it('shows the mechanical closed board at the delivery-clock size while closed', async () => {
-  await render(<CheckoutHeader {...base} statusLabel="Store closed" closed={{ reopensAt: 'Opens at 7:00 AM' }} />);
+it('shows the mechanical closed board under the title while closed', async () => {
+  await render(<CheckoutHeader {...base} closed={{ reopensAt: 'Opens at 7:00 AM' }} />);
   expect(screen.getByLabelText("Sorry, we're closed")).toBeTruthy();
   expect(screen.queryByText('Opens at 7:00 AM')).toBeNull();
   expect(screen.getByTestId('store-closed-board')).toHaveStyle({ width: 74, height: 150 * 74 / 182 });
@@ -20,7 +20,7 @@ it('shows the mechanical closed board at the delivery-clock size while closed', 
 });
 
 it('shows no reopening time when none is known', async () => {
-  await render(<CheckoutHeader {...base} statusLabel="Store closed" closed={{}} />);
+  await render(<CheckoutHeader {...base} closed={{}} />);
   expect(screen.getByLabelText("Sorry, we're closed")).toBeTruthy();
   expect(screen.queryByText(/Opens at/)).toBeNull();
 });

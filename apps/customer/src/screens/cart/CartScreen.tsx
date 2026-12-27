@@ -7,6 +7,8 @@ import { locationFromAddress } from '../../features/delivery-address/mapAddress'
 import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
 import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
 import { useCopy } from '../../api/appConfig';
+import { CART_COLORS, cartStyles } from './cartStyles';
+import { etaRange } from './etaRange';
 import { useFeatureFlags } from '../../api/featureFlags';
 // Reached from CartBar's "View cart" tap (see components/CartBar/CartBar.tsx)
 // or the bottom nav. Payment selection and order placement live in the
@@ -268,13 +270,17 @@ export function CartScreen({ navigation, route }: Props) {
 
   const orderingHoursClosed = useIsOutsideOperatingHours();
   const reopenLabel = useReopenLabel();
+  // Delivery time, or why there is none, shown under "Your order".
+  const eta = etaRange(deliveryWindow);
+  const deliveryLine = preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
+    : storeClosed ? translateUI('cart.delivery.storeClosed', undefined, 'Store closed')
+    : orderingClosedIssue ? translateUI('cart.delivery.orderingUnavailable', undefined, 'Ordering unavailable')
+    : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time")
+    : eta ? translateUI('cart.delivery.estimate', { value1: eta }, 'Delivery in {value1} mins')
+    : translateUI('cart.delivery.unconfirmed', undefined, 'Delivery time will be confirmed');
   const header: CheckoutHeaderProps = {
-    hasItems: items.length > 0, window: deliveryWindow, quote,
-    statusLabel: preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
-      : storeClosed ? 'Store closed' : orderingClosedIssue ? 'Ordering unavailable'
-      : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : undefined,
-    // Closed right now: the sign replaces the clock or the calendar line, even
-    // when the cart is booked for later (the slot stays in the chooser below).
+    hasItems: items.length > 0, quote,
+    // Closed right now: the sign shows even when the cart is booked for later (the slot stays in the chooser below).
     // Only the server's own reopening time is shown; a closed shop sends none.
     // A booked cart is checked as scheduled, so availability no longer says
     // "closed": the live ordering hours (delivery settings) cover that case.
@@ -286,7 +292,7 @@ export function CartScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View className="flex-1 bg-[#F2F2F7]">
+    <View className="flex-1" style={{ backgroundColor: CART_COLORS.page }}>
       {/* App.tsx sets a global dark-icon StatusBar, but a screen further
           back in the stack (e.g. HomeScreen) can leave it set to "light" —
           expo-status-bar's style is a single global native call, not scoped
@@ -313,15 +319,16 @@ export function CartScreen({ navigation, route }: Props) {
             {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
 
             {(storeClosed || orderingClosedIssue) && !closedButSchedulable && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
-            <CartRecipientCard address={selectedAddress} disabled={!addressSettled || deliveryInstructionsPending} onChange={changeOrderRecipient} />
-            <View className="rounded-3xl border border-[#E3E4E9] bg-white px-3 py-3">
+            {!selectedAddress && <CartRecipientCard address={selectedAddress} disabled={!addressSettled || deliveryInstructionsPending} onChange={changeOrderRecipient} />}
+            <View style={cartStyles.card}>
               <View className="flex-row items-center justify-between gap-3">
-                <Text accessibilityRole="header" className="flex-1 text-[18px] leading-6 font-bold text-[#1B2027]">{translateUI('cart.basket.heading', undefined, 'Your basket')}</Text>
+                <Text accessibilityRole="header" className="flex-1" style={cartStyles.title}>{translateUI('cart.order.heading', undefined, 'Your order')}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={translateUI('cart.basket.clear', undefined, 'Empty basket')}
                   onPress={clearCart} hitSlop={8} className="min-h-7 justify-center">
-                  <Text className="text-[14px] font-semibold text-[#1B2027]" style={{textDecorationLine:'underline',textDecorationStyle:'dashed'}}>{translateUI('cart.basket.clear', undefined, 'Empty basket')}</Text>
+                  <Text style={cartStyles.link}>{translateUI('cart.basket.clear', undefined, 'Empty basket')}</Text>
                 </Pressable>
               </View>
+              <Text className="mt-0.5 text-[13.5px] font-medium" style={{ color: CART_COLORS.muted }} testID="cart-delivery-line">{deliveryLine}</Text>
               {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category && <Text className="text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
                 {deliveryWindow.category === 'Meat' && deliveryWindow.min > estimatedMinutes
                   ? translateUI('cart.delivery.meatReason', { value1: formatWindow(deliveryWindow), value2: estimatedMinutes }, '{value1} instead of {value2} mins: your meat or fish is cut after you order.')
@@ -352,7 +359,7 @@ export function CartScreen({ navigation, route }: Props) {
                       <CartItemRow item={item} availability={(line => line && !(closedButSchedulable && line.status === 'STORE_CLOSED') ? line : undefined)(
                         // A closed shop is fine for a cart booked for tomorrow.
                         availabilityLineFor(item, availabilityQuery.data?.lines))} />
-                      {index < group.items.length - 1 && <View className="h-px bg-white" />}
+                      {index < group.items.length - 1 && <View className="h-px" style={{ backgroundColor: CART_COLORS.line }} />}
                     </View>
                   ))}
 
