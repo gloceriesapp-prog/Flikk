@@ -11,9 +11,9 @@ import {
 } from '../src/screens/cart/payment/addressDistanceGuard';
 import {
   MAX_RECENT_SEARCHES,
-  POPULAR_LOCAL_SEARCHES,
   SearchChips,
   mergeRecentSearches,
+  withRecentImage,
 } from '../src/screens/search/components/SearchChips';
 import {
   HOME_SECTIONS_CACHE_KEY,
@@ -187,37 +187,43 @@ describe('addressDistanceGuard', () => {
 });
 
 describe('SearchChips', () => {
-  it('merges, deduplicates case-insensitively, ignores short queries, and caps at 6', () => {
-    expect(mergeRecentSearches(['Milk', 'Eggs'], 'a')).toEqual(['Milk', 'Eggs']);
-    expect(mergeRecentSearches(['Milk', 'Eggs'], 'milk')).toEqual(['milk', 'Eggs']);
-    const capped = mergeRecentSearches(['One', 'Two', 'Three', 'Four', 'Five', 'Six'], 'Seven');
+  const terms = (entries: readonly { term: string }[]) => entries.map((entry) => entry.term);
+
+  it('keeps the newest first, deduplicates, ignores short queries, caps at 6 and keeps pictures', () => {
+    const saved = [{ term: 'Milk' }, { term: 'Eggs', image: 'https://x/eggs.webp' }];
+    expect(mergeRecentSearches(saved, 'a')).toEqual(saved);
+    expect(mergeRecentSearches(saved, 'eggs')).toEqual([{ term: 'eggs', image: 'https://x/eggs.webp' }, { term: 'Milk' }]);
+    const capped = mergeRecentSearches(['One', 'Two', 'Three', 'Four', 'Five', 'Six'].map((term) => ({ term })), 'Seven');
     expect(capped).toHaveLength(MAX_RECENT_SEARCHES);
-    expect(capped[0]).toBe('Seven');
-    expect(capped).not.toContain('Six');
+    expect(terms(capped)[0]).toBe('Seven');
+    expect(terms(capped)).not.toContain('Six');
   });
 
-  it('renders popular local chips and recent searches and handles taps/clear', async () => {
+  it('adds a picture without reordering', () => {
+    const saved = [{ term: 'Atta' }, { term: 'Curd' }];
+    expect(withRecentImage(saved, 'curd', 'https://x/curd.webp')).toEqual([{ term: 'Atta' }, { term: 'Curd', image: 'https://x/curd.webp' }]);
+    expect(withRecentImage(saved, 'rice', 'https://x/rice.webp')).toBe(saved);
+  });
+
+  it('shows two rows of recent searches and handles taps and clear', async () => {
     const onPickTerm = jest.fn();
     const onClearRecent = jest.fn();
     const view = await render(
-      <SearchChips
-        recentSearches={['Curd', 'Atta']}
-        onPickTerm={onPickTerm}
-        onClearRecent={onClearRecent}
-      />,
+      <SearchChips recentSearches={[{ term: 'Curd' }, { term: 'Atta' }]} onPickTerm={onPickTerm} onClearRecent={onClearRecent} />,
     );
 
-    for (const term of POPULAR_LOCAL_SEARCHES) {
-      expect(view.getByTestId(`popular-chip-${term}`)).toBeTruthy();
-    }
-    await fireEvent.press(view.getByTestId('popular-chip-Mallige'));
-    expect(onPickTerm).toHaveBeenCalledWith('Mallige');
-
+    expect(view.queryByText('Popular nearby')).toBeNull();
+    expect(view.getByTestId('recent-rows')).toHaveStyle({ maxHeight: 96, overflow: 'hidden' });
     await fireEvent.press(view.getByTestId('recent-chip-Curd'));
     expect(onPickTerm).toHaveBeenCalledWith('Curd');
 
     await fireEvent.press(view.getByLabelText('Clear recent searches'));
     expect(onClearRecent).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows nothing before the first search', async () => {
+    const view = await render(<SearchChips recentSearches={[]} onPickTerm={jest.fn()} onClearRecent={jest.fn()} />);
+    expect(view.queryByTestId('search-chips')).toBeNull();
   });
 });
 
