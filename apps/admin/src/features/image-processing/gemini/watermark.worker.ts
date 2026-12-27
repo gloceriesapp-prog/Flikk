@@ -19,7 +19,7 @@ scope.onmessage = async ({ data }) => {
     if (!cleaned) return scope.postMessage({ ok: true, status: 'unchanged' });
     context.putImageData(new ImageData(new Uint8ClampedArray(cleaned.data), cleaned.width, cleaned.height), 0, 0);
     const blob = await canvas.convertToBlob({ type: 'image/png' });
-    scope.postMessage({ ok: true, status: 'removed', blob, repaired: 'repaired' in cleaned && cleaned.repaired === true });
+    scope.postMessage({ ok: true, status: 'removed', blob });
   } catch (error) {
     scope.postMessage({ ok: false, error: error instanceof Error ? error.message : 'Gemini cleanup failed. No image was uploaded.' });
   } finally {

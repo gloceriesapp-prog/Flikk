@@ -27,20 +27,19 @@ export function useProductPhotoCrop(removeWatermark = false) {
       if (removeWatermark) {
         setProcessingNotice('Checking Gemini watermark before cropping…');
         const { removeGeminiWatermark } = await import('@/features/image-processing/gemini/removeWatermark');
-        let removed = 0, repaired = 0;
+        let removed = 0;
         prepared = [];
         // Bounded: one worker/image at a time, so large batches do not exhaust memory.
         for (const file of selected) {
           operation.signal.throwIfAborted();
           const result = await removeGeminiWatermark(file, operation.signal);
           if (result.status === 'removed') removed++;
-          if (result.repaired) repaired++;
           prepared.push(result.file);
         }
         operation.signal.throwIfAborted();
         if (requireCleanup && !removed) throw new Error('No supported Gemini logo was detected. The saved photo has not been changed. Try the original image download.');
         const unchanged = selected.length - removed;
-        setProcessingNotice(`Gemini cleanup: ${removed} removed${unchanged ? `; ${unchanged} unchanged (no supported watermark detected)` : ''}.${repaired ? ' Inset logo repaired with nearby background. Inspect the preview before confirming.' : ''}`);
+        setProcessingNotice(`Gemini cleanup: ${removed} removed${unchanged ? `; ${unchanged} unchanged (no supported watermark detected)` : ''}. Check the preview before confirming.`);
       }
       operation.signal.throwIfAborted();
       return await new Promise<File[] | null>(resolve => { pending.current = resolve; setOptions(cropOptions); setFiles(prepared); });

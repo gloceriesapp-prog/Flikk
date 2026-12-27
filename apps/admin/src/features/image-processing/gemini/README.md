@@ -1,16 +1,17 @@
 # Gemini watermark cleanup
 
-Optional client-side preprocessing for new product, gallery and flavour uploads.
-Choose **Remove Gemini watermark** in the product image-style panel before selecting files. In Edit Product, **Clean current photo** downloads the saved main photo through an authenticated, bounded, public-product-host-only route. Review the crop, then save the product to publish the replacement. Checking the option alone never changes saved photos.
+Removes the visible four-point Gemini star from a product photo, in the browser, before crop and upload. Tick **Remove Gemini watermark** before choosing photos, or use **Clean current photo** in Edit Product (main photo only). Nothing is uploaded until the crop dialog is confirmed. Invisible provenance marks are not touched.
 
-The pinned `@pilio/gemini-watermark-remover` 1.0.47 ImageData SDK runs only in a lazily loaded Web Worker. No extension, external processing service or runtime model download is used. Only Gemini's supported visible logo is targeted; this does not remove invisible provenance marks.
+## How `starLogo.ts` works
+1. Searches the bottom-right 30% (of the short side) for a star with curved-in sides, radius 2% to 5% of the short side, about the same distance from the right and bottom edges (8% slack for cropped copies).
+2. Needs at least 80% of the outline to be brighter inside than outside, and a score (that share and the brightness match, averaged) of 0.75 or more.
+3. Nudges position, size, curve and softness to the best match, solves the overlay strength (0.15 to 0.6; the standard logo is 0.5), and skips it if parts of the outline are not brightened (a glow or glint).
+4. Reverses the overlay, `(pixel - a*255) / (1 - a)`, and inpaints only the thin outline. Every pixel outside the star's box stays identical.
 
-Flow: original selected file → conservative detection/removal → lossless PNG if changed → crop confirmation → existing upload/optimization → existing None, Standard or Premium background flow. No detection preserves the exact original file. Failures block the batch before upload; partial earlier uploads are not introduced by cleanup. One worker at a time, 20MB / 20MP bounds, 30-second timeout, termination on completion/cancel/unmount.
+No star found: the original file is used unchanged. Bounds: 20 MB, 20 megapixels, 30 seconds, one image at a time in a Web Worker.
 
-Scaled/inset exports can evade the SDK's corner anchors. If the SDK misses or reports a visible residual, a bounded coarse-to-fine template search checks only the lower-right region. A strong match (>= .87 normalized correlation) may use adjacent texture with a feathered, colour-compensated boundary to repair the small logo patch. This is **background reconstruction, not lossless recovery**; the form explicitly reports it and requires preview confirmation. The same template must fall below .35 after repair, otherwise it fails. The central product and every pixel outside that small patch remain untouched. The real `test gemini` upload is covered by a regression fixture.
+Known limits: only the white star; very faint tip marks can remain on busy textures; a logo far from the corner or outside those sizes is skipped, as is one on a near-white background (where it is barely visible). A photo already cut out or re-framed by the image worker may no longer match, so clean the original download.
 
-Matching subtracts smooth illumination (linear and quadratic grid moments) so faint logos over light marble or curved plate shadows are recognized without lowering the confidence threshold. Adjacent texture is Poisson blended using a bounded harmonic boundary solve, preventing rectangular lighting seams. Both the real Ajmir Cake photo and the earlier inset photo are regression fixtures, alongside unmarked lighting, circle and texture negatives.
+Tests: `backend/src/lib/geminiWatermarkPixels.test.ts`.
 
-Cleanup results appear **inside** the crop dialog. For **Clean current photo**, a no-detection result stops before upload and leaves the saved photo unchanged; it never silently reuploads the same file as a successful cleanup. New uploads may explicitly retain undetected originals, with the unchanged count visible in the review dialog.
-
-The checkbox is transient and defaults off. It does not alter image-style persistence or require a database migration. The SDK licence is available at `/licenses/gemini-watermark-remover.txt`.
+`locatedLogo.ts` is no longer part of the upload flow; only `scripts/parivar/prepare-images.mjs` uses its reviewed-region repair.

@@ -32,7 +32,7 @@ export function removeGeminiWatermark(file: File, signal?: AbortSignal): Promise
       if (!(data.blob instanceof Blob) || data.blob.type !== 'image/png' || data.blob.size === 0) {
         return finish(undefined, new Error('Gemini cleanup returned an invalid image. No image was uploaded.'));
       }
-      finish({ file: new File([data.blob], `${file.name.replace(/\.[^.]+$/, '')}-cleaned.png`, { type: 'image/png' }), status: 'removed', ...(data.repaired ? { repaired: true } : {}) });
+      finish({ file: new File([data.blob], `${file.name.replace(/\.[^.]+$/, '')}-cleaned.png`, { type: 'image/png' }), status: 'removed' });
     };
     if (signal?.aborted) abort();
     else {
