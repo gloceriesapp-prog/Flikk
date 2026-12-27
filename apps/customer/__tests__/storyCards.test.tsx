@@ -24,3 +24,9 @@ it('leaves an ordinary tall row as it was', async () => {
   expect(view.queryByTestId('card-frame')).toBeNull();
   expect(view.getByTestId('card-row-scrollbar', { includeHiddenElements: true })).toBeTruthy();
 });
+
+it('draws the spotlight look with the spotlight cards', async () => {
+  const view = await render(<TallCardRow row={{ ...row, look: 'spotlight', cards: [card, card] }} />);
+  expect(view.getByTestId('spotlight-card-story-cards-0')).toBeTruthy();
+  expect(view.queryByTestId('tall-card')).toBeNull();
+});

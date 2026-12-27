@@ -28,7 +28,7 @@ export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): 
   // Any saved row, even a switched-off one, means admin is in charge. Tall
   // cards on a category tab say nothing about Home, so they don't count.
   // Framed cards are separate: saving them leaves the sliding row alone.
-  const untouched = useMemo(() => !readSlidingBanners(config?.copy).some((row) => !row.frame && (row.layout !== 'tall' || row.screen === 'all')), [config?.copy]);
+  const untouched = useMemo(() => !readSlidingBanners(config?.copy).some((row) => !row.frame && !row.look && (row.layout !== 'tall' || row.screen === 'all')), [config?.copy]);
   const noStory = useMemo(() => !readSlidingBanners(config?.copy).some((row) => row.frame && row.screen === 'all'), [config?.copy]);
   const rows = useMemo(() => {
     if (screen !== 'all') return saved;
@@ -41,7 +41,7 @@ export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): 
   const placed = useMemo(() => {
     if (!rows.length) return items;
     // Admin's own cards under the header replace the built-in Meat or Grocery cards.
-    const own = rows.some((row) => row.layout === 'tall' && row.placement === 'top');
+    const own = rows.some((row) => row.layout === 'tall' && !row.look && row.placement === 'top');
     return placeBanners(own ? items.filter((item) => item.key !== 'meat-category-tiles' && item.key !== 'grocery-categories') : items, rows, toItem);
   }, [items, rows]);
   const layout = useMemo(() => readPageLayout(config?.copy, screen), [config?.copy, screen]);

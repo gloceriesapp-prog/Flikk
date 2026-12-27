@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { FRAME_FROM, FRAME_TO, type SlidingCard, type SlidingRow } from '../../../../../../packages/home-content/slidingBanners.js';
 import { useLanguageRender } from '../../../features/language/translate';
+import { CategoryCard } from '../category-cards/CategoryCard';
+import { categoryCardSize } from '../category-cards/categoryCardLayout';
 import { useOpenTarget } from '../category-cards/useOpenTarget';
 import { TallCard, framedCardSize, tallCardSize } from './TallCard';
 
@@ -39,6 +41,19 @@ export function TallCardRow({ row }: { row: SlidingRow }) {
     const target = { targetType: card.targetType, targetId: card.targetId, targetParentId: card.targetParentId, label: card.title };
     if (canOpen(target)) open(target);
   };
+
+  if (row.look === 'spotlight') {
+    const spot = categoryCardSize(screen);
+    return <View testID={`card-row-${row.id}`} style={styles.root}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spot.inset, gap: spot.gap }}>
+        {row.cards.map((card, index) => <CategoryCard key={index} onPress={() => press(card)} item={{
+          id: `${row.id}-${index}`, name: card.title, imageUrl: card.imageUrl || card.bgImageUrl || '', bgFrom: card.bgFrom, bgTo: card.bgTo,
+          imageFit: card.imageUrl ? 'contain' : 'cover', showOverlay: Boolean(card.title),
+          textTheme: 'light', targetType: card.targetType === 'meat_group' ? 'search' : card.targetType, targetId: card.targetId, targetParentId: card.targetParentId, targetLabel: card.title,
+        }} />)}
+      </ScrollView>
+    </View>;
+  }
 
   return <CardScroller testID={`card-row-${row.id}`} count={row.cards.length} framed={framed}>
     {row.cards.map((card, index) => <TallCard key={index} card={card} width={width} height={height} frame={frame} onPress={() => press(card)} />)}

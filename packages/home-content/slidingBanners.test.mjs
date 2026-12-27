@@ -60,3 +60,14 @@ test('a framed tall row keeps its two border colours; other rows never get a fra
   assert.equal(rows[1].frame, undefined);
   assert.equal(readSlidingBanners(copy).find((row) => row.id === 'story-cards').frameFrom, '#112233');
 });
+
+test('a tall row can take the spotlight look, which never has a frame', () => {
+  const card = { title: 'Fruits', targetType: 'search' };
+  const { rows } = writeSlidingBannersToCopy({}, [
+    { id: 'a', layout: 'tall', enabled: true, look: 'spotlight', frame: true, cards: [card] },
+    { id: 'b', enabled: true, look: 'spotlight', cards: [card] },
+  ]);
+  assert.equal(rows[0].look, 'spotlight');
+  assert.equal(rows[0].frame, undefined);
+  assert.equal(rows[1].look, undefined);
+});

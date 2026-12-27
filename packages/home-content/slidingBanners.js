@@ -12,8 +12,8 @@ export const TALL_PREFIX = 'home.cardRows.';
 export const SLIDING_ALL_SCREEN = 'all';
 export const SLIDING_MAX_ROWS = 8;
 export const SLIDING_MAX_CARDS = 8;
-// Tall card rows have their own limits: one row for each quick category.
-export const TALL_MAX_ROWS = 20;
+// Tall card rows have their own limits; a page can hold several.
+export const TALL_MAX_ROWS = 40;
 export const TALL_MAX_CARDS = 12;
 // The Meat tab's own pages, which only cards can open.
 export const MEAT_PAGES = Object.freeze([
@@ -82,6 +82,9 @@ function slideSeconds(value) {
   return Number.isFinite(n) && n > 0 ? Math.min(10, Math.max(2, n)) : SLIDING_DEFAULT_SECONDS;
 }
 
+// A tall row draws as upright cards, or in the spotlight card design.
+export const SPOTLIGHT_LOOK = 'spotlight';
+
 function cleanRow(input, index) {
   const max = input?.layout === 'tall' ? TALL_MAX_CARDS : SLIDING_MAX_CARDS;
   const cards = Array.isArray(input?.cards) ? input.cards.slice(0, max).map(cleanCard) : [];
@@ -93,7 +96,8 @@ function cleanRow(input, index) {
     screen: safeId(input?.screen, SLIDING_ALL_SCREEN),
     placement: safeId(input?.placement, 'top'),
     seconds: slideSeconds(input?.seconds),
-    ...(input?.layout === 'tall' && input?.frame === true
+    ...(input?.layout === 'tall' && input?.look === SPOTLIGHT_LOOK ? { look: SPOTLIGHT_LOOK } : {}),
+    ...(input?.layout === 'tall' && input?.frame === true && input?.look !== SPOTLIGHT_LOOK
       ? { frame: true, frameFrom: colour(input?.frameFrom, FRAME_FROM), frameTo: colour(input?.frameTo, FRAME_TO) } : {}),
     cards: cards.filter((card) => card.title || card.imageUrl || card.bgImageUrl),
   };
@@ -122,7 +126,7 @@ export function writeSlidingBannersToCopy(baseCopy, input) {
   if (!Array.isArray(input)) throw new Error('Invalid rows.');
   const tall = input.filter((row) => row?.layout === 'tall').length;
   if (input.length - tall > SLIDING_MAX_ROWS) throw new Error(`Use up to ${SLIDING_MAX_ROWS} rows.`);
-  if (tall > TALL_MAX_ROWS) throw new Error(`Use card rows on up to ${TALL_MAX_ROWS} categories.`);
+  if (tall > TALL_MAX_ROWS) throw new Error(`Use up to ${TALL_MAX_ROWS} card rows.`);
   const rows = input.map((raw, index) => cleanRow({ ...raw, order: index }, index));
   rows.forEach((row, index) => {
     const raw = Array.isArray(input[index]?.cards) ? input[index].cards : [];
