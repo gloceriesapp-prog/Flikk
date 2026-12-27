@@ -2,7 +2,7 @@ import { cleanGeminiPixels } from './cleanPixels';
 import { GEMINI_MAX_PIXELS, type GeminiWorkerReply } from './types';
 
 const scope = self as unknown as {
-  onmessage: ((event: MessageEvent<{ file: File }>) => void) | null;
+  onmessage: ((event: MessageEvent<{ file: File; wide?: boolean }>) => void) | null;
   postMessage: (reply: GeminiWorkerReply) => void;
 };
 scope.onmessage = async ({ data }) => {
@@ -15,7 +15,7 @@ scope.onmessage = async ({ data }) => {
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('This browser cannot prepare images. Try a recent Chrome browser.');
     context.drawImage(bitmap, 0, 0);
-    const cleaned = await cleanGeminiPixels(context.getImageData(0, 0, bitmap.width, bitmap.height));
+    const cleaned = await cleanGeminiPixels(context.getImageData(0, 0, bitmap.width, bitmap.height), data.wide);
     if (!cleaned) return scope.postMessage({ ok: true, status: 'unchanged' });
     context.putImageData(new ImageData(new Uint8ClampedArray(cleaned.data), cleaned.width, cleaned.height), 0, 0);
     const blob = await canvas.convertToBlob({ type: 'image/png' });

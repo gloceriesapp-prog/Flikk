@@ -32,7 +32,7 @@ export function useProductPhotoCrop(removeWatermark = false) {
         // Bounded: one worker/image at a time, so large batches do not exhaust memory.
         for (const file of selected) {
           operation.signal.throwIfAborted();
-          const result = await removeGeminiWatermark(file, operation.signal);
+          const result = await removeGeminiWatermark(file, operation.signal, requireCleanup);
           if (result.status === 'removed') removed++;
           prepared.push(result.file);
         }

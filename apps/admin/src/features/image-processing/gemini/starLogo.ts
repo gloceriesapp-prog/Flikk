@@ -11,28 +11,37 @@ type Luma = { width: number; height: number; data: Float32Array };
 // so each image's own value is estimated and then fitted.
 const OPACITY = 0.5, MIN_OPACITY = 0.15, MAX_OPACITY = 0.6;
 const SHAPE = 0.73;
-const CORNER = 0.3; // of the short side
-const MIN_RADIUS = 0.02, MAX_RADIUS = 0.05;
-// "About the same distance" from both edges. Re-saved and cropped copies drift by ~6%.
-const MARGIN_SKEW = 0.08;
+// All as shares of the short side. A new download has the logo in the corner,
+// about the same distance from both edges (cropped copies drift by ~6%). A saved
+// photo may have been cut out and re-centred, which moves the logo inward.
+// Away from the corner a lookalike is likelier, so the wide search also demands
+// the logo's own strength (0.5), steady around the outline.
+const CORNER_SEARCH = { area: 0.3, skew: 0.08, minRadius: 0.02, maxRadius: 0.05, strict: false };
+const WIDE_SEARCH = { area: 0.6, skew: 1, minRadius: 0.015, maxRadius: 0.07, strict: true };
+type Search = typeof CORNER_SEARCH;
 const MIN_EDGE_SHARE = 0.8;
 const MIN_SCORE = 0.75;
 const MIN_EVEN_STRENGTH = 0.08;
 
-function lumaPreview(image: Pixels, scale: number): Luma {
+/** Brightness as seen on screen: transparent parts of a cut-out read as white. */
+function brightness(data: Uint8ClampedArray, i: number) {
+  const opaque = data[i + 3]! / 255;
+  return (data[i]! * 0.2126 + data[i + 1]! * 0.7152 + data[i + 2]! * 0.0722) * opaque + 255 * (1 - opaque);
+}
+
+function lumaPreview(image: Pixels, scale: number, area: number): Luma {
   const width = Math.round(image.width * scale), height = Math.round(image.height * scale);
   const data = new Float32Array(width * height);
   const step = Math.max(1, Math.floor(1 / scale));
   // Only the searched corner is needed (plus room for the outline around it).
-  const reach = Math.min(width, height) * (CORNER + 0.1);
+  const reach = Math.min(width, height) * (area + 0.12);
   for (let y = Math.max(0, Math.floor(height - reach)); y < height; y++) {
     for (let x = Math.max(0, Math.floor(width - reach)); x < width; x++) {
       const left = Math.min(image.width - step, Math.floor(x / scale));
       const top = Math.min(image.height - step, Math.floor(y / scale));
       let sum = 0;
       for (let dy = 0; dy < step; dy++) for (let dx = 0; dx < step; dx++) {
-        const i = ((top + dy) * image.width + left + dx) * 4;
-        sum += image.data[i]! * 0.2126 + image.data[i + 1]! * 0.7152 + image.data[i + 2]! * 0.0722;
+        sum += brightness(image.data, ((top + dy) * image.width + left + dx) * 4);
       }
       data[y * width + x] = sum / (step * step);
     }
@@ -96,41 +105,6 @@ function starAlpha(dx: number, dy: number, r: number, p: number, soft: number, o
 
 const median = (sorted: number[]) => sorted[sorted.length >> 1];
 
-function findStar(image: Pixels): Star | null {
-  const short = Math.min(image.width, image.height);
-  const scale = Math.min(1, 800 / short);
-  const luma = lumaPreview(image, scale);
-  const small = Math.min(luma.width, luma.height), corner = small * CORNER, skew = small * MARGIN_SKEW;
-  let best: Star | null = null;
-  const lowest = Math.max(6, Math.floor(small * MIN_RADIUS)), highest = Math.ceil(small * MAX_RADIUS);
-  for (let r = lowest; r <= highest; r += Math.max(1, Math.round(r * 0.06))) {
-    const half = Math.ceil(r * 1.35), side = half * 2 + 1;
-    const mask = new Float32Array(side * side);
-    for (let row = 0; row < side; row++) for (let col = 0; col < side; col++) {
-      mask[row * side + col] = starAlpha(col - half, row - half, r, SHAPE, 1.5);
-    }
-    const pairs = outlinePairs(r, SHAPE);
-    const offsets = Int32Array.from({ length: pairs.length / 2 }, (_, i) => pairs[i * 2 + 1]! * luma.width + pairs[i * 2]!);
-    const count = offsets.length / 2, allowedMisses = Math.floor(count * (1 - MIN_EDGE_SHARE));
-    for (let cy = Math.floor(luma.height - corner); cy < luma.height - half; cy += 2) {
-      for (let cx = Math.floor(luma.width - corner); cx < luma.width - half; cx += 2) {
-        if (Math.abs((luma.width - cx) - (luma.height - cy)) > skew) continue;
-        const centre = cy * luma.width + cx;
-        let misses = 0;
-        for (let i = 0; i < offsets.length && misses <= allowedMisses; i += 2) {
-          if (luma.data[centre + offsets[i]!]! - luma.data[centre + offsets[i + 1]!]! < 1.5) misses++;
-        }
-        if (misses > allowedMisses) continue;
-        const score = (1 - misses / count + shapeMatch(luma, mask, half, cx, cy)) / 2;
-        if (score >= MIN_SCORE && score > (best?.score ?? 0)) {
-          best = { cx: cx / scale, cy: cy / scale, r: r / scale, p: SHAPE, soft: 1.5, opacity: clampOpacity(median(strengths(luma, centre, offsets))), score };
-        }
-      }
-    }
-  }
-  return best;
-}
-
 /** Overlay strength implied by each inside/outside pair, sorted: in = out + a * (255 - out). */
 function strengths(luma: Luma, centre: number, offsets: Int32Array) {
   const values: number[] = [];
@@ -143,15 +117,66 @@ function strengths(luma: Luma, centre: number, offsets: Int32Array) {
 
 const clampOpacity = (value = OPACITY) => Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, value));
 
+/** Around 0.5 everywhere. `slack` allows for the rough position before fitting. */
+function isLogoStrength(sorted: number[], slack: number) {
+  const at = (share: number) => sorted[Math.floor(sorted.length * share)] ?? 0;
+  return at(0.25) >= 0.3 - slack && at(0.5) >= 0.4 - slack && at(0.5) <= 0.6 + slack && at(0.75) <= 0.65 + slack;
+}
+
+function findStar(image: Pixels, search: Search): Star | null {
+  const short = Math.min(image.width, image.height);
+  const scale = Math.min(1, 800 / short);
+  const luma = lumaPreview(image, scale, search.area);
+  const small = Math.min(luma.width, luma.height), area = small * search.area, skew = small * search.skew;
+  let best: Star | null = null;
+  const lowest = Math.max(6, Math.floor(small * search.minRadius)), highest = Math.ceil(small * search.maxRadius);
+  for (let r = lowest; r <= highest; r += Math.max(1, Math.round(r * 0.06))) {
+    const half = Math.ceil(r * 1.35), side = half * 2 + 1;
+    const mask = new Float32Array(side * side);
+    for (let row = 0; row < side; row++) for (let col = 0; col < side; col++) {
+      mask[row * side + col] = starAlpha(col - half, row - half, r, SHAPE, 1.5);
+    }
+    const pairs = outlinePairs(r, SHAPE);
+    const offsets = Int32Array.from({ length: pairs.length / 2 }, (_, i) => pairs[i * 2 + 1]! * luma.width + pairs[i * 2]!);
+    const count = offsets.length / 2;
+    const tryAt = (cx: number, cy: number, minShare: number) => {
+      if (cx < half || cy < half || cx >= luma.width - half || cy >= luma.height - half) return;
+      if (Math.abs((luma.width - cx) - (luma.height - cy)) > skew) return;
+      const centre = cy * luma.width + cx, allowedMisses = Math.floor(count * (1 - minShare));
+      let misses = 0;
+      for (let i = 0; i < offsets.length && misses <= allowedMisses; i += 2) {
+        if (luma.data[centre + offsets[i]!]! - luma.data[centre + offsets[i + 1]!]! < 1.5) misses++;
+      }
+      if (misses > allowedMisses) return false;
+      if (misses > count * (1 - MIN_EDGE_SHARE)) return true;
+      const score = (1 - misses / count + shapeMatch(luma, mask, half, cx, cy)) / 2;
+      if (score >= MIN_SCORE && score > (best?.score ?? 0)) {
+        const found = strengths(luma, centre, offsets);
+        if (search.strict && !isLogoStrength(found, 0.05)) return true;
+        best = { cx: cx / scale, cy: cy / scale, r: r / scale, p: SHAPE, soft: 1.5, opacity: clampOpacity(median(found)), score };
+      }
+      return true;
+    };
+    for (let cy = Math.floor(luma.height - area); cy < luma.height - half; cy += 2) {
+      for (let cx = Math.floor(luma.width - area); cx < luma.width - half; cx += 2) {
+        // A near miss is rechecked one pixel around, so the grid does not decide.
+        if (!tryAt(cx, cy, MIN_EDGE_SHARE - 0.08)) continue;
+        for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) if (dx || dy) tryAt(cx + dx, cy + dy, MIN_EDGE_SHARE);
+      }
+    }
+  }
+  return best;
+}
+
 /** Nudges position, size, curve and softness to the best match, then solves the strength. */
-function fitStar(image: Pixels, start: Star): Star | null {
+function fitStar(image: Pixels, start: Star, strict: boolean): Star | null {
   const half = Math.ceil(start.r * 1.35), side = half * 2 + 1;
   const left = Math.max(0, Math.min(image.width - side, Math.round(start.cx) - half));
   const top = Math.max(0, Math.min(image.height - side, Math.round(start.cy) - half));
   const luma: Luma = { width: side, height: side, data: new Float32Array(side * side) };
   for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
     const i = ((top + y) * image.width + left + x) * 4;
-    luma.data[y * side + x] = image.data[i]! * 0.2126 + image.data[i + 1]! * 0.7152 + image.data[i + 2]! * 0.0722;
+    luma.data[y * side + x] = brightness(image.data, i);
   }
   const mask = new Float32Array(side * side);
   const match = (star: Star) => {
@@ -183,6 +208,7 @@ function fitStar(image: Pixels, start: Star): Star | null {
   const found = strengths(luma, centre, offsets);
   // An overlay brightens the whole outline; a lamp glow or glint leaves parts of it flat.
   if ((found[Math.floor(found.length * 0.1)] ?? 0) < MIN_EVEN_STRENGTH) return null;
+  if (strict && !isLogoStrength(found, 0)) return null;
   return { ...best, opacity: clampOpacity(median(found)) };
 }
 
@@ -194,6 +220,7 @@ function removeStar(image: Pixels, star: Star): Pixels {
   const edge: number[] = [];
   for (let y = top; y <= bottom; y++) for (let x = left; x <= right; x++) {
     const i = (y * image.width + x) * 4, dx = x - star.cx, dy = y - star.cy;
+    if (image.data[i + 3]! < 250) continue;
     const a = starAlpha(dx, dy, star.r, star.p, star.soft, star.opacity);
     if (a > 0) for (let c = 0; c < 3; c++) data[i + c] = Math.round((image.data[i + c]! - a * 255) / (1 - a));
     if (starAlpha(dx, dy, star.r + margin, star.p, 1) > 0 && starAlpha(dx, dy, star.r - margin, star.p, 1) < OPACITY) edge.push(i);
@@ -203,11 +230,15 @@ function removeStar(image: Pixels, star: Star): Pixels {
   for (let c = 0; c < 3; c++) {
     const values = new Float32Array(edge.map(i => data[i + c]!));
     const slot = new Map(edge.map((i, index) => [i, index]));
-    const at = (i: number) => { const index = slot.get(i); return index === undefined ? data[i + c]! : values[index]!; };
+    const at = (i: number, own: number) => {
+      const index = slot.get(i);
+      return index !== undefined ? values[index]! : data[i + 3]! < 250 ? own : data[i + c]!;
+    };
     for (let pass = 0; pass < 60; pass++) {
       for (let k = 0; k < edge.length; k++) {
         const i = edge[k]!;
-        values[k] = (at(i - 4) + at(i + 4) + at(i - row) + at(i + row)) / 4;
+        const own = values[k]!;
+        values[k] = (at(i - 4, own) + at(i + 4, own) + at(i - row, own) + at(i + row, own)) / 4;
       }
     }
     edge.forEach((i, k) => { data[i + c] = Math.round(values[k]!); });
@@ -215,10 +246,15 @@ function removeStar(image: Pixels, star: Star): Pixels {
   return { width: image.width, height: image.height, data };
 }
 
-/** Null when no star is found; the input is never modified. */
-export function cleanStarLogo(image: Pixels): { image: Pixels; star: Star } | null {
-  const found = findStar(image);
-  if (!found) return null;
-  const star = fitStar(image, found);
-  return star && { image: removeStar(image, star), star };
+/**
+ * Null when no star is found; the input is never modified. `wide` also looks
+ * further in from the corner, for a saved photo the admin asked to clean.
+ */
+export function cleanStarLogo(image: Pixels, wide = false): { image: Pixels; star: Star } | null {
+  for (const search of wide ? [CORNER_SEARCH, WIDE_SEARCH] : [CORNER_SEARCH]) {
+    const found = findStar(image, search);
+    const star = found && fitStar(image, found, search.strict);
+    if (star) return { image: removeStar(image, star), star };
+  }
+  return null;
 }

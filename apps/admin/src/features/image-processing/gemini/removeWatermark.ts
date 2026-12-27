@@ -2,7 +2,7 @@ import { GEMINI_TIMEOUT_MS, GEMINI_UPLOAD_BYTES, type GeminiCleanupResult, type 
 
 // Worker/chunks load only after an administrator opts in. No image is sent
 // to an external service; the normal authenticated upload follows cleanup.
-export function removeGeminiWatermark(file: File, signal?: AbortSignal): Promise<GeminiCleanupResult> {
+export function removeGeminiWatermark(file: File, signal?: AbortSignal, wide = false): Promise<GeminiCleanupResult> {
   signal?.throwIfAborted();
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
     return Promise.reject(new Error('Gemini cleanup supports JPG, PNG and WebP images.'));
@@ -36,7 +36,7 @@ export function removeGeminiWatermark(file: File, signal?: AbortSignal): Promise
     };
     if (signal?.aborted) abort();
     else {
-      try { worker.postMessage({ file }); }
+      try { worker.postMessage({ file, wide }); }
       catch { finish(undefined, new Error('Could not prepare this image for Gemini cleanup.')); }
     }
   });

@@ -94,3 +94,24 @@ it.each(['gemini-inset.webp', 'gemini-ajmir.webp'])('finds the logo in %s', asyn
 it('skips the Diwali illustration', async () => {
   expect(clean(await load('../../../apps/customer/assets/illustrations/diwali-section.webp'))).toBeNull();
 });
+
+it('finds a logo moved inward by re-centring only when asked to look wider', () => {
+  const marked = sample(1024, 1024, { r: 34, margin: 390, opacity: 0.5 });
+  expect(clean(marked)).toBeNull();
+  const found = cleanStarLogo(marked, true)!;
+  expect(Math.abs(found.star.cx - 634)).toBeLessThan(4);
+  expect(Math.abs(found.star.cy - 634)).toBeLessThan(4);
+}, 30_000);
+
+it('keeps the transparency of a cut-out', () => {
+  const marked = sample(1024, 1024, { r: 34, margin: 200, opacity: 0.5 });
+  // See-through from just below the middle of the logo, as background removal leaves it.
+  for (let y = 835; y < 1024; y++) for (let x = 0; x < 1024; x++) marked.data.fill(0, (y * 1024 + x) * 4, (y * 1024 + x) * 4 + 4);
+  const output = cleanStarLogo(marked, true)?.image ?? marked;
+  let changed = 0;
+  for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) {
+    const i = (y * 1024 + x) * 4;
+    if (marked.data[i + 3] === 0 && [0, 1, 2, 3].some(c => output.data[i + c] !== marked.data[i + c])) changed++;
+  }
+  expect(changed).toBe(0);
+}, 30_000);
