@@ -3384,5 +3384,32 @@
   ],
   "ui.ffdcc94164716ea4": [
     "apps/customer/src/screens/home/festival/greeting/FestivalGreetingPanel.tsx"
+  ],
+  "cart.order.heading": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.savings.strip": [
+    "apps/customer/src/screens/cart/components/SavingsStrip.tsx"
+  ],
+  "cart.delivery.estimate": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.delivery.storeClosed": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.delivery.orderingUnavailable": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.delivery.unconfirmed": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.recommendations.title": [
+    "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
+  ],
+  "cart.instructions.heading": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.receiver": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
   ]
 }

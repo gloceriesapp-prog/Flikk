@@ -51,7 +51,7 @@ export function BillDetailsCard({ quote, onEditTip, welcomeHint }: Props) {
   const handlingLabel = translateUI('ui.62079a335df06ab3', undefined, 'Handling fee');
   return <View style={styles.card}>
    <View style={styles.content}>
-    <Text accessibilityRole="header" style={styles.heading}>{translateUI('cart.bill.heading', undefined, 'Order breakdown')}</Text>
+    <Text accessibilityRole="header" style={styles.heading}>{translateUI('cart.bill.heading', undefined, 'Order summary')}</Text>
     <View style={styles.itemRows}>
       <BillRow label={translateUI('cart.bill.subtotal', undefined, 'Item subtotal')} amount={bill.itemTotal} originalAmount={bill.originalItemTotal} />
       <BillRow label={handlingLabel} amount={bill.handlingFee} originalAmount={bill.originalHandlingFee} showFree={bill.handlingFeeShowFree ?? true}

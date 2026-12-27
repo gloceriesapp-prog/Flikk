@@ -1160,5 +1160,14 @@
   "track.meat.removedTitle": "{value1} ನಿಮ್ಮ ಮಾಂಸ ಅಥವಾ ಮೀನನ್ನು ನೀಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
   "track.meat.removedCash": "ಆ ವಸ್ತುಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ. ಉಳಿದವು ಬರುತ್ತಿವೆ. ನೀವು ಈಗ {value1} ನಗದು ಪಾವತಿಸಬೇಕು.",
   "track.meat.removedOnline": "ಆ ವಸ್ತುಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ. ಉಳಿದವು ಬರುತ್ತಿವೆ. {value1} ಮರುಪಾವತಿಯಾಗುತ್ತಿದೆ.",
-  "track.meat.late": "ನಿಮ್ಮ ಮಾಂಸ ಅಥವಾ ಮೀನು ನಿರೀಕ್ಷೆಗಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ."
+  "track.meat.late": "ನಿಮ್ಮ ಮಾಂಸ ಅಥವಾ ಮೀನು ನಿರೀಕ್ಷೆಗಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ.",
+  "cart.order.heading": "ನಿಮ್ಮ ಆರ್ಡರ್",
+  "cart.savings.strip": "ಈ ಆರ್ಡರ್‌ನಲ್ಲಿ ನೀವು ₹{value1} ಉಳಿಸಿದ್ದೀರಿ",
+  "cart.delivery.estimate": "{value1} ನಿಮಿಷಗಳಲ್ಲಿ ಡೆಲಿವರಿ",
+  "cart.delivery.storeClosed": "ಅಂಗಡಿ ಮುಚ್ಚಿದೆ",
+  "cart.delivery.orderingUnavailable": "ಆರ್ಡರ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ",
+  "cart.delivery.unconfirmed": "ಡೆಲಿವರಿ ಸಮಯವನ್ನು ದೃಢೀಕರಿಸಲಾಗುವುದು",
+  "cart.recommendations.title": "ನಿಮಗಾಗಿ ಶಿಫಾರಸುಗಳು",
+  "cart.instructions.heading": "ಡೆಲಿವರಿ ಸೂಚನೆಗಳು",
+  "cart.instructions.receiver": "ನಿಮ್ಮ ಆರ್ಡರ್ ಅನ್ನು ಯಾರು ಸ್ವೀಕರಿಸುತ್ತಿದ್ದಾರೆ?"
 }

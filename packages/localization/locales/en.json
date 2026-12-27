@@ -4,7 +4,7 @@
   "cart.basket.heading": "Your basket",
   "cart.basket.clear": "Empty basket",
   "cart.cancellation.heading": "Changes & cancellations",
-  "cart.bill.heading": "Order breakdown",
+  "cart.bill.heading": "Order summary",
   "cart.bill.subtotal": "Item subtotal",
   "cart.bill.total": "Total due",
   "home.section.seeAllProducts": "See all products",
@@ -1160,5 +1160,14 @@
   "track.meat.removedTitle": "{value1} could not take your meat or fish",
   "track.meat.removedCash": "Those items were removed. The rest is still coming. You now pay {value1} in cash.",
   "track.meat.removedOnline": "Those items were removed. The rest is still coming. {value1} is being refunded.",
-  "track.meat.late": "Your meat or fish is taking longer than expected."
+  "track.meat.late": "Your meat or fish is taking longer than expected.",
+  "cart.order.heading": "Your order",
+  "cart.savings.strip": "You saved ₹{value1} on this order",
+  "cart.delivery.estimate": "Delivery in {value1} mins",
+  "cart.delivery.storeClosed": "Store closed",
+  "cart.delivery.orderingUnavailable": "Ordering unavailable",
+  "cart.delivery.unconfirmed": "Delivery time will be confirmed",
+  "cart.recommendations.title": "Recommended for you",
+  "cart.instructions.heading": "Delivery instructions",
+  "cart.instructions.receiver": "Who is receiving your order?"
 }
