@@ -136,6 +136,8 @@ export function SearchScreen({ navigation, route }: Props) {
           onViewableItemsChanged={loading.onViewableItemsChanged}
           viewabilityConfig={loading.viewabilityConfig}
           showsVerticalScrollIndicator={false}
+          // Without this the first tap on a box only closes the keyboard.
+          keyboardShouldPersistTaps="handled"
           // 15 (container) + 5 (cell/header) = 20px outer gutter (px-5), and a
           // 10px inter-column gap, matching the old flex-wrap grid's spacing.
           contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: listBottomPadding }}
