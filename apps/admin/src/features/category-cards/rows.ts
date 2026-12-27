@@ -8,7 +8,7 @@ export const newCardRow = (tabId: string): SlidingRow => ({ id: `cards-${tabId}`
 export const STORY_TAB = { id: 'all', name: 'All: framed cards below the welcome banner' };
 export const newStoryRow = (): SlidingRow => ({ ...newCardRow(STORY_TAB.id), id: STORY_ROW_ID, placement: STORY_PLACEMENT, frame: true, frameFrom: FRAME_FROM, frameTo: FRAME_TO });
 
-export const rowFor = (rows: SlidingRow[], tabId: string) => rows.find((row) => row.layout === 'tall' && row.screen === tabId);
+export const rowFor = (rows: SlidingRow[], tabId: string) => rows.find((row) => row.layout === 'tall' && !row.look && row.screen === tabId);
 
 const meat = (title: string, targetId: string, bgFrom: string, bgTo: string): SlidingCard => ({ ...newCard(), title, targetType: 'meat_group', targetId, bgFrom, bgTo });
 

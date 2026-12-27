@@ -113,7 +113,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },
       { href: '/home-header', label: 'Home header colour', icon: LayoutGrid },
       { href: '/category-header-colors', label: 'Category header colours', icon: LayoutGrid },
-      { href: '/home-content', label: 'Category-tab content', icon: LayoutGrid },
+      { href: '/home-content', label: 'Page builder', icon: LayoutGrid },
       { href: '/festival-layout', label: 'Festival sections & layout', icon: LayoutGrid },
       { href: '/festival-section', label: 'Festival products', icon: PartyPopper },
       { href: '/festival-greeting', label: 'Festival tab & greeting', icon: Sparkles },

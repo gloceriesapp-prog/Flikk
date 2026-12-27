@@ -50,6 +50,7 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Rider dispatch | `backend/src/lib/riderDispatch.ts` | |
 | Server-driven app content | `backend/src/routes/appConfig.ts`, `homeSections.ts`, `homeTabs.ts`, `packages/home-content/` | Prefer config over hard-coding |
 | Card rows on Home and category tabs (wide banners, tall cards) | `packages/home-content/slidingBanners.js`, admin `sliding-banners/` (wide) and `category-cards/` (tall), customer `screens/home/sliding-banners/` | Stored in `app_content.copy`; tall rows use `home.cardRows.`. A tall row with `frame` gets a two-colour ring; the one on All shows below the welcome banner |
+| Quick category page builder (block order, hide, card and spotlight blocks) | `packages/home-content/pageLayout.js`, admin `home-content/` + `page-builder/`, `GET/PUT /api/page-layout`, customer `screens/home/sliding-banners/useSlidingBanners.tsx` | Product sections stay in `home_content`; order is `home.pageOrder.<tabId>` in `app_content.copy`. Extend this, don't add another per-tab editor |
 | Website home layout | `packages/home-content/webHome.js`, admin `website-home/`, backend `GET /app-config/web-home`, landing `components/home/` | Sections and order for laptop and phone; stored in `app_content.web_home` |
 | Notifications | `backend/src/notifications/` | `CUSTOMER_NOTIFICATIONS.md` |
 | Customer experience (cart reminders, care, ratings…) | `backend/src/customer-experience/` | `CUSTOMER_EXPERIENCE.md` |

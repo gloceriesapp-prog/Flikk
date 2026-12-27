@@ -15,6 +15,6 @@ export async function GET() {
     const linked = content.data?.find(row => row.home_tab_id === tab.id);
     const known = tabKeyForName(tab.name);
     const builtin = known && TAB_KEYS.includes(known as typeof TAB_KEYS[number]) && content.data?.some(row => row.tab_key === known && !row.home_tab_id) ? known : undefined;
-    return { key: linked?.tab_key ?? builtin ?? customContentKey(tab.id), title: tab.name };
+    return { id: tab.id, key: linked?.tab_key ?? builtin ?? customContentKey(tab.id), title: tab.name };
   }), { headers: { 'Cache-Control': 'no-store' } });
 }
