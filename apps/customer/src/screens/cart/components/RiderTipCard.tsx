@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { PencilEdit01Icon, SecurityCheckIcon } from '@hugeicons/core-free-icons';
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CART_COLORS, cartStyles } from '../cartStyles';
@@ -13,7 +13,7 @@ import { useCartStore } from '../../../store/useCartStore';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { CheckoutCheckbox } from '../delivery-preferences/CheckoutCheckbox';
 import { CheckoutTextEditor } from '../delivery-preferences/CheckoutTextEditor';
-const OPTIONS=[{amount:10,emoji:'🥐'},{amount:15,emoji:'🍕'},{amount:20,emoji:'🍔'}];
+const OPTIONS=[{amount:10,emoji:'😊'},{amount:15,emoji:'😃'},{amount:20,emoji:'😍'}];
 export function RiderTipCard(){
  const tip=useCartStore(state=>state.tipAmount),setTip=useCartStore(state=>state.setTipAmount);
  const customerId=useAuthStore(state=>state.customerId);
@@ -57,7 +57,7 @@ export function RiderTipCard(){
     style={[styles.option,tip===amount&&styles.selected]}><Text style={styles.emoji}>{emoji}</Text><Text style={[styles.amount,tip===amount&&styles.selectedText]}>₹{amount}</Text></Pressable>)}
    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Other tip amount')} accessibilityState={{selected:custom}}
     onPress={()=>{setDraft(custom?String(tip):'');setError('');setEditing(true);}} style={[styles.option,custom&&styles.selected]}>
-    <AppIcon icon={PencilEdit01Icon} size={18} color={actionColors.fill}/><Text style={[styles.amount,custom&&styles.selectedText]}>{custom?`₹${tip}`:translateCopy('Custom')}</Text>
+    <Text style={styles.emoji}>😎</Text><Text style={[styles.amount,custom&&styles.selectedText]}>{custom?`₹${tip}`:translateCopy('Other')}</Text>
    </Pressable>
   </ScrollView>
   <View style={styles.share}><AppIcon icon={SecurityCheckIcon} size={20} color={CART_COLORS.save}/>
