@@ -48,6 +48,8 @@ export function AddressFormScreen({route,navigation}:Props){
   }).catch(()=>{});
   return()=>{active=false;};
  },[editing,customerId,sendSelection]);
+ // Google's map codes ("6PJX+54W") mean nothing to a customer. Hidden here only; the saved address keeps them.
+ const shownArea=area.replace(/\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b[\s,]*/g,'');
  const house=[floorText(floor),other.trim()].filter(Boolean).join(', ');
  const line1=[house,area].filter(Boolean).join(', ');
  const recipientName=name.trim();
@@ -95,7 +97,7 @@ export function AddressFormScreen({route,navigation}:Props){
  return <AddressDetailsSheet saveLabel={sendSelection?'Use address':undefined} canSave={canSave} saving={saving} onSave={()=>void save()} onBack={()=>navigation.goBack()}>
   <View style={styles.location}>
    <View style={styles.pin}><DeliveryPinArtwork size={28}/></View>
-   <View style={styles.place}><Text style={styles.placeTitle} numberOfLines={1}>{city||area.split(',')[0]||translateCopy('Selected location')}</Text><Text style={styles.placeAddress} numberOfLines={2}>{area}</Text></View>
+   <View style={styles.place}><Text style={styles.placeTitle} numberOfLines={1}>{city||shownArea.split(',')[0]||translateCopy('Selected location')}</Text><Text style={styles.placeAddress} numberOfLines={2}>{shownArea}</Text></View>
    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Edit map location')} disabled={saving} onPress={editPin} style={styles.edit}><Text style={styles.editText}>{translateCopy('Edit')}</Text></Pressable>
   </View>
   <View style={styles.group}>
