@@ -25,6 +25,7 @@ import type { AppStackParamList } from '../../../navigation/types';
 import { DeliveryModeSwitcher } from '../components/DeliveryModeSwitcher';
 import { readablePlace } from './liveCoverage';
 import { useLiveCoverage } from './useLiveCoverage';
+import { LocationPromptSheet } from './LocationPromptSheet';
 
 const ARTWORK = require('../../../../assets/illustrations/coming-soon.webp');
 const ARTWORK_RATIO = 1200 / 416;
@@ -58,7 +59,10 @@ export function UnavailableZoneScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const location = useLocationStore((s) => s.location);
   const placeName = readablePlace(location?.addressLabel?.trim() || location?.city?.trim() || 'Set your location');
-  const { offer, acceptOffer } = useLiveCoverage();
+  const { offer, acceptOffer, need, enable } = useLiveCoverage();
+  // The popup shows once per visit; after "Not now" the link under the address reopens it.
+  const [promptClosed, setPromptClosed] = useState(false);
+  const enableLink = useCopy('serviceability.unavailable.enableLink');
   const { voted, submitting, upvote } = useAreaUpvote();
   const customerId = useAuthStore(state => state.customerId);
   const spot = JSON.stringify([customerId, location?.latitude, location?.longitude]);
@@ -94,6 +98,12 @@ export function UnavailableZoneScreen() {
         </Pressable>
         <DeliveryModeSwitcher light showWishlist={false} />
       </View>
+
+      {need && promptClosed ? (
+        <Pressable accessibilityRole="button" onPress={() => setPromptClosed(false)} style={styles.enable}>
+          <Text maxFontSizeMultiplier={1.25} style={styles.enableText}>{enableLink}</Text>
+        </Pressable>
+      ) : null}
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) }]}>{title}</Text>
@@ -139,6 +149,10 @@ export function UnavailableZoneScreen() {
           <Text maxFontSizeMultiplier={1.25} style={styles.changeText}>{changeLabel}</Text>
         </Pressable>
       </View>
+
+      <LocationPromptSheet need={need} visible={isFocused && !!need && !promptClosed}
+        onClose={() => setPromptClosed(true)}
+        onEnable={() => { setPromptClosed(true); void enable(); }} />
     </View>
   );
 }
@@ -152,6 +166,8 @@ const styles = StyleSheet.create({
   placeHeading: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   heading: { fontFamily: APP_FONT.bold, fontSize: 16, lineHeight: 22, color: INK },
   address: { fontFamily: APP_FONT.regular, fontSize: 12.5, lineHeight: 17, color: '#6B6B6B' },
+  enable: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 20 },
+  enableText: { fontFamily: APP_FONT.bold, fontSize: 13, color: actionColors.fill },
   scroll: { flex: 1 },
   content: { flexGrow: 1, alignItems: 'center', paddingTop: 20, paddingBottom: 24 },
   title: { fontFamily: APP_FONT.extrabold, color: INK, textAlign: 'center', paddingHorizontal: 20, letterSpacing: -0.5 },

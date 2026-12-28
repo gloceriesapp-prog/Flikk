@@ -95,6 +95,15 @@ export const COPY_KEYS = {
   'serviceability.unavailable.liveHeading': { default: 'We’re currently live in', hint: 'Out of range screen: heading above the places' },
   'serviceability.unavailable.liveAreas': { default: 'Udupi, Manipal, Uchila, Shirva', hint: 'Out of range screen: places we deliver to now, separated by commas. Only list places that are really served' },
   'serviceability.unavailable.followHeading': { default: 'Follow us on', hint: 'Out of range screen: heading above the social icons' },
+  'serviceability.unavailable.enableLink': { default: 'Turn on location ›', hint: 'Out of range screen: link under the address when location is off' },
+  'serviceability.unavailable.promptTitle': { default: 'Turn on your location', hint: 'Out of range screen: location popup title' },
+  'serviceability.unavailable.promptAsk': { default: 'Allow location so we can check if we deliver where you are.', hint: 'Out of range screen: popup text before permission is given' },
+  'serviceability.unavailable.promptAskButton': { default: 'Enable location', hint: 'Out of range screen: popup button before permission is given' },
+  'serviceability.unavailable.promptSettings': { default: 'Location is blocked or only approximate. In Settings, allow precise location for this app.', hint: 'Out of range screen: popup text when permission is blocked or approximate' },
+  'serviceability.unavailable.promptSettingsButton': { default: 'Open Settings', hint: 'Out of range screen: popup button that opens phone settings' },
+  'serviceability.unavailable.promptGps': { default: 'Your phone’s location (GPS) is off. Turn it on to check your area.', hint: 'Out of range screen: popup text when GPS is off' },
+  'serviceability.unavailable.promptGpsButton': { default: 'Turn on location', hint: 'Out of range screen: popup button when GPS is off' },
+  'serviceability.unavailable.promptLater': { default: 'Not now', hint: 'Out of range screen: popup close link' },
   'serviceability.unavailable.button': { default: 'Request Anyday in your city', hint: 'Bottom button on the area not serviceable screen' },
 };
 
