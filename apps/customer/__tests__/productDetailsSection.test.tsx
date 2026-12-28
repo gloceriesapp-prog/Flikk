@@ -32,11 +32,12 @@ it('draws a pack table with its lines, columns and footnote as typed', async () 
   const product = mapApiProduct({ ...row, nutrition: { style: 'table', columns: 3, basis: 'Nutritional Information', note: '# of daily allowance', rows: [
     { label: '10 servings per container', value: '', full: true },
     { label: 'Amount per 100 g*', value: '', more: ['%RDA#'], bold: [true, true, true] },
+    { label: 'Serving size', value: '10 g', join: true },
     { label: 'Energy (kcal)', value: '724', more: ['4%'] },
   ] } } as never);
   const view = await render(<ProductDetailsSection product={{ nutrition: product.nutrition }} />);
   await fireEvent.press(view.getByLabelText('View all product details'));
-  for (const text of ['Nutritional Information', '10 servings per container', 'Amount per 100 g*', '%RDA#', '724', '4%', '# of daily allowance']) {
+  for (const text of ['Nutritional Information', '10 servings per container', 'Amount per 100 g*', '%RDA#', 'Serving size', '10 g', '724', '4%', '# of daily allowance']) {
     expect(view.getByText(text)).toBeTruthy();
   }
 });

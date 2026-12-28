@@ -2,38 +2,72 @@
 // Two styles: the simple name/value list, and a pack-label table with up to four
 // columns, bold cells and full-width lines. Every row keeps `label` and `value`,
 // so apps installed before the pack table still show the first two columns.
-export interface NutritionRow { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean }
-export interface Nutrition { basis: string; rows: NutritionRow[]; style?: 'table'; columns?: number; note?: string }
+export interface NutritionRow { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean; join?: boolean }
+export interface Nutrition { basis: string; rows: NutritionRow[]; style?: 'table'; columns?: number; note?: string; tone?: 'white' }
 
 export const NUTRITION_BASES = ['Per 100 g', 'Per 100 ml', 'Per serving'];
 export const USUAL_NUTRIENTS = ['Energy', 'Protein', 'Carbohydrate', 'Fiber', 'Sugars', 'Total Fat'];
 export const NUTRITION_LIMITS = { rows: 30, label: 40, value: 30, line: 80, basis: 40, note: 200, columns: 4, bytes: 7000 };
 
-/** Row names of a usual Indian pack label. Numbers are left for the admin to type. */
+const PACK_TITLE = 'Nutritional Information';
+
+/**
+ * Turns a list (or an unfinished table) into the printed-label layout: title,
+ * servings line, serving size, then the "Amount per … | %RDA" header. Only what
+ * is missing is added, and no numbers are ever filled in.
+ */
+export function toPackTable(value: Nutrition): Nutrition {
+  const has = (test: (row: NutritionRow) => boolean) => value.rows.some(test);
+  const per = /^per /i.test(value.basis) ? value.basis : 'Per 100 g';
+  const head: NutritionRow[] = [
+    ...(has((row) => !!row.full) ? [] : [{ label: '', value: '', full: true }]),
+    ...(has((row) => /serving size/i.test(row.label)) ? [] : [{ label: 'Serving size', value: '', join: true }]),
+    ...(has((row) => /^amount per/i.test(row.label)) ? []
+      : [{ label: `${per.replace(/^per/i, 'Amount per')}*`, value: '', more: ['%RDA#'], bold: [true, true, true], join: true }]),
+  ];
+  return {
+    ...value,
+    style: 'table',
+    columns: Math.max(value.columns ?? 3, 3),
+    basis: !value.basis || /^per /i.test(value.basis) ? PACK_TITLE : value.basis,
+    rows: [...head, ...value.rows],
+  };
+}
+
+/** Back to the name and value list: the label's heading rows go with the table. */
+export function toSimpleList(value: Nutrition): Nutrition {
+  const rows = value.rows.filter((row) => !row.full && !/^amount per|serving size/i.test(row.label));
+  return { basis: value.basis === PACK_TITLE ? NUTRITION_BASES[0]! : value.basis, rows: rows.map(({ label, value: cell, bold }) => ({ label, value: cell, ...(bold ? { bold } : {}) })) };
+}
+
+/** Row names of a usual Indian pack label, ready for the admin to type the numbers. */
 export function packTemplate(): Nutrition {
   const row = (label: string, strong = false): NutritionRow => ({ label, value: '', ...(strong ? { bold: [true] } : {}) });
-  return {
-    style: 'table', columns: 3, basis: 'Nutritional Information',
+  return toPackTable({
+    basis: 'Per 100 g',
     rows: [
-      { label: '', value: '', full: true },
-      row('Serving size'),
-      { label: 'Amount per 100 g*', value: '', more: ['%RDA#'], bold: [true, true, true] },
       row('Energy (kcal)', true), row('Total Fat (g)', true), row('Saturated Fat (g)'), row('Trans Fat (g)'),
       row('Cholesterol (mg)'), row('Carbohydrate (g)', true), row('Total Sugars (g)'), row('Added Sugars (g)'),
       row('Protein (g)', true), row('Sodium (mg)', true),
     ],
-  };
+  });
 }
 
 export const rowCells = (row: NutritionRow, columns: number): string[] =>
   row.full ? [row.label] : Array.from({ length: columns }, (_, i) => (i === 0 ? row.label : i === 1 ? row.value : row.more?.[i - 2]) ?? '');
 
 /** How a pack-table row is drawn: an empty cell between two others joins the one on its left. */
-export function tableCells(row: NutritionRow, columns: number): { text: string; span: number; bold: boolean }[] {
+export function tableCells(row: NutritionRow, columns: number): { text: string; span: number; bold: boolean; side?: string }[] {
   if (row.full) return [{ text: row.label, span: columns, bold: !!row.bold?.[0] }];
   const cells = rowCells(row, columns);
-  const out: { text: string; span: number; bold: boolean }[] = [];
+  const out: { text: string; span: number; bold: boolean; side?: string }[] = [];
   cells.forEach((text, i) => {
+    // Name and value share one box, value at its right ("Serving size   10 g").
+    if (row.join && i === 1) {
+      out[0]!.span += 1;
+      if (text.trim()) out[0]!.side = text;
+      return;
+    }
     const joins = i > 0 && !text.trim() && cells.slice(i + 1).some((later) => later.trim());
     if (joins) out[out.length - 1]!.span += 1;
     else out.push({ text, span: 1, bold: !!row.bold?.[i] });
@@ -67,7 +101,7 @@ export function toNutrition(input: { nutrition?: Nutrition | null }): Nutrition 
       if ([second, ...more].some((cell) => cell.length > NUTRITION_LIMITS.value)) throw new Error(`Nutrition values can be up to ${NUTRITION_LIMITS.value} characters.`);
     }
     const bold = cells.map((_, i) => !!raw?.bold?.[i]);
-    rows.push({ label, value: second, ...(more.length ? { more } : {}), ...(bold.some(Boolean) ? { bold } : {}), ...(full ? { full } : {}) });
+    rows.push({ label, value: second, ...(more.length ? { more } : {}), ...(bold.some(Boolean) ? { bold } : {}), ...(full ? { full } : {}), ...(table && !full && raw?.join ? { join: true } : {}) });
   }
   if (!rows.length) return null;
   if (rows.length > NUTRITION_LIMITS.rows) throw new Error(`Nutrition info can have up to ${NUTRITION_LIMITS.rows} rows.`);
@@ -77,7 +111,7 @@ export function toNutrition(input: { nutrition?: Nutrition | null }): Nutrition 
   if (basis.length > NUTRITION_LIMITS.basis) throw new Error(`The nutrition heading can be up to ${NUTRITION_LIMITS.basis} characters.`);
   const note = table ? String(value.note ?? '').trim() : '';
   if (note.length > NUTRITION_LIMITS.note) throw new Error(`The footnote can be up to ${NUTRITION_LIMITS.note} characters.`);
-  const result: Nutrition = { basis, rows, ...(table ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}) };
+  const result: Nutrition = { basis, rows, ...(table ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}), ...(table && value.tone === 'white' ? { tone: 'white' as const } : {}) };
   // The database caps this column at 8 KB.
   if (new TextEncoder().encode(JSON.stringify(result)).length > NUTRITION_LIMITS.bytes) throw new Error('This nutrition table is too large. Shorten some text or remove rows.');
   return result;

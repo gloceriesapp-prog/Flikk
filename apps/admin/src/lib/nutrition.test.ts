@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { packTemplate, tableCells, toIngredients, toNutrition } from './nutrition';
+import { packTemplate, tableCells, toPackTable, toSimpleList, toIngredients, toNutrition } from './nutrition';
 
 test('nutrition is left alone when not sent and removed when cleared', () => {
   assert.equal(toNutrition({}), undefined);
@@ -50,4 +50,21 @@ test('the pack layout carries names only, never numbers', () => {
   const template = packTemplate();
   assert.equal(template.rows.every((row) => row.value === ''), true);
   assert.throws(() => toNutrition({ nutrition: { ...template, columns: 5 } }), /2 to 4 columns/);
+});
+
+test('switching a simple list to the pack table adds the label heading, keeping the numbers', () => {
+  const list = { basis: 'Per 100 g', rows: [{ label: 'Energy (kcal)', value: '724' }] };
+  const table = toPackTable(list);
+  assert.equal(table.basis, 'Nutritional Information');
+  assert.equal(table.columns, 3);
+  assert.deepEqual(table.rows.map((row) => row.label), ['', 'Serving size', 'Amount per 100 g*', 'Energy (kcal)']);
+  assert.equal(table.rows[3]!.value, '724');
+  // Nothing is added twice, and going back drops only the heading rows.
+  assert.equal(toPackTable(table).rows.length, table.rows.length);
+  assert.deepEqual(toSimpleList(table), list);
+});
+
+test('a joined row draws name and value in one box', () => {
+  const cells = tableCells({ label: 'Serving size', value: '10 g', join: true }, 3);
+  assert.deepEqual(cells.map((cell) => [cell.text, cell.span, cell.side ?? '']), [['Serving size', 2, '10 g'], ['', 1, '']]);
 });

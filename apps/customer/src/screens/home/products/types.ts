@@ -146,10 +146,12 @@ export interface Product {
   // is per cell, and a `full` row is one line across the table.
   nutrition?: {
     basis: string;
-    rows: { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean }[];
+    rows: { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean; join?: boolean }[];
     style?: 'table';
     columns?: number;
     note?: string;
+    // The pack table is gold like a printed label unless admin picks white.
+    tone?: 'white';
   };
   // Ingredient list, shown as typed from the pack label.
   ingredients?: string;
