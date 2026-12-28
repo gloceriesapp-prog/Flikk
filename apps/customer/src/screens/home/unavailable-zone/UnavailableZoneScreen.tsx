@@ -51,15 +51,13 @@ export function UnavailableZoneScreen() {
   const buttonLabel = useCopy('serviceability.unavailable.button');
   const changeLabel = useCopy('serviceability.unavailable.changeLocation');
   const heading = useCopy('serviceability.unavailable.locationHeading');
-  const offerTitle = useCopy('serviceability.unavailable.offerTitle');
-  const offerAction = useCopy('serviceability.unavailable.offerAction');
   const sentLabel = useCopy('serviceability.unavailable.sent');
   const notifyNote = useCopy('serviceability.unavailable.notifyNote');
   const isFocused = useIsFocused();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const location = useLocationStore((s) => s.location);
   const placeName = readablePlace(location?.addressLabel?.trim() || location?.city?.trim() || 'Set your location');
-  const { offer, acceptOffer, need, enable } = useLiveCoverage();
+  const { need, enable } = useLiveCoverage();
   // The popup shows once per visit; after "Not now" the link under the address reopens it.
   const [promptClosed, setPromptClosed] = useState(false);
   const enableLink = useCopy('serviceability.unavailable.enableLink');
@@ -108,16 +106,6 @@ export function UnavailableZoneScreen() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) }]}>{title}</Text>
         <Text maxFontSizeMultiplier={1.3} style={styles.message}>{message}</Text>
-
-        {offer ? (
-          <Pressable accessibilityRole="button" onPress={acceptOffer} style={styles.offer}>
-            <View style={styles.offerText}>
-              <Text style={styles.offerTitle}>{offerTitle}</Text>
-              <Text numberOfLines={1} style={styles.offerAddress}>{readablePlace(offer.addressLabel)}</Text>
-            </View>
-            <Text style={styles.offerTitle}>{offerAction}</Text>
-          </Pressable>
-        ) : null}
 
         <Image source={ARTWORK} style={styles.artwork} resizeMode="contain" accessible={false} />
 
@@ -172,10 +160,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: 'center', paddingTop: 20, paddingBottom: 24 },
   title: { fontFamily: APP_FONT.extrabold, color: INK, textAlign: 'center', paddingHorizontal: 20, letterSpacing: -0.5 },
   message: { fontFamily: APP_FONT.regular, fontSize: 18, lineHeight: 25, color: SOFT, textAlign: 'center', marginTop: 14, paddingHorizontal: 20, maxWidth: 340 },
-  offer: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, marginHorizontal: 20, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#101C10' },
-  offerText: { flex: 1, minWidth: 0 },
-  offerTitle: { fontFamily: APP_FONT.bold, fontSize: 14, color: '#FFFFFF' },
-  offerAddress: { fontFamily: APP_FONT.regular, fontSize: 12, color: '#C9CFC9' },
   artwork: { width: '92%', maxWidth: 420, height: undefined, aspectRatio: ARTWORK_RATIO, marginTop: 40 },
   live: { alignItems: 'center', marginTop: 24, paddingHorizontal: 20, gap: 6 },
   sectionHeading: { fontFamily: APP_FONT.medium, fontSize: 16, lineHeight: 22, color: SOFT, textAlign: 'center' },

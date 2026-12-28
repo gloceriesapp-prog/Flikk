@@ -25,7 +25,9 @@ export async function readLocationNeed(): Promise<LocationNeed | null> {
 export function useLiveCoverage() {
   const client = useQueryClient();
   const focused = useIsFocused();
-  const [offer, setOffer] = useState<DeliveryLocation | null>(null);
+  // A device pin is already followed by useHomeLocationRefresh; only a chosen
+  // (saved or searched) address needs watching from here.
+  const chosenPin = useLocationStore(s => s.location?.source !== 'device');
   const [need, setNeed] = useState<LocationNeed | null>(null);
   const busy = useRef(false);
   const mounted = useRef(true);
@@ -49,9 +51,7 @@ export function useLiveCoverage() {
         addressLabel: address.addressLabel, city: address.city, source: 'device' };
       const served = (await client.fetchQuery(nearbyStoresQuery(live))).length > 0;
       if (!current()) return;
-      const move = liveMove(pin, live, served, asked);
-      setOffer(move === 'offer' ? live : null);
-      if (move === 'switch') await useLocationStore.getState().setLocation(live);
+      if (liveMove(pin, live, served, asked) === 'switch') await useLocationStore.getState().setLocation(live);
     } catch {
       // A missing GPS fix just means there is nothing to offer.
     } finally {
@@ -69,13 +69,25 @@ export function useLiveCoverage() {
     const look = () => {
       const pin = useLocationStore.getState().location;
       if (pin) void client.invalidateQueries({ queryKey: nearbyStoresQuery(pin).queryKey });
-      setOffer(null);
       void check();
     };
     look();
     const listener = AppState.addEventListener('change', state => { if (state === 'active') look(); });
     return () => listener.remove();
   }, [focused, check, client]);
+
+  // Keep looking while the person travels, so the app opens by itself on arrival.
+  useEffect(() => {
+    if (!focused || !chosenPin || need) return;
+    let active = true;
+    let subscription: Location.LocationSubscription | null = null;
+    void Location.watchPositionAsync(
+      { accuracy: Location.Accuracy.Balanced, timeInterval: 15_000, distanceInterval: 50 },
+      () => { if (active && AppState.currentState === 'active') void check(); },
+    ).then(next => { if (active) subscription = next; else next.remove(); })
+      .catch(() => { /* GPS unavailable: the check on reopening still runs. */ });
+    return () => { active = false; subscription?.remove(); };
+  }, [focused, chosenPin, need, check]);
 
   const enable = useCallback(async () => {
     try {
@@ -93,6 +105,5 @@ export function useLiveCoverage() {
     }
   }, [need, check]);
 
-  const acceptOffer = () => { if (offer) void useLocationStore.getState().setLocation(offer); };
-  return { offer, acceptOffer, need, enable };
+  return { need, enable };
 }

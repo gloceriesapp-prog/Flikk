@@ -9,7 +9,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../src/screens/home/components/DeliveryModeSwitcher', () => ({ DeliveryModeSwitcher: () => null }));
 const mockEnable = jest.fn();
 let mockNeed: string | null = null;
-jest.mock('../src/screens/home/unavailable-zone/useLiveCoverage', () => ({ useLiveCoverage: () => ({ offer: null, acceptOffer: jest.fn(), need: mockNeed, enable: mockEnable }) }));
+jest.mock('../src/screens/home/unavailable-zone/useLiveCoverage', () => ({ useLiveCoverage: () => ({ need: mockNeed, enable: mockEnable }) }));
 jest.mock('../src/hooks/useAreaUpvote', () => ({ useAreaUpvote: () => ({ voted: false, submitting: false, upvote: mockUpvote }) }));
 jest.mock('../src/components/BrandFooter', () => ({ SocialLinksRow: () => null }));
 jest.mock('../src/api/appConfig', () => {

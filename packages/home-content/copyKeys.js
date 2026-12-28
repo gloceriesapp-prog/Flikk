@@ -79,8 +79,6 @@ export const COPY_KEYS = {
   'orders.empty.title': { default: 'No orders yet.', hint: 'Orders screen heading when there are no orders' },
   'support.hours.text': { default: '', hint: 'Support availability line on the Help screen, e.g. "We reply 7 AM – 10 PM". Blank = hidden' },
   'serviceability.unavailable.locationHeading': { default: 'Your location', hint: 'Out of range screen: heading above the address' },
-  'serviceability.unavailable.offerTitle': { default: 'We deliver where you are now', hint: 'Out of range screen: card shown when the live location is covered' },
-  'serviceability.unavailable.offerAction': { default: 'Switch', hint: 'Out of range screen: button on that card' },
   'serviceability.unavailable.sent': { default: 'Request sent. Thank you!', hint: 'Out of range screen: bottom button after it is tapped' },
   'serviceability.unavailable.notifyNote': { default: 'We’ll let you know when we deliver here.', hint: 'Out of range screen: note under that button' },
   'home.welcomeGifts.headline.top': { default: '', hint: 'Welcome gifts: line above the headline. Blank = WELCOME TO, translated' },

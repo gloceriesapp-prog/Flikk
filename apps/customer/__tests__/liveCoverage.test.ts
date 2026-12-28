@@ -7,8 +7,8 @@ describe('live location on the not-served screen', () => {
   it('follows GPS into a served area on its own', () => {
     expect(liveMove(at(13.2, 'device'), at(13.3), true, false)).toBe('switch');
   });
-  it('only offers when the person picked the address', () => {
-    expect(liveMove(at(13.2, 'manual'), at(13.3), true, false)).toBe('offer');
+  it('also follows into a served area from a chosen address that is not served', () => {
+    expect(liveMove(at(13.2, 'manual'), at(13.3), true, false)).toBe('switch');
   });
   it('stays when live is not served or is the same spot', () => {
     expect(liveMove(at(13.2, 'device'), at(13.3), false, false)).toBe('stay');
