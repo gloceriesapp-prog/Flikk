@@ -110,7 +110,7 @@ export function DealZoneScreen({ navigation }: Props) {
 
   const handleShare = useCallback(() => {
     void Share.share({
-      message: 'Check out today’s best grocery deals on Gloceries Deal Zone!',
+      message: 'Check out today’s best grocery deals on Anyday Deal Zone!',
     }).catch(() => {});
   }, []);
 

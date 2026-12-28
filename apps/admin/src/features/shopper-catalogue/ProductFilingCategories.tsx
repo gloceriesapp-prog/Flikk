@@ -11,7 +11,6 @@
 // patching local state.
 
 import Link from 'next/link';
-import { CategoryNavigation } from '@/features/quick-categories/CategoryNavigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Image as ImageIcon, Pencil, Plus } from '@/components/icons';
 import type { Category, CategorySection, NewCategoryInput } from '@/lib/types';
@@ -126,7 +125,6 @@ export default function ProductFilingCategories() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CategoryNavigation active="catalogue" />
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="page-title">Categories</h1>

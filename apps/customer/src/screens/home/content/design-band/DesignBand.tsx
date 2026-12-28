@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from 'react';
+import { ANDROID_SECTION_HEADING, ANDROID_SECTION_SUBHEADING } from '../../../../theme/typography';
 import { Pressable, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppImage } from '../../../../components/AppImage';
@@ -32,8 +33,8 @@ export const DesignBand = memo(function DesignBand({ section, palette, artwork, 
           colors={[palette.background, `${palette.background}CC`, `${palette.background}00`]} style={StyleSheet.absoluteFill} />}
       </> : null}
       <View testID="band-heading" style={[styles.heading, artwork ? styles.headingOverArt : null]}>
-        <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, { color: palette.title }]}>{title}</Text>
-        {subtitle ? <Text numberOfLines={2} style={[styles.subtitle, { color: palette.sub }]}>{subtitle}</Text> : null}
+        <Text accessibilityRole="header" numberOfLines={2} style={[styles.title, ANDROID_SECTION_HEADING, { color: palette.title }]}>{title}</Text>
+        {subtitle ? <Text numberOfLines={2} style={[styles.subtitle, ANDROID_SECTION_SUBHEADING, { color: palette.sub }]}>{subtitle}</Text> : null}
         <BandDeliveryLine color={palette.title} />
       </View>
     </View>

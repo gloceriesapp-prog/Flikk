@@ -7,6 +7,8 @@ import { locationFromAddress } from '../../features/delivery-address/mapAddress'
 import { useDeliveryEstimateMinutes, useDeliveryWindow, useDeliverySettings } from '../../api/deliverySettings';
 import { formatWindow, productDeliveryCategories } from '../../utils/deliveryWindow';
 import { useCopy } from '../../api/appConfig';
+import { CART_COLORS, cartStyles } from './cartStyles';
+import { etaRange } from './etaRange';
 import { useFeatureFlags } from '../../api/featureFlags';
 // Reached from CartBar's "View cart" tap (see components/CartBar/CartBar.tsx)
 // or the bottom nav. Payment selection and order placement live in the
@@ -268,13 +270,18 @@ export function CartScreen({ navigation, route }: Props) {
 
   const orderingHoursClosed = useIsOutsideOperatingHours();
   const reopenLabel = useReopenLabel();
+  // Delivery time, or why there is none, shown under "Your order".
+  const eta = etaRange(deliveryWindow);
+  const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const deliveryLine = preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
+    : storeClosed ? translateUI('cart.delivery.storeClosed', undefined, 'Store closed')
+    : orderingClosedIssue ? translateUI('cart.delivery.orderingUnavailable', undefined, 'Ordering unavailable')
+    : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time")
+    : eta ? translateUI('cart.delivery.estimate', { value1: eta }, 'Delivery in {value1} mins')
+    : translateUI('cart.delivery.unconfirmed', undefined, 'Delivery time will be confirmed');
   const header: CheckoutHeaderProps = {
-    hasItems: items.length > 0, window: deliveryWindow, quote,
-    statusLabel: preorder ? translateUI("ui.7c639bc99b856904", {value1: isPreorderCart ? 'Pre-order' : schedule ? 'Scheduled' : 'Morning delivery', value2: preorder.label}, "{value1} · {value2}")
-      : storeClosed ? 'Store closed' : orderingClosedIssue ? 'Ordering unavailable'
-      : schedule?.required ? translateUI("ui.schedule_header", undefined, "Choose a delivery time") : undefined,
-    // Closed right now: the sign replaces the clock or the calendar line, even
-    // when the cart is booked for later (the slot stays in the chooser below).
+    hasItems: items.length > 0, quote,
+    // Closed right now: the sign shows even when the cart is booked for later (the slot stays in the chooser below).
     // Only the server's own reopening time is shown; a closed shop sends none.
     // A booked cart is checked as scheduled, so availability no longer says
     // "closed": the live ordering hours (delivery settings) cover that case.
@@ -286,7 +293,7 @@ export function CartScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View className="flex-1 bg-[#F2F2F7]">
+    <View className="flex-1" style={{ backgroundColor: CART_COLORS.page }}>
       {/* App.tsx sets a global dark-icon StatusBar, but a screen further
           back in the stack (e.g. HomeScreen) can leave it set to "light" —
           expo-status-bar's style is a single global native call, not scoped
@@ -313,17 +320,22 @@ export function CartScreen({ navigation, route }: Props) {
             {firstLoad ? <CheckoutSkeleton rows={items.length} /> : <>
 
             {(storeClosed || orderingClosedIssue) && !closedButSchedulable && <StoreClosedNotice reopeningMessage={orderingClosedIssue?.message} />}
-            <CartRecipientCard address={selectedAddress} disabled={!addressSettled || deliveryInstructionsPending} onChange={changeOrderRecipient} />
-            <View className="rounded-3xl border border-[#E3E4E9] bg-white px-3 py-3">
+            {!selectedAddress && <CartRecipientCard address={selectedAddress} disabled={!addressSettled || deliveryInstructionsPending} onChange={changeOrderRecipient} />}
+            <View style={cartStyles.card}>
               <View className="flex-row items-center justify-between gap-3">
-                <Text accessibilityRole="header" className="flex-1 text-[18px] leading-6 font-bold text-[#1B2027]">{translateUI('cart.basket.heading', undefined, 'Your basket')}</Text>
+                <Text accessibilityRole="header" className="flex-1" style={cartStyles.title} testID="cart-delivery-line">{deliveryLine}</Text>
                 <Pressable accessibilityRole="button" accessibilityLabel={translateUI('cart.basket.clear', undefined, 'Empty basket')}
                   onPress={clearCart} hitSlop={8} className="min-h-7 justify-center">
-                  <Text className="text-[14px] font-semibold text-[#1B2027]" style={{textDecorationLine:'underline',textDecorationStyle:'dashed'}}>{translateUI('cart.basket.clear', undefined, 'Empty basket')}</Text>
+                  <Text style={cartStyles.link}>{translateUI('cart.basket.clear', undefined, 'Empty basket')}</Text>
                 </Pressable>
               </View>
+              <Text className="mt-0.5 text-[13.5px] font-medium" style={{ color: CART_COLORS.muted }}>
+                {itemCount === 1 ? translateUI('cart.order.oneItem', undefined, '1 item in this order') : translateUI('cart.order.items', { value1: itemCount }, '{value1} items in this order')}
+              </Text>
               {!preorder && !storeClosed && !schedule?.required && deliveryWindow.category && <Text className="text-[13px] font-semibold text-[#B45309]" testID="cart-delivery-window-note">
-                {translateUI('ui.9c010729f282eb68', undefined, 'Includes ')}{deliveryWindow.category}{deliveryWindow.note ? `, ${deliveryWindow.note}` : ''} · {formatWindow(deliveryWindow)}
+                {deliveryWindow.category === 'Meat' && deliveryWindow.min > estimatedMinutes
+                  ? translateUI('cart.delivery.meatReason', { value1: formatWindow(deliveryWindow), value2: estimatedMinutes }, '{value1} instead of {value2} mins: your meat or fish is cut after you order.')
+                  : <>{translateUI('ui.9c010729f282eb68', undefined, 'Includes ')}{deliveryWindow.category}{deliveryWindow.note ? `, ${deliveryWindow.note}` : ''} · {formatWindow(deliveryWindow)}</>}
               </Text>}
               {offerScheduling && schedule && (!storeClosed || closedButSchedulable) && <ScheduleChooser schedule={schedule} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} nowClosed={closedButSchedulable} />}
               {offerScheduling && morning && !storeClosed && <MorningSlotChooser morning={morning} chosen={preorder} estimatedMinutes={estimatedMinutes} onChoose={setMorningSlot} />}
@@ -350,7 +362,7 @@ export function CartScreen({ navigation, route }: Props) {
                       <CartItemRow item={item} availability={(line => line && !(closedButSchedulable && line.status === 'STORE_CLOSED') ? line : undefined)(
                         // A closed shop is fine for a cart booked for tomorrow.
                         availabilityLineFor(item, availabilityQuery.data?.lines))} />
-                      {index < group.items.length - 1 && <View className="h-px bg-white" />}
+                      {index < group.items.length - 1 && <View className="h-px" style={{ backgroundColor: CART_COLORS.line }} />}
                     </View>
                   ))}
 
@@ -362,7 +374,7 @@ export function CartScreen({ navigation, route }: Props) {
             <FreeDeliveryProgressCard itemTotal={quote?.bill.itemTotal ?? itemTotal} />
             <WelcomeOfferNotice welcome={quote?.welcome} couponCode={appliedPromo?.code} />
             <ForgotToAddSection cartItemIds={cartItemIds} />
-            <PromoCodeCard onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} replacedByWelcome={quote?.welcome?.applied === 'welcome'} />
+            <PromoCodeCard itemTotal={quote?.bill.itemTotal ?? itemTotal} onSignIn={isGuest ? () => useAuthStore.getState().exitGuestMode() : undefined} onOpen={() => navigation.navigate('ApplyCoupon', { itemTotal: quote?.bill.itemTotal ?? itemTotal })} appliedPromo={appliedPromo} quotedDiscount={quote?.bill.discountAmount} replacedByWelcome={quote?.welcome?.applied === 'welcome'} />
             <RiderTipCard />
             {selectedAddress && <CartDeliveryInstructionsCard key={`${selectedAddress.id}:${selectedAddress.delivery_instructions ?? ''}`} address={selectedAddress}
               onPendingChange={setDeliveryInstructionsPending}

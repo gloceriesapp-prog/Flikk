@@ -1,55 +1,58 @@
 import { useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Search01Icon } from '@hugeicons/core-free-icons';
+import { AppIcon } from '../../../components/AppIcon';
+import { AppImage } from '../../../components/AppImage';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { translateUI, useLanguageRender } from '../../../features/language/translate';
 import { APP_FONT } from '../../../theme/fonts';
 
 export const RECENT_SEARCHES_KEY = 'gloceries:recent-searches:v1';
 export const MAX_RECENT_SEARCHES = 6;
-export const POPULAR_LOCAL_SEARCHES = [
-  'Milk',
-  'Mallige',
-  'Bangude',
-  'Onions',
-  'Tender Coconut',
-  'Eggs',
-] as const;
+/** A searched term and, once results have loaded, the first matching product's picture. */
+export type RecentSearch = { term: string; image?: string };
 
-export function mergeRecentSearches(existing: readonly string[], rawTerm: string): string[] {
+/** Newest first; searching a term again moves it to the front and keeps its picture. */
+export function mergeRecentSearches(existing: readonly RecentSearch[], rawTerm: string, image?: string): RecentSearch[] {
   const term = rawTerm.trim();
-  if (term.length < 2) return [...existing].slice(0, MAX_RECENT_SEARCHES);
-  const normalized = term.toLowerCase();
-  const deduped = existing.filter((item) => item.trim().toLowerCase() !== normalized);
-  return [term, ...deduped].slice(0, MAX_RECENT_SEARCHES);
+  if (term.length < 2) return existing.slice(0, MAX_RECENT_SEARCHES);
+  const same = (item: RecentSearch) => item.term.trim().toLowerCase() === term.toLowerCase();
+  const picture = image ?? existing.find(same)?.image;
+  return [picture ? { term, image: picture } : { term }, ...existing.filter((item) => !same(item))].slice(0, MAX_RECENT_SEARCHES);
 }
 
-export async function loadRecentSearches(): Promise<string[]> {
+/** Adds a picture to an entry without changing the order. */
+export function withRecentImage(existing: readonly RecentSearch[], rawTerm: string, image: string): readonly RecentSearch[] {
+  const term = rawTerm.trim().toLowerCase();
+  const index = existing.findIndex((item) => item.term.toLowerCase() === term);
+  if (index < 0 || existing[index]!.image === image) return existing;
+  return existing.map((item, i) => (i === index ? { ...item, image } : item));
+}
+
+export async function loadRecentSearches(): Promise<RecentSearch[]> {
   try {
     const raw = await AsyncStorage.getItem(RECENT_SEARCHES_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
+    // Older installs saved plain strings.
     return parsed
-      .filter((item): item is string => typeof item === 'string' && item.trim().length >= 2)
+      .map((item: unknown) => (typeof item === 'string' ? { term: item } : item as RecentSearch))
+      .filter((item) => typeof item?.term === 'string' && item.term.trim().length >= 2)
+      .map(({ term, image }) => (typeof image === 'string' && image ? { term, image } : { term }))
       .slice(0, MAX_RECENT_SEARCHES);
   } catch {
     return [];
   }
 }
 
-export async function persistRecentSearches(terms: readonly string[]): Promise<void> {
+export async function persistRecentSearches(entries: readonly RecentSearch[]): Promise<void> {
   try {
-    await AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(terms.slice(0, MAX_RECENT_SEARCHES)));
+    await AsyncStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(entries.slice(0, MAX_RECENT_SEARCHES)));
   } catch {
     // Non-critical convenience storage; never block searching.
   }
-}
-
-export async function saveRecentSearch(existing: readonly string[], rawTerm: string): Promise<string[]> {
-  const next = mergeRecentSearches(existing, rawTerm);
-  await persistRecentSearches(next);
-  return next;
 }
 
 export async function clearStoredRecentSearches(): Promise<void> {
@@ -61,7 +64,7 @@ export async function clearStoredRecentSearches(): Promise<void> {
 }
 
 interface Props {
-  recentSearches: readonly string[];
+  recentSearches: readonly RecentSearch[];
   onPickTerm: (term: string) => void;
   onClearRecent: () => void;
 }
@@ -71,78 +74,67 @@ export function SearchChips({ recentSearches, onPickTerm, onClearRecent }: Props
   const handlePick = useCallback((term: string) => {
     onPickTerm(term);
   }, [onPickTerm]);
+  if (recentSearches.length === 0) return null;
 
   return (
     <View testID="search-chips" style={styles.container}>
-      {recentSearches.length > 0 ? (
-        <View style={styles.section}>
-          <View style={styles.headerRow}>
-            <Text style={styles.heading}>{translateUI('search.recent.title', undefined, 'Recent searches')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={translateUI('search.recent.clearLabel', undefined, 'Clear recent searches')}
-              hitSlop={8}
-              onPress={onClearRecent}
-            >
-              <Text style={styles.clearText}>{translateUI('search.recent.clear', undefined, 'Clear')}</Text>
-            </Pressable>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
-            {recentSearches.map((term) => (
-              <Pressable
-                key={`recent:${term.toLowerCase()}`}
-                testID={`recent-chip-${term}`}
-                accessibilityRole="button"
-                onPress={() => handlePick(term)}
-                style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
-              >
-                <Text numberOfLines={1} style={styles.chipText}>{term}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      <View style={styles.section}>
-        <View style={styles.headerRow}>
-          <Text style={styles.heading}>{translateUI('search.popular.title', undefined, 'Popular nearby')}</Text>
-        </View>
-        <View style={styles.wrapRow}>
-          {POPULAR_LOCAL_SEARCHES.map((term) => (
-            <Pressable
-              key={`popular:${term}`}
-              testID={`popular-chip-${term}`}
-              accessibilityRole="button"
-              onPress={() => handlePick(term)}
-              style={({ pressed }) => [styles.chip, pressed && styles.chipPressed]}
-            >
-              <Text numberOfLines={1} style={styles.chipText}>{term}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <View style={styles.headerRow}>
+        <Text style={styles.heading}>{translateUI('search.recent.title', undefined, 'Recent searches')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={translateUI('search.recent.clearLabel', undefined, 'Clear recent searches')}
+          hitSlop={8}
+          onPress={onClearRecent}
+        >
+          <Text style={styles.clearText}>{translateUI('search.recent.clear', undefined, 'Clear')}</Text>
+        </Pressable>
+      </View>
+      {/* Two rows at most: anything that would start a third is cut off whole. */}
+      <View testID="recent-rows" style={styles.rows}>
+        {recentSearches.map(({ term, image }) => (
+          <Pressable
+            key={term.toLowerCase()}
+            testID={`recent-chip-${term}`}
+            accessibilityRole="button"
+            accessibilityLabel={term}
+            onPress={() => handlePick(term)}
+            className="active:opacity-60"
+            style={styles.slot}
+          >
+            {/* The box is a plain View: NativeWind drops a style function on Pressable. */}
+            <View style={styles.chip}>
+              <View style={styles.picture}>
+                {image
+                  ? <AppImage source={{ uri: image }} style={styles.image} resizeMode="contain" accessible={false} />
+                  : <AppIcon icon={Search01Icon} size={16} color="#6B7280" />}
+              </View>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.chipText}>{term}</Text>
+            </View>
+          </Pressable>
+        ))}
       </View>
     </View>
   );
 }
 
+const CHIP_HEIGHT = 44, ROW_GAP = 8;
+
 const styles = StyleSheet.create({
-  container: { gap: 16, paddingTop: 14, paddingBottom: 6 },
-  section: { gap: 10 },
+  container: { gap: 10, paddingTop: 14, paddingBottom: 16 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   heading: { fontFamily: APP_FONT.semibold, fontSize: 13.5, lineHeight: 18, color: '#374151' },
   clearText: { fontFamily: APP_FONT.medium, fontSize: 12.5, lineHeight: 16, color: '#6B7280' },
-  row: { flexDirection: 'row', gap: 8, paddingHorizontal: 16 },
-  wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 },
-  chip: {
-    minHeight: 36,
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+  rows: {
+    flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', columnGap: 8, rowGap: ROW_GAP,
+    marginHorizontal: 16, maxHeight: CHIP_HEIGHT * 2 + ROW_GAP, overflow: 'hidden',
   },
-  chipPressed: { backgroundColor: '#EEF2F6' },
-  chipText: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 17, color: '#111827' },
+  slot: { maxWidth: '100%' },
+  chip: {
+    height: CHIP_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 8,
+    borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF',
+    paddingLeft: 6, paddingRight: 12,
+  },
+  picture: { width: 32, height: 32, borderRadius: 8, overflow: 'hidden', backgroundColor: '#F6F7F9', alignItems: 'center', justifyContent: 'center' },
+  image: { width: 32, height: 32 },
+  chipText: { maxWidth: 108, flexShrink: 1, fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 17, color: '#111827' },
 });

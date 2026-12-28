@@ -2,7 +2,7 @@ import { NativeModules, Platform } from 'react-native';
 import { createUpiIntentSession, fetchPaymentAvailability, type RazorpayUpiIntent } from '../src/api/payments';
 import { assertDirectUpiConfigured, launchUpiIntent, prepareUpiIntent, validateUpiIntent } from '../src/payments/upiIntent';
 jest.mock('../src/api/payments', () => ({ createUpiIntentSession: jest.fn(), fetchPaymentAvailability: jest.fn() }));
-const session = (): RazorpayUpiIntent => ({ provider: 'razorpay', providerOrderId: 'order_abc', providerPaymentId: 'pay_abc', amountPaise: 6300, currency: 'INR', expiresAt: new Date(Date.now() + 60000).toISOString(), intentUrl: 'upi://pay?pa=merchant%40bank&pn=Gloceries&tr=reference&am=63.00&cu=INR' });
+const session = (): RazorpayUpiIntent => ({ provider: 'razorpay', providerOrderId: 'order_abc', providerPaymentId: 'pay_abc', amountPaise: 6300, currency: 'INR', expiresAt: new Date(Date.now() + 60000).toISOString(), intentUrl: 'upi://pay?pa=merchant%40bank&pn=Anyday&tr=reference&am=63.00&cu=INR' });
 describe('server-created direct UPI intent', () => {
   const originalPlatform = Platform.OS;
   const originalModule = NativeModules.UpiApps;

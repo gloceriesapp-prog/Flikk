@@ -1,4 +1,5 @@
 import { Profiler } from 'react';
+import { Platform } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { HomeCategoryTabs } from '../src/screens/home/components/HomeCategoryTabs';
 import type { SharedValue } from 'react-native-reanimated';
@@ -15,7 +16,7 @@ jest.mock('../src/screens/home/data/useHomeTabs', () => ({ useHomeTabs: () => ({
   { id: 'meat', name: 'Non Veg', tiles: [], banners: [] },
   { id: 'dairy', name: 'Dairy', tiles: [], banners: [] },
   { id: 'household', name: 'Household', tiles: [], banners: [] },
-  { id: 'udupi', name: 'Udupi', contentKey: 'regional', tiles: [], banners: [] },
+  { id: 'udupi', name: 'Udupi', contentKey: 'regional', tiles: [], banners: [], quickCategory: { visible: false, order: null, configured: false } },
 ] }) }));
 jest.mock('../src/screens/home/mode-switch/useHomeModeStore', () => ({ isUdupiTab: () => false }));
 jest.mock('../src/screens/home/quick-categories/data', () => ({ quickCategoryArtwork: () => ({}), GROCERY_QUICK_CATEGORY_IMAGE: '' }));
@@ -116,4 +117,19 @@ it('keeps selected icons and cards the same size and leaves hidden categories hi
   expect(view.getByTestId('quick-tab-active-card')).toHaveStyle({top:4});
   await fireEvent.press(view.getByRole('tab', { name: 'All' }));
   expect(select).toHaveBeenLastCalledWith('all');
+});
+
+describe('on Android', () => {
+  beforeEach(() => { jest.replaceProperty(Platform, 'OS', 'android'); });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it.each([[320, 64], [360, 72], [412, 82.4], [800, 84]])('on a %s dp screen each tab slot is %s dp', async (width, slot) => {
+    const view = await render(<HomeCategoryTabs activeId="all" onSelect={jest.fn()} />);
+    const row = view.getByTestId('quick-tab-strip');
+    await fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
+    for (const tab of view.getAllByRole('tab')) expect(tab.props.style.width).toBe(slot);
+    expect(view.getByTestId('quick-tab-active-card')).toHaveStyle({ width: slot - 4, left: 0, top: 0, borderTopLeftRadius: 14 });
+    expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 40, paddingTop: 6 });
+    expect(view.getByTestId('quick-tab-underline')).toHaveStyle({ height: 2 });
+  });
 });

@@ -22,7 +22,8 @@ export function SectionHeadingAction() {
   return action ? <SectionViewAll onPress={action} /> : null;
 }
 const styles = StyleSheet.create({
-  button: { minHeight: 44, flexShrink: 0, alignSelf: 'flex-start', paddingTop: 1 },
+  // 44dp to tap, but it takes only a title line of space.
+  button: { minHeight: 44, marginBottom: -20, flexShrink: 0, alignSelf: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   label: { color: '#F91947', fontFamily: APP_FONT.semibold, fontSize: 16, lineHeight: 24, includeFontPadding: false },
 });

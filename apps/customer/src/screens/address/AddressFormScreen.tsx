@@ -14,13 +14,14 @@ import { useLocationStore } from '../../store/useLocationStore';
 import { locationFromAddress } from '../../features/delivery-address/mapAddress';
 import type { AppStackParamList } from '../../navigation/types';
 import { APP_FONT } from '../../theme/fonts';
+import { darkCard } from '../../theme/tokens';
 import { addressDetailsReady } from './addressDetailsValidation';
 import { composeDeliveryInstructions, parseDeliveryInstructions } from './deliveryInstructions';
 import { DeliveryPinArtwork } from '../location/components/LiveLocationPin';
 import { AddressDetailsField } from './details/AddressDetailsField';
 import { AddressDetailsTypes } from './details/AddressDetailsTypes';
 import { AddressDetailsSheet } from './details/AddressDetailsSheet';
-import { addressDetailsInitial, addressFlowReturnCount, indianPhoneDigits, savedAddressLabel } from './details/addressDetailsModel';
+import { addressDetailsInitial, addressFlowReturnCount, floorText, indianPhoneDigits, savedAddressLabel } from './details/addressDetailsModel';
 
 type Props=NativeStackScreenProps<AppStackParamList,'AddressForm'>;
 export function AddressFormScreen({route,navigation}:Props){
@@ -29,11 +30,12 @@ export function AddressFormScreen({route,navigation}:Props){
  const queryClient=useQueryClient();
  const area=addressLabel?.trim()||editing?.map_address?.trim()||'';
  const [initial]=useState(()=>addressDetailsInitial(editing,area));
- const [apartment,setApartment]=useState(initial.apartment),[building,setBuilding]=useState(initial.building);
+ const [floor,setFloor]=useState(initial.floor),[other,setOther]=useState(initial.other);
  const [landmark,setLandmark]=useState(editing?.landmark??'');
- const [directions,setDirections]=useState(()=>parseDeliveryInstructions(editing?.delivery_instructions).custom);
+ // Not asked here any more; what a saved address already has is kept.
+ const directions=parseDeliveryInstructions(editing?.delivery_instructions).custom;
  const [label,setLabel]=useState(initial.label),[nickname,setNickname]=useState(initial.nickname);
- const [firstName,setFirstName]=useState(initial.firstName),[lastName,setLastName]=useState(initial.lastName),[phone,setPhone]=useState(initial.phone);
+ const [name,setName]=useState(initial.name),[phone,setPhone]=useState(initial.phone);
  const [saving,setSaving]=useState(false),[error,setError]=useState('');
  const touched=useRef({name:false,phone:false}),savingRef=useRef(false),created=useRef<ApiAddress|null>(null);
  useEffect(()=>{
@@ -41,18 +43,20 @@ export function AddressFormScreen({route,navigation}:Props){
   let active=true;
   fetchAccountInfo().then(account=>{
    if(!active||useAuthStore.getState().customerId!==customerId||(sendSelection&&!sendSelectionCurrent(sendSelection,useAuthStore.getState().sessionEpoch)))return;
-   if(!touched.current.name&&account.name){const [first,...rest]=account.name.trim().split(/\s+/);setFirstName(first);setLastName(rest.join(' '));}
+   if(!touched.current.name&&account.name)setName(account.name.trim());
    if(!touched.current.phone)setPhone(indianPhoneDigits(account.phone??''));
   }).catch(()=>{});
   return()=>{active=false;};
  },[editing,customerId,sendSelection]);
- const house=[apartment.trim(),building.trim()].filter(Boolean).join(', ');
+ // Google's map codes ("6PJX+54W") mean nothing to a customer. Hidden here only; the saved address keeps them.
+ const shownArea=area.replace(/\b[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b[\s,]*/g,'');
+ const house=[floorText(floor),other.trim()].filter(Boolean).join(', ');
  const line1=[house,area].filter(Boolean).join(', ');
- const recipientName=[firstName.trim(),lastName.trim()].filter(Boolean).join(' ');
+ const recipientName=name.trim();
  const instructions=composeDeliveryInstructions(directions,parseDeliveryInstructions(editing?.delivery_instructions).selected);
  const addressLabelToSave=savedAddressLabel(label,nickname);
  const validPin=Number.isFinite(latitude)&&Number.isFinite(longitude)&&Math.abs(latitude)<=90&&Math.abs(longitude)<=180;
- const canSave=(!!customerId||!!sendSelection)&&validPin&&!!firstName.trim()&&addressDetailsReady({building:house,street:area,landmark,instructions,recipientName,recipientPhone:`+91${phone}`,label:addressLabelToSave});
+ const canSave=(!!customerId||!!sendSelection)&&validPin&&addressDetailsReady({building:house,street:area,landmark,instructions,recipientName,recipientPhone:`+91${phone}`,label:addressLabelToSave});
  async function save(){
   if(!canSave||savingRef.current||useAuthStore.getState().customerId!==customerId)return;
   if(sendSelection&&!sendSelectionCurrent(sendSelection,useAuthStore.getState().sessionEpoch)){setError('This location selection has expired. Go back and choose the location again.');return;}
@@ -92,31 +96,28 @@ export function AddressFormScreen({route,navigation}:Props){
  }
  return <AddressDetailsSheet saveLabel={sendSelection?'Use address':undefined} canSave={canSave} saving={saving} onSave={()=>void save()} onBack={()=>navigation.goBack()}>
   <View style={styles.location}>
-   <DeliveryPinArtwork size={38}/>
-   <View style={styles.place}><Text style={styles.placeTitle} numberOfLines={1}>{city||area.split(',')[0]||translateCopy('Selected location')}</Text><Text style={styles.placeAddress} numberOfLines={2}>{area}</Text></View>
+   <View style={styles.pin}><DeliveryPinArtwork size={28}/></View>
+   <View style={styles.place}><Text style={styles.placeTitle} numberOfLines={1}>{city||shownArea.split(',')[0]||translateCopy('Selected location')}</Text><Text style={styles.placeAddress} numberOfLines={2}>{shownArea}</Text></View>
    <Pressable accessibilityRole="button" accessibilityLabel={translateCopy('Edit map location')} disabled={saving} onPress={editPin} style={styles.edit}><Text style={styles.editText}>{translateCopy('Edit')}</Text></Pressable>
   </View>
   <View style={styles.group}>
-   <AddressDetailsTypes value={label} onChange={setLabel} disabled={saving}/>
-   <AddressDetailsField label="Apt. & Floor No. / Villa No." value={apartment} onChange={setApartment} disabled={saving}/>
-   <AddressDetailsField label="Building / Cluster name" value={building} onChange={setBuilding} disabled={saving}/>
-   <AddressDetailsField label="Street name / Landmark (Optional)" value={landmark} onChange={setLandmark} maxLength={200} disabled={saving}/>
-   <AddressDetailsField label="Directions to reach (Optional)" value={directions} onChange={setDirections} maxLength={300} disabled={saving}/>
-   <AddressDetailsField label="Address nickname (Optional)" value={nickname} onChange={setNickname} maxLength={40} disabled={saving}/>
+   <AddressDetailsTypes value={label} onChange={value=>{if(value!==label){setNickname('');setLabel(value);}}} disabled={saving}/>
+   <AddressDetailsField label="Floor number (Optional)" value={floor} onChange={setFloor} maxLength={40} disabled={saving}/>
+   <AddressDetailsField label="Other details (Optional)" value={other} onChange={setOther} maxLength={100} disabled={saving}/>
+   <AddressDetailsField label="Landmark" required value={landmark} onChange={setLandmark} maxLength={200} disabled={saving}/>
   </View>
   <View style={styles.group}>
    <Text accessibilityRole="header" style={styles.receiverTitle}>{translateCopy(sendSelection?'Contact details for this address':'Receiver details for this address')}</Text>
-   <View style={styles.names}>
-    <AddressDetailsField label="First name" value={firstName} onChange={value=>{touched.current.name=true;setFirstName(value);}} maxLength={100} disabled={saving}/>
-    <AddressDetailsField label="Last name (Optional)" value={lastName} onChange={value=>{touched.current.name=true;setLastName(value);}} maxLength={100} disabled={saving}/>
-   </View>
-   <AddressDetailsField label="Phone number" value={phone} onChange={value=>{touched.current.phone=true;setPhone(indianPhoneDigits(value));}} phone disabled={saving}/>
+   <AddressDetailsField label="Receiver name" required value={name} onChange={value=>{touched.current.name=true;setName(value);}} maxLength={100} disabled={saving}/>
+   <AddressDetailsField label="Phone number" required value={phone} onChange={value=>{touched.current.phone=true;setPhone(indianPhoneDigits(value));}} phone disabled={saving}/>
   </View>
   {!!error&&<Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
  </AddressDetailsSheet>;
 }
 const styles=StyleSheet.create({
- location:{flexDirection:'row',alignItems:'center',gap:10,padding:12,borderRadius:22,backgroundColor:'#FFFFFF',minHeight:78},place:{flex:1,minWidth:0},placeTitle:{fontFamily:APP_FONT.semibold,fontSize:15,lineHeight:21,color:'#171C2E'},placeAddress:{fontFamily:APP_FONT.medium,fontSize:13,lineHeight:19,color:'#424C65',marginTop:4},
- edit:{minWidth:48,minHeight:44,backgroundColor:'#F8F8FB',borderRadius:12,alignItems:'center',justifyContent:'center'},editText:{fontFamily:APP_FONT.semibold,fontSize:14,color:'#141923'},
- group:{backgroundColor:'#FFFFFF',borderRadius:22,padding:12,gap:10},receiverTitle:{fontFamily:APP_FONT.semibold,fontSize:15,lineHeight:21,color:'#242B3F',marginBottom:1},names:{flexDirection:'row',gap:9},error:{fontFamily:APP_FONT.regular,fontSize:13,lineHeight:19,color:'#B42318'},
+ location:{flexDirection:'row',alignItems:'center',gap:12,padding:14,borderRadius:22,backgroundColor:darkCard.card,minHeight:82},
+ pin:{width:44,height:44,borderRadius:14,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},
+ place:{flex:1,minWidth:0},placeTitle:{fontFamily:APP_FONT.bold,fontSize:17,lineHeight:23,color:darkCard.text},placeAddress:{fontFamily:APP_FONT.medium,fontSize:13,lineHeight:19,color:darkCard.label,marginTop:2},
+ edit:{minWidth:56,minHeight:44,paddingHorizontal:10,backgroundColor:darkCard.field,borderWidth:1,borderColor:darkCard.border,borderRadius:14,alignItems:'center',justifyContent:'center'},editText:{fontFamily:APP_FONT.semibold,fontSize:14,color:darkCard.text},
+ group:{backgroundColor:darkCard.card,borderRadius:22,padding:14,gap:12},receiverTitle:{fontFamily:APP_FONT.bold,fontSize:17,lineHeight:23,color:darkCard.text},error:{fontFamily:APP_FONT.medium,fontSize:13,lineHeight:19,color:'#B42318'},
 });

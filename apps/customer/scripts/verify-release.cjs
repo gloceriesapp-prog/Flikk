@@ -43,7 +43,7 @@ try {
   if (process.env.EAS_BUILD_PLATFORM !== 'ios' && !expo.android?.config?.googleMaps?.apiKey) {
     failures.push('Missing ANDROID_GOOGLE_MAPS_API_KEY (or GOOGLE_MAPS_API_KEY).');
   }
-  if (expo.name !== (demo ? DEMO.name : 'Gloceries')) failures.push('Unexpected customer app name.');
+  if (expo.name !== (demo ? DEMO.name : 'Anyday')) failures.push('Unexpected customer app name.');
   if (expo.scheme !== (demo ? DEMO.scheme : 'gloceries')) failures.push('Unexpected customer deep-link scheme.');
   if (expo.ios?.bundleIdentifier !== (demo ? DEMO.bundleIdentifier : 'com.gloceries.customer')) failures.push('Unexpected customer iOS bundle identifier.');
   if (demo && expo.updates?.requestHeaders?.['expo-channel-name'] !== DEMO.channel) failures.push('Demo builds must use the demo update channel.');

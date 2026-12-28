@@ -2,7 +2,7 @@ import { GEMINI_TIMEOUT_MS, GEMINI_UPLOAD_BYTES, type GeminiCleanupResult, type 
 
 // Worker/chunks load only after an administrator opts in. No image is sent
 // to an external service; the normal authenticated upload follows cleanup.
-export function removeGeminiWatermark(file: File, signal?: AbortSignal): Promise<GeminiCleanupResult> {
+export function removeGeminiWatermark(file: File, signal?: AbortSignal, wide = false): Promise<GeminiCleanupResult> {
   signal?.throwIfAborted();
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
     return Promise.reject(new Error('Gemini cleanup supports JPG, PNG and WebP images.'));
@@ -32,11 +32,11 @@ export function removeGeminiWatermark(file: File, signal?: AbortSignal): Promise
       if (!(data.blob instanceof Blob) || data.blob.type !== 'image/png' || data.blob.size === 0) {
         return finish(undefined, new Error('Gemini cleanup returned an invalid image. No image was uploaded.'));
       }
-      finish({ file: new File([data.blob], `${file.name.replace(/\.[^.]+$/, '')}-cleaned.png`, { type: 'image/png' }), status: 'removed', ...(data.repaired ? { repaired: true } : {}) });
+      finish({ file: new File([data.blob], `${file.name.replace(/\.[^.]+$/, '')}-cleaned.png`, { type: 'image/png' }), status: 'removed' });
     };
     if (signal?.aborted) abort();
     else {
-      try { worker.postMessage({ file }); }
+      try { worker.postMessage({ file, wide }); }
       catch { finish(undefined, new Error('Could not prepare this image for Gemini cleanup.')); }
     }
   });

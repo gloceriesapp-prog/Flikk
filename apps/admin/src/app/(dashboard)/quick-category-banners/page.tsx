@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CategoryNavigation } from '@/features/quick-categories/CategoryNavigation';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
 import { fetchHomeTabs } from '@/lib/supabase/homeTabs';
 import type { AppContent } from '@/lib/appContentValidation';
@@ -59,7 +58,6 @@ export default function QuickCategoryBannersPage() {
     } finally { lock.current = false; setBusyKey(undefined); }
   }
   return <div className="flex flex-col gap-5">
-    <CategoryNavigation active="banners" />
     <div><h1 className="page-title">Quick-category header banners</h1>
       <p className="mt-2 text-sm text-muted">Full-width artwork below the quick-category row, before the tab’s sections. All has no banner here. Any image size is supported: the app fits the device width and calculates the height from the original image. Landscape artwork is recommended; include any text in the image.</p>
       <p className="mt-1 text-xs text-muted">Sweets, Udupi and festival banners retain their existing shapes and decorations. Their existing header uploads stay in use until replaced here. Example images are temporary placeholders.</p>

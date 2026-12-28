@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 // All platforms render the same dp canvas; a 3x file is enough for this strip.
 export const QUICK_TAB_ICON_DP = 34;
 export const QUICK_TAB_ICON_PX = 132;
@@ -29,10 +30,22 @@ export function quickTabIconUri(uri: string, resizingEnabled = false): string {
   }
 }
 
-// Four full tabs plus half of the fifth, to show the row scrolls.
+// Android: a 68 x 60 dp tile with a 4 dp gap, five across a 360 dp screen,
+// growing with the screen inside these limits.
+export const ANDROID_QUICK_TAB = {
+  gap: 4, radius: 14, minSlot: 64, maxSlot: 84,
+  iconArea: 40, iconTop: 6, underlineHeight: 2,
+  active: 'rgba(255,255,255,0.45)', inactive: 'rgba(255,255,255,0.28)',
+} as const;
+
+// Elsewhere: five full tabs plus half of the sixth, to show the row scrolls.
 export const QUICK_TAB_VISIBLE_COUNT = 5;
 export function quickTabWidth(viewportWidth: number, count: number): number | undefined {
   if (viewportWidth <= 0 || count <= 0) return undefined;
+  if (Platform.OS === 'android') {
+    const { minSlot, maxSlot } = ANDROID_QUICK_TAB;
+    return Math.min(maxSlot, Math.max(minSlot, viewportWidth / QUICK_TAB_VISIBLE_COUNT));
+  }
   return viewportWidth / (count > QUICK_TAB_VISIBLE_COUNT ? QUICK_TAB_VISIBLE_COUNT + 0.5 : count);
 }
 

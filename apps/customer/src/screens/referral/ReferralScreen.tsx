@@ -43,7 +43,7 @@ export function ReferralScreen({ navigation }: Props) {
   async function handleShare() {
     if (!codeData) return;
     await Share.share({
-      message: `Try Gloceries — order from local kirana stores near you. Use my invite code ${codeData.code} when you sign up.`,
+      message: `Try Anyday — order from local kirana stores near you. Use my invite code ${codeData.code} when you sign up.`,
     });
   }
 
@@ -74,7 +74,7 @@ export function ReferralScreen({ navigation }: Props) {
           <View className="h-14 w-14 items-center justify-center rounded-full bg-lime-soft">
             <AppIcon icon={UserAdd01Icon} size={24} color={colors.ink} strokeWidth={1.6} />
           </View>
-          <Text className="text-center text-[18px] font-bold text-ink">{translateUI("ui.20af602a25f73d17", undefined, "Share Gloceries with a friend")}</Text>
+          <Text className="text-center text-[18px] font-bold text-ink">{translateUI("ui.9bf95db293769311", undefined, "Share Anyday with a friend")}</Text>
           <Text className="text-center text-[15px] leading-[22px] text-ink/70">{translateUI("ui.f5bc8ad81c5a5655", undefined, "Send them your invite code below.")}</Text>
 
           {isCodeLoading ? (

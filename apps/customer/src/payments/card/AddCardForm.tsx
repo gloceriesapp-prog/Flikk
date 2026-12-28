@@ -164,7 +164,7 @@ export function AddCardForm({ subtitle, amount, onBack, onProceed, onOtherMethod
 
     <View className="gap-3 border-t border-black/5 bg-white px-4 pb-safe-offset-3 pt-3">
       <Text className="text-center text-[12px] leading-[17px] text-ink/55">
-        {translateUI('card.note', undefined, 'Your card details go securely to our payment partner Razorpay. Gloceries never sees or stores your full card number or CVV. Your bank will ask for an OTP to confirm.')}
+        {translateUI('card.note', undefined, 'Your card details go securely to our payment partner Razorpay. Anyday never sees or stores your full card number or CVV. Your bank will ask for an OTP to confirm.')}
       </Text>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI('card.proceedLabel', { value1: total }, 'Proceed to pay ₹{value1}')}
         accessibilityState={{ disabled: !valid || busy, busy }} disabled={!valid || busy} onPress={() => void proceed()}

@@ -4,7 +4,7 @@ import { verifyIosPrivacyPurposeStrings } from '../scripts/verify-ios-privacy.cj
 
 const required = ['NSPhotoLibraryUsageDescription', 'NSLocationWhenInUseUsageDescription',
   'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'];
-const valid = Object.fromEntries(required.map(key => [key, 'Gloceries uses this access for a user-requested feature.']));
+const valid = Object.fromEntries(required.map(key => [key, 'Anyday uses this access for a user-requested feature.']));
 
 it.each(required)('rejects a missing or blank %s before upload', key => {
   for (const value of [undefined, '', '   ']) {

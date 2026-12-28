@@ -74,6 +74,7 @@ import { testOtps } from './auth/loginOtp.js';
 import { msg91Config } from './lib/msg91.js';
 import { uploadBodyDeadline } from './security/bodyDeadline.js';
 import { requestAdmission, concurrentAdmission } from './security/admission.js';
+import { webClientIp } from './security/webClientIp.js';
 import { UPLOAD_PATHS, uploadAdmission, ordinaryJson, productUploadRole } from './security/parsers.js';
 
 initSentry('api');
@@ -111,6 +112,7 @@ if (proxyHops) app.set('trust proxy', proxyHops);
 if (!proxyHops && process.env.NODE_ENV === 'production' && process.env.ALLOW_DIRECT_CLIENT_IP !== 'true') {
   throw new Error('TRUST_PROXY_HOPS=0 in production: req.ip would be the load balancer, so all clients share one OTP/SSE rate-limit bucket. Set TRUST_PROXY_HOPS=1 on Railway/Render, or ALLOW_DIRECT_CLIENT_IP=true if no proxy sits in front.');
 }
+app.use(webClientIp());
 app.use(requestAdmission);
 app.use(compression());
 

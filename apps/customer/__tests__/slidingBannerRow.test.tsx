@@ -27,3 +27,15 @@ test('a single card stays still', async () => {
   await act(async () => { jest.advanceTimersByTime(3000 * 3); });
   expect(scroll).not.toHaveBeenCalled();
 });
+
+test('a tall row shows upright cards, stays still and has a scroll bar when they overflow', async () => {
+  const scroll = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {});
+  const view = await render(<SlidingBannerRow row={{ ...row(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']), layout: 'tall' }} />);
+  await act(async () => { jest.advanceTimersByTime(3000 * 3); });
+  expect(view.getAllByTestId('tall-card')).toHaveLength(8);
+  // A quarter of the screen, so half of the fourth card shows on a phone.
+  const width = Math.round(Math.min(Dimensions.get('window').width, 520) * 0.25);
+  expect(view.getAllByTestId('tall-card')[0]).toHaveStyle({ width, height: Math.round(width * 1.28) });
+  expect(view.getByTestId('card-row-scrollbar', { includeHiddenElements: true })).toBeTruthy();
+  expect(scroll).not.toHaveBeenCalled();
+});

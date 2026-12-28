@@ -65,6 +65,8 @@ export interface ApiOrder {
   packed_at: string | null;
   delivered_at: string | null;
   order_items: ApiOrderItem[];
+  // The order holds meat or fish, cut after it is accepted.
+  has_meat?: boolean;
   users: { name: string | null; phone: string } | null;
   addresses: { line1: string; landmark: string | null } | null;
 }
@@ -99,8 +101,10 @@ export function updateOrderStatus(orderId: string, status: 'packed' | 'cancelled
   return apiRequest(`/orders/${orderId}/status`, { method: 'PATCH', body: reason ? { status, reason } : { status } });
 }
 
-export function acceptOrder(orderId: string): Promise<ApiOrder> {
-  return apiRequest(`/partner/orders/${encodeURIComponent(orderId)}/accept`, { method: 'POST' });
+// readyMinutes: meat or fish orders only, when the shop expects to be ready.
+export function acceptOrder(orderId: string, readyMinutes?: number): Promise<ApiOrder> {
+  return apiRequest(`/partner/orders/${encodeURIComponent(orderId)}/accept`,
+    { method: 'POST', ...(readyMinutes ? { body: { ready_minutes: readyMinutes } } : {}) });
 }
 
 export function fetchOrderDetail(orderId: string): Promise<ApiOrder> {

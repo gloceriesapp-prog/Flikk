@@ -66,9 +66,9 @@ export function SectionHeadingScope({
   scope,
   id,
   children,
-  // Footer by default: the "See all products" button sits under the shelf.
-  // 'heading' moves it to a View All link in the section title instead.
-  actionPlacement = 'footer',
+  // By default the section's "see all" button becomes a View All link at the
+  // right of its title. 'footer' keeps the button under the shelf.
+  actionPlacement = 'heading',
 }: {
   scope: string;
   id: string;
@@ -97,8 +97,8 @@ export function useSectionHeading() {
   };
 }
 // Register the existing destination in this section’s heading. True means the
-// footer button must not render: the heading owns the action, or (footer
-// placement) Admin switched See all off for this section.
+// footer button must not render: the titled heading owns the action (and hides
+// it when Admin switched See all off), or (footer placement) it is off.
 export function useActionInSectionHeading(onPress: (() => void) | undefined) {
   const context = useContext(Context);
   const latest = useRef(onPress);
@@ -114,5 +114,5 @@ export function useActionInSectionHeading(onPress: (() => void) | undefined) {
     context?.store.getSnapshot ?? emptySnapshot,
   );
   if (!context) return false;
-  return context.footer ? !context.footerSeeAll : Boolean(context.settings.showSeeAll && snapshot.hasTitle);
+  return context.footer ? !context.footerSeeAll : snapshot.hasTitle;
 }

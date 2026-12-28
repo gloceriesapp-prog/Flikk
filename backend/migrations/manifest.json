@@ -1096,6 +1096,22 @@
     {
       "file": "20261224100000_web_home_layout.sql",
       "sha256": "435091f8ea50cfeb46c4bdb74e4b599bb3bff78101c7d7bbadef0a8996378267"
+    },
+    {
+      "file": "20261225100000_payment_ledger_details.sql",
+      "sha256": "e013c92f4a896ba6dfd71573d602fe3c94dd0414d0eb42568edfdbeaafdfc2e8"
+    },
+    {
+      "file": "20261226100000_meat_order_flow.sql",
+      "sha256": "2582cf404fdbf442c6a3182e6eb2c7b237747f0dbd6f374a1fd8a43cc91e55de"
+    },
+    {
+      "file": "20261227100000_product_nutrition.sql",
+      "sha256": "b983435a984bf5c7290ddd74979ad82985cc74106c350c74b4ef4074ed174b0c"
+    },
+    {
+      "file": "20261228100000_product_ingredients.sql",
+      "sha256": "b28505d6af5be108e402233d1d088a3bd293ecc6e9650df303812cb3d5fc017a"
     }
   ]
 }

@@ -52,7 +52,7 @@ describe('native checkout lifecycle', () => {
   const liveOrder = () => ({ ...order, expiresAt: new Date(Date.now() + 120_000).toISOString() });
   it('fails clearly on Expo Go and older installed binaries', async () => {
     delete NativeModules.RNRazorpayCheckout;
-    await expect(openRazorpayCheckout(liveOrder())).rejects.toThrow('latest Gloceries app build');
+    await expect(openRazorpayCheckout(liveOrder())).rejects.toThrow('latest Anyday app build');
     expect(RazorpayCheckout.open).not.toHaveBeenCalled();
     expect(isNativeCheckoutOpen()).toBe(false);
   });

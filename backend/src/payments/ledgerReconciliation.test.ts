@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { AppError } from '../lib/errors.js';
-const m=vi.hoisted(()=>({rpc:vi.fn(),list:vi.fn(),order:vi.fn(),record:vi.fn(),update:vi.fn(),target:vi.fn(),recover:vi.fn(),validate:vi.fn(),settle:vi.fn()}));
+const m=vi.hoisted(()=>({rpc:vi.fn(),list:vi.fn(),order:vi.fn(),record:vi.fn(),details:vi.fn(),update:vi.fn(),target:vi.fn(),recover:vi.fn(),validate:vi.fn(),settle:vi.fn()}));
 vi.mock('../db/supabase.js',()=>({supabase:{rpc:m.rpc,from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{total:30},error:null}),single:async()=>({data:{provider_payment_id:'pay_one'},error:null})};return q;}}}));
 vi.mock('./razorpayClient.js',()=>({paymentsConfigured:true,listProviderPayments:m.list,getProviderOrder:m.order}));
-vi.mock('./captureInbox.js',()=>({recordCapture:m.record,updateCapture:m.update}));
+vi.mock('./captureInbox.js',()=>({recordCapture:m.record,saveCaptureDetails:m.details,updateCapture:m.update}));
 vi.mock('./webhook.js',()=>({resolveCheckoutTarget:m.target}));
 vi.mock('./recovery.js',()=>({paymentTarget:()=>({kind:'order',id:'target',table:'orders'}),recoverProviderOrder:m.recover}));
 vi.mock('./validateCapturedPayment.js',()=>({validateCapturedPayment:m.validate}));
@@ -15,3 +15,4 @@ it('keeps unmatched captured money visible without creating or confirming an ord
 it('does not advance after provider failure, preserving restart recovery',async()=>{m.order.mockRejectedValue(new Error('provider down'));await expect(runPaymentReconciliation()).rejects.toThrow('provider down');expect(m.rpc.mock.calls.some(([name])=>name==='finish_payment_ledger_page')).toBe(false);});
 it('escalates mismatched capture rather than accepting it',async()=>{m.validate.mockRejectedValue(new AppError(409,'PAYMENT_MISMATCH','Mismatch'));await runPaymentReconciliation();expect(m.settle).not.toHaveBeenCalled();expect(m.update).toHaveBeenCalledWith('pay_one','review','capture_mismatch');});
 it('stops if another worker holds the lease',async()=>{m.rpc.mockResolvedValue({data:null,error:null});await runPaymentReconciliation();expect(m.list).not.toHaveBeenCalled();});
+it('refreshes the totals of a fully refunded payment without settling it again',async()=>{m.list.mockResolvedValue([{id:'pay_one',order_id:'order_one',amount:3000,currency:'INR',captured:true,status:'refunded',amount_refunded:3000}]);await runPaymentReconciliation();expect(m.details).toHaveBeenCalledTimes(1);expect(m.record).not.toHaveBeenCalled();expect(m.settle).not.toHaveBeenCalled();});

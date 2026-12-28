@@ -35,7 +35,7 @@ describe('customer native map configuration', () => {
       const props = expo.plugins.find(p => Array.isArray(p) && p[0] === 'react-native-maps')[1];
       assert.equal(props.iosGoogleMapsApiKey, process.env.IOS_GOOGLE_MAPS_API_KEY);
       const plugin = require('react-native-maps/app.plugin.js').default;
-      const config = plugin({name:'Gloceries',slug:'customer'}, props);
+      const config = plugin({name:'Anyday',slug:'customer'}, props);
       (async () => {
         const podfile = await config.mods.ios.podfile({...config,modRequest:{},modResults:{contents:'  config = use_native_modules!'}});
         assert.ok(podfile.modResults.contents.includes("react-native-maps/Google"));

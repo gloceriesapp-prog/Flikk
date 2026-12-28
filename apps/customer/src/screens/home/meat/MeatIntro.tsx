@@ -1,12 +1,12 @@
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
-import { AppImage } from '../../../components/AppImage';
 import { APP_FONT } from '../../../theme/fonts';
 import type { AppStackParamList } from '../../../navigation/types';
+import { TallCard, tallCardSize } from '../sliding-banners/TallCard';
+import { CardScroller } from '../sliding-banners/TallCardRow';
 import type { MeatGroupKey } from './meatGroups';
 import { useMeatGroups } from './useMeatGroups';
 
@@ -17,31 +17,35 @@ const TILE_COLORS: Record<MeatGroupKey, [string, string]> = {
   masalas: ['#5CCB82', '#24984F'],
 };
 
+const EXTRA_COLORS: [string, string][] = [['#FF9A5A', '#D9541E'], ['#B45C7A', '#7A2547']];
+
 function Chevron({ color }: { color: string }) {
   return <Svg width={12} height={12} viewBox="0 0 24 24" fill="none"><Path d="m9 5 7 7-7 7" stroke={color} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" /></Svg>;
 }
 
-// Fish & Seafood, Chicken & Eggs, Masalas: each opens its own category page.
-// A tile with nothing in the delivery area is hidden once counts arrive.
+// Fish & Seafood, Chicken & Eggs and Masalas open their own pages; the cards
+// after them open one subcategory. A tile with nothing in the delivery area is hidden once counts arrive. A tall
+// card row saved in admin for this tab takes their place (useSlidingBanners).
 export function MeatCategoryTiles() {
   const navigation = useNavigation<Nav>();
   const { width } = useWindowDimensions();
-  const groups = useMeatGroups().groups.filter(group => group.count !== 0);
-  const tile = (Math.min(width, 520) - 32 - 20) / 3;
-  if (!groups.length) return null;
-  return <View style={styles.tiles}>
-    {groups.map(group => (
-      <Pressable key={group.key} testID={`meat-group-${group.key}`} accessibilityRole="button"
-        accessibilityLabel={`${group.title}${group.count ? `, ${group.count} items` : ''}`}
-        onPress={() => navigation.navigate('MeatGroup', { group: group.key })} style={{ width: tile, height: tile * 1.2 }}>
-        <LinearGradient colors={TILE_COLORS[group.key]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={styles.tile}>
-          <Text numberOfLines={3} style={styles.tileTitle}>{group.title}{group.count ? <Text style={styles.tileCount}> ({group.count})</Text> : null}</Text>
-          <View style={styles.tileArrow}><Chevron color="#FFFFFF" /></View>
-          {group.imageUrl ? <AppImage source={{ uri: group.imageUrl }} style={styles.tileImage} resizeMode="contain" /> : null}
-        </LinearGradient>
-      </Pressable>
+  const meat = useMeatGroups();
+  const groups = meat.groups.filter(group => group.count !== 0);
+  const size = tallCardSize(width);
+  const cards = [
+    ...groups.map(group => ({ key: group.key, title: group.title, imageUrl: group.imageUrl, colours: TILE_COLORS[group.key],
+      onPress: () => navigation.navigate('MeatGroup', { group: group.key }) })),
+    ...meat.extras.map((extra, index) => ({ key: extra.id, title: extra.title, imageUrl: extra.imageUrl, colours: EXTRA_COLORS[index % EXTRA_COLORS.length]!,
+      onPress: () => navigation.navigate('CategoryDetail', { categoryId: extra.pageId, subcategoryId: extra.id, label: extra.title }) })),
+  ];
+  if (!cards.length) return null;
+  return <CardScroller testID="meat-category-cards" count={cards.length}>
+    {cards.map(card => (
+      <TallCard key={card.key} testID={`meat-group-${card.key}`} width={size.width} height={size.height}
+        card={{ title: card.title, imageUrl: card.imageUrl ?? '', bgFrom: card.colours[0], bgTo: card.colours[1] }}
+        onPress={card.onPress} />
     ))}
-  </View>;
+  </CardScroller>;
 }
 
 function Ticket({ icon, badge, title, detail, onPress }: { icon: string; badge?: string; title: string; detail: string; onPress?: () => void }) {
@@ -79,12 +83,6 @@ export function MeatTrustCards() {
 }
 
 const styles = StyleSheet.create({
-  tiles: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 18 },
-  tile: { flex: 1, borderRadius: 20, borderWidth: 2, borderColor: 'rgba(255,255,255,0.55)', paddingHorizontal: 11, paddingTop: 12, overflow: 'hidden' },
-  tileTitle: { fontFamily: APP_FONT.bold, fontSize: 15, lineHeight: 18, color: '#FFFFFF' },
-  tileCount: { fontFamily: APP_FONT.semibold, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
-  tileArrow: { marginTop: 7, width: 30, height: 18, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center' },
-  tileImage: { position: 'absolute', right: 6, bottom: 6, width: '68%', height: '48%', borderRadius: 12 },
   tickets: { gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
   ticket: {
     height: 82,

@@ -49,6 +49,7 @@ export function ProductGalleryEditor({
   useEffect(() => () => sourceRequest.current?.abort(), []);
   const [remaining, setRemaining] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
+  const [loadingSaved, setLoadingSaved] = useState(false);
   const available = MAX_EXTRA_IMAGES - urls.length + (hasCover ? 0 : 1);
 
   function choosePhotos(replaceCover: boolean) {
@@ -65,7 +66,7 @@ export function ProductGalleryEditor({
   async function cleanCurrentPhoto() {
     if (inFlight.current || !existingProductId) return;
     // Disable the form during the read-only download as well as cleanup.
-    inFlight.current = true; setPreparing(true); onUploadingChange(true); setErrors([]);
+    inFlight.current = true; setPreparing(true); setLoadingSaved(true); onUploadingChange(true); setErrors([]);
     const operation = new AbortController();
     sourceRequest.current = operation;
     let file: File;
@@ -79,7 +80,7 @@ export function ProductGalleryEditor({
       if (!operation.signal.aborted) setErrors([error instanceof Error ? error.message : 'Could not load the photo.']);
       return;
     } finally {
-      inFlight.current = false; setPreparing(false); onUploadingChange(false);
+      inFlight.current = false; setPreparing(false); setLoadingSaved(false); onUploadingChange(false);
       if (sourceRequest.current === operation) sourceRequest.current = null;
     }
     await uploadFiles([file], true, true);
@@ -169,6 +170,14 @@ export function ProductGalleryEditor({
     }
   }
 
+  // Ticking the box cleans the saved main photo straight away.
+  const wasOn = useRef(removeGeminiWatermark);
+  useEffect(() => {
+    const turnedOn = removeGeminiWatermark && !wasOn.current;
+    wasOn.current = removeGeminiWatermark;
+    if (turnedOn && existingProductId && hasCover) void cleanCurrentPhoto();
+  });
+
   function move(from: number, to: number) {
     const next = [...urls];
     const [url] = next.splice(from, 1);
@@ -179,7 +188,9 @@ export function ProductGalleryEditor({
   return (
     <div className="flex flex-col gap-2">
       {cropDialog}
+      {loadingSaved && <p role="status" className="text-xs text-muted">Loading the saved photo…</p>}
       {processingNotice && <p role="status" className="text-xs text-muted">{processingNotice}</p>}
+      {removeGeminiWatermark && errors.length > 0 && <p role="alert" className="text-xs text-danger">{errors[0]}</p>}
       {existingProductId && hasCover && removeGeminiWatermark && <button type="button" onClick={cleanCurrentPhoto}
         disabled={preparing || remaining > 0} className="self-start rounded-xl border border-brand px-3 py-2 text-xs font-semibold text-brand disabled:opacity-50">
         Clean current photo
@@ -268,7 +279,7 @@ export function ProductGalleryEditor({
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp"
         aria-label="Choose product photos" onChange={uploadBatch} className="hidden" />
       {remaining > 0 && <p role="status" className="text-xs text-muted">Uploading photos · {remaining} remaining</p>}
-      {errors.length > 0 && (
+      {!removeGeminiWatermark && errors.length > 0 && (
         <ul role="alert" className="space-y-1 text-xs text-danger">
           {errors.map((error, index) => <li key={index}>{error}</li>)}
         </ul>

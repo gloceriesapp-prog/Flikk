@@ -4,7 +4,7 @@ import { SPOTLIGHT_TARGET_TYPES, type SpotlightTargetType } from '../../../../..
 import { uploadSpotlightImage } from '../spotlight-cards/api';
 import type { SpotlightCardsAdminResponse } from '../spotlight-cards/types';
 
-const TARGET_LABEL: Record<SpotlightTargetType, string> = {
+export const TARGET_LABEL: Record<SpotlightTargetType, string> = {
   category: 'A category', subcategory: 'A subcategory', home_tab: 'A quick category tab',
   home_section: "A section's picked products", deal_zone: 'Deal Zone', search: 'Search', store_tab: 'Stores tab',
 };

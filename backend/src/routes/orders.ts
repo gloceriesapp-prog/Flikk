@@ -1,3 +1,4 @@
+import { hasMeat } from '../lib/meatOrder.js';
 import { partnerOrderError } from '../partner/orders.js';
 import { resolveStoreAccess } from '../stores/access.js';
 import { logger } from '../lib/logger.js';
@@ -276,7 +277,7 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     // here is filtered defensively so a route bug can't leak cross-role data.
     const { data, error } = await supabase
       .from('orders')
-      .select('*, order_items(*, products(name, image_url, unit)), stores(name, avg_prep_minutes), addresses(label, line1, landmark, recipient_name, recipient_phone, map_address)')
+      .select('*, order_items(*, products(name, image_url, unit, category)), stores(name, avg_prep_minutes), addresses(label, line1, landmark, recipient_name, recipient_phone, map_address)')
       .eq('id', req.params.id)
       .maybeSingle();
     if (error) throw new AppError(503, 'TRACKING_UNAVAILABLE', 'Tracking is temporarily unavailable. Please retry.');
@@ -315,7 +316,7 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     }
 
     res.set('Cache-Control','private, no-store');
-    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), riders: rider });
+    res.json({ ...withReceiptAddress(data), has_meat: hasMeat(data.order_items), order_items: receiptItems(data.order_items), riders: rider });
   } catch (err) {
     next(err);
   }
@@ -413,6 +414,20 @@ ordersRouter.patch(
         // Authorized merchants/riders/admin cancel the whole pre-pickup trip.
         // cancel_trip_from_leg (migration 109) wraps cancel_customer_trip and
         // records which leg/store (and role) caused the trip cancellation.
+        // A shop that cannot take the meat or fish part is removed alone while
+        // another shop is live; only its items are refunded (or not collected).
+        if (req.user!.role === 'store_owner') {
+          const { data: declined, error: declineError } = await supabase.rpc('decline_meat_trip_leg', {
+            p_order: order.id, p_reason: reason ?? 'Order cancelled', p_actor_role: req.user!.role,
+          });
+          if (declineError) throw declineError;
+          if ((declined as { outcome: string }).outcome === 'declined') {
+            const { data: removed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
+            if (readError) throw readError;
+            res.json(removed);
+            return;
+          }
+        }
         const { data: outcome, error: cancelError } = await supabase.rpc('cancel_trip_from_leg', {
           p_order: order.id, p_reason: reason ?? 'Order cancelled', p_actor_role: req.user!.role,
         });

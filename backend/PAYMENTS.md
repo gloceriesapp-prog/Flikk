@@ -101,3 +101,28 @@ Official references:
 - https://razorpay.com/docs/webhooks/validate-test/
 - https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/
 - https://razorpay.com/docs/api/refunds/normal/
+
+## Trip refunds in rounds (migration 20261226100000)
+
+`trip_refunds` is one row per trip. Removing a meat shop refunds its share
+first (`decline_paise`); a later full cancel raises `target_paise` on the same
+row. The worker then sends only the remainder under the next `round`'s request
+key, with amount and round frozen together before the provider call. A row is
+never marked completed while `refunded_paise < target_paise`. If an admin paid
+an earlier part by hand (`manual:` reference), the rest stays manual too.
+Admin shows the amount still to send and passes it to
+`mark_order_refund_manual`, which refuses if that amount has changed since.
+
+## Admin payments report (migration 20261225100000)
+
+The reconciliation job also stores each captured payment's method, Razorpay
+fee (GST included), GST, refunded total and capture time in
+`payment_capture_inbox`. No card, UPI ID or contact data is kept.
+
+- Admin `/payments` reads `admin_payment_overview`, `admin_customer_payments`
+  and `admin_payment_transactions` (service role only). All sums are in SQL.
+- "Expected from Razorpay" = captured − refunded − fee, over payments whose fee
+  is known. It is not proof of a bank deposit; settlements are not matched yet.
+- "Sync now" (`request_payment_sync`) only marks the job due. The worker
+  (`src/workers/index.ts`) must be running with Razorpay keys.
+- The job looks back 72 hours, so older payments show "fee not synced".

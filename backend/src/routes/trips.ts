@@ -1,3 +1,4 @@
+import { hasMeat } from '../lib/meatOrder.js';
 import { receiptItems, withReceiptAddress } from '../customer-experience/receipt.js';
 import { cancelCustomerTrip } from '../lib/tripCancellation.js';
 import { tripRefundSummary } from '../payments/tripRefunds.js';
@@ -143,7 +144,7 @@ tripsRouter.get('/:id', requireAuth, requireRole('customer'), async (req: Authed
 
     const { data: orders, error: ordersErr } = await supabase
       .from('orders')
-      .select('*, order_items(*, products(name, image_url, unit)), stores(name, avg_prep_minutes)')
+      .select('*, order_items(*, products(name, image_url, unit, category)), stores(name, avg_prep_minutes)')
       .eq('trip_id', trip.id)
       .order('placed_at', { ascending: true });
     if (ordersErr) throw ordersErr;
@@ -167,7 +168,7 @@ tripsRouter.get('/:id', requireAuth, requireRole('customer'), async (req: Authed
         }),
       );
     }
-    const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, order_items: receiptItems(o.order_items), riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
+    const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, has_meat: hasMeat(o.order_items), order_items: receiptItems(o.order_items), riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
 
     res.json({ ...withReceiptAddress(trip), orders: ordersWithRiders, cancellation_refund: await tripRefundSummary(trip.id) });
   } catch (err) {

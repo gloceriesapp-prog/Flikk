@@ -79,6 +79,8 @@ function formatRelativeDateTime(iso: string): string {
 
 export function mapOrderGroup(group: ApiOrderListItem[]): PurchaseOrder {
   const isTrip = Boolean(group[0]?.trip_id);
+  // A removed meat shop's items are not part of the order any more.
+  const kept = group.filter((order) => !order.leg_declined_at);
   const leg = representativeLeg(group);
   const status = leg.status;
   const isTerminal = status === 'delivered' || status === 'cancelled' || status === 'failed';
@@ -99,8 +101,8 @@ export function mapOrderGroup(group: ApiOrderListItem[]): PurchaseOrder {
     isTrip,
     status,
     storeId: leg.store_id,
-    storeName: isTrip ? joinStoreNames(group.map((o) => o.stores?.name ?? 'Store')) : leg.stores?.name ?? 'Store',
-    items: group.flatMap((order) =>
+    storeName: isTrip ? joinStoreNames(kept.map((o) => o.stores?.name ?? 'Store')) : leg.stores?.name ?? 'Store',
+    items: kept.flatMap((order) =>
       order.order_items.map((item) => ({
         productId: item.product_id,
         name: item.products?.name ?? 'Item',
@@ -115,7 +117,8 @@ export function mapOrderGroup(group: ApiOrderListItem[]): PurchaseOrder {
     // the terminal-status timestamp (delivered/cancelled), not when the
     // order was placed, same as every real delivery app's own history list.
     placedAtLabel: formatRelativeDateTime(timestamp),
-    total: isTrip ? (leg.trips?.total ?? group.reduce((sum, order) => sum + order.total, 0)) : leg.total,
+    total: isTrip ? (leg.trips?.total != null ? Number(leg.trips.total) - Number(leg.trips.removed_amount ?? 0)
+      : group.reduce((sum, order) => sum + order.total, 0)) : leg.total,
     placedAtIso: leg.placed_at,
     deliveredAtIso,
     estimatedDeliveryMinutes: leg.estimated_delivery_minutes,

@@ -17,7 +17,7 @@ export const AUTO_DECLINE_SECONDS = ATTENTION_SECONDS;
 interface UseIncomingOrderAlertResult {
   activeOrder: PartnerOrder | null;
   secondsLeft: number;
-  onAccept: () => Promise<void>;
+  onAccept: (readyMinutes?: number) => Promise<void>;
   onDecline: (reason: string) => Promise<void>;
   busy: boolean;
   error: string | null;
@@ -142,7 +142,7 @@ export function useIncomingOrderAlert(): UseIncomingOrderAlertResult {
       setError(cause instanceof Error ? cause.message : 'Could not update this order. Please retry.');
     } finally { actionLock.current = false; setBusy(false); }
   }
-  const onAccept = () => act(acknowledgeOrder);
+  const onAccept = (readyMinutes?: number) => act(id => acknowledgeOrder(id, readyMinutes));
   const onDecline = (reason: string, outOfStockProductIds: string[] = []) => act(async id => {
     await rejectOrder(id, reason);
     if (!(await markOutOfStock(outOfStockProductIds))) Alert.alert('Update Inventory', STOCK_MARK_FAILED);

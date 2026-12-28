@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isMeatProduct, withMeatDeliveryWindow } from '../../../packages/product-options/meatDelivery.cjs';
 import { deliveryWindowFor, productDeliveryCategories } from '../../../apps/customer/src/utils/deliveryWindow';
 import { validateDeliveryWindows } from '../../../apps/admin/src/lib/deliveryWindows';
+import MEAT_CASES from './__fixtures__/meatCases.json' with { type: 'json' };
 
 describe('meat-only delivery estimate', () => {
   it.each(['Broiler Skinless Chicken', 'Mutton Curry Cut', 'Goat Meat', 'Lamb', 'Beef', 'Pork'])('gives raw Non Veg %s at least 45 minutes', name => {
@@ -9,11 +10,12 @@ describe('meat-only delivery estimate', () => {
     expect(isMeatProduct(product)).toBe(true);
     expect(deliveryWindowFor(productDeliveryCategories(product), 12)).toMatchObject({ min: 45, max: 45, category: 'Meat' });
   });
-  it.each([{ name: 'Mackerel', category: 'Non Veg' }, { name: 'Prawns', category: 'Fish' },
-    { name: 'Chicken Masala', category: 'Spices & Masala' }, { name: 'Chicken Puppy Food', category: 'Dog Food' },
-    { name: 'Milk', category: 'Dairy' }])('keeps other products on their existing estimate: $name', product => {
-    expect(isMeatProduct(product)).toBe(false);
-    expect(deliveryWindowFor(productDeliveryCategories(product), 12)).toMatchObject({ min: 12, max: 12 });
+  it.each(MEAT_CASES.filter(c => c.meat))('counts $name in $category as cut to order', ({ name, category }) => {
+    expect(isMeatProduct({ name, category })).toBe(true);
+  });
+  it.each(MEAT_CASES.filter(c => !c.meat))('keeps $name in $category on the normal time', ({ name, category }) => {
+    expect(isMeatProduct({ name, category })).toBe(false);
+    expect(deliveryWindowFor(productDeliveryCategories({ name, category }), 12)).toMatchObject({ min: 12, max: 12 });
   });
   it('takes the slowest applicable window in mixed carts and preserves configured longer estimates', () => {
     const windows = [{ category: 'Meat', minMinutes: 50, maxMinutes: 60, note: 'Prepared fresh' }];
@@ -31,9 +33,4 @@ describe('meat-only delivery estimate', () => {
     expect(validateDeliveryWindows({ windows: [{ category: 'Bakery', minMinutes: 20, maxMinutes: 25 }] })).toEqual([
       { category: 'Bakery', minMinutes: 20, maxMinutes: 25, note: null }, { category: 'Meat', minMinutes: 45, maxMinutes: 45, note: null }]);
   });
-});
-it('distinguishes poultry from seafood in the combined customer category',()=>{
- expect(isMeatProduct({category:'Meat, Poultry & Seafood',name:'Broiler Skinless Chicken'})).toBe(true);
- expect(isMeatProduct({category:'Meat, Poultry & Seafood',name:'White Pomfret'})).toBe(false);
- expect(isMeatProduct({category:'Meat, Poultry & Seafood',name:'Indian Prawns'})).toBe(false);
 });

@@ -40,6 +40,14 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, destinati
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  async function handleLogoChange(file: File | undefined) {
+    if (!file) return;
+    setUploading(true);
+    try { patch({ logoUrl: await uploadSpotlightImage(file) }); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not upload image.'); }
+    finally { setUploading(false); }
+  }
+
   const selectedCategory =
     draft.targetType === 'category' ? categories.find((cat) => cat.id === draft.targetId) : undefined;
 
@@ -79,6 +87,7 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, destinati
       ...draft,
       title,
       imageUrl: draft.imageUrl.trim(),
+      logoUrl: draft.logoUrl?.trim() ?? '',
       bgFrom: draft.bgFrom.toUpperCase(),
       bgTo: draft.bgTo.toUpperCase(),
       targetLabel: draft.targetLabel.trim() || selectedCategory?.name || title,
@@ -169,6 +178,15 @@ export function SpotlightCardEditorModal({ initial, isNew, categories, destinati
               <span className="text-[11px] text-muted">
                 PNG/WebP cutouts work best with “Bottom cutout”; full artwork works best with “Full-bleed poster”.
               </span>
+            </div>
+
+            <div className="flex flex-col gap-1.5 text-xs font-medium text-ink">
+              <span>Brand logo (optional)</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} aria-label="Upload brand logo"
+                onChange={(e) => void handleLogoChange(e.target.files?.[0])} />
+              <input type="url" value={draft.logoUrl ?? ''} placeholder="https://…" aria-label="Brand logo link"
+                onChange={(e) => patch({ logoUrl: e.target.value })} className="rounded-lg border border-border px-2.5 py-1.5 font-normal" />
+              <span className="font-normal text-muted">Shown in the white tab at the top of the card. Without it, the title is shown.</span>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">

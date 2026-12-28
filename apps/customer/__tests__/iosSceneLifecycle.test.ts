@@ -7,7 +7,7 @@ it('generates a scene entry point instead of the legacy window startup that trap
     const { expo } = require('./app.config.js');
     const props = expo.plugins.find(p => Array.isArray(p) && p[0] === 'expo-build-properties')?.[1];
     const { withBuildProperties } = require('expo-build-properties');
-    const config = withBuildProperties({ name: 'Gloceries', slug: 'customer', _internal: { projectRoot: process.cwd() } }, props);
+    const config = withBuildProperties({ name: 'Anyday', slug: 'customer', _internal: { projectRoot: process.cwd() } }, props);
     const legacy = [
       'class AppDelegate: ExpoAppDelegate {',
       '    reactNativeFactory = factory', '',

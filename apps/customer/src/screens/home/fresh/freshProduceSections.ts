@@ -28,10 +28,6 @@ export function freshChoiceProducts<T extends Parameters<typeof selectContentPro
   return [...seen.values()];
 }
 
-export function freshChoiceItemCount(sections: HomeContentSection[], products: Parameters<typeof selectContentProducts>[0]) {
-  return freshChoiceProducts(sections, products).length;
-}
-
 export const FRESH_EMPTY_COPY: Record<FreshProduceMode, string> = {
   everyday: 'Vegetables will appear here when available nearby.',
   fruits: 'Fruits will appear here when available nearby.',

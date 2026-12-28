@@ -21,6 +21,8 @@ const ITEMS: { key: string; label: string; href: string }[] = [
   { key: 'pendingProducts', label: 'Products / photos awaiting approval', href: '/approvals' },
   { key: 'refundsNeedingAction', label: 'Refunds failed or needing manual action', href: '/refunds' },
   { key: 'openSupportTickets', label: 'Support requests waiting for a reply', href: '/support' },
+  // Meat or fish past the ready time the shop gave, still not packed.
+  { key: 'lateToPack', label: 'Meat or fish orders late to pack (call the shop)', href: '/orders' },
   { key: 'noRiderFound', label: 'Orders no rider accepted (assign one)', href: '/dispatch' },
   // Delivery SLA (migration 20261213090000): picked up and late (call the
   // rider), and late orders alert-only mode would have cancelled (24 h).

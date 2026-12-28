@@ -17,7 +17,7 @@ const grid = (count: number): TodayGrid & { hero: GridCard } => ({ enabled: true
 
 it('hides the disabled Admin header and keeps all five scheduled cards in the carousel', async () => {
   const view = await render(<TodayGridView grid={grid(4)} headerImageUrl="https://img/header" onTap={jest.fn()} />);
-  expect(view.queryByLabelText('Today on Gloceries')).toBeNull();
+  expect(view.queryByLabelText('Today on Anyday')).toBeNull();
   expect(view.getAllByTestId(/^bento-panel-/)).toHaveLength(5);
   expect(view.getByTestId('today-grid-carousel')).toBeTruthy();
 });

@@ -54,6 +54,8 @@ export interface ApiTrip {
   handling_fee?: number;
   item_total: number;
   total: number;
+  // Taken off the bill by removed shops (refunded online, not collected in cash).
+  removed_amount?: number | string;
   discount_amount: number;
   promo_code_id: string | null;
   welcome_reward?: WelcomeReward | null;

@@ -3,7 +3,7 @@
 const { validateApiUrl } = require('../../../packages/shared/config/api-url.cjs');
 
 const DEMO = Object.freeze({
-  name: 'Gloceries Demo', scheme: 'gloceries-demo', bundleIdentifier: 'com.gloceries.customer.demo', channel: 'demo',
+  name: 'Anyday Demo', scheme: 'gloceries-demo', bundleIdentifier: 'com.gloceries.customer.demo', channel: 'demo',
 });
 
 function isDemoVariant(env) {

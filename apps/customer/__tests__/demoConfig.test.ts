@@ -55,7 +55,7 @@ it('leaves the production app identity and runtime unchanged', () => {
   const result = run(`
     const assert = require('node:assert/strict');
     const {expo} = require('./app.config.js');
-    assert.equal(expo.name, 'Gloceries'); assert.equal(expo.scheme, 'gloceries');
+    assert.equal(expo.name, 'Anyday'); assert.equal(expo.scheme, 'gloceries');
     assert.equal(expo.ios.bundleIdentifier, 'com.gloceries.customer');
     assert.equal(expo.ios.runtimeVersion, require('./native-runtime.json').ios);
     assert.equal(expo.extra.appVariant, 'production');

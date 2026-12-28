@@ -15,6 +15,8 @@ export interface OrderItemLine {
 }
 
 export interface RiderOrder {
+  // Meat or fish to collect: that store is the last pickup.
+  hasMeat?: boolean;
   id: string;
   orderNumber: string;
   storeName: string;

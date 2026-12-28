@@ -16,7 +16,7 @@ import { useCategoryWindows, useDeliveryEstimateMinutes } from '../../api/delive
 import { productAvailability } from '../../utils/productAvailability';
 import { searchProductDisplay } from '../../components/ProductDetailSheet/flavourSelection';
 import { useProductSearch } from './useProductSearch';
-import { SearchChips, clearStoredRecentSearches, loadRecentSearches, mergeRecentSearches, persistRecentSearches } from './components/SearchChips';
+import { SearchChips, clearStoredRecentSearches, loadRecentSearches, mergeRecentSearches, persistRecentSearches, withRecentImage, type RecentSearch } from './components/SearchChips';
 import { SearchHeader } from './components/SearchHeader';
 import { SearchSuggestions } from './components/SearchSuggestions';
 import { SearchTypeahead } from './components/SearchTypeahead';
@@ -35,7 +35,7 @@ export function SearchScreen({ navigation, route }: Props) {
   const listBottomPadding = useCollectionBottomPadding(40);
   const storeId = route.params?.storeId;
   const [query, setQueryValue] = useState('');
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [recentSearches, setRecentSearches] = useState<RecentSearch[]>([]);
   // Typing shows text suggestions (SearchTypeahead); the keyboard search key
   // or a picked suggestion submits and shows the full results. Editing the
   // text again goes back to suggestions.
@@ -51,13 +51,7 @@ export function SearchScreen({ navigation, route }: Props) {
   }, [storeId]);
   const rememberTerm = (term: string) => {
     if (storeId) return;
-    setRecentSearches((prev) => {
-      const next = mergeRecentSearches(prev, term);
-      if (next.length !== prev.length || next.some((item, i) => item !== prev[i])) {
-        void persistRecentSearches(next);
-      }
-      return next;
-    });
+    setRecentSearches((prev) => mergeRecentSearches(prev, term));
   };
   const submit = () => {
     if (isSearching) {
@@ -109,6 +103,16 @@ export function SearchScreen({ navigation, route }: Props) {
     if (showResults && search.hasNextPage && !search.isFetchingNextPage && !search.isFetchNextPageError) void search.fetchNextPage({ cancelRefetch: false });
   });
   const hasNoResults = showResults && matchingProducts.length === 0;
+  // The history chip shows the first product that search found.
+  const first = showResults && matchingProducts[0] ? searchProductDisplay(matchingProducts[0]) : undefined;
+  const firstImage = first?.imageUrls?.[0] || first?.imageUrl;
+  if (!storeId && firstImage) {
+    const pictured = withRecentImage(recentSearches, trimmedQuery, firstImage);
+    if (pictured !== recentSearches) setRecentSearches([...pictured]);
+  }
+  useEffect(() => {
+    if (!storeId && recentSearches.length) void persistRecentSearches(recentSearches);
+  }, [storeId, recentSearches]);
 
   return (
     <View className="flex-1 bg-white">
@@ -132,6 +136,8 @@ export function SearchScreen({ navigation, route }: Props) {
           onViewableItemsChanged={loading.onViewableItemsChanged}
           viewabilityConfig={loading.viewabilityConfig}
           showsVerticalScrollIndicator={false}
+          // Without this the first tap on a box only closes the keyboard.
+          keyboardShouldPersistTaps="handled"
           // 15 (container) + 5 (cell/header) = 20px outer gutter (px-5), and a
           // 10px inter-column gap, matching the old flex-wrap grid's spacing.
           contentContainerStyle={{ paddingHorizontal: 15, paddingBottom: listBottomPadding }}

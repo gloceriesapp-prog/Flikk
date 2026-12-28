@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FestivalHeaderSettings } from '@/features/festival/FestivalHeaderSettings';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
-import { ArrowUp, ArrowDown } from '@/components/icons';
+import { BlockList } from '../page-builder/BlockList';
+import { CardRowBlockEditor } from '../page-builder/CardRowBlockEditor';
+import { pageBlocks, sectionsInBlockOrder, type PageBlock } from '../page-builder/blocks';
+import { usePageLayout } from '../page-builder/usePageLayout';
+import { newCard } from '../category-cards/rows';
 import {
   addMissingFestivalSections,
   addMissingPremiumSections,
@@ -24,26 +28,33 @@ import { PremiumLayoutPreview } from './PremiumLayoutPreview';
 import { SectionEditor } from './SectionEditor';
 import { missingReferenceSummary, parseMissingReferences, removeMissingReferences, type MissingReferences } from './missingReferences';
 import { SectionComposer } from './SectionComposer';
-import { insertContentSection, SECTION_KIND_LABELS } from './sectionInsertion';
+import { insertContentSection } from './sectionInsertion';
 
 const LABELS = { grocery: 'Grocery', fresh: 'Fruit & Veg', regional: 'Udupi / Regional', festivals: 'Festivals', meat: 'Meat' };
-const kindLabel = (kind: keyof typeof SECTION_KIND_LABELS) => SECTION_KIND_LABELS[kind];
+const CARD_BLOCKS = [
+  { label: 'Category cards', row: { layout: 'tall' as const, seconds: 0 } },
+  { label: 'Spotlight cards', row: { layout: 'tall' as const, seconds: 0, look: 'spotlight' as const } },
+  { label: 'Sliding banners', row: { layout: 'wide' as const, seconds: 3 } },
+];
 type HistoryEntry = { revision: number; changed_at: string; content: HomeContentDocument };
 export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: HomeContentKey }) {
   const [tab, setTab] = useState<HomeContentKey>(initialTab);
-  const [customTabs, setCustomTabs] = useState<{ key: HomeContentKey; title: string }[]>([]);
+  const [homeTabs, setHomeTabs] = useState<{ id: string; key: HomeContentKey; title: string }[]>([]);
   const [tabListError, setTabListError] = useState('');
   useEffect(() => {
     let active = true;
     fetch('/api/home-content', { cache: 'no-store' }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      if (active) setCustomTabs(data.filter((item: { key: string }) => item.key.startsWith('custom-')));
+      if (active) setHomeTabs(data);
     }).catch(() => { if (active) setTabListError('Could not load newly added categories. Refresh to try again.'); });
     return () => { active = false; };
   }, []);
   const [festivalName, setFestivalName] = useState('Christmas');
-  const tabOptions = [...TAB_KEYS.map(key => ({ key, title: key === 'festivals' ? festivalName : LABELS[key] })), ...customTabs];
+  const tabOptions = [...TAB_KEYS.map(key => ({ key, title: key === 'festivals' ? festivalName : LABELS[key] })), ...homeTabs.filter(item => item.key.startsWith('custom-'))];
+  // The app files card rows and block order under the Quick category's own id.
+  const screenId = tab.startsWith('custom-') ? tab.slice(7) : homeTabs.find(item => item.key === tab)?.id ?? '';
+  const page = usePageLayout(screenId);
   const [record, setRecord] = useState<HomeContentRecord | null>(null);
   const [draft, setDraft] = useState<HomeContentDocument | null>(null);
   const [selectedId, setSelectedId] = useState('');
@@ -54,9 +65,10 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
   const [loading, setLoading] = useState(true);
   const [liveRevision, setLiveRevision] = useState(0);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const dirty = Boolean(
+  const contentDirty = Boolean(
     draft && record && JSON.stringify(draft) !== JSON.stringify(record.content),
   );
+  const dirty = contentDirty || page.dirty;
   const state = useRef({ dirty, record, tab, repairNeeded: false });
   useEffect(() => {
     state.current = { dirty, record, tab, repairNeeded: missingReferences !== null };
@@ -121,6 +133,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
   }, []);
   async function publish() {
     if (!record || !draft) return;
+    if (!contentDirty) return publishLayout('');
     setError('');
     setMessage('');
     setMissingReferences(null);
@@ -149,11 +162,23 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
       setDraft(data.content);
       setLiveRevision(data.revision);
       setHistory([]);
-      setMessage(
-        `Published version ${data.revision}. ${data.repairedReferences ? 'Removed unavailable selections from the previous saved version; valid products were preserved. ' : ''}Customer devices receive the update automatically.`,
-      );
+      const done = `Published version ${data.revision}. ${data.repairedReferences ? 'Removed unavailable selections from the previous saved version; valid products were preserved. ' : ''}Customer devices receive the update automatically.`;
+      setMessage(done);
+      if (page.dirty) await publishLayout(done);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not publish.');
+    } finally {
+      setSaving(false);
+    }
+  }
+  async function publishLayout(done: string) {
+    setError('');
+    setSaving(true);
+    try {
+      await page.save();
+      setMessage(done || 'Saved the cards and block order. The app updates within a minute.');
+    } catch (err) {
+      setError(`${done ? 'Sections published, but the cards and block order were not saved. ' : ''}${err instanceof Error ? err.message : 'Could not save.'}`);
     } finally {
       setSaving(false);
     }
@@ -170,23 +195,51 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
         setError(err instanceof Error ? err.message : 'Could not load history.');
     }
   }
-  function move(index: number, delta: number) {
+  const blocks = draft ? pageBlocks(tab, draft.sections, page.rows, page.layout) : [];
+  const setSections = (sections: HomeContentDocument['sections']) => setDraft(current => current && { ...current, sections });
+  function moveBlock(index: number, delta: number) {
     if (!draft) return;
-    const sections = [...draft.sections];
-    [sections[index], sections[index + delta]] = [sections[index + delta], sections[index]];
-    setDraft({ ...draft, sections });
+    const next = [...blocks];
+    [next[index], next[index + delta]] = [next[index + delta]!, next[index]!];
+    if (screenId) page.update({ layout: { ...page.layout, order: next.map(block => block.id) } });
+    setSections(sectionsInBlockOrder(draft.sections, next));
+  }
+  function moveChild(block: PageBlock, index: number, delta: number) {
+    if (!draft) return;
+    const first = block.children![index]!.id;
+    const second = block.children![index + delta]!.id;
+    setSections(draft.sections.map(item => draft.sections.find(other => other.id === (item.id === first ? second : item.id === second ? first : item.id))!));
+  }
+  const toggleSection = (id: string, enabled: boolean) => draft && setSections(draft.sections.map(item => item.id === id ? { ...item, enabled } : item));
+  function toggleBlock(block: PageBlock, visible: boolean) {
+    if (block.section) return void toggleSection(block.section.id, visible);
+    if (block.row) return updateRow(block.row.id, { enabled: visible });
+    const hidden = page.layout.hidden.filter(id => id !== block.id);
+    page.update({ layout: { ...page.layout, hidden: visible ? hidden : [...hidden, block.id] } });
+  }
+  const updateRow = (id: string, next: Partial<(typeof page.rows)[number]>) => page.update({ rows: page.rows.map(row => row.id === id ? { ...row, ...next } : row) });
+  function addRow(row: (typeof CARD_BLOCKS)[number]['row']) {
+    const id = `block-${crypto.randomUUID().slice(0, 8)}`;
+    page.update({ rows: [...page.rows, { ...row, id, enabled: true, order: page.rows.length, screen: screenId, placement: 'bottom', cards: [newCard()] }] });
+    setSelectedId(`sliding-banners-${id}`);
+  }
+  function removeBlock(id: string) {
+    const row = blocks.find(block => block.id === id)?.row;
+    if (row) page.update({ rows: page.rows.filter(item => item.id !== row.id) });
+    else if (draft) setSections(draft.sections.filter(section => section.id !== id));
   }
   const selected = draft?.sections.find((section) => section.id === selectedId);
+  const selectedBlock = blocks.find(block => block.id === selectedId);
   const conflict = Boolean(record && liveRevision > record.revision);
   const missingSummary = draft && missingReferences ? missingReferenceSummary(draft, missingReferences) : [];
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="page-title">Home tab content</h1>
+          <h1 className="page-title">Page builder</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-            Manage the customer app’s Grocery, Fruit & Veg, Regional, Festivals and Meat tabs. Arrange sections,
-            choose real catalogue products, and edit the text and images customers see. Newly added Quick categories appear here too.
+            Build each Quick category page from blocks: product sections, category cards, spotlight cards, banners and the header image.
+            Move blocks up or down, hide them, then publish. Newly added Quick categories appear here too.
           </p>
         </div>
         <span
@@ -373,74 +426,19 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
           <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
             <aside className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-800">Sections</h2>
-                <span className="text-xs text-slate-400">
-                  {draft.sections.filter((s) => s.enabled).length} visible
-                </span>
+                <h2 className="text-sm font-bold text-slate-800">Page blocks, top to bottom</h2>
+                <span className="text-xs text-slate-400">{blocks.filter(block => !block.hidden).length} visible</span>
               </div>
               <SectionComposer sections={draft.sections} selectedId={selectedId} onAdd={(section, placement) => {
                 setDraft({ ...draft, sections: insertContentSection(draft.sections, section, selectedId, placement) });
                 setSelectedId(section.id);
                 setMessage(section.kind === 'banner' ? 'Image ad added to draft. Upload its image, check visibility and publish when ready.' : 'Section added to draft. Choose its content and publish when ready.');
               }} />
-              <div className="space-y-2">
-                {draft.sections.map((section, index) => (
-                  <div
-                    key={section.id}
-                    className={`rounded-xl border p-3 ${selectedId === section.id ? 'border-blue-200 bg-blue-50' : 'border-slate-100'}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(section.id)}
-                      className="w-full text-left"
-                    >
-                      <span
-                        className={`block text-sm font-semibold ${section.enabled ? 'text-slate-800' : 'text-slate-400'}`}
-                      >
-                        {section.title || kindLabel(section.kind)}
-                      </span>
-                      <span className="mt-1 block text-xs text-slate-400">
-                        {section.kind} · {section.enabled ? 'visible' : 'hidden'}
-                      </span>
-                    </button>
-                    <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
-                      <button
-                        type="button"
-                        disabled={index === 0}
-                        onClick={() => move(index, -1)}
-                        className="disabled:opacity-20"
-                        aria-label="Move section up"
-                      >
-                        <ArrowUp size={14} className="inline-block" /> Up
-                      </button>
-                      <button
-                        type="button"
-                        disabled={index === draft.sections.length - 1}
-                        onClick={() => move(index, 1)}
-                        className="disabled:opacity-20"
-                        aria-label="Move section down"
-                      >
-                        <ArrowDown size={14} className="inline-block" /> Down
-                      </button>
-                      <Toggle label="Visible" checked={section.enabled} onChange={enabled => setDraft({
-                        ...draft, sections: draft.sections.map(item => item.id === section.id ? { ...item, enabled } : item),
-                      })} />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDraft({
-                            ...draft,
-                            sections: draft.sections.filter((s) => s.id !== section.id),
-                          })
-                        }
-                        className="ml-auto text-red-500"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              {page.ready ? <div className="flex flex-wrap gap-2">
+                {CARD_BLOCKS.map(({ label, row }) => <button key={label} type="button" onClick={() => addRow(row)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800">Add {label.toLowerCase()}</button>)}
+              </div> : <p className="text-xs text-slate-500">{page.error || (screenId ? 'Loading cards…' : 'Add this category under Quick categories to use cards and block order.')}</p>}
+              <BlockList blocks={blocks} selectedId={selectedId} onSelect={setSelectedId} onMove={moveBlock} onMoveChild={moveChild}
+                onToggle={toggleBlock} onToggleChild={toggleSection} onRemove={removeBlock} />
             </aside>
             <main className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               {selected ? (
@@ -456,9 +454,12 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                     }))
                   }
                 />
+              ) : selectedBlock?.row && page.options ? (
+                <CardRowBlockEditor key={selectedBlock.id} row={selectedBlock.row} options={page.options} onError={setError}
+                  onChange={(next) => updateRow(selectedBlock.row!.id, next)} />
               ) : (
                 <p className="py-8 text-center text-sm text-slate-500">
-                  Select or add a section to edit its content.
+                  {selectedBlock ? 'The app draws this block itself. Move it or hide it in the list.' : 'Select or add a block to edit its content.'}
                 </p>
               )}
             </main>
@@ -475,6 +476,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                   type="button"
                   onClick={() => {
                     setMessage('');
+                    page.reload();
                     void load(true);
                   }}
                   className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600"
@@ -483,7 +485,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
                 </button>
                 <button
                   type="button"
-                  disabled={!dirty || saving || conflict}
+                  disabled={!dirty || saving || (conflict && contentDirty)}
                   onClick={() => void publish()}
                   className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
                 >

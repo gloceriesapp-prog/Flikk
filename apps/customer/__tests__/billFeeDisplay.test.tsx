@@ -37,11 +37,19 @@ it('hides equal or smaller original fees', async () => {
   expect(view.queryByText(/^original /)).toBeNull();
 });
 
-it('shows the original combined bill beside To Pay without duplicating delivery or tip', async () => {
+it('splits the server item total into MRP subtotal and discount, with one payable total', async () => {
   const view = await render(<BillDetailsCard quote={quote({ storeCount: 2, originalItemTotal: 100, additionalShopFee: 15, deliveryFee: 35, discountAmount: 5, tipAmount: 10, total: 90.01 })} itemCount={1} />);
-  expect(view.getByText('Total due')).toBeTruthy();
-  expect(view.getByText('original ₹167.55')).toBeTruthy();
+  expect(view.getByText('Item subtotal')).toBeTruthy();
+  expect(view.getByText('₹100.00')).toBeTruthy();
+  expect(view.getByText('₹60.00')).toBeTruthy();
+  expect(view.getByText('Item total')).toBeTruthy();
+  expect(view.getByText('Total')).toBeTruthy();
   expect(view.getByText('₹90.01')).toBeTruthy();
+});
+it('shows no discount rows when the items are sold at MRP', async () => {
+  const view = await render(<BillDetailsCard quote={quote()} itemCount={1} />);
+  expect(view.queryByText('Discount')).toBeNull();
+  expect(view.queryByText('Item total')).toBeNull();
 });
 it('shows a single payable amount when there is no saving', async () => {
   const view = await render(<BillDetailsCard quote={quote({ originalBaseDeliveryFee: undefined, originalHandlingFee: undefined })} itemCount={1} />);
@@ -65,8 +73,8 @@ it('waives delivery while charging handling on a phone welcome order', async () 
 
 it('opens the existing tip controls without changing the supplied bill total', async () => {
  const onEditTip = jest.fn();
- const view = await render(<BillDetailsCard quote={quote()} itemCount={1} onEditTip={onEditTip} />);
- await fireEvent.press(view.getByRole('button', { name: 'Add a tip' }));
+ const view = await render(<BillDetailsCard quote={quote({ tipAmount: 10, total: 80.01 })} itemCount={1} onEditTip={onEditTip} />);
+ await fireEvent.press(view.getByRole('button', { name: 'Change rider tip' }));
  expect(onEditTip).toHaveBeenCalledTimes(1);
- expect(view.getByText('₹70.01')).toBeTruthy();
+ expect(view.getByText('₹80.01')).toBeTruthy();
 });

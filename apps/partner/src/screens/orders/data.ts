@@ -93,6 +93,8 @@ export interface PartnerOrder {
   acceptedAtTimestamp?: number;
   acceptanceDeadlineTimestamp?: number;
   preparationDeadlineTimestamp?: number;
+  // Meat or fish: accepting asks for a ready time.
+  hasMeat?: boolean;
   // Epoch ms the order reached the store (orders.store_visible_at: checkout
   // for COD, payment for online) — the accept window's start, same anchor as
   // the backend's store_no_response job. Undefined for sample rows / older
@@ -185,6 +187,7 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
     placedAtTimestamp: new Date(order.placed_at).getTime(),
     acceptedAtTimestamp: order.accepted_at ? Date.parse(order.accepted_at) : undefined,
     acceptanceDeadlineTimestamp: order.acceptance_deadline_at ? Date.parse(order.acceptance_deadline_at) : undefined,
+    hasMeat: order.has_meat === true,
     preparationDeadlineTimestamp: order.preparation_deadline_at ? Date.parse(order.preparation_deadline_at) : undefined,
     acceptWindowStartTimestamp: order.store_visible_at ? new Date(order.store_visible_at).getTime() : undefined,
   };

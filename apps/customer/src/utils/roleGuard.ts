@@ -28,8 +28,8 @@ export const ALLOWED_ROLES: AccountRole[] = ['customer'];
 export function roleMismatchMessage(role: AccountRole, allowedRoles: AccountRole[] = ALLOWED_ROLES): string | null {
   if (allowedRoles.includes(role)) return null;
   if (role === 'admin') {
-    return 'This number is registered as a Gloceries Admin account. Please use the admin dashboard instead.';
+    return 'This number is registered as a Anyday Admin account. Please use the admin dashboard instead.';
   }
   const appLabel = ROLE_APP_LABEL[role];
-  return `This number is already registered as a Gloceries ${appLabel} account. Please open the ${appLabel} app to continue, or sign in here with a different number.`;
+  return `This number is already registered as a Anyday ${appLabel} account. Please open the ${appLabel} app to continue, or sign in here with a different number.`;
 }

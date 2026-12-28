@@ -18,6 +18,7 @@
 | Attribution | The permanent link between a new customer and the affiliate who brought them |
 | Dispatch | Offering a packed order to nearby online riders |
 | Handling fee | Separate platform fee shown on the bill |
+| Block | One part of a quick category page that admin can move or hide in the Page builder (section, card row or built-in) |
 | Server-driven content | Home sections, banners, copy and flags delivered by the backend, editable in admin |
 | Staging | `flikk-staging` Supabase project — safe for tests, currently paused |
 | Production | `glocr-main` Supabase project — humans only |

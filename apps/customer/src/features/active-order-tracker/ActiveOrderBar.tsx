@@ -58,7 +58,7 @@ export function ActiveOrderBar({ active, onHeightChange, navigationBarHeight }: 
                 recorded deadline passes it restarts from the order's reset
                 window (15 min, 10 for a short order). */}
             <Text numberOfLines={1} className="text-[14px] font-bold leading-[18px] text-ink">{title}</Text>
-            <Text numberOfLines={1} className="text-[12px] font-medium leading-[15px] text-ink/60">{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text>
+            <Text numberOfLines={1} className="text-[12px] font-medium leading-[15px] text-ink/60">{translateUI("ui.324928c5bce19f03", undefined, "Anyday")}</Text>
           </View>
 
           <View className="h-7 w-7 items-center justify-center rounded-full bg-[#EDF3FF]">

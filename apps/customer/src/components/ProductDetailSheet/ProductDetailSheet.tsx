@@ -51,17 +51,24 @@ function ProductDetailContent({ product, visible, onClose }: Props) {
   const current = stack[stack.length - 1]!;
   const back = () => (stack.length > 1 ? setStack((s) => s.slice(0, -1)) : onClose());
   const openProduct = (next: Product) => setStack((s) => [...s, { ...next, browseStoreId: current.browseStoreId }]);
-  return (
-    <Modal visible={visible} animationType="none" transparent={false}
+  // Android's Modal is its own window and copies the status bar icons as it
+  // opens, so they are turned black one frame before it shows.
+  const [ready, setReady] = useState(Platform.OS !== 'android');
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (<>
+    <StatusBar barStyle="dark-content" />
+    <Modal visible={visible && ready} animationType="none" transparent={false}
       statusBarTranslucent navigationBarTranslucent onRequestClose={back}>
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
-        <StatusBar barStyle="dark-content" />
         {/* Keyed per opened product: fresh scroll position and selections. */}
         <ProductDetailCard key={`${current.id}:${stack.length}`} product={current}
           onClose={onClose} onBack={back} onOpenProduct={openProduct} />
       </GestureHandlerRootView>
     </Modal>
-  );
+  </>);
 }
 
 interface CardProps extends Pick<Props, 'product' | 'onClose'> {
@@ -148,6 +155,8 @@ function ProductDetailCard({ product, onClose, onBack, onOpenProduct }: CardProp
         <Animated.ScrollView
           bounces
           overScrollMode="never"
+          // Android would otherwise open the page scrolled to a focused child.
+          scrollsChildToFocus={false}
           showsVerticalScrollIndicator={false}
           onScroll={scrollHandler}
           scrollEventThrottle={16}

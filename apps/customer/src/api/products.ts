@@ -65,6 +65,10 @@ export interface ApiProduct {
   slot_delivery?: 'none' | 'optional' | 'required' | null;
   // Brand name; absent on feeds that don't join brands.
   brands?: { name: string | null } | null;
+  // Admin's nutrition table (jsonb); absent before its migration.
+  nutrition?: unknown;
+  // Admin's ingredient list; absent before its migration.
+  ingredients?: string | null;
   is_veg: boolean | null;
   freshness_tag: string | null;
   product_variants: ApiVariant[];
@@ -74,7 +78,7 @@ export interface ApiProduct {
   store_id: string;
   // Only present on feeds that join stores (all of routes/stores.ts's
   // product feeds do) — fssai_number/address_line/city are what
-  // SellerDetailsCard needs, real columns a founder fills in on admin's Add
+  // the product page's Store details needs, real columns a founder fills in on admin's Add
   // Store form (storeValidation.ts), not invented for this feed.
   stores: {
     is_active?: boolean;
@@ -111,6 +115,28 @@ function inventoryIssue(row: ApiProduct, variant?: ApiVariant): Product['unavail
 function productImages(row: Pick<ApiProduct, 'image_url' | 'extra_image_urls'>): string[] {
   if (!row.image_url) return [];
   return [...new Set([row.image_url, ...(row.extra_image_urls ?? [])].filter(Boolean))];
+}
+
+// Anything unexpected in the column is ignored. The simple list shows complete
+// name/value rows; a pack table also keeps gaps, extra columns and full lines.
+function productNutrition(value: unknown): Product['nutrition'] {
+  const table = value as { basis?: unknown; rows?: unknown; style?: unknown; columns?: unknown; note?: unknown } | null | undefined;
+  if (!table || typeof table.basis !== 'string' || !Array.isArray(table.rows)) return undefined;
+  const grid = table.style === 'table';
+  const columns = grid ? Math.min(4, Math.max(2, Number(table.columns) || 2)) : 2;
+  const text = (cell: unknown) => (typeof cell === 'string' ? cell.trim() : '');
+  const rows = (table.rows as { label?: unknown; value?: unknown; more?: unknown; bold?: unknown; full?: unknown; join?: unknown }[])
+    .flatMap(row => {
+      const label = text(row?.label);
+      const value = text(row?.value);
+      const more = grid && Array.isArray(row?.more) ? row.more.slice(0, columns - 2).map(text) : [];
+      if (grid ? !(label || value || more.some(Boolean)) : !(label && value)) return [];
+      const bold = Array.isArray(row.bold) ? row.bold.map(Boolean) : [];
+      return [{ label, value, ...(more.length ? { more } : {}), ...(bold.length ? { bold } : {}), ...(grid && row.full === true ? { full: true } : {}), ...(grid && row.join === true ? { join: true } : {}) }];
+    });
+  if (!rows.length) return undefined;
+  const note = grid ? text(table.note) : '';
+  return { basis: table.basis.trim(), rows, ...(grid ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}) };
 }
 
 // Only database variants are purchasable; no inferred pack sizes or prices.
@@ -180,16 +206,14 @@ export function mapApiProduct(row: ApiProduct): Product {
     storeId: row.store_id,
     storeName: store?.name,
     storePhotoUrl: store?.photo_url ?? undefined,
-    // Only set when the store actually has an FSSAI number on file —
-    // SellerDetailsCard's own guard (ProductDetailInfo.tsx) hides the whole
-    // card rather than show a seller row with blank regulatory fields.
-    sellerDetails:
-      store?.fssai_number && store.name
-        ? {
-            name: store.name,
-            fssaiNumber: store.fssai_number,
-            address: [store.address_line, store.city].filter(Boolean).join(', '),
-          }
-        : undefined,
+    sellerDetails: store?.name
+      ? {
+          name: store.name,
+          fssaiNumber: store.fssai_number?.trim() || undefined,
+          address: [store.address_line, store.city].filter(Boolean).join(', '),
+        }
+      : undefined,
+    nutrition: productNutrition(row.nutrition),
+    ingredients: row.ingredients?.trim() || undefined,
   };
 }

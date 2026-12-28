@@ -17,9 +17,9 @@ export function moved<T>(list: T[], index: number, by: number): T[] {
   return next;
 }
 
-interface Props { row: SlidingRow; options: SpotlightCardsAdminResponse; onChange: (next: Partial<SlidingRow>) => void; onError: (message: string) => void }
+interface Props { row: SlidingRow; options: SpotlightCardsAdminResponse; onChange: (next: Partial<SlidingRow>) => void; onError: (message: string) => void; hidePlacement?: boolean }
 
-export function RowEditor({ row, options, onChange, onError }: Props) {
+export function RowEditor({ row, options, onChange, onError, hidePlacement = false }: Props) {
   const onAll = row.screen === SLIDING_ALL_SCREEN;
   const placements = onAll
     ? [...SLIDING_ALL_PLACEMENTS, ...options.sections.map((s) => ({ id: s.key, label: `Below section: ${s.title}` }))]
@@ -27,6 +27,7 @@ export function RowEditor({ row, options, onChange, onError }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
+        {!hidePlacement && <>
         <label className={LABEL}>Screen
           <select className={FIELD} value={row.screen} onChange={(e) => onChange({ screen: e.target.value, placement: 'top' })}>
             <option value={SLIDING_ALL_SCREEN}>Home (All)</option>
@@ -38,6 +39,7 @@ export function RowEditor({ row, options, onChange, onError }: Props) {
             {placements.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </label>
+        </>}
         <label className={LABEL}>Moves on by itself
           <select className={FIELD} value={row.seconds} onChange={(e) => onChange({ seconds: Number(e.target.value) })}>
             <option value={0}>No, only when swiped</option>

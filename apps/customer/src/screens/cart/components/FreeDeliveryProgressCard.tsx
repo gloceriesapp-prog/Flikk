@@ -4,8 +4,9 @@ import { CheckmarkCircle02Icon, DeliveryTruck01Icon } from '@hugeicons/core-free
 import { View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { DEFAULT_DELIVERY_SETTINGS, useDeliverySettings } from '../../../api/deliverySettings';
+import { CART_COLORS } from '../cartStyles';
 
-const ACCENT = '#155DFC';
+const ACCENT = CART_COLORS.action;
 const SUCCESS = '#2E9E77';
 
 interface Props {

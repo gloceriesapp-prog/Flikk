@@ -11,6 +11,7 @@ export interface CategoryCardItem {
   id: string;
   name: string;
   imageUrl: string;
+  logoUrl?: string;
   bgFrom: string;
   bgTo: string;
   textTheme: SpotlightTextTheme;
@@ -68,6 +69,7 @@ export function resolveSpotlightCardItems(
         id: card.id,
         name: card.title,
         imageUrl: card.imageUrl,
+    logoUrl: card.logoUrl,
         bgFrom: card.bgFrom,
         bgTo: card.bgTo,
         textTheme: card.textTheme,

@@ -25,7 +25,7 @@ export function StartupWelcome({ onFinished }: { onFinished: () => void }) {
     return () => setStartupVisible?.(false);
   }, [setStartupVisible]);
   return (
-    <View style={styles.container} accessibilityLabel={translateUI("ui.c61f65a72bbaa37a", undefined, "Welcome to Gloceries")}>
+    <View style={styles.container} accessibilityLabel={translateUI("ui.44fe926e5861a822", undefined, "Welcome to Anyday")}>
       <StatusBar style="light" hidden={false} />
       <Image
         testID="startup-welcome-artwork"

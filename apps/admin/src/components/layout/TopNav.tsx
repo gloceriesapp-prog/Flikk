@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, ChevronRight, Download, LogOut, Plus, Save, Settings } from '@/components/icons';
-import { ALL_NAV_ITEMS, NAV_GROUPS, QUICK_ACTIONS } from '@/lib/nav';
+import { NAV_GROUPS, QUICK_ACTIONS, findNavItem } from '@/lib/nav';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
 
 interface AttentionItem { key: string; label: string; count: number; href: string }
@@ -102,7 +102,7 @@ function AlertsBell() {
 
 export function TopNav() {
   const pathname = usePathname();
-  const current = ALL_NAV_ITEMS.find((item) => pathname.startsWith(item.href));
+  const current = findNavItem(pathname);
   const groupTitle = current ? NAV_GROUPS.find((g) => g.items.includes(current))?.title : undefined;
   const group = groupTitle && groupTitle !== current?.label ? groupTitle : undefined;
   const editingStore = /^\/stores\/[^/]+$/.test(pathname);

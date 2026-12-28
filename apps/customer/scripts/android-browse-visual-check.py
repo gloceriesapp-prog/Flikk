@@ -68,7 +68,7 @@ def main():
         (args.output / (name + '.txt')).write_text(text)
         if store and any(('"' + label + '"') in text for label in ['Grocery', 'Fresh', 'Non Veg', 'Dairy']):
             raise RuntimeError('Store unexpectedly contains Home quick categories')
-        if restored and not all(('"' + label + '"') in text for label in ['Gloceries', 'Udupi']):
+        if restored and not all(('"' + label + '"') in text for label in ['Anyday', 'Udupi']):
             raise RuntimeError('Mode controls did not restore above search')
         captures.append(name)
 
@@ -92,7 +92,7 @@ def main():
     def restore_top():
         for _ in range(8):
             text = snapshot()
-            if all(('"' + label + '"') in text for label in ['Gloceries', 'Udupi']):
+            if all(('"' + label + '"') in text for label in ['Anyday', 'Udupi']):
                 return
             swipe(down=True)
         raise RuntimeError('Header controls did not return after scrolling to the top')
@@ -119,11 +119,11 @@ def main():
         restore_top()
         select('Store')
         restore_top()
-        select('Gloceries')
+        select('Anyday')
         capture('01-store-gloceries', store=True, restored=True)
         select('Udupi')
         capture('02-store-udupi', store=True, restored=True)
-        select('Gloceries')
+        select('Anyday')
         capture('03-store-gloceries-return', store=True, restored=True)
         swipe()
         capture('04-store-sticky', store=True)

@@ -2,13 +2,19 @@ import type { ApiAddress } from '../../../api/addresses';
 import { buildingFromSavedAddress } from '../addressFormDetails';
 
 export function addressDetailsInitial(address:ApiAddress|undefined,area:string){
- const building=buildingFromSavedAddress(address?.line1??'',area);
- const [apartment,...rest]=building.split(', ');
- const [firstName,...surname]=(address?.recipient_name??'').trim().split(/\s+/);
+ const [first='',...rest]=buildingFromSavedAddress(address?.line1??'',area).split(', ');
+ // Only a part that says "floor" is the floor; a flat or building goes under Other details.
+ const onFloor=/\bfloor\b/i.test(first);
  const [prefix,...nickname]=(address?.label??'Home').split(' · ');
  const preset=['Home','Work','Other'].includes(prefix);
- return {apartment:apartment??'',building:rest.join(', '),firstName:firstName??'',lastName:surname.join(' '),
+ return {floor:onFloor?first.replace(/^floor\s+/i,''):'',other:(onFloor?rest:[first,...rest]).filter(Boolean).join(', '),
+  name:(address?.recipient_name??'').trim(),
   phone:indianPhoneDigits(address?.recipient_phone??''),label:preset?prefix:'Other',nickname:preset?nickname.join(' · '):address?.label??''};
+}
+/** A bare "2" tells the rider nothing, so it is saved as "Floor 2". */
+export function floorText(floor:string){
+ const value=floor.trim();
+ return !value||/\bfloor\b/i.test(value)?value:`Floor ${value}`;
 }
 export function indianPhoneDigits(phone:string){
  const digits=phone.replace(/\D/g,'');

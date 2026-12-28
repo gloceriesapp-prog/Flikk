@@ -34,7 +34,7 @@ export function ProfileFooter({ onRefundPolicy }: { onRefundPolicy: () => void }
         ))}
       </View>
       <Text style={styles.version}>Version v{packageJson.version}</Text>
-      <Text style={styles.rights}>© {new Date().getFullYear()} Gloceries. All rights reserved.</Text>
+      <Text style={styles.rights}>© {new Date().getFullYear()} Anyday. All rights reserved.</Text>
       <FssaiFooter />
     </View>
   );

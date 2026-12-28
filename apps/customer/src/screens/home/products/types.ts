@@ -134,15 +134,25 @@ export interface Product {
   // product can both sit in the cart at their own real prices instead of
   // colliding under one product id).
   variants?: { availableQuantity?: number; id: string; isAvailable?: boolean; unavailableReason?: Product['unavailableReason']; label: string; price: number; originalPrice?: number; unitPriceLabel?: string }[];
-  // Regulatory/seller info block on ProductDetailSheet (SellerDetailsCard) —
-  // FSSAI license display is a real requirement for Indian grocery/food
-  // listings, not decorative. Optional since most placeholder data doesn't
-  // carry it yet.
+  // "Store details" on the product page. FSSAI display is a real requirement
+  // for Indian food listings; a missing number is left out, never made up.
   sellerDetails?: {
     name: string;
-    fssaiNumber: string;
+    fssaiNumber?: string;
     address: string;
   };
+  // "Product details" table, typed by an admin from the pack label.
+  // `style: 'table'` is the pack-label grid: `more` holds columns 3 and 4, `bold`
+  // is per cell, and a `full` row is one line across the table.
+  nutrition?: {
+    basis: string;
+    rows: { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean; join?: boolean }[];
+    style?: 'table';
+    columns?: number;
+    note?: string;
+  };
+  // Ingredient list, shown as typed from the pack label.
+  ingredients?: string;
   // "Similar products" horizontal row on ProductDetailSheet
   // (SimilarProductsRow) — a flat list of other Products to show, not a
   // computed recommendation. Optional; most data.ts entries won't set it.
