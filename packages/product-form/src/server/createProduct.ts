@@ -17,6 +17,12 @@ export interface CreatePolicy {
   quickTab?: { key: string; category: string };
 }
 
+// The catalogue site: always hidden until admin approves, photos from our own
+// folder only, and never a quick category (Home sections and premium photos are
+// separate admin-only calls that this save does not make).
+export const editorPolicy = (email: string, isAllowedPhoto: (url: string) => boolean): CreatePolicy =>
+  ({ approvalStatus: 'pending', submittedBy: email, isAllowedPhoto });
+
 export async function createProductRecord(db: SupabaseClient, body: unknown, policy: CreatePolicy): Promise<string> {
   const save = createCatalogueSave(db);
   const input: Partial<ProductWriteInput> = { ...((body ?? {}) as Partial<ProductWriteInput>) };
@@ -28,6 +34,11 @@ export async function createProductRecord(db: SupabaseClient, body: unknown, pol
     input.category = await save.resolveCatalogueCategory(input.subCategoryId);
   }
   validateProductInput(input);
+  // An editor only creates: an id from another product must never be reused.
+  if (policy.submittedBy) {
+    input.variants = input.variants.map((variant) => ({ ...variant, id: null }));
+    input.options = input.options?.map((option) => ({ ...option, id: null, packs: option.packs?.map((pack) => ({ ...pack, id: null })) }));
+  }
   // Products without a photo are never shown in the apps.
   if (!input.imageUrl?.trim()) throw new Error('Add a photo for this product.');
 

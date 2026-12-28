@@ -84,7 +84,7 @@ export async function getProduct(id: string): Promise<CatalogueProduct | null> {
 
 export async function listOptions() {
   const [stores, categories, subs] = await Promise.all([
-    db.from('stores').select('id,name').order('name'),
+    db.from('stores').select('id,name,district').order('name'),
     db.from('categories').select('id,name').eq('is_active', true).order('sort_order'),
     db.from('sub_categories').select('id,name,category_id').eq('is_active', true).order('sort_order'),
   ]);

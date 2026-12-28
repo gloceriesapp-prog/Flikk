@@ -1,22 +1,12 @@
-import { NextResponse } from 'next/server';
+// Photo upload for the shared Add product form: the same processing as admin's,
+// limited to product photos.
 import { requireEditor } from '@/lib/auth';
-import { storeProductPhoto } from '@/lib/images';
+import { db } from '@/lib/supabase';
+import { publicImageStore } from '../../../../../../packages/product-form/src/server/publicImages';
+import { handleUpload } from '../../../../../../packages/product-form/src/server/upload';
 
-const MAX_BYTES = 8 * 1024 * 1024;
-
-// One photo per request; the browser already shrinks camera shots before upload.
 export async function POST(request: Request) {
   const { denied } = await requireEditor();
   if (denied) return denied;
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BYTES + 64 * 1024)
-    return NextResponse.json({ error: 'Photo must be under 8MB.' }, { status: 413 });
-  try {
-    const file = (await request.formData()).get('file');
-    if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > MAX_BYTES)
-      return NextResponse.json({ error: 'Choose a JPG, PNG or WebP photo under 8MB.' }, { status: 400 });
-    return NextResponse.json({ url: await storeProductPhoto(Buffer.from(await file.arrayBuffer())) });
-  } catch (err) {
-    console.error('Catalogue upload failed', err instanceof Error ? err.message : err);
-    return NextResponse.json({ error: 'The photo could not be uploaded. Try again.' }, { status: 500 });
-  }
+  return handleUpload(request, db, publicImageStore(db), ['products']);
 }

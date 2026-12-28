@@ -1,6 +1,6 @@
 export type { CatalogueProduct } from '@/lib/products';
 export interface Options {
-  stores: { id: string; name: string }[];
+  stores: { id: string; name: string; district: string }[];
   categories: { id: string; name: string }[];
   subCategories: { id: string; name: string; category_id: string }[];
 }

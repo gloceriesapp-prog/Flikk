@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AddProductForm } from './AddProductForm';
 import { ProductEditor } from './ProductEditor';
 import { api, rupees, type CatalogueProduct, type Options } from './types';
 
@@ -175,8 +176,11 @@ export function Catalogue() {
         </button>
       </div>
 
-      {editing && options && (
-        <ProductEditor product={editing === 'new' ? null : editing} options={options} defaultStoreId={storeId}
+      {editing === 'new' && options && (
+        <AddProductForm options={options} defaultStoreId={storeId} onClose={() => setEditing(null)} onSaved={saved} />
+      )}
+      {editing && editing !== 'new' && options && (
+        <ProductEditor product={editing} options={options} defaultStoreId={storeId}
           onClose={() => setEditing(null)} onSaved={saved} />
       )}
       {toast && (

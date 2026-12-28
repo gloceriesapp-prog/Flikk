@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../../packages/product-form/src";
 
 /* Black background, neutral greys, white for the primary action.
    Figtree = the customer app's font (apps/customer/assets/fonts, OFL). */
@@ -12,6 +13,22 @@
   --color-muted: #8f8f8f;
   --color-danger: #f87171;
   --color-warn: #fbbf24;
+  /* Used by the shared Add product form (admin's colours). */
+  --color-ink: #0f1217;
+  --color-ink-soft: #4a5260;
+  --color-canvas: #ffffff;
+  --color-card: #ffffff;
+  --color-border: #e5e7eb;
+  --color-border-strong: #d4d8de;
+  --color-accent: #f3f4f6;
+  --color-brand: #1650ff;
+  --color-brand-strong: #0f3fd6;
+  --color-brand-soft: #eaf0ff;
+  --color-success: #12925a;
+  --color-success-soft: #e7f6ee;
+  --color-danger-soft: #fdecea;
+  --color-warning: #d97706;
+  --color-warning-soft: #fdf3e2;
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 

@@ -46,6 +46,7 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Promotions (campaigns) | `backend/src/promotions/`, `packages/promotions/` | |
 | Referrals (customer invites) | `backend/src/routes/referrals.ts` | Tracking only, no reward |
 | Affiliate links | `backend/src/lib/affiliates.ts`, `routes/affiliates.ts`, admin `affiliates/`, landing `/r/[code]` | Marketing; admin-only UI |
+| Add product form and product save | `packages/product-form/` | One form and one server save for admin and `apps/catalogue`; admin paths re-export it. Editor saves are always pending (`editorPolicy`). No `node_modules` of its own: each app maps libraries in `tsconfig.json` and `next.config.ts` |
 | Login / OTP | `backend/src/auth/loginOtp.ts`, `routes/auth.ts` | `AUTH_TRACKING.md` |
 | Rider dispatch | `backend/src/lib/riderDispatch.ts` | |
 | Server-driven app content | `backend/src/routes/appConfig.ts`, `homeSections.ts`, `homeTabs.ts`, `packages/home-content/` | Prefer config over hard-coding |

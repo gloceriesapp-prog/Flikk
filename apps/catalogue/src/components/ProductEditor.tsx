@@ -65,7 +65,7 @@ export function ProductEditor({ product, options, defaultStoreId, onClose, onSav
       try {
         const body = new FormData();
         body.append('file', await shrink(file), 'photo.jpg');
-        const { url } = await api<{ url: string }>('/api/upload', { method: 'POST', body });
+        const { url } = await api<{ url: string }>('/api/upload/card', { method: 'POST', body });
         setPhotos((p) => (p.length < MAX_PHOTOS ? [...p, url] : p));
       } catch (err) {
         setError((err as Error).message);

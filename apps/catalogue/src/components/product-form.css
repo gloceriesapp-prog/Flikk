@@ -1,0 +1,31 @@
+/* The shared Add product form looks as it does in admin: light, Inter Tight.
+   Copied from apps/admin/src/app/globals.css; applies only while it is open. */
+body.admin-form {
+  --color-muted: #7c8491;
+  --color-danger: #d92d20;
+}
+body.admin-form > .fixed,
+body.admin-form > dialog {
+  color: var(--color-ink);
+  color-scheme: light;
+  font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body.admin-form > .fixed .card {
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+}
+body.admin-form > :is(.fixed, dialog) :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+body.admin-form > :is(.fixed, dialog) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea):focus {
+  outline: none;
+  border-color: var(--color-ink) !important;
+}
+body.admin-form > :is(.fixed, dialog) :is(input, textarea)::placeholder { color: #a3a9b4; }
+body.admin-form > :is(.fixed, dialog) :is(input[type='checkbox'], input[type='radio']) { accent-color: var(--color-brand); }
+body.admin-form > :is(.fixed, dialog) :is(button:not(:disabled), a) { cursor: pointer; }
+/* Let the form's own text sizes apply over this site's global field styles
+   (phones keep 16px so iOS does not zoom into fields). */
+@media (min-width: 640px) {
+  body.admin-form > :is(.fixed, dialog) :is(input, select, button, textarea) { font: revert-layer; font-size: revert-layer; }
+}
