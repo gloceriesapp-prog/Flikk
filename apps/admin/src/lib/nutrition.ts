@@ -3,7 +3,7 @@
 // cells and full-width lines. Older saved data is a plain name and value list. Every row keeps `label` and `value`,
 // so apps installed before the pack table still show the first two columns.
 export interface NutritionRow { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean; join?: boolean }
-export interface Nutrition { basis: string; rows: NutritionRow[]; style?: 'table'; columns?: number; note?: string; tone?: 'white' }
+export interface Nutrition { basis: string; rows: NutritionRow[]; style?: 'table'; columns?: number; note?: string }
 
 export const NUTRITION_BASES = ['Per 100 g', 'Per 100 ml', 'Per serving'];
 export const USUAL_NUTRIENTS = ['Energy', 'Protein', 'Carbohydrate', 'Fiber', 'Sugars', 'Total Fat'];
@@ -124,7 +124,7 @@ export function toNutrition(input: { nutrition?: Nutrition | null }): Nutrition 
   if (basis.length > NUTRITION_LIMITS.basis) throw new Error(`The nutrition heading can be up to ${NUTRITION_LIMITS.basis} characters.`);
   const note = table ? String(value.note ?? '').trim() : '';
   if (note.length > NUTRITION_LIMITS.note) throw new Error(`The footnote can be up to ${NUTRITION_LIMITS.note} characters.`);
-  const result: Nutrition = { basis, rows, ...(table ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}), ...(table && value.tone === 'white' ? { tone: 'white' as const } : {}) };
+  const result: Nutrition = { basis, rows, ...(table ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}) };
   // The database caps this column at 8 KB.
   if (new TextEncoder().encode(JSON.stringify(result)).length > NUTRITION_LIMITS.bytes) throw new Error('This nutrition table is too large. Shorten some text or remove rows.');
   return result;

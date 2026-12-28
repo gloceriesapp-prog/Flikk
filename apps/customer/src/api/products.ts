@@ -120,7 +120,7 @@ function productImages(row: Pick<ApiProduct, 'image_url' | 'extra_image_urls'>):
 // Anything unexpected in the column is ignored. The simple list shows complete
 // name/value rows; a pack table also keeps gaps, extra columns and full lines.
 function productNutrition(value: unknown): Product['nutrition'] {
-  const table = value as { basis?: unknown; rows?: unknown; style?: unknown; columns?: unknown; note?: unknown; tone?: unknown } | null | undefined;
+  const table = value as { basis?: unknown; rows?: unknown; style?: unknown; columns?: unknown; note?: unknown } | null | undefined;
   if (!table || typeof table.basis !== 'string' || !Array.isArray(table.rows)) return undefined;
   const grid = table.style === 'table';
   const columns = grid ? Math.min(4, Math.max(2, Number(table.columns) || 2)) : 2;
@@ -136,7 +136,7 @@ function productNutrition(value: unknown): Product['nutrition'] {
     });
   if (!rows.length) return undefined;
   const note = grid ? text(table.note) : '';
-  return { basis: table.basis.trim(), rows, ...(grid ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}), ...(grid && table.tone === 'white' ? { tone: 'white' as const } : {}) };
+  return { basis: table.basis.trim(), rows, ...(grid ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}) };
 }
 
 // Only database variants are purchasable; no inferred pack sizes or prices.

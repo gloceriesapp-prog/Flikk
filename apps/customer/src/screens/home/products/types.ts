@@ -150,8 +150,6 @@ export interface Product {
     style?: 'table';
     columns?: number;
     note?: string;
-    // The pack table is gold like a printed label unless admin picks white.
-    tone?: 'white';
   };
   // Ingredient list, shown as typed from the pack label.
   ingredients?: string;

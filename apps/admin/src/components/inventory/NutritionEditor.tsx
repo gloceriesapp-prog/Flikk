@@ -48,11 +48,6 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
             <select id="nutrition-columns" className={FIELD} value={columns} onChange={(e) => patch({ columns: Number(e.target.value) })}>
               {[2, 3, 4].map((count) => <option key={count} value={count}>{count}</option>)}
             </select>
-            <label className="text-xs font-medium text-muted" htmlFor="nutrition-tone">Colour</label>
-            <select id="nutrition-tone" className={FIELD} value={value?.tone ?? 'gold'} onChange={(e) => patch({ tone: e.target.value === 'white' ? 'white' : undefined })}>
-              <option value="gold">Pack gold</option>
-              <option value="white">White</option>
-            </select>
             <input aria-label="Nutrition heading" className={`${FIELD} min-w-0 flex-1`} maxLength={NUTRITION_LIMITS.basis} placeholder="Heading, e.g. Nutritional Information"
               value={basis} onChange={(e) => patch({ basis: e.target.value })} />
         </div>
