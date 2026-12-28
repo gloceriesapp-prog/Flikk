@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { CategoryNavigation } from '@/features/quick-categories/CategoryNavigation';
 import { SweetsShortcutSetup } from '@/features/quick-categories/SweetsShortcutSetup';
 import { isFestivalQuickCategoryName, reorderQuickRows, FESTIVAL_SHORTCUT_SETTINGS, SWEETS_SHORTCUT_SETUP } from '@/lib/homeQuickCategoryEntries';
 import { QuickCategoryList, isFestivalRow, splitQuickRows } from '@/features/quick-categories/QuickCategoryList';
@@ -454,7 +453,6 @@ export default function HomeCategoriesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CategoryNavigation active="quick" />
       <div>
         <h1 className="page-title">Quick categories</h1>
         <p className="text-sm text-muted">

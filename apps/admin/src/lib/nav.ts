@@ -6,7 +6,6 @@ import {
   Bell,
   CreditCard,
   Gift,
-  Send,
   Bike,
   Boxes,
   Coins,
@@ -17,36 +16,35 @@ import {
   Map,
   Megaphone,
   Package,
-  PackageX,
   PartyPopper,
   RotateCcw,
   Route,
   Rocket,
-  Snowflake,
   Sparkles,
   Tag,
   Ticket,
   Truck,
   UserCheck,
-  UserX,
   Users,
   Star,
   Store,
   Home,
   Wallet,
-  HandCoins,
 } from '@/components/icons';
 
-// Sidebar information architecture. One standalone Overview link, then a
-// handful of task-named groups (Operations / Catalogue / Network / …) in
-// place of the old flat 22-item "Menu" + 14-item "Insights" split, which
-// mixed day-to-day actions with reports and had three near-identical "Home"
-// labels. Labels here are the clean, unambiguous names; the route paths are
-// unchanged, so nothing else has to move.
-export interface NavItem {
+// Sidebar information architecture. Each topic is one entry; pages that belong
+// to the same topic are its tabs (drawn by SectionTabs under the top bar), so
+// no route moves and old links keep working. This list is the only place the
+// grouping is written: sidebar, tabs, badges and breadcrumb all read it.
+export interface NavTab {
   href: string;
   label: string;
+}
+
+export interface NavItem extends NavTab {
   icon: IconComponent;
+  /** The pages under this entry, first one first. `href` is the first of them. */
+  tabs?: NavTab[];
 }
 
 export interface NavGroup {
@@ -54,113 +52,103 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+const page = (href: string, label: string, icon: IconComponent): NavItem => ({ href, label, icon });
+function section(label: string, icon: IconComponent, tabs: [string, string][]): NavItem {
+  return { href: tabs[0][0], label, icon, tabs: tabs.map(([href, name]) => ({ href, label: name })) };
+}
+
 // Rendered on its own above the groups — the one dashboard-wide snapshot.
-export const OVERVIEW_ITEM: NavItem = { href: '/overview', label: 'Overview', icon: LayoutDashboard };
+export const OVERVIEW_ITEM: NavItem = page('/overview', 'Overview', LayoutDashboard);
 
 export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Operations',
     items: [
-      { href: '/approvals', label: 'Approvals', icon: UserCheck },
-      { href: '/orders', label: 'Orders', icon: Package },
-      { href: '/dispatch', label: 'Trips & dispatch', icon: Route },
+      page('/approvals', 'Approvals', UserCheck),
+      page('/orders', 'Orders', Package),
+      page('/dispatch', 'Trips & dispatch', Route),
+    ],
+  },
+  {
+    title: 'Home screen',
+    items: [
+      section('Quick categories', Home, [['/home-categories', 'Categories'], ['/home-content', 'Page builder'], ['/quick-category-banners', 'Header banners']]),
+      section('“All” tab', LayoutGrid, [['/home-sections', 'Layout'], ['/section-headings', 'Section headers'], ['/festive-panel', 'Welcome block']]),
+      section('Cards & banners', Sparkles, [['/spotlight-cards', 'Spotlight'], ['/category-cards', 'Category cards'], ['/sliding-banners', 'Sliding'], ['/wave-banner', 'Wave']]),
+      section('Header colours', LayoutGrid, [['/home-header', 'Home'], ['/category-header-colors', 'Categories']]),
+      section('Brands', Tag, [['/namma-brands', 'Namma Brands'], ['/popular-brands', 'Popular Brands']]),
+      section('Deals', Coins, [['/deal-zone', 'Deal Zone'], ['/today-grid', 'Today on Gloceries']]),
+      section('Festival & season', PartyPopper, [['/festival-greeting', 'Tab & greeting'], ['/festival-section', 'Products'], ['/festival-layout', 'Sections & layout'], ['/seasonal-section', 'Seasonal']]),
+      page('/website-home', 'Website home', LayoutGrid),
     ],
   },
   {
     title: 'Catalogue',
     items: [
-      { href: '/translations', label: 'Translations', icon: FileText },
-      { href: '/inventory', label: 'Products', icon: Boxes },
-      { href: '/catalogue-items', label: 'Pending items', icon: FileText },
-      { href: '/inventory-pack-stock', label: 'Pack stock', icon: Package },
-      { href: '/categories', label: 'Categories', icon: Tag },
-      { href: '/website-home', label: 'Website home', icon: LayoutGrid },
-      { href: '/popular-brands', label: 'Popular Brands', icon: Tag },
+      section('Products', Boxes, [['/inventory', 'Products'], ['/inventory-pack-stock', 'Pack stock'], ['/catalogue-items', 'Pending items']]),
+      page('/categories', 'Categories', Tag),
+      section('Images', ImageIcon, [['/product-images', 'To review'], ['/media', 'Library']]),
     ],
   },
   {
     title: 'Network',
     items: [
-      { href: '/stores', label: 'Stores', icon: Store },
-      { href: '/riders', label: 'Riders', icon: Bike },
-      { href: '/zones', label: 'Zones', icon: Map },
+      page('/stores', 'Stores', Store),
+      page('/riders', 'Riders', Bike),
+      page('/zones', 'Zones', Map),
     ],
   },
   {
     title: 'Customers',
     items: [
-      { href: '/customers', label: 'Customers', icon: Users },
-      { href: '/reviews', label: 'Store reviews', icon: Star },
-      { href: '/support', label: 'Support', icon: Ticket },
-      { href: '/product-requests', label: 'Product requests', icon: PackageSearch },
-      { href: '/pending-carts', label: 'Pending carts', icon: AlarmClock },
-      { href: '/customer-deletions', label: 'Account deletions', icon: UserX },
-    ],
-  },
-  {
-    title: 'Customer home',
-    items: [
-      { href: '/home-categories', label: 'Quick categories & tabs', icon: Home },
-      { href: '/section-headings', label: 'Section headers', icon: LayoutGrid },
-      { href: '/home-sections', label: '“All” tab layout', icon: LayoutGrid },
-      { href: '/spotlight-cards', label: 'Spotlight cards', icon: Sparkles },
-      { href: '/wave-banner', label: 'Wave banner', icon: Sparkles },
-      { href: '/festive-panel', label: 'Festive panel', icon: Sparkles },
-      { href: '/category-cards', label: 'Quick category cards', icon: LayoutGrid },
-      { href: '/sliding-banners', label: 'Sliding banners', icon: Sparkles },
-      { href: '/deal-zone', label: 'Deal Zone', icon: Tag },
-      { href: '/namma-brands', label: 'Namma Brands', icon: Tag },
-      { href: '/today-grid', label: 'Today on Gloceries', icon: LayoutGrid },
-      { href: '/home-header', label: 'Home header colour', icon: LayoutGrid },
-      { href: '/category-header-colors', label: 'Category header colours', icon: LayoutGrid },
-      { href: '/home-content', label: 'Page builder', icon: LayoutGrid },
-      { href: '/festival-layout', label: 'Festival sections & layout', icon: LayoutGrid },
-      { href: '/festival-section', label: 'Festival products', icon: PartyPopper },
-      { href: '/festival-greeting', label: 'Festival tab & greeting', icon: Sparkles },
-      { href: '/seasonal-section', label: 'Seasonal section', icon: Snowflake },
-      { href: '/media', label: 'Image library', icon: ImageIcon },
-      { href: '/product-images', label: 'Photos to review', icon: ImageIcon },
+      page('/customers', 'Customers', Users),
+      page('/reviews', 'Store reviews', Star),
+      section('Support', Ticket, [['/support', 'Support'], ['/customer-deletions', 'Account deletions']]),
+      page('/product-requests', 'Product requests', PackageSearch),
+      page('/pending-carts', 'Pending carts', AlarmClock),
     ],
   },
   {
     title: 'Marketing',
     items: [
-      { href: '/promotions', label: 'SMS & email campaigns', icon: Megaphone },
-      { href: '/promo-codes', label: 'Discount codes', icon: Ticket },
-      { href: '/affiliates', label: 'Affiliates', icon: Users },
-      { href: '/referrals', label: 'Referrals', icon: Gift },
-      { href: '/notifications', label: 'Messaging templates', icon: Bell },
-      { href: '/push-outbox', label: 'Push log', icon: Send },
+      page('/promotions', 'SMS & email campaigns', Megaphone),
+      page('/promo-codes', 'Discount codes', Ticket),
+      page('/affiliates', 'Affiliates', Users),
+      page('/referrals', 'Referrals', Gift),
+      section('Messages', Bell, [['/notifications', 'Templates'], ['/push-outbox', 'Push log']]),
     ],
   },
   {
     title: 'Finance',
     items: [
-      { href: '/revenue', label: 'Revenue', icon: Banknote },
-      { href: '/payments', label: 'Payments', icon: CreditCard },
-      { href: '/store-payouts', label: 'Store payouts', icon: Store },
-      { href: '/payouts', label: 'Rider payouts', icon: Wallet },
-      { href: '/rider-earnings', label: 'Rider earnings', icon: Coins },
-      { href: '/cash-on-delivery', label: 'Cash on delivery', icon: HandCoins },
-      { href: '/refunds', label: 'Refunds', icon: RotateCcw },
-      { href: '/failed-deliveries', label: 'Failed deliveries', icon: PackageX },
-      { href: '/stuck-payments', label: 'Stuck checkouts', icon: AlarmClock },
+      page('/revenue', 'Revenue', Banknote),
+      section('Payments', CreditCard, [['/payments', 'Payments'], ['/stuck-payments', 'Stuck checkouts'], ['/cash-on-delivery', 'Cash on delivery']]),
+      section('Payouts', Wallet, [['/store-payouts', 'Store'], ['/payouts', 'Rider'], ['/rider-earnings', 'Rider earnings']]),
+      section('Refunds & failures', RotateCcw, [['/refunds', 'Refunds'], ['/failed-deliveries', 'Failed deliveries']]),
     ],
   },
   {
     title: 'Settings',
     items: [
-      { href: '/settings', label: 'Delivery & fees', icon: Truck },
-      { href: '/checkout-settings', label: 'Payments & checkout', icon: CreditCard },
-      { href: '/feature-flags', label: 'Feature flags', icon: AlarmClock },
-      { href: '/app-content', label: 'App copy & contacts', icon: FileText },
-      { href: '/app-settings', label: 'App releases', icon: Rocket },
+      page('/settings', 'Delivery & fees', Truck),
+      page('/checkout-settings', 'Payments & checkout', CreditCard),
+      page('/feature-flags', 'Feature flags', AlarmClock),
+      section('App text', FileText, [['/app-content', 'Copy & contacts'], ['/translations', 'Translations']]),
+      page('/app-settings', 'App releases', Rocket),
     ],
   },
 ];
 
 // Flat list for TopNav's "which section am I in" lookup and SidebarSearch.
 export const ALL_NAV_ITEMS: NavItem[] = [OVERVIEW_ITEM, ...NAV_GROUPS.flatMap((g) => g.items)];
+
+export const itemHrefs = (item: NavItem): string[] => item.tabs?.map((tab) => tab.href) ?? [item.href];
+
+/** True on the page itself and on its detail pages, not on a page whose name merely starts the same. */
+export const isWithin = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+export const findNavItem = (pathname: string): NavItem | undefined =>
+  ALL_NAV_ITEMS.find((item) => itemHrefs(item).some((href) => isWithin(pathname, href)));
 
 // TopNav's contextual quick action per section — only where a real flow
 // exists behind it. Pages that already carry their own create button
