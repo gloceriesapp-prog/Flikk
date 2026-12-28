@@ -5,6 +5,9 @@ import { NutritionPreview } from './NutritionPreview';
 
 const FIELD = 'h-9 rounded-lg border border-border bg-card px-3 text-sm text-ink';
 const BUTTON = 'rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink disabled:opacity-40';
+// Compact, so a three-column row fits the product form on one line.
+const CELL = 'h-9 w-full min-w-0 rounded-lg border border-border bg-card px-2 text-sm text-ink';
+const SMALL = 'h-7 w-6 shrink-0 rounded-md border border-border text-xs disabled:opacity-40';
 const COLUMN_NAMES = ['Nutrient', 'Value', 'Column 3', 'Column 4'];
 
 // The table on the customer's product page. Everything in it can be changed.
@@ -73,21 +76,21 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
           {rows.map((row, index) => {
             const isLine = table && !!row.full;
             return (
-              <li key={index} className="flex flex-wrap items-center gap-1.5 rounded-lg bg-bg p-1.5">
+              <li key={index} className={`flex min-w-0 items-center gap-1 rounded-lg bg-bg p-1.5 ${columns > 3 ? 'flex-wrap' : ''}`}>
                 {rowCells({ ...row, full: isLine }, columns).map((text, column) => (
-                  <span key={column} className={`flex min-w-0 items-center gap-1 ${column === 0 ? 'flex-[2_1_10rem]' : 'flex-[1_1_6rem]'}`}>
+                  <span key={column} className={`flex min-w-0 items-center gap-1 ${column === 0 ? (columns > 3 ? 'flex-[1_1_100%]' : 'flex-[2_1_0%]') : 'flex-[1_1_0%]'}`}>
                     <input aria-label={isLine ? `Line ${index + 1}` : `${COLUMN_NAMES[column]} ${index + 1}`}
-                      className={`${FIELD} w-full min-w-0 ${row.bold?.[column] ? 'font-bold' : ''}`}
+                      className={`${CELL} ${row.bold?.[column] ? 'font-bold' : ''}`}
                       maxLength={isLine ? NUTRITION_LIMITS.line : column === 0 ? NUTRITION_LIMITS.label : NUTRITION_LIMITS.value}
-                      placeholder={isLine ? 'e.g. [X] servings per container' : COLUMN_NAMES[column]}
+                      placeholder={isLine ? 'e.g. [X] servings per container' : column < 2 ? COLUMN_NAMES[column] : ''}
                       value={text} onChange={(e) => edit(index, (current) => setCell(current, column, e.target.value))} />
                     <button type="button" aria-label={`Bold row ${index + 1} cell ${column + 1}`} aria-pressed={!!row.bold?.[column]}
-                      className={`${BUTTON} font-bold ${row.bold?.[column] ? 'bg-ink text-card' : ''}`} onClick={() => edit(index, (current) => toggleBold(current, column))}>B</button>
+                      className={`${SMALL} font-bold ${row.bold?.[column] ? 'bg-ink text-white' : 'text-ink'}`} onClick={() => edit(index, (current) => toggleBold(current, column))}>B</button>
                   </span>
                 ))}
-                <button type="button" aria-label={`Move row ${index + 1} up`} className={BUTTON} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-                <button type="button" aria-label={`Move row ${index + 1} down`} className={BUTTON} disabled={index === rows.length - 1} onClick={() => move(index, 1)}>↓</button>
-                <button type="button" aria-label={`Remove row ${index + 1}`} className={BUTTON} onClick={() => setRows(rows.filter((_, i) => i !== index))}>✕</button>
+                <button type="button" aria-label={`Move row ${index + 1} up`} className={`${SMALL} text-ink`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+                <button type="button" aria-label={`Move row ${index + 1} down`} className={`${SMALL} text-ink`} disabled={index === rows.length - 1} onClick={() => move(index, 1)}>↓</button>
+                <button type="button" aria-label={`Remove row ${index + 1}`} className={`${SMALL} text-ink`} onClick={() => setRows(rows.filter((_, i) => i !== index))}>✕</button>
               </li>
             );
           })}
