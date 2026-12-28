@@ -27,23 +27,14 @@ export const ALL_TAB: Category = { id: 'all', label: 'All', icon: ShoppingBasket
 export const PREORDER_TAB: Category = { id: 'preorder', label: 'Pre-order', icon: Calendar03Icon };
 export const SWEETS_TAB: Category = { id: 'builtin-sweets', label: 'Sweets', icon: Bread01Icon };
 
-// Temporary shortcut visibility only. Keep destinations and inventory intact
-// so these categories can return without rebuilding their screens.
-const HIDDEN_QUICK_CATEGORIES = new Set(['christmas', 'udupi', 'sweets']);
+// Admin's Live / Hidden switch decides what shows (Quick categories page).
 function isQuickCategoryVisible(tab: RemoteHomeTab): boolean {
-  if (tab.quickCategory?.visible === false) return false;
-  if (tab.contentKey === 'regional' && HIDDEN_QUICK_CATEGORIES.has('udupi')) return false;
-  return ![tab.name, tab.label, tab.festival?.title].some(value => {
-    const name = value?.trim().toLowerCase() ?? '';
-    return HIDDEN_QUICK_CATEGORIES.has(name) || (HIDDEN_QUICK_CATEGORIES.has('christmas') && /\bchristmas\b/.test(name));
-  });
+  return tab.quickCategory?.visible !== false;
 }
 
-// Prefer the admin's real Sweets tab; never duplicate it with the fallback.
 export function buildHeaderCategories(tabs: RemoteHomeTab[]): Category[] {
-  const visible = tabs.filter(tab => tab.id !== PREORDER_TAB.id && ![tab.name, tab.label].some(name => /^pre[ -]?orders?$/i.test(name?.trim() ?? '')));
-  const categories = buildHomeCategories(visible);
-  return HIDDEN_QUICK_CATEGORIES.has('sweets') || visible.some(tab => [tab.name, tab.label].some(name => /^sweets$/i.test(name?.trim() ?? ''))) ? categories : [...categories, SWEETS_TAB];
+  return buildHomeCategories(tabs.filter(tab => tab.id !== PREORDER_TAB.id
+    && ![tab.name, tab.label].some(name => /^pre[ -]?orders?$/i.test(name?.trim() ?? ''))));
 }
 
 // Tab labels are the admin's own home_tabs.name (Home Categories screen) —

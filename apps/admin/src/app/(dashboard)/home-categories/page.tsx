@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { CategoryNavigation } from '@/features/quick-categories/CategoryNavigation';
 import { SweetsShortcutSetup } from '@/features/quick-categories/SweetsShortcutSetup';
-import { missingQuickCategoryEntries, isFestivalQuickCategoryName, FESTIVAL_SHORTCUT_SETTINGS, SWEETS_SHORTCUT_SETUP } from '@/lib/homeQuickCategoryEntries';
+import { isFestivalQuickCategoryName, reorderQuickRows, FESTIVAL_SHORTCUT_SETTINGS, SWEETS_SHORTCUT_SETUP } from '@/lib/homeQuickCategoryEntries';
+import { QuickCategoryList, isFestivalRow, splitQuickRows } from '@/features/quick-categories/QuickCategoryList';
+import { useQuickCategoryState } from '@/features/quick-categories/useQuickCategoryState';
+import { saveFestivalAppearance } from '@/features/festival/festivalSettings';
 
 // Home Categories — Home screen's own top tab row (All/Groceries/Fresh/
 // Bakery/..., apps/customer/src/screens/home/components/CategoryTabs.tsx)
@@ -20,7 +23,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FestivalQuickCategorySettings } from '@/features/festival/FestivalQuickCategorySettings';
 import { QuickCategoriesVisibility } from '@/components/home/QuickCategoriesVisibility';
 import { QuickCategorySettings } from '@/components/home/QuickCategorySettings';
-import { Check, ChevronDown, Pencil, Plus, Trash2 } from '@/components/icons';
+import { Check, Pencil, Plus, Trash2 } from '@/components/icons';
 import type { HomeTab, HomeTabBanner, HomeTabTile, HomeTabTileLinkType } from '@/lib/types';
 import { fetchHomeTabBanners, fetchHomeTabs, fetchHomeTabTiles } from '@/lib/supabase/homeTabs';
 import { fetchCategorySections } from '@/lib/supabase/categorySections';
@@ -88,8 +91,6 @@ export default function HomeCategoriesPage() {
 
   const [newTabName, setNewTabName] = useState('');
   const [addingTab, setAddingTab] = useState(false);
-  const [editingTabId, setEditingTabId] = useState<string | null>(null);
-  const [editingTabName, setEditingTabName] = useState('');
 
   const [newTileName, setNewTileName] = useState('');
   const [newTileImage, setNewTileImage] = useState<string | undefined>(undefined);
@@ -193,7 +194,12 @@ export default function HomeCategoriesPage() {
     else Promise.resolve().then(() => setBanners([]));
   }, [selectedTabId, loadBanners]);
 
-  const missingShortcuts = missingQuickCategoryEntries(tabs);
+  const [saving, setSaving] = useState(false);
+  const live = useQuickCategoryState();
+  const rows = splitQuickRows(tabs, {
+    offPages: live.offPages, festival: live.festival,
+    activeDestinations: new Set([...linkOptions.category, ...linkOptions.subcategory].map(option => option.id)),
+  });
   const selectedTab = tabs.find((t) => t.id === selectedTabId) ?? null;
   const isSweetsTab = selectedTab?.name.trim().toLowerCase() === 'sweets';
 
@@ -224,28 +230,43 @@ export default function HomeCategoriesPage() {
     }
   }
 
-  async function handleRenameTab(tab: HomeTab) {
-    const name = editingTabName.trim();
-    if (!name) return;
-    setError(null);
-    try {
-      const res = await fetch(`/api/home-tabs/${tab.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        // sortOrder/isActive sent too — the tabs PATCH defaults both (sort_order->0,
-        // is_active->true) when omitted, so a name-only body would silently reset them.
-        body: JSON.stringify({ name, sortOrder: tab.sortOrder, isActive: tab.isActive }),
-      });
-      if (!res.ok) {
-        const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? 'Rename failed.');
-      }
-      setEditingTabId(null);
-      await loadTabs();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not rename tab — try again.');
+  async function patchTab(tab: HomeTab, changes: Record<string, unknown>) {
+    const res = await fetch(`/api/home-tabs/${tab.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      // sortOrder/isActive always sent: the PATCH defaults both when omitted.
+      body: JSON.stringify({ name: tab.name, sortOrder: tab.sortOrder, isActive: tab.isActive, ...changes }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error ?? 'Save failed.');
     }
   }
+
+  async function change(work: () => Promise<void>, failure: string) {
+    setSaving(true);
+    setError(null);
+    try {
+      await work();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : failure);
+    } finally {
+      await Promise.all([loadTabs(), live.reload()]);
+      setSaving(false);
+    }
+  }
+
+  const handleRenameTab = (tab: HomeTab, name: string) => change(() => patchTab(tab, { name }), 'Could not rename tab — try again.');
+
+  // Showing the festival row also needs the festival tab itself to be on.
+  const handleToggle = (tab: HomeTab, on: boolean) => change(async () => {
+    await patchTab(tab, on ? { isActive: true, showInQuickCategories: true } : { showInQuickCategories: false });
+    if (on && isFestivalRow(tab, live.festival) && !live.festival?.enabled) await saveFestivalAppearance({ tab_enabled: true });
+  }, 'Could not change it — try again.');
+
+  const handleToggleFestival = (on: boolean) => change(async () => {
+    await saveFestivalAppearance({ tab_enabled: on });
+  }, 'Could not change the festival tab — try again.');
 
   // The tab's own card picture on the customer Home "Quick categories" grid
   // (home_tabs.image_url). null removes it; the app then shows just the name
@@ -268,34 +289,12 @@ export default function HomeCategoriesPage() {
     }
   }
 
-  // Order of the customer Home top row (after the fixed All tab). Swap the
-  // two neighbours, then save 0..n-1 for every tab whose position changed.
-  async function handleMoveTab(index: number, step: -1 | 1) {
-    const target = index + step;
-    if (target < 0 || target >= tabs.length) return;
-    const next = [...tabs];
-    [next[index], next[target]] = [next[target], next[index]];
-    setTabs(next);
-    setError(null);
-    try {
-      for (const [position, tab] of next.entries()) {
-        if (tab.sortOrder === position) continue;
-        const res = await fetch(`/api/home-tabs/${tab.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: tab.name, sortOrder: position, isActive: tab.isActive }),
-        });
-        if (!res.ok) {
-          const body = await res.json().catch(() => null);
-          throw new Error(body?.error ?? 'Reorder failed.');
-        }
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the new order — try again.');
-    } finally {
-      await loadTabs();
+  // The app sorts by the quick order, so both orders are saved together.
+  const handleMoveTab = (index: number, step: -1 | 1) => change(async () => {
+    for (const { row, position } of reorderQuickRows(rows.live.map(item => item.tab), rows.hidden.map(item => item.tab), index, step)) {
+      await patchTab(row, { sortOrder: position, quickSortOrder: position });
     }
-  }
+  }, 'Could not save the new order — try again.');
 
   async function handleDeleteTab(id: string) {
     setError(null);
@@ -478,133 +477,13 @@ export default function HomeCategoriesPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_1fr]">
         {/* Left pane — the tab list itself */}
         <div className="flex flex-col gap-3 card p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Tabs</p>
-          <p className="-mt-2 text-[11px] text-muted">Customer Home top row, in this order after All. Use the arrows to change the order; the picture is the card image set on each category.</p>
-
-          <div className="flex flex-col gap-1.5">
-            {loading && <p className="text-sm text-muted">Loading…</p>}
-            {!loading && tabs.length === 0 && <p className="text-sm text-muted">No custom tabs yet. Built-in shortcuts are listed below.</p>}
-            {!loading && (
-              <a href="/app-content" className="flex items-center gap-2.5 rounded-2xl border border-dashed border-border px-3 py-2.5 text-left hover:bg-accent/60">
-                <span className="h-8 w-8 shrink-0 rounded-lg border border-dashed border-border" aria-hidden="true" />
-                <span className="flex-1 text-sm font-medium text-ink">All <span className="text-[11px] font-normal text-muted">— always first. Picture: App content → home.categoryTabs.allImageUrl</span></span>
-              </a>
-            )}
-            {!loading && missingShortcuts.festival && <button type="button" onClick={() => setSelectedTabId(FESTIVAL_SHORTCUT_SETTINGS)}
-              aria-pressed={selectedTabId === FESTIVAL_SHORTCUT_SETTINGS} className={`rounded-2xl border px-3 py-3 text-left ${selectedTabId === FESTIVAL_SHORTCUT_SETTINGS ? 'border-ink bg-accent' : 'border-border hover:bg-accent/60'}`}>
-              <span className="block text-sm font-semibold text-ink">Christmas / Festival</span><span className="text-[11px] text-muted">Existing seasonal shortcut and logo</span>
-            </button>}
-            {tabs.map((tab, index) => (
-              <div
-                key={tab.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedTabId(tab.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') setSelectedTabId(tab.id);
-                }}
-                className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left cursor-pointer ${
-                  tab.id === selectedTabId ? 'border-ink bg-accent' : 'border-border hover:bg-accent/60'
-                }`}
-              >
-                {editingTabId === tab.id ? (
-                  <input
-                    autoFocus
-                    value={editingTabName}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => setEditingTabName(e.target.value)}
-                    onKeyDown={(e) => {
-                      e.stopPropagation();
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        handleRenameTab(tab);
-                      }
-                      if (e.key === 'Escape') setEditingTabId(null);
-                    }}
-                    className="min-w-0 flex-1 rounded-lg border border-border bg-card px-2 py-1 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
-                  />
-                ) : (
-                  <>
-                    {tab.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={tab.imageUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-accent object-contain" />
-                    ) : (
-                      <span className="h-8 w-8 shrink-0 rounded-lg border border-dashed border-border" aria-hidden="true" />
-                    )}
-                    <span className="flex-1 truncate text-sm font-medium text-ink">{tab.name}</span>
-                  </>
-                )}
-                {editingTabId === tab.id ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRenameTab(tab);
-                    }}
-                    className="text-muted hover:text-success"
-                    aria-label={`Save ${tab.name}`}
-                  >
-                    <Check size={14} />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditingTabId(tab.id);
-                      setEditingTabName(tab.name);
-                    }}
-                    className="text-muted hover:text-ink"
-                    aria-label={`Rename ${tab.name}`}
-                  >
-                    <Pencil size={13} />
-                  </button>
-                )}
-                <span className="flex flex-col">
-                  <button
-                    type="button"
-                    disabled={index === 0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleMoveTab(index, -1);
-                    }}
-                    className="text-muted hover:text-ink disabled:opacity-30"
-                    aria-label={`Move ${tab.name} up`}
-                  >
-                    <ChevronDown size={13} className="rotate-180" />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={index === tabs.length - 1}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleMoveTab(index, 1);
-                    }}
-                    className="text-muted hover:text-ink disabled:opacity-30"
-                    aria-label={`Move ${tab.name} down`}
-                  >
-                    <ChevronDown size={13} />
-                  </button>
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDeleteTab(tab.id);
-                  }}
-                  className="text-muted hover:text-danger"
-                  aria-label={`Delete ${tab.name}`}
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            ))}
-          </div>
-
-          {!loading && missingShortcuts.sweets && <button type="button" onClick={() => setSelectedTabId(SWEETS_SHORTCUT_SETUP)}
-            aria-pressed={selectedTabId === SWEETS_SHORTCUT_SETUP} className={`rounded-2xl border px-3 py-3 text-left ${selectedTabId === SWEETS_SHORTCUT_SETUP ? 'border-ink bg-accent' : 'border-border hover:bg-accent/60'}`}>
-            <span className="block text-sm font-semibold text-ink">Sweets</span><span className="text-[11px] text-muted">Built-in page · set up icon and banner</span>
-          </button>}
+          {loading || !live.ready ? <p className="text-sm text-muted">Loading…</p> : (
+            <QuickCategoryList rows={rows} tabs={tabs} festival={live.festival} selectedId={selectedTabId} busy={saving}
+              onSelect={setSelectedTabId} onToggle={(tab, on) => void handleToggle(tab, on)} onToggleFestival={on => void handleToggleFestival(on)}
+              onMove={(index, step) => void handleMoveTab(index, step)} onRename={(tab, name) => void handleRenameTab(tab, name)}
+              onDelete={id => void handleDeleteTab(id)} />
+          )}
+          {live.error && <p role="alert" className="text-xs text-danger">{live.error} <button type="button" className="underline" onClick={() => void live.reload()}>Retry</button></p>}
 
           <div className="mt-1 flex flex-col gap-2 border-t border-border pt-3">
             <input

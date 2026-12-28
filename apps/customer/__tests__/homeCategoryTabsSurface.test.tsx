@@ -16,7 +16,7 @@ jest.mock('../src/screens/home/data/useHomeTabs', () => ({ useHomeTabs: () => ({
   { id: 'meat', name: 'Non Veg', tiles: [], banners: [] },
   { id: 'dairy', name: 'Dairy', tiles: [], banners: [] },
   { id: 'household', name: 'Household', tiles: [], banners: [] },
-  { id: 'udupi', name: 'Udupi', contentKey: 'regional', tiles: [], banners: [] },
+  { id: 'udupi', name: 'Udupi', contentKey: 'regional', tiles: [], banners: [], quickCategory: { visible: false, order: null, configured: false } },
 ] }) }));
 jest.mock('../src/screens/home/mode-switch/useHomeModeStore', () => ({ isUdupiTab: () => false }));
 jest.mock('../src/screens/home/quick-categories/data', () => ({ quickCategoryArtwork: () => ({}), GROCERY_QUICK_CATEGORY_IMAGE: '' }));
