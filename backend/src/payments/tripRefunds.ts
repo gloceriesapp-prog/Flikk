@@ -14,6 +14,9 @@ export interface TripRefundJob {
     provider_refund_id: string | null;
     lease_token: string;
     attempts: number;
+    // Which refund of this trip is being sent: a removed shop first, then any
+    // later full cancel (migration 20261226100000).
+    round?: number;
 }
 // save_trip_refund (migration 106) applies the patch under the lease and
 // copies the outcome to the trip's leg orders (refund_status/provider id).
@@ -23,7 +26,7 @@ async function save(job: TripRefundJob, patch: Record<string, unknown>) {
         throw error;
     return data === true;
 }
-// A trip refund has one refund_id per job, so a refund the provider rejected
+// A trip refund has one refund_id per job and round, so a refund the provider rejected
 // cannot be re-sent automatically: hand it (and its legs) to the admin's
 // manual-refund path (mark_order_refund_manual) instead of a dead 'failed'.
 export const TRIP_REFUND_MANUAL_NOTE = 'Provider rejected the refund: refund manually';
@@ -34,16 +37,28 @@ export async function processTripRefund(job: TripRefundJob): Promise<void> {
             await save(job, { status: 'manual_required', last_error: LEGACY_REFUND_NOTE, release: true });
             return;
         }
-        const refundId = refundRequestKey(job.id);
+        let round = job.round ?? 0;
+        let refundId = refundRequestKey(round ? `${job.id}:${round}` : job.id);
         const existing = await listRefunds(source.paymentId);
         const progress = refundProgress(existing, Number(job.target_paise));
-        const own = existing.find(r => r.requestKey === refundId);
+        let own = existing.find(r => r.requestKey === refundId);
+        let frozen = job.request_paise;
+        // The target grew after this round's refund was paid: send only the rest,
+        // under the next round's key. Amount and round are frozen together.
+        if (own?.status === 'completed' && progress.remaining > 0) {
+            round += 1;
+            if (!await save(job, { round, request_paise: progress.remaining }))
+                return;
+            refundId = refundRequestKey(`${job.id}:${round}`);
+            frozen = progress.remaining;
+            own = undefined;
+        }
         let status = progress.settled ? 'completed' : own?.status === 'failed' ? 'failed' : 'processing';
         let providerId = own?.id ?? job.provider_refund_id;
-        if (!progress.settled && status !== 'failed' && !own && (job.request_paise || progress.remaining > 0)) {
+        if (!progress.settled && status !== 'failed' && !own && (frozen || progress.remaining > 0)) {
             // Freeze the amount before the external request. A lost response always
             // retries the same refund_id AND body, even if provider totals have changed.
-            const amount = Number(job.request_paise ?? progress.remaining);
+            const amount = Number(frozen ?? progress.remaining);
             if (!await save(job, { request_paise: amount }))
                 return;
             const refund = await createOrAdoptRefund(source.paymentId, refundId, amount, 'Gloceries trip refund');

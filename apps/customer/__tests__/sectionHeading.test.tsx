@@ -37,11 +37,11 @@ it('does not invent a collection action and preserves unscoped footer buttons', 
  expect(view.queryByRole('button',{name:'View All'})).toBeNull();
  expect(view.getByRole('button',{name:'Original collection'})).toBeTruthy();
 });
-it('keeps the existing footer when Admin disables the header action', async () => {
+it('hides both actions when Admin switches See all off', async () => {
  mockCopy = { [sectionHeadingKey('fresh','vegetables','showSeeAll')]: 'false' };
  const view = await render(<SectionHeadingScope actionPlacement="heading" scope="fresh" id="vegetables"><SectionTitle>Vegetables</SectionTitle><CollectionButton onPress={jest.fn()}/></SectionHeadingScope>);
  expect(view.queryByRole('button',{name:'View All'})).toBeNull();
- expect(view.getByRole('button',{name:'Original collection'})).toBeTruthy();
+ expect(view.queryByRole('button',{name:'Original collection'})).toBeNull();
 });
 it('isolates identical titles by stable destination and section IDs, and rejects unsafe image schemes', () => {
  expect(sectionHeadingKey('fresh','same-id','title')).not.toBe(sectionHeadingKey('all','same-id','title'));
@@ -50,7 +50,7 @@ it('isolates identical titles by stable destination and section IDs, and rejects
 });
 
 it('shows the footer See all only where Admin left See all on', async () => {
- const tree = (id: string) => <SectionHeadingScope scope="all" id={id}><SectionTitle>Masalas</SectionTitle><CollectionButton onPress={jest.fn()}/></SectionHeadingScope>;
+ const tree = (id: string) => <SectionHeadingScope actionPlacement="footer" scope="all" id={id}><SectionTitle>Masalas</SectionTitle><CollectionButton onPress={jest.fn()}/></SectionHeadingScope>;
  mockCopy = { [sectionHeadingKey('all','off','showSeeAll')]: 'false' };
  const off = await render(tree('off'));
  expect(off.queryByRole('button',{name:'Original collection'})).toBeNull();
@@ -58,6 +58,11 @@ it('shows the footer See all only where Admin left See all on', async () => {
  const on = await render(tree('on'));
  expect(on.getByRole('button',{name:'Original collection'})).toBeTruthy();
  expect(on.queryByRole('button',{name:'View All'})).toBeNull();
+});
+it('moves the button to View All beside the title by default', async () => {
+ const view = await render(<SectionHeadingScope scope="all" id="picks"><SectionTitle>Picks</SectionTitle><CollectionButton onPress={jest.fn()}/></SectionHeadingScope>);
+ expect(view.getByRole('button',{name:'View All'})).toBeTruthy();
+ expect(view.queryByRole('button',{name:'Original collection'})).toBeNull();
 });
 it('keeps the action below Non Veg products even when the heading enables See all', async () => {
  const onPress = jest.fn();

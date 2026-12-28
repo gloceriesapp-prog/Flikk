@@ -18,7 +18,7 @@ type Money = number | string | null | undefined;
 // The order columns this needs (routes select them alongside their own).
 // The trips embed names its foreign key: trips.cancel_origin_order_id also
 // links the two tables, and an unnamed trips(...) fails with PGRST201.
-export const DELIVERY_MONEY_COLUMNS = 'payment_method, total, delivery_fee, store_id, trips!orders_trip_id_fkey(delivery_fee, total)';
+export const DELIVERY_MONEY_COLUMNS = 'payment_method, total, delivery_fee, store_id, trips!orders_trip_id_fkey(delivery_fee, total, removed_amount)';
 
 export interface DeliveryMoneyOrder {
   id: string;
@@ -27,10 +27,10 @@ export interface DeliveryMoneyOrder {
   payment_method?: string | null;
   total?: Money;
   delivery_fee?: Money;
-  trips?: { delivery_fee?: Money; total?: Money } | null;
+  trips?: { delivery_fee?: Money; total?: Money; removed_amount?: Money } | null;
 }
 
-export interface TripLeg { trip_id: string | null; store_id: string | null; status: string; total: Money }
+export interface TripLeg { trip_id: string | null; store_id: string | null; status: string; total: Money; leg_declined_at?: string | null }
 
 export interface StoredEarning { amount: Money; base_amount: Money; extra_stop_amount: Money; tip_amount?: Money; road_km?: Money }
 
@@ -62,8 +62,11 @@ export function deliveryMoney(order: DeliveryMoneyOrder, legs: TripLeg[], settin
   const tripLegs = order.trip_id ? legs.filter((leg) => leg.trip_id === order.trip_id) : [];
   let cash = 0;
   if (paymentMethod === 'cod') {
+    // Removed shops come off as the amount the database recorded on the trip.
+    // SQL twin: public.cod_cash_due.
     cash = order.trip_id
-      ? cashToCollect(num(order.trips?.total), tripLegs.filter((leg) => leg.status === 'cancelled').map((leg) => num(leg.total)))
+      ? cashToCollect(num(order.trips?.total), [num(order.trips?.removed_amount),
+        ...tripLegs.filter((leg) => leg.status === 'cancelled' && !leg.leg_declined_at).map((leg) => num(leg.total))])
       : cashToCollect(num(order.total));
   }
   let payout: RiderPayout;
@@ -103,7 +106,7 @@ export async function withDeliveryMoney<T extends DeliveryMoneyOrder>(rows: T[],
   const [settings, legs, earnings, previews] = await Promise.all([
     getRiderPaySettings(),
     tripIds.length
-      ? supabase.from('orders').select('trip_id, store_id, status, total').in('trip_id', tripIds).then(({ data, error }) => {
+      ? supabase.from('orders').select('trip_id, store_id, status, total, leg_declined_at').in('trip_id', tripIds).then(({ data, error }) => {
         if (error) throw error;
         return (data ?? []) as TripLeg[];
       })

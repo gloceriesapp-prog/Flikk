@@ -41,9 +41,10 @@ import { HomeSectionBanner } from '../components/HomeSectionBanner';
 import { HomeSectionBand } from './HomeSectionBand';
 import { PreorderSection } from '../preorders/PreorderSection';
 import { HomeTopPanel } from '../festive-panel/HomeTopPanel';
-import { CategoryCardRow } from '../category-cards/CategoryCardRow';
+import { ShopByCategory } from '../category-cards/ShopByCategory';
+import { NammaBrandsRow } from '../namma-brands/NammaBrandsRow';
+import { DiscoverSwitchSection } from '../discover-switch/DiscoverSwitchSection';
 import { DealsShowcaseSection } from '../deals-showcase/DealsShowcaseSection';
-import { TodayGridSection } from '../today-grid/TodayGridSection';
 import { BuyAgainSection } from '../buy-again/BuyAgainSection';
 import { homePreviewLimit, homeProductLayout, supportsHomeBanner, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 import { useNavigation } from '@react-navigation/native';
@@ -331,19 +332,16 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
     // The welcome gift journey leads; the sliding grid follows the category cards.
     const items: HomeSectionItem[] = [{ key: 'welcome-gifts', node: <HomeTopPanel /> }];
     const recommendation = sections.find(section => section.key === RECOMMENDED_SECTION_KEY);
-    // Empty/disabled shelves leave no heading or blank gap. Preserve the
-    // founder's selected order and use the normal live product-card pipeline.
-    if (recommendation && (picks[RECOMMENDED_SECTION_KEY] ?? []).some(product => product.isAvailable !== false)) {
-      items.push({ key: RECOMMENDED_SECTION_KEY,
-        getImageUrls: () => (picks[RECOMMENDED_SECTION_KEY] ?? []).slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl),
-        node: <HomeSection renderSection={renderPickedSection} config={recommendation} ctx={ctx} copy={copyByKey[RECOMMENDED_SECTION_KEY]}
-          loading={false} bgColor={recommendation.bgColor} isQuickLeading={false} shortcutsBackground={shortcutsBackground} />,
-      });
-    }
     items.push(
-      // Category cards always follow the curated recommendations.
-      { key: 'category-cards', node: <CategoryCardRow /> },
-      { key: 'today-grid', node: <TodayGridSection /> },
+      { key: 'category-cards', node: <ShopByCategory /> },
+      // Admin's recommended list and the newest products, behind one switch. It
+      // keeps the recommended section's key, so banner placements still work.
+      { key: RECOMMENDED_SECTION_KEY,
+        getImageUrls: () => (recommendation ? picks[RECOMMENDED_SECTION_KEY] ?? [] : []).slice(0, 8).map(product => product.imageUrls?.[0] || product.imageUrl),
+        node: <DiscoverSwitchSection bestsellers={recommendation ? picks[RECOMMENDED_SECTION_KEY] ?? EMPTY_PRODUCTS : EMPTY_PRODUCTS} /> },
+      { key: 'namma-brands', node: <NammaBrandsRow /> },
+      // Every Home category title, below the bestsellers, brands and sliding row.
+      { key: 'category-sections', node: <CategorySections homeOnly /> },
       // Returning signed-in customers see repeat buys; hidden when empty/guest.
       { key: 'buy-again', node: <BuyAgainSection /> });
     if (welcomeOn) items.push({
@@ -361,7 +359,8 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       ),
     });
     for (const cfg of sections) {
-      if (cfg.key === RECOMMENDED_SECTION_KEY) continue;
+      // Both already have their fixed places above.
+      if (cfg.key === RECOMMENDED_SECTION_KEY || cfg.key === 'category-sections') continue;
       const usesPicks = cfg.custom || !!cfg.sourceCategoryId;
       const render = usesPicks ? renderPickedSection : SECTION_REGISTRY[cfg.key];
       if (!render) continue; // config key with no code section yet

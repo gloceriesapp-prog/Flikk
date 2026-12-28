@@ -121,26 +121,25 @@ export function CartItemRow({ item, availability }: Props) {
 
 const GREY = '#8A8F96';
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 16 },
   photo: { width: 56, height: 72, borderRadius: 8, borderWidth: 1, borderColor: '#F0F0F1', backgroundColor: '#F8F8F9', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   photoImage: { width: 50, height: 66 },
   info: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 19, letterSpacing: -0.15, color: '#101010' },
+  name: { fontFamily: APP_FONT.medium, fontSize: 15, lineHeight: 20, color: '#10141C' },
   details: { fontFamily: APP_FONT.regular, fontSize: 13.5, lineHeight: 18, color: GREY },
   issue: { marginTop: 2, gap: 4, alignItems: 'flex-start' },
   issueText: { fontFamily: APP_FONT.semibold, fontSize: 12, lineHeight: 16, color: '#B42318' },
   removeText: { fontFamily: APP_FONT.semibold, fontSize: 12, lineHeight: 16, color: actionColors.fill },
   favourite: { alignSelf: 'flex-start', marginTop: 4 },
-  favouriteText: { fontFamily: APP_FONT.medium, fontSize: 13.5, lineHeight: 18, color: GREY,
-    textDecorationLine: 'underline', textDecorationStyle: 'dashed', textDecorationColor: GREY },
-  controls: { alignItems: 'flex-end', gap: 8, paddingTop: 7 },
+  favouriteText: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 20, color: actionColors.fill, textDecorationLine: 'underline' },
+  controls: { alignItems: 'flex-end', gap: 8 },
   prices: { maxWidth: 130, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 2, rowGap: 2 },
   mrp: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, color: GREY, textDecorationLine: 'line-through' },
   stepper: {
     width: 88, height: 34, flexDirection: 'row', alignItems: 'center',
-    borderWidth: 1.5, borderColor: actionColors.fill, borderRadius: 10, backgroundColor: '#FFFFFF',
+    borderWidth: 1, borderColor: actionColors.fill, borderRadius: 10, backgroundColor: '#FFFFFF',
   },
   quantityAction: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
-  quantity: { minWidth: 22, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 20, textAlign: 'center', color: actionColors.fill },
+  quantity: { minWidth: 22, fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 20, textAlign: 'center', color: '#10141C' },
   disabled: { opacity: 0.35 },
 });

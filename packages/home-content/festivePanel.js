@@ -9,7 +9,7 @@ export const FESTIVE_MAX_CARDS = 8;
 export const FESTIVE_TITLE_MAX = 32;
 export const FESTIVE_CARD_TITLE_MAX = 28;
 // Heights in dp: [smallest, default, largest].
-export const FESTIVE_HEIGHTS = Object.freeze({ bannerHeight: [40, 64, 180], cardHeight: [60, 72, 130] });
+export const FESTIVE_HEIGHTS = Object.freeze({ bannerHeight: [40, 64, 180], cardHeight: [84, 86, 130] });
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const HTTPS = /^https:\/\/\S+$/;
@@ -44,6 +44,8 @@ function clean(input) {
   return {
     enabled: input?.enabled === true || input?.enabled === 'true',
     showWhen: input?.showWhen === 'always' ? 'always' : 'after-welcome',
+    // The card row: Home's shop categories, or the cards written here.
+    cardSource: input?.cardSource === 'custom' ? 'custom' : 'categories',
     title: cleanText(input?.title, FESTIVE_TITLE_MAX),
     bannerUrl: image(input?.bannerUrl),
     bannerHeight: height(input?.bannerHeight, 'bannerHeight'),
@@ -51,7 +53,7 @@ function clean(input) {
     cards: list(input?.cards).slice(0, FESTIVE_MAX_CARDS).map(card).filter((c) => c.title),
   };
 }
-const FIELDS = ['enabled', 'showWhen', 'title', 'bannerUrl', 'bannerHeight', 'cardHeight', 'cards'];
+const FIELDS = ['enabled', 'showWhen', 'cardSource', 'title', 'bannerUrl', 'bannerHeight', 'cardHeight', 'cards'];
 
 export function readFestivePanel(copy) {
   const panel = clean(Object.fromEntries(FIELDS.map((key) => [key, copy?.[FESTIVE_PREFIX + key]])));

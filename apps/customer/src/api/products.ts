@@ -65,6 +65,10 @@ export interface ApiProduct {
   slot_delivery?: 'none' | 'optional' | 'required' | null;
   // Brand name; absent on feeds that don't join brands.
   brands?: { name: string | null } | null;
+  // Admin's nutrition table (jsonb); absent before its migration.
+  nutrition?: unknown;
+  // Admin's ingredient list; absent before its migration.
+  ingredients?: string | null;
   is_veg: boolean | null;
   freshness_tag: string | null;
   product_variants: ApiVariant[];
@@ -74,7 +78,7 @@ export interface ApiProduct {
   store_id: string;
   // Only present on feeds that join stores (all of routes/stores.ts's
   // product feeds do) — fssai_number/address_line/city are what
-  // SellerDetailsCard needs, real columns a founder fills in on admin's Add
+  // the product page's Store details needs, real columns a founder fills in on admin's Add
   // Store form (storeValidation.ts), not invented for this feed.
   stores: {
     is_active?: boolean;
@@ -111,6 +115,16 @@ function inventoryIssue(row: ApiProduct, variant?: ApiVariant): Product['unavail
 function productImages(row: Pick<ApiProduct, 'image_url' | 'extra_image_urls'>): string[] {
   if (!row.image_url) return [];
   return [...new Set([row.image_url, ...(row.extra_image_urls ?? [])].filter(Boolean))];
+}
+
+// Shows only complete rows; anything else in the column is ignored.
+function productNutrition(value: unknown): Product['nutrition'] {
+  const table = value as { basis?: unknown; rows?: unknown } | null | undefined;
+  if (!table || typeof table.basis !== 'string' || !Array.isArray(table.rows)) return undefined;
+  const rows = (table.rows as { label?: unknown; value?: unknown }[])
+    .flatMap(row => typeof row?.label === 'string' && typeof row.value === 'string' && row.label.trim() && row.value.trim()
+      ? [{ label: row.label.trim(), value: row.value.trim() }] : []);
+  return rows.length ? { basis: table.basis.trim(), rows } : undefined;
 }
 
 // Only database variants are purchasable; no inferred pack sizes or prices.
@@ -180,16 +194,14 @@ export function mapApiProduct(row: ApiProduct): Product {
     storeId: row.store_id,
     storeName: store?.name,
     storePhotoUrl: store?.photo_url ?? undefined,
-    // Only set when the store actually has an FSSAI number on file —
-    // SellerDetailsCard's own guard (ProductDetailInfo.tsx) hides the whole
-    // card rather than show a seller row with blank regulatory fields.
-    sellerDetails:
-      store?.fssai_number && store.name
-        ? {
-            name: store.name,
-            fssaiNumber: store.fssai_number,
-            address: [store.address_line, store.city].filter(Boolean).join(', '),
-          }
-        : undefined,
+    sellerDetails: store?.name
+      ? {
+          name: store.name,
+          fssaiNumber: store.fssai_number?.trim() || undefined,
+          address: [store.address_line, store.city].filter(Boolean).join(', '),
+        }
+      : undefined,
+    nutrition: productNutrition(row.nutrition),
+    ingredients: row.ingredients?.trim() || undefined,
   };
 }

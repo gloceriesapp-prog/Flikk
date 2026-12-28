@@ -3,7 +3,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {ChevronRight,Image as ImageIcon,Settings} from '@/components/icons';
-import {CategoryNavigation} from '@/features/quick-categories/CategoryNavigation';
 import {NavigationItemEditor} from './NavigationItemEditor';
 import type {CatalogueNavigation,EditorItem,NavigationChange} from './types';
 
@@ -28,7 +27,6 @@ export function ShopperCatalogueManager(){
  const category=main?.categories.find(c=>c.id===selectedCategory)??main?.categories[0];
  const counts=data?{categories:data.sections.reduce((n,s)=>n+s.categories.length,0),groups:data.sections.flatMap(s=>s.categories).reduce((n,c)=>n+c.groups.length,0)}:null;
  return <div className="flex flex-col gap-5">
-  <CategoryNavigation active="catalogue"/>
   <header className="flex flex-wrap items-start justify-between gap-4">
    <div><h1 className="page-title">Categories</h1><p className="mt-1 text-sm text-muted">Main heading, category heading, then subcategories in the app sidebar.</p>
     {counts&&<p className="mt-2 text-xs font-medium text-ink-soft">{data!.sections.length} main headings · {counts.categories} categories · {counts.groups} sidebar items</p>}

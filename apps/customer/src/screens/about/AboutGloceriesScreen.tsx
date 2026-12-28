@@ -15,7 +15,7 @@ import { IconlyArrowLeft } from '../../components/icons/iconly';
 
 // Shown until admin fills app_content.about.body (GET /app-config).
 const DEFAULT_BODY = [
-  'Gloceries brings everyday shopping from nearby stores to your phone. Discover groceries, fresh produce, regional favourites and festival essentials in one place, with availability based on your delivery location.',
+  'Anyday brings everyday shopping from nearby stores to your phone. Discover groceries, fresh produce, regional favourites and festival essentials in one place, with availability based on your delivery location.',
   'Browse products and pack sizes, compare prices and choose the supplies that suit your home. Your cart shows a clear bill before you order, and purchase history keeps your orders together for easy reference.',
   'We connect customers with local shops and delivery partners, helping you follow your order from preparation to delivery. When you need a hand, order-linked support makes it easier to get help with your purchase.',
 ];

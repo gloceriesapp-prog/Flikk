@@ -6,7 +6,7 @@ import { HEADER_HEIGHT_SCALE, MARGIN } from '../layout';
 import { BentoCarousel } from '../carousel/BentoCarousel';
 import { useCardsWithContent } from '../carousel/useCardsWithContent';
 
-export const GRID_TITLE = 'Today on Gloceries';
+export const GRID_TITLE = 'Today on Anyday';
 // Preserve the Admin upload and renderer for a future header design.
 export const BENTO_HEADER_ENABLED = false;
 

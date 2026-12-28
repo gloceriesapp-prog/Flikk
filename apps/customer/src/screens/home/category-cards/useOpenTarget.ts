@@ -5,8 +5,9 @@ import type { SpotlightTargetType } from '../../../../../../packages/home-conten
 import type { AppStackParamList } from '../../../navigation/types';
 import { useHomeTabs, type RemoteHomeTab } from '../data/useHomeTabs';
 import { useHomePicks } from '../sections/useHomePicks';
+import type { MeatGroupKey } from '../meat/meatGroups';
 
-export interface HomeTarget { targetType: SpotlightTargetType; targetId: string; targetParentId?: string; label: string }
+export interface HomeTarget { targetType: SpotlightTargetType | 'meat_group'; targetId: string; targetParentId?: string; label: string }
 
 // A built-in tab is linked by its content key (meat, grocery…), others by id.
 const findTab = (tabs: RemoteHomeTab[] | undefined, target: string) => tabs?.find((tab) => tab.id === target || tab.contentKey === target);
@@ -28,6 +29,7 @@ export function useOpenTarget() {
       case 'home_tab': navigation.push('HomeCategory', { tabId: findTab(tabs, targetId)?.id ?? targetId }); break;
       case 'home_section': navigation.navigate('HomeSectionCollection', { title: label, products: picks?.[targetId] ?? [], showDiscountBadge: true }); break;
       case 'subcategory': navigation.navigate('CategoryDetail', { categoryId: targetParentId ?? '', subcategoryId: targetId, label }); break;
+      case 'meat_group': navigation.navigate('MeatGroup', { group: targetId as MeatGroupKey }); break;
       case 'deal_zone': navigation.navigate('DealZone'); break;
       case 'search': navigation.navigate('Search'); break;
       case 'store_tab': navigation.navigate('Store'); break;

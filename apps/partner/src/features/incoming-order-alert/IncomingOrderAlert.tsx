@@ -1,6 +1,7 @@
 // Centered order alert above every tab. Business actions and countdown remain
 // owned by useIncomingOrderAlert; the backdrop cannot dismiss an order.
 
+import { ReadyTimeAccept } from './components/ReadyTimeAccept';
 import { useState } from 'react';
 import { Cancel01Icon, CheckmarkCircle02Icon, Clock01Icon, DeliveryTruck01Icon } from '@hugeicons/core-free-icons';
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -62,7 +63,7 @@ export function IncomingOrderAlert() {
 
               <View className="gap-2">
                 {error && <Text accessibilityLiveRegion="polite" className="text-center text-[13px] text-danger">{error}</Text>}
-                <OrderAlertActions key={activeOrder.id} items={activeOrder.items} onAccept={onAccept} onDecline={onDecline} busy={busy} />
+                <OrderAlertActions key={activeOrder.id} items={activeOrder.items} hasMeat={activeOrder.hasMeat} onAccept={onAccept} onDecline={onDecline} busy={busy} />
               </View>
             </ScrollView>
           </View>
@@ -74,7 +75,8 @@ export function IncomingOrderAlert() {
 
 interface OrderAlertActionsProps {
   items: PartnerOrder['items'];
-  onAccept: () => Promise<void>;
+  hasMeat?: boolean;
+  onAccept: (readyMinutes?: number) => Promise<void>;
   onDecline: (reason: string, outOfStockProductIds: string[]) => Promise<void>;
   busy: boolean;
 }
@@ -82,7 +84,7 @@ interface OrderAlertActionsProps {
 // Pulled out only so the "just tapped Accept" micro-state (a brief label
 // swap confirming the tap registered before the modal closes) doesn't
 // clutter the parent's already-long return.
-function OrderAlertActions({ items, onAccept, onDecline, busy }: OrderAlertActionsProps) {
+function OrderAlertActions({ items, hasMeat, onAccept, onDecline, busy }: OrderAlertActionsProps) {
   // Reject asks why first (RejectReasonList).
   const [choosingReason, setChoosingReason] = useState(false);
 
@@ -92,18 +94,20 @@ function OrderAlertActions({ items, onAccept, onDecline, busy }: OrderAlertActio
 
   return (
     <View className="w-full gap-3">
-      <Pressable
-        onPress={() => void onAccept()}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel="Accept order"
-        accessibilityState={{ disabled: busy }}
-        className="w-full flex-row items-center justify-center gap-2 rounded-full py-3"
-        style={{ backgroundColor: '#00a63e', opacity: busy ? 0.65 : 1 }}
-      >
-        <AppIcon icon={CheckmarkCircle02Icon} size={20} color="#FFFFFF" />
-        <Text className="text-[16px] font-semibold text-white">{busy ? 'Saving…' : 'Accept order'}</Text>
-      </Pressable>
+      {hasMeat ? <ReadyTimeAccept disabled={busy} onAccept={(minutes) => void onAccept(minutes)} /> : (
+        <Pressable
+          onPress={() => void onAccept()}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Accept order"
+          accessibilityState={{ disabled: busy }}
+          className="w-full flex-row items-center justify-center gap-2 rounded-full py-3"
+          style={{ backgroundColor: '#00a63e', opacity: busy ? 0.65 : 1 }}
+        >
+          <AppIcon icon={CheckmarkCircle02Icon} size={20} color="#FFFFFF" />
+          <Text className="text-[16px] font-semibold text-white">{busy ? 'Saving…' : 'Accept order'}</Text>
+        </Pressable>
+      )}
       <Pressable
         onPress={() => setChoosingReason(true)}
         disabled={busy}

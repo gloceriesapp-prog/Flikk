@@ -44,6 +44,7 @@ function DispatchSettingsCard() {
   const [stepSeconds, setStepSeconds] = useState('');
   const [maxTrips, setMaxTrips] = useState('');
   const [acceptDelay, setAcceptDelay] = useState('');
+  const [meatLead, setMeatLead] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -53,6 +54,7 @@ function DispatchSettingsCard() {
     setStepSeconds(String(settings.stepSeconds));
     setMaxTrips(settings.maxActiveTripsPerRider == null ? '' : String(settings.maxActiveTripsPerRider));
     setAcceptDelay(String(settings.acceptDelaySeconds));
+    setMeatLead(String(settings.meatLeadMinutes));
   }
 
   useEffect(() => {
@@ -78,6 +80,7 @@ function DispatchSettingsCard() {
           stepSeconds: Number(stepSeconds),
           maxActiveTripsPerRider: maxTrips.trim() === '' ? null : Number(maxTrips),
           acceptDelaySeconds: Number(acceptDelay),
+          meatLeadMinutes: Number(meatLead),
         }),
       });
       const body = await res.json();
@@ -104,6 +107,13 @@ function DispatchSettingsCard() {
           <input type="number" min={0} max={DISPATCH_LIMITS.maxAcceptDelaySeconds} value={acceptDelay} onChange={(e) => setAcceptDelay(e.target.value)} className={inputClass} />
           <span className="font-normal text-muted">
             0–{DISPATCH_LIMITS.maxAcceptDelaySeconds} s. The rider rides over while the store packs; pickup still waits for “Packed”.
+          </span>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-semibold text-ink-soft">
+          Meat and fish: call the rider before ready (minutes)
+          <input type="number" min={0} max={DISPATCH_LIMITS.maxMeatLeadMinutes} value={meatLead} onChange={(e) => setMeatLead(e.target.value)} className={inputClass} />
+          <span className="font-normal text-muted">
+            0–{DISPATCH_LIMITS.maxMeatLeadMinutes} min. These orders also wait until every shop has accepted.
           </span>
         </label>
         <label className="flex flex-col gap-1 text-xs font-semibold text-ink-soft">

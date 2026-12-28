@@ -20,7 +20,7 @@ export function ThanksNote() {
   useLanguageRender();
   return (
     <View className="mt-4 items-center gap-1 px-4">
-      <Text className="text-center text-[15px] font-semibold text-ink/75">{translateUI("ui.c3ce92733761fdd1", undefined, "Thanks for shopping with Gloceries!")}</Text>
+      <Text className="text-center text-[15px] font-semibold text-ink/75">{translateUI("ui.dc6a90bed361215f", undefined, "Thanks for shopping with Anyday!")}</Text>
       <Text className="text-center text-[13.5px] font-medium text-ink/50">{translateUI("ui.8622d765350ba01e", undefined, "We’re here whenever you need us again.")}</Text>
     </View>
   );

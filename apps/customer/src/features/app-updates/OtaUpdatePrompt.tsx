@@ -37,7 +37,7 @@ export function OtaUpdatePrompt() {
   return (
     <UpdateSheet
       title={translateUI("ui.46570c771ff507b1", undefined, "Update ready")}
-      message={translateUI("ui.f422e7e9c5971221", undefined, "Restart Gloceries to finish updating. Your cart and address are saved.")}
+      message={translateUI("ui.30b9a3e1f8a69480", undefined, "Restart Anyday to finish updating. Your cart and address are saved.")}
       primary={{
         get label() { return translateUI("ui.09af1002abafb2da", undefined, "Restart now"); }, busy: restarting,
         onPress: () => {

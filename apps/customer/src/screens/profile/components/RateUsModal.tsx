@@ -125,7 +125,7 @@ function RateUsContent({ onClose }: Omit<Props, 'visible'>) {
         <View className="items-center rounded-t-[32px] bg-white px-6 pb-safe pt-7">
           {!hasSubmitted ? (
             <>
-              <Text className="text-[20px] font-bold leading-6 text-ink">{translateUI("ui.93b81f87e0a0665a", undefined, "Enjoying Gloceries?")}</Text>
+              <Text className="text-[20px] font-bold leading-6 text-ink">{translateUI("ui.361247f3f22ea8ec", undefined, "Enjoying Anyday?")}</Text>
               <Text className="mt-2 text-center text-[15px] leading-[22px] text-ink/70">{translateUI("ui.31d71b3b5994f3e3", undefined, "Tap a star to rate your experience")}</Text>
 
               {!!error && <Text className="mt-2 text-center text-red-600">{error}</Text>}
@@ -141,7 +141,7 @@ function RateUsContent({ onClose }: Omit<Props, 'visible'>) {
                 {rating >= 4 ? translateUI("ui.535aa7de5c7e9a62", undefined, "Thank you! 🎉") : translateUI("ui.b0b247947b914859", undefined, "Thanks for the feedback")}
               </Text>
               <Text className="mt-2 text-center text-[15px] leading-[22px] text-ink/70">
-                {rating >= 4 ? translateUI("ui.2c0702ad0f99a405", undefined, "We're so glad you're loving Gloceries.") : translateUI("ui.2b25b23450fcff31", undefined, "We'll use this to keep improving.")}
+                {rating >= 4 ? translateUI("ui.a6c159c7d393c4f1", undefined, "We're so glad you're loving Anyday.") : translateUI("ui.2b25b23450fcff31", undefined, "We'll use this to keep improving.")}
               </Text>
             </View>
           )}

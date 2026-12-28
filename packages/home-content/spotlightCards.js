@@ -105,6 +105,7 @@ export function readSpotlightCards(copy = {}) {
       id: ID_RE.test(rawId) ? rawId : `card-${i}`,
       title,
       imageUrl,
+      logoUrl: cleanHttps(safeCopy[`${p}logoUrl`]),
       bgFrom: cleanHex(safeCopy[`${p}bgFrom`], preset.bgFrom),
       bgTo: cleanHex(safeCopy[`${p}bgTo`], preset.bgTo),
       textTheme: SPOTLIGHT_TEXT_THEMES.includes(safeCopy[`${p}textTheme`]) ? safeCopy[`${p}textTheme`] : preset.textTheme,
@@ -152,6 +153,9 @@ export function validateSpotlightCardsConfig(input) {
     const imageUrl = cleanHttps(raw.imageUrl);
     if (!imageUrl) throw new Error(`${label} needs an https:// image URL.`);
 
+    const logoUrl = cleanHttps(raw.logoUrl);
+    if (raw.logoUrl && !logoUrl) throw new Error(`${label} needs an https:// logo URL.`);
+
     const preset = DEFAULT_SPOTLIGHT_PRESETS[index % DEFAULT_SPOTLIGHT_PRESETS.length];
     const bgFrom = typeof raw.bgFrom === 'string' && raw.bgFrom.trim() ? raw.bgFrom.trim().toUpperCase() : preset.bgFrom;
     const bgTo = typeof raw.bgTo === 'string' && raw.bgTo.trim() ? raw.bgTo.trim().toUpperCase() : preset.bgTo;
@@ -181,6 +185,7 @@ export function validateSpotlightCardsConfig(input) {
       id,
       title,
       imageUrl,
+      logoUrl,
       bgFrom,
       bgTo,
       textTheme,
@@ -217,6 +222,7 @@ export function writeSpotlightCardsToCopy(baseCopy, input) {
     next[`${p}id`] = card.id;
     next[`${p}title`] = card.title;
     next[`${p}imageUrl`] = card.imageUrl;
+    if (card.logoUrl) next[`${p}logoUrl`] = card.logoUrl;
     next[`${p}bgFrom`] = card.bgFrom;
     next[`${p}bgTo`] = card.bgTo;
     next[`${p}textTheme`] = card.textTheme;

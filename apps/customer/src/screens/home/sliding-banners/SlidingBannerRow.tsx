@@ -4,11 +4,16 @@ import type { SlidingCard, SlidingRow } from '../../../../../../packages/home-co
 import { useLanguageRender } from '../../../features/language/translate';
 import { useOpenTarget } from '../category-cards/useOpenTarget';
 import { CarouselSlot } from './CarouselSlot';
+import { TallCardRow } from './TallCardRow';
 import { useLoopingCarousel } from './useLoopingCarousel';
+
+export function SlidingBannerRow({ row }: { row: SlidingRow }) {
+  return row.layout === 'tall' ? <TallCardRow row={row} /> : <WideBannerRow row={row} />;
+}
 
 // Endless row: the middle card is full size, its neighbours a little smaller.
 // It moves on by itself and can be swiped one card at a time.
-export function SlidingBannerRow({ row }: { row: SlidingRow }) {
+function WideBannerRow({ row }: { row: SlidingRow }) {
   useLanguageRender();
   const { width: screen } = useWindowDimensions();
   const width = Math.round(screen * 0.665);

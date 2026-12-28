@@ -34,7 +34,7 @@ export function CartRecipientCard({ address, disabled = false, onChange }: Props
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: '#FFFFFF' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, backgroundColor: '#FFFFFF' },
   details: { flex: 1, minWidth: 0 },
   title: { fontFamily: APP_FONT.semibold, fontSize: 14, lineHeight: 21, color: '#252A34' },
   phone: { fontFamily: APP_FONT.medium },

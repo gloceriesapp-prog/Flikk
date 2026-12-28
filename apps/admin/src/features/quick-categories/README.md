@@ -8,3 +8,7 @@ Sweets may exist only as a built-in customer fallback. Its missing-row entry off
 
 
 Header banners live at `/quick-category-banners`, linked from the Quick categories navigation. Every managed/custom tab has a separate stable image key in app content; All and Pre-order are excluded. Uploads are landscape banners (1620 × 600 recommended), separate from small tab icons and in-feed advertising posters. Saving refreshes the singleton and uses its revision fence, preserving unrelated copy and section documents. Clearing an override restores existing tab artwork or a bundled temporary placeholder. Customer app config invalidation applies saved changes without resetting product selections. Sweets, Udupi and festival headers retain their decorations.
+
+## Page builder
+
+`/home-content` builds each Quick category page from blocks. Product sections are saved in `home_content`; card rows and the block order are saved in `app_content.copy` through `/api/page-layout`. The app applies the order in `useSlidingBannerItems`; with nothing saved the page is unchanged.

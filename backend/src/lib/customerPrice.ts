@@ -10,6 +10,7 @@
 // customer product feed) and stores only ever see store prices
 // (toStorePrices / partner order mapping), so neither side learns the markup.
 
+import { hasMeat } from './meatOrder.js';
 import { flavourPriceOverride, packsFor, type FlavourPrices } from './flavourPricing.js';
 import { customerUnitPrice } from '../../../packages/shared/money/index.js';
 
@@ -122,6 +123,7 @@ export function toStoreOrder<T extends object>(row: T): T {
     ...(order.item_total !== undefined ? { item_total: storeTotal } : {}),
     ...(order.total !== undefined ? { total: storeTotal } : {}),
     ...(order.order_items ? {
+      has_meat: hasMeat(order.order_items as Parameters<typeof hasMeat>[0]),
       order_items: order.order_items.map(({ store_unit_price_at_order, ...item }) => ({
         ...item,
         unit_price_at_order: store_unit_price_at_order == null ? item.unit_price_at_order : Number(store_unit_price_at_order),

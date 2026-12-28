@@ -23,7 +23,7 @@ function nativeSdk() {
   const native = NativeModules.RazorpayCustomui as CustomUpiNative | undefined;
   const events = NativeModules.RazorpayEventEmitterCustom;
   if (!native?.open || !native.getAppsWhichSupportUpi || !events) {
-    throw new Error('Direct UPI needs the latest Gloceries app. Update the app or choose another payment method.');
+    throw new Error('Direct UPI needs the latest Anyday app. Update the app or choose another payment method.');
   }
   return { native, events: new NativeEventEmitter(events) };
 }
@@ -67,7 +67,7 @@ export async function assertIosUpiConfigured(method: PaymentMethod): Promise<{ s
   if (!availability.online || availability.upi_intent !== true) {
     throw new Error('UPI app payments are not available. Choose another payment method.');
   }
-  if (typeof nativeSdk().native.dismissGloceriesUpi !== 'function') throw new Error('Update Gloceries to continue with UPI app payments.');
+  if (typeof nativeSdk().native.dismissGloceriesUpi !== 'function') throw new Error('Update Anyday to continue with UPI app payments.');
   const selected = (await installedIosUpiApps()).find(item => `upi_app:${item.app.id}` === method);
   if (!selected) throw new Error('This UPI app is not available for this payment. Choose another payment method.');
   return { sdkId: selected.sdkId, emailOptional: availability.upi_email_optional === true };

@@ -20,14 +20,16 @@ Roles (`users.role`): `customer`, `store_owner` (partner), `rider`, `admin`. Eve
 2. **Quote** — `POST /checkout/quote`: the server prices the cart (items, delivery, handling, promo, welcome offer, tip). `backend/src/lib/checkoutQuote*.ts`, `backend/CHECKOUT_QUOTES.md`.
 3. **Checkout attempt** — `create_checkout_attempt` (DB function) atomically creates the order(s) and reserves any offer. Idempotent. `backend/src/lib/checkoutAttempts.ts`.
 4. **Payment** — Razorpay order → app checkout → verify + webhook. `backend/src/payments/`, `backend/PAYMENTS.md`.
-5. **Shop** — partner app accepts and packs.
-6. **Dispatch** — on `packed`, `backend/src/lib/riderDispatch.ts` offers the order to online riders in widening rings (3 → 5 → 8 km); first atomic accept wins; admin can assign manually.
+5. **Shop** — partner app accepts and packs. For meat or fish the shop gives a ready time (15/25/35 min) on accept.
+6. **Dispatch** — on `packed`, `backend/src/lib/riderDispatch.ts` offers the order to online riders in widening rings (3 → 5 → 8 km); first atomic accept wins; admin can assign manually. Meat and fish orders wait until every shop has accepted and the meat is within `delivery_settings.dispatch_lead_minutes` of ready (`meat_dispatch_due`); the meat shop is the last pickup.
 7. **Delivery** — `out_for_delivery` → `delivered` (or `failed` / `cancelled`). Refunds: `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts`.
 8. **Money out** — shop and rider payouts are recorded in admin (`backend/PAYOUTS.md`).
 
 Order `status`: `placed → packed → out_for_delivery → delivered`, plus `cancelled`, `failed` (check the latest migration before relying on this list).
 
 **Trips:** one cart can span several shops. Each shop gets its own `orders` row; they share a `trip_id`, one payment and one delivery fee. The rider does one multi-stop pickup. (`backend/src/lib/trips.ts`, `routes/trips.ts`.)
+
+**Removed meat shop:** if the meat or fish shop rejects or never answers while another shop is live, only its order is cancelled (`decline_meat_trip_leg`). `trips.removed_amount` records what came off the bill (never more than was paid for items; fees and tip stay); online it is refunded, in cash it is not collected. Any other shop cancelling still cancels the whole trip. What counts as meat: `packages/product-options/meatDelivery.cjs` and its SQL twin `is_meat_delivery_product`.
 
 ## Existing systems — extend, never duplicate
 
@@ -36,6 +38,7 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Checkout quote / pricing | `backend/src/lib/checkoutQuote.ts`, `checkoutQuoteService.ts`, `pricing.ts`, `deliveryFees.ts`, `customerPrice.ts` | The only place money is calculated |
 | Checkout attempts | `backend/src/lib/checkoutAttempts.ts` + DB function `create_checkout_attempt` | Atomic, idempotent |
 | Payments (Razorpay) | `backend/src/payments/` | `PAYMENTS.md`, `RAZORPAY_RELEASE.md` |
+| Payment reports (who paid, fees, Razorpay sync) | admin `/payments`, SQL `admin_payment_*` | `backend/PAYMENTS.md`; don't sum money in the browser |
 | Refunds | `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts` | |
 | Commission / payouts | `backend/src/lib/commission.ts`, `backend/src/payouts/`, `earningsBreakdown.ts` | `PAYOUTS.md` |
 | Welcome offer (first orders) | `backend/src/welcome-delivery/`, `packages/welcome-delivery/`, customer `src/features/welcome-delivery/` | Phone-based; README in the backend folder |
@@ -46,6 +49,8 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Login / OTP | `backend/src/auth/loginOtp.ts`, `routes/auth.ts` | `AUTH_TRACKING.md` |
 | Rider dispatch | `backend/src/lib/riderDispatch.ts` | |
 | Server-driven app content | `backend/src/routes/appConfig.ts`, `homeSections.ts`, `homeTabs.ts`, `packages/home-content/` | Prefer config over hard-coding |
+| Card rows on Home and category tabs (wide banners, tall cards) | `packages/home-content/slidingBanners.js`, admin `sliding-banners/` (wide) and `category-cards/` (tall), customer `screens/home/sliding-banners/` | Stored in `app_content.copy`; tall rows use `home.cardRows.`. A tall row with `frame` gets a two-colour ring; the one on All shows below the welcome banner |
+| Quick category page builder (block order, hide, card and spotlight blocks) | `packages/home-content/pageLayout.js`, admin `home-content/` + `page-builder/`, `GET/PUT /api/page-layout`, customer `screens/home/sliding-banners/useSlidingBanners.tsx` | Product sections stay in `home_content`; order is `home.pageOrder.<tabId>` in `app_content.copy`. Extend this, don't add another per-tab editor |
 | Notifications | `backend/src/notifications/` | `CUSTOMER_NOTIFICATIONS.md` |
 | Customer experience (cart reminders, care, ratings…) | `backend/src/customer-experience/` | `CUSTOMER_EXPERIENCE.md` |
 | Rate limiting / admission | `backend/src/security/`, `customer-experience/authBudget.ts` | |

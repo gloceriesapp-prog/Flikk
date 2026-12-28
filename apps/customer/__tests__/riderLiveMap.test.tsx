@@ -54,7 +54,7 @@ it('shows only pins before dispatch, then a rider -> customer line without the s
   const route = [{ latitude: 12.95, longitude: 77.58 }, { latitude: 12.97, longitude: 77.59 }];
   const response = { ...base, pickup };
   const view = await render(<RiderLiveMap outForDelivery={false} response={response} route={route} fetchedAt={Date.now()} />);
-  expect(view.getByLabelText('Gloceries')).toBeTruthy();
+  expect(view.getByLabelText('Anyday')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
   expect(view.queryByLabelText('Your rider')).toBeNull();
   // Before dispatch: a dashed store -> home line, starting at the store.
@@ -68,7 +68,7 @@ it('shows only pins before dispatch, then a rider -> customer line without the s
   await view.rerender(<RiderLiveMap outForDelivery response={response} route={route} fetchedAt={Date.now()} />);
   expect(view.getByLabelText('Your rider')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
-  expect(view.queryByLabelText('Gloceries')).toBeNull();
+  expect(view.queryByLabelText('Anyday')).toBeNull();
   const lines = view.getAllByTestId('tracking-polyline');
   expect(lines.every(isDashed)).toBe(true);
   expect(lines[0]!.props.coordinates[0].latitude).toBeCloseTo(12.98, 2);
@@ -185,7 +185,7 @@ it('shows the rider heading to the store with a dashed store -> home line, not t
   }} />);
   // The rider, the store and the customer's home are all on the map.
   expect(view.getByLabelText('Your rider')).toBeTruthy();
-  expect(view.getByLabelText('Gloceries')).toBeTruthy();
+  expect(view.getByLabelText('Anyday')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
   // Only the dashed store -> home path; the road is drawn from out for delivery.
   const lines = view.getAllByTestId('tracking-polyline');

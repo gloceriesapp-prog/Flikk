@@ -13,10 +13,10 @@ if (!manifestPath || !output) throw new Error('Usage: node prepare-images.mjs ma
 const rows = JSON.parse(await readFile(manifestPath,'utf8'));
 const modules = await mkdtemp(path.join(os.tmpdir(),'parivar-clean-'));
 const sdk = pathToFileURL(path.join(root,'apps/admin/node_modules/@pilio/gemini-watermark-remover/src/sdk/image-data.js')).href;
-for (const name of ['types','locatedLogo','cleanPixels']) {
+for (const name of ['types','locatedLogo','starLogo','cleanPixels']) {
  const source = await readFile(path.join(root,`apps/admin/src/features/image-processing/gemini/${name}.ts`),'utf8');
  const compiled = ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
-  .replaceAll("'./types'","'./types.mjs'").replaceAll("'./locatedLogo'","'./locatedLogo.mjs'")
+  .replaceAll("'./types'","'./types.mjs'").replaceAll("'./locatedLogo'","'./locatedLogo.mjs'").replaceAll("'./starLogo'","'./starLogo.mjs'")
   .replaceAll("'@pilio/gemini-watermark-remover/image-data'",JSON.stringify(sdk));
  await writeFile(path.join(modules,name+'.mjs'),compiled);
 }
@@ -47,7 +47,7 @@ for (const row of rows) {
   // Same 8:9 card ratio, background fills the canvas. No rembg/Photoroom.
   await sharp(Buffer.from(result.data),{raw:{width:result.width,height:result.height,channels:4}})
    .resize(1440,1620,{fit:'cover',position:'centre'}).webp({quality:92}).toFile(imageFile);
-  results.push({...row,imageFile,cleanup:cleanup ?? (cleaned ? (cleaned.repaired ? 'repaired' : 'removed') : 'unchanged'),sourceWidth:info.width,sourceHeight:info.height});
+  results.push({...row,imageFile,cleanup:cleanup ?? (cleaned ? 'removed' : 'unchanged'),sourceWidth:info.width,sourceHeight:info.height});
  } catch {
   results.push({...row,cleanup:'failed'});
  }

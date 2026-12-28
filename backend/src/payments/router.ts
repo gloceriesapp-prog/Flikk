@@ -30,6 +30,8 @@ paymentsRouter.get('/availability', async (_req, res, next) => {
     const availability = await getPaymentAvailability();
     res.setHeader('Cache-Control', 'no-store');
     res.json({ online: availability.online, cod: availability.cod, min_order_value: availability.minOrderValue,
+      // Public key id: the website asks Razorpay which UPI apps the phone has.
+      key_id: availability.online ? env.razorpayKeyId : undefined,
       upi_intent: availability.online && env.razorpayEnv === 'live',
       upi_email_optional: env.razorpayUpiEmailOptional && env.razorpayEnv === 'live' });
   } catch (error) { next(error); }

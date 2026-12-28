@@ -114,9 +114,9 @@ export function ProfileScreen({ navigation }: Props) {
     Share.share({
       get message() {
         return translateUI(
-          'ui.f169e6a53063b29a',
+          'ui.6acae49e74b241bb',
           undefined,
-          'Ordering from local stores near you, delivered fast — check out Gloceries.',
+          'Ordering from local stores near you, delivered fast — check out Anyday.',
         );
       },
     });
@@ -195,7 +195,7 @@ export function ProfileScreen({ navigation }: Props) {
           <LanguageSettingsCard embedded />
         </View>
 
-        <SectionGroup title={translateUI('ui.190619f042e282ae', undefined, 'Gloceries & support')}>
+        <SectionGroup title={translateUI('ui.6f45d2851e4407c4', undefined, 'Anyday & support')}>
           <MenuRow
             icon={IconlyHeadphone}
             label={translateUI('ui.1f8ecc2426e4040e', undefined, 'Help & Support')}
@@ -203,12 +203,12 @@ export function ProfileScreen({ navigation }: Props) {
           />
           <MenuRow
             icon={IconlySend}
-            label={translateUI('ui.2c4722b6ede3fc3b', undefined, 'Share Gloceries')}
+            label={translateUI('ui.ad063f0ab374a416', undefined, 'Share Anyday')}
             onPress={handleShare}
           />
           <MenuRow
             icon={IconlyStar}
-            label={translateUI('ui.815e6d9568c34f99', undefined, 'Rate Gloceries')}
+            label={translateUI('ui.ec5cab2dca112197', undefined, 'Rate Anyday')}
             onPress={() => setIsRateModalOpen(true)}
           />
           <MenuRow
@@ -218,7 +218,7 @@ export function ProfileScreen({ navigation }: Props) {
           />
           <MenuRow
             icon={IconlyInfoSquare}
-            label={translateUI('ui.c8da5e52e44530f2', undefined, 'About Gloceries')}
+            label={translateUI('ui.a19e6a611765c85f', undefined, 'About Anyday')}
             onPress={() => navigation.navigate('AboutGloceries')}
             showDivider={false}
           />

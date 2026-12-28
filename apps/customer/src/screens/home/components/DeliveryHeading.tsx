@@ -93,19 +93,19 @@ function DeliveryEstimate({ minutes, maxMinutes, light, settled, onIntroComplete
     <View testID="home-delivery-heading" accessible accessibilityLabel={fullLabel}
       onLayout={event => measure('available', event.nativeEvent.layout.width)} style={styles.container}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measurements}>
-        <Text style={styles.text} onLayout={event => measure('brand', event.nativeEvent.layout.width)}>{translateUI("ui.2360c6072a08b4ce", undefined, "Gloceries ")}</Text>
+        <Text style={styles.text} onLayout={event => measure('brand', event.nativeEvent.layout.width)}>{translateUI("ui.45e24edb51c490fa", undefined, "Anyday ")}</Text>
         <Text style={styles.text} onLayout={event => measure('short', event.nativeEvent.layout.width)}>{shortLabel}</Text>
         <Text style={styles.text} onLayout={event => measure('full', event.nativeEvent.layout.width)}>{fullLabel}</Text>
       </View>
       {ready && fits && !settled ? <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Animated.View style={[styles.clip, brandClip]}>
-          <Animated.Text numberOfLines={1} style={[styles.text, { color, width: sizes.brand }, brandText]}>{translateUI("ui.2360c6072a08b4ce", undefined, "Gloceries ")}</Animated.Text>
+          <Animated.Text numberOfLines={1} style={[styles.text, { color, width: sizes.brand }, brandText]}>{translateUI("ui.45e24edb51c490fa", undefined, "Anyday ")}</Animated.Text>
         </Animated.View>
         <Animated.View style={[styles.clip, estimateWidth]}>
           <Animated.Text numberOfLines={1} style={[styles.text, { color, width: sizes.short }, shortOpacity]}>{shortLabel}</Animated.Text>
           <Animated.Text numberOfLines={1} style={[styles.text, styles.overlap, { color, width: sizes.full }, fullOpacity]}>{fullLabel}</Animated.Text>
         </Animated.View>
-      </View> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.text, { color }]}>{settled || introPlayed || reducedMotion || !ready || !fits ? fullLabel : translateUI("ui.6412ec0e79f2ea03", {value1: shortLabel}, "Gloceries {value1}")}</Text>}
+      </View> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.text, { color }]}>{settled || introPlayed || reducedMotion || !ready || !fits ? fullLabel : translateUI("ui.6c2a001be4878a9d", {value1: shortLabel}, "Anyday {value1}")}</Text>}
     </View>
   );
 }

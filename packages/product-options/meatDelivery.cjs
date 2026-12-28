@@ -3,14 +3,16 @@ const MEAT_CATEGORY = 'Meat';
 const MEAT_MIN_MINUTES = 45;
 const DEFAULT_MEAT_WINDOW = Object.freeze({ category: MEAT_CATEGORY, minMinutes: 45, maxMinutes: 45, note: null });
 const species = /(^|[^a-z])(chicken|mutton|goat|lamb|beef|pork|duck|turkey|poultry)([^a-z]|$)/i;
+// Meat, chicken, fish and seafood are cut or cleaned after the order, so they
+// share the 45 minute window. Eggs, dry fish, masalas and pickles are not.
+// SQL twin: public.is_meat_delivery_product. Change both together.
+const notCut = /(^|[^a-z])(eggs?|dry|dried|masalas?|pickles?|powder)([^a-z]|$)/i;
+const freshAisle = /^(?:meat|fish|seafood|poultry|non[\s_-]*veg(?:etarian)?|(?:meat|fish)\s*(?:&|and)\s*(?:fish|seafood|meat)|meat,\s*poultry\s*&\s*seafood)$/i;
 function isMeatProduct({ category, name }) {
   const label = typeof category === 'string' ? category.trim() : '';
-  // The combined customer category also contains fish. Poultry in its title
-  // must not give seafood the raw-meat preparation window.
-  if (/^meat,\s*poultry\s*&\s*seafood$/i.test(label)) return typeof name === 'string' && species.test(name);
-  if (species.test(label) || /^meat$/i.test(label)) return true;
-  const mixed = /^(?:non[\s_-]*veg(?:etarian)?|meat\s*(?:&|and)\s*(?:fish|seafood))$/i.test(label);
-  return mixed && typeof name === 'string' && species.test(name);
+  if (/masala|spice/i.test(label) || notCut.test(label)) return false;
+  if (typeof name === 'string' && notCut.test(name)) return false;
+  return freshAisle.test(label) || species.test(label);
 }
 function withMeatDeliveryWindow(windows = []) {
   const saved = windows.find(w => w.category.trim().toLowerCase() === 'meat');

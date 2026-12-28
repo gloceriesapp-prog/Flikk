@@ -18,11 +18,11 @@ function verifyIosRelease(env = process.env) {
   assert.match(env.EXPO_PUBLIC_SOURCE_COMMIT || '', /^[a-f0-9]{40}$/, 'Set EXPO_PUBLIC_SOURCE_COMMIT to the committed iOS archive source SHA.');
   assert.equal(env.NODE_ENV, 'production', 'The iOS archive must bundle production JavaScript.');
   const api = new URL(env.EXPO_PUBLIC_API_URL);
-  assert.equal(api.origin, 'https://api.gloceries.com', 'Use the live Gloceries HTTPS API for this App Store release.');
+  assert.equal(api.origin, 'https://api.gloceries.com', 'Use the live Anyday HTTPS API for this App Store release.');
   assert.equal(api.username + api.password + api.search + api.hash, '', 'The release API must not contain credentials, a query or a fragment.');
   assert.notEqual(env.EXPO_PUBLIC_API_FOLLOW_METRO_HOST, 'true', 'Disable Metro-host API rewriting for releases.');
   assert.match(String(env.APPLE_TEAM_ID ?? ''), /^[A-Z0-9]{10}$/, 'Configure the intended Apple Developer team.');
-  assert.equal(env.SENTRY_ORG, 'gloceries', 'Use the Gloceries Sentry organization.');
+  assert.equal(env.SENTRY_ORG, 'gloceries', 'Use the Anyday Sentry organization.');
   assert.equal(env.SENTRY_PROJECT, 'customer-app', 'Use the customer-app Sentry project.');
   assert.ok(env.SENTRY_AUTH_TOKEN?.trim(), 'Configure SENTRY_AUTH_TOKEN in build secret storage.');
   assert.equal(new URL(env.EXPO_PUBLIC_SENTRY_DSN).protocol, 'https:', 'Configure the customer HTTPS Sentry DSN.');

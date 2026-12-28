@@ -6,12 +6,11 @@ import { LocalizedText as Text } from '../../../features/language/LocalizedText'
 import { APP_FONT } from '../../../theme/fonts';
 import { CATEGORY_CARD, categoryCardSize } from './categoryCardLayout';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
-import { twoLineTitle } from '../../../../../../packages/home-content/spotlightCards.js';
 import type { CategoryCardItem } from './categoryCards';
 
-// Spotlight "store" card: a warm gradient ring around a portrait tile with a
-// centred title, the product standing on a soft glow and a corner shine. A
-// cover image fills the tile (admin artwork with its own lettering).
+// "Brand in focus" card: the picture fills the tile and a white tab hangs from
+// the top edge with the brand's logo, or its name. A cover image fills the tile;
+// a cut-out stands on the card's colour.
 export const CategoryCard = memo(function CategoryCard({
   item,
   onPress,
@@ -19,7 +18,6 @@ export const CategoryCard = memo(function CategoryCard({
   item: CategoryCardItem;
   onPress: (item: CategoryCardItem) => void;
 }) {
-  const isLightText = item.textTheme === 'light';
   const cover = item.imageFit === 'cover';
   const size = categoryCardSize(useWindowDimensions().width);
   useLanguageRender();
@@ -34,36 +32,22 @@ export const CategoryCard = memo(function CategoryCard({
       style={{ width: size.width, height: size.height }}
     >
       {({ pressed }) => (
-      <LinearGradient colors={CATEGORY_CARD.ringColors} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.ring, pressed && styles.pressed]}>
-        <View style={styles.gap}>
+        <View style={[styles.frame, pressed && styles.pressed]}>
           <View style={styles.face}>
-            <LinearGradient
-              colors={[item.bgFrom, item.bgTo]}
-              start={{ x: 0.5, y: 0 }}
-              end={{ x: 0.5, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            {cover ? (
-              <AppImage source={{ uri: item.imageUrl }} contentFit="cover" style={StyleSheet.absoluteFill} hintWidthDp={size.width} />
-            ) : <View style={styles.glow} />}
-            <LinearGradient
-              pointerEvents="none"
-              colors={['rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 0.6, y: 0.5 }}
-              style={StyleSheet.absoluteFill}
-            />
+            <LinearGradient colors={[item.bgFrom, item.bgTo]} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={StyleSheet.absoluteFill} />
+            <AppImage source={{ uri: item.imageUrl }} contentFit={cover ? 'cover' : 'contain'} contentPosition={cover ? 'center' : 'bottom'}
+              style={cover ? StyleSheet.absoluteFill : styles.photo} hintWidthDp={size.width} />
             {item.showOverlay ? (
-              <Text numberOfLines={2} adjustsFontSizeToFit ellipsizeMode="tail" style={[styles.title, { color: isLightText ? '#FFFFFF' : '#101C10' }]}>
-                {twoLineTitle(translateCopy(item.name))}
-              </Text>
-            ) : null}
-            {!cover ? (
-              <AppImage source={{ uri: item.imageUrl }} contentFit="contain" contentPosition="bottom" style={styles.photo} hintWidthDp={size.width} />
+              <View style={styles.tab}>
+                {item.logoUrl ? (
+                  <AppImage source={{ uri: item.logoUrl }} contentFit="contain" style={styles.logo} hintWidthDp={size.width} />
+                ) : (
+                  <Text numberOfLines={2} adjustsFontSizeToFit ellipsizeMode="tail" style={styles.title}>{translateCopy(item.name)}</Text>
+                )}
+              </View>
             ) : null}
           </View>
         </View>
-      </LinearGradient>
       )}
     </Pressable>
   );
@@ -71,28 +55,13 @@ export const CategoryCard = memo(function CategoryCard({
 
 const styles = StyleSheet.create({
   pressed: { transform: [{ scale: 0.96 }] },
-  ring: { flex: 1, borderRadius: CATEGORY_CARD.radius, padding: CATEGORY_CARD.ring },
-  gap: { flex: 1, borderRadius: CATEGORY_CARD.radius - CATEGORY_CARD.ring, backgroundColor: '#FFFFFF', padding: CATEGORY_CARD.ringGap },
-  face: { flex: 1, borderRadius: CATEGORY_CARD.radius - CATEGORY_CARD.ring - CATEGORY_CARD.ringGap, overflow: 'hidden' },
-  title: {
-    paddingHorizontal: CATEGORY_CARD.padding,
-    paddingTop: CATEGORY_CARD.padding + 3,
-    textAlign: 'center',
-    fontFamily: APP_FONT.extrabold,
-    fontSize: 14,
-    lineHeight: 16,
-    letterSpacing: -0.2,
-    includeFontPadding: false,
-    zIndex: 2,
+  frame: { flex: 1, borderRadius: CATEGORY_CARD.radius, borderWidth: 1.5, borderColor: '#E3E5E9', padding: CATEGORY_CARD.ringGap, backgroundColor: '#FFFFFF' },
+  face: { flex: 1, borderRadius: CATEGORY_CARD.radius - CATEGORY_CARD.ringGap - 1.5, overflow: 'hidden' },
+  tab: {
+    position: 'absolute', top: 0, alignSelf: 'center', width: '82%', minHeight: 30, paddingHorizontal: 5, paddingVertical: 4,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderBottomLeftRadius: 14, borderBottomRightRadius: 14, zIndex: 2,
   },
-  glow: {
-    position: 'absolute',
-    alignSelf: 'center',
-    bottom: -16,
-    width: 82,
-    height: 82,
-    borderRadius: 41,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-  },
-  photo: { position: 'absolute', left: 6, right: 6, bottom: 5, height: '56%', zIndex: 1 },
+  logo: { width: '100%', height: 24 },
+  title: { textAlign: 'center', fontFamily: APP_FONT.semibold, fontSize: 11.5, lineHeight: 13.5, color: '#101C10', includeFontPadding: false },
+  photo: { position: 'absolute', left: 4, right: 4, bottom: 5, height: '64%' },
 });

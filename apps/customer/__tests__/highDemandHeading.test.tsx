@@ -28,7 +28,7 @@ it('waits for successful intro completion, keeps full minutes, and responds to t
   Object.defineProperty(AppState, 'currentState', { configurable: true, value: 'active' });
   const view = await render(<DeliveryHeading minutes={29} light highDemand />);
   expect(view.queryByLabelText('High demand')).toBeNull();
-  for (const [text, width] of [['Gloceries ', 100], ['in 29 min', 85], ['Just 29 mins away', 150]] as const) {
+  for (const [text, width] of [['Anyday ', 100], ['in 29 min', 85], ['Just 29 mins away', 150]] as const) {
     await fireEvent(view.getAllByText(text, { includeHiddenElements: true })[0], 'layout', { nativeEvent: { layout: { width } } });
   }
   await fireEvent(view.getByTestId('home-delivery-heading'), 'layout', { nativeEvent: { layout: { width: 230 } } });
@@ -55,7 +55,7 @@ it('fits the full Android ETA beside the status badge after the intro', async ()
   Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
   try {
     const view = await render(<DeliveryHeading minutes={29} light highDemand />);
-    for (const [text, width] of [['Gloceries ', 100], ['in 29 min', 85], ['Just 29 mins away', 150]] as const) {
+    for (const [text, width] of [['Anyday ', 100], ['in 29 min', 85], ['Just 29 mins away', 150]] as const) {
       await fireEvent(view.getAllByText(text, { includeHiddenElements: true })[0], 'layout', { nativeEvent: { layout: { width } } });
     }
     await fireEvent(view.getByTestId('home-delivery-heading'), 'layout', { nativeEvent: { layout: { width: 118 } } });
@@ -80,7 +80,7 @@ it.each(['ios', 'android'] as const)('keeps the full changing ETA outside animat
   Object.defineProperty(Platform, 'OS', { configurable: true, value: platform });
   try {
     const view = await render(<DeliveryHeading minutes={45} maxMinutes={60} light highDemand />);
-    for (const [text, width] of [['Gloceries ', 100], ['in 45–60 min', 120], ['Just 45–60 mins away', 190]] as const) {
+    for (const [text, width] of [['Anyday ', 100], ['in 45–60 min', 120], ['Just 45–60 mins away', 190]] as const) {
       await fireEvent(view.getAllByText(text, { includeHiddenElements: true })[0], 'layout', { nativeEvent: { layout: { width } } });
     }
     await fireEvent(view.getByTestId('home-delivery-heading'), 'layout', { nativeEvent: { layout: { width: 118 } } });

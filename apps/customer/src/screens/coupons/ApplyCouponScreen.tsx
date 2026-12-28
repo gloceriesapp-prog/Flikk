@@ -1,16 +1,14 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../features/language/translate";
 import { PAGE_TITLE_CLASS_NAME } from '../../theme/typography';
-import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../components/AppIcon';
 import { IconlyDiscountTag } from '../../components/icons/IconlyDiscountTag';
-import { validatePromoCode } from '../../api/promos';
+import { useApplyCoupon } from '../../features/coupons/useApplyCoupon';
 import { useCartStore } from '../../store/useCartStore';
-import { useAuthStore } from '../../store/useAuthStore';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'ApplyCoupon'>;
@@ -20,44 +18,11 @@ export function ApplyCouponScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const items = useCartStore((state) => state.items);
   const appliedPromo = useCartStore((state) => state.appliedPromo);
-  const [code, setCode] = useState(appliedPromo?.code ?? '');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const mounted = useRef(true);
-  const inFlight = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
+  const { code, busy, error, apply, changeCode } = useApplyCoupon(appliedPromo?.code ?? '');
   const disabled = !code.trim() || items.length === 0 || busy;
 
   async function applyCoupon() {
-    const normalized = code.trim().toUpperCase();
-    if (!normalized || !items.length || inFlight.current) return;
-    const cart = useCartStore.getState();
-    const customerId = useAuthStore.getState().customerId;
-    inFlight.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      const result = await validatePromoCode(normalized, route.params.itemTotal);
-      if (!mounted.current) return;
-      if (cart.items !== useCartStore.getState().items || customerId !== useAuthStore.getState().customerId) {
-        setError('Your cart changed. Return to Checkout and try again.');
-        return;
-      }
-      if ('error' in result) {
-        setError(result.error);
-        return;
-      }
-      useCartStore.getState().setAppliedPromo({ code: normalized, discountAmount: result.discountAmount });
-      navigation.goBack();
-    } catch {
-      if (mounted.current) setError('Could not apply this coupon. Please try again.');
-    } finally {
-      inFlight.current = false;
-      if (mounted.current) setBusy(false);
-    }
+    if (await apply(route.params.itemTotal)) navigation.goBack();
   }
 
   return (
@@ -77,7 +42,7 @@ export function ApplyCouponScreen({ navigation, route }: Props) {
             <Text className="text-[18px] font-semibold text-[#171717]">{translateUI("ui.f21c1307ef4ad50c", undefined, "Enter Coupon")}</Text>
             <View className="flex-row items-center gap-3">
               <TextInput accessibilityLabel={translateUI("ui.db65f65e1f316f1d", undefined, "Coupon code")} placeholder={translateUI("ui.7c247b2fafc146d4", undefined, "Enter Coupon Code")} placeholderTextColor="#96979C"
-                value={code} onChangeText={(value) => { setCode(value); setError(''); }} editable={!busy}
+                value={code} onChangeText={changeCode} editable={!busy}
                 autoCapitalize="characters" autoCorrect={false} maxLength={100} returnKeyType="done"
                 onSubmitEditing={() => void applyCoupon()}
                 className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-[#D9DADD] px-3 py-3 text-[15px] font-medium text-[#505257]" />

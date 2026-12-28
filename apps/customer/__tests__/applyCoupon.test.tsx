@@ -32,11 +32,28 @@ beforeEach(() => {
 
 it('opens the coupon page from the complete Cart offer row', async () => {
   const onOpen = jest.fn();
-  const view = await render(<PromoCodeCard appliedPromo={null} onOpen={onOpen} />);
+  const view = await render(<PromoCodeCard appliedPromo={null} itemTotal={200} onOpen={onOpen} />);
   await fireEvent.press(view.getByRole('button', { name: 'View all coupons and offers' }));
   expect(onOpen).toHaveBeenCalledTimes(1);
-  expect(view.getByText('Coupons & Offers')).toBeTruthy();
-  expect(view.queryByPlaceholderText('Enter promo code')).toBeNull();
+  expect(view.getByText('Coupon code')).toBeTruthy();
+});
+
+it('applies a code typed on the Cart with the server discount', async () => {
+  validate.mockResolvedValue({ discountAmount: 25 });
+  const view = await render(<PromoCodeCard appliedPromo={null} itemTotal={200} onOpen={jest.fn()} />);
+  await fireEvent.changeText(view.getByLabelText('Coupon code'), 'save25');
+  await fireEvent.press(view.getByRole('button', { name: 'Apply coupon' }));
+  expect(validate).toHaveBeenCalledWith('SAVE25', 200);
+  expect(useCartStore.getState().appliedPromo).toEqual({ code: 'SAVE25', discountAmount: 25 });
+});
+
+it('sends a guest to sign in without calling the coupon endpoint', async () => {
+  const onSignIn = jest.fn();
+  const view = await render(<PromoCodeCard appliedPromo={null} itemTotal={200} onSignIn={onSignIn} onOpen={jest.fn()} />);
+  await fireEvent.changeText(view.getByLabelText('Coupon code'), 'save25');
+  await fireEvent.press(view.getByRole('button', { name: 'Apply coupon' }));
+  expect(onSignIn).toHaveBeenCalledTimes(1);
+  expect(validate).not.toHaveBeenCalled();
 });
 
 it('disables applying an empty code and displays the custom code form', async () => {
@@ -84,8 +101,9 @@ it('discards a validation result if the cart changes during the request', async 
 it('shows the quoted savings and removes the applied coupon', async () => {
   const appliedPromo = { code: 'SAVE25', discountAmount: 25 };
   useCartStore.setState({ appliedPromo });
-  const view = await render(<PromoCodeCard appliedPromo={appliedPromo} quotedDiscount={20} onOpen={jest.fn()} />);
-  expect(view.getByText('SAVE25 applied · ₹20.00 saved')).toBeTruthy();
+  const view = await render(<PromoCodeCard appliedPromo={appliedPromo} quotedDiscount={20} itemTotal={200} onOpen={jest.fn()} />);
+  expect(view.getByText('SAVE25')).toBeTruthy();
+  expect(view.getByText('₹20.00 saved')).toBeTruthy();
   await fireEvent.press(view.getByRole('button', { name: 'Remove promo code' }));
   expect(useCartStore.getState().appliedPromo).toBeNull();
 });

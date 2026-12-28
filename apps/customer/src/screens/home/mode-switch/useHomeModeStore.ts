@@ -7,7 +7,7 @@ import { useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 export type HomeMode = 'gloceries' | 'udupi';
 
 export const HOME_MODES: { id: HomeMode; label: string }[] = [
-  { id: 'gloceries', label: 'Gloceries' },
+  { id: 'gloceries', label: 'Anyday' },
   { id: 'udupi', label: 'Udupi' },
 ];
 

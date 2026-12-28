@@ -22,7 +22,7 @@ export async function openRazorpayCheckout(order: RazorpayOrder, method: Payment
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       sdk = require('react-native-razorpay') as typeof import('react-native-razorpay');
     } catch {
-      throw new Error('Online payments need the latest Gloceries app build. Update the app or choose cash on delivery.');
+      throw new Error('Online payments need the latest Anyday app build. Update the app or choose cash on delivery.');
     }
     const result: unknown = await sdk.default.open(options);
     return razorpayResult(result, order.providerOrderId);

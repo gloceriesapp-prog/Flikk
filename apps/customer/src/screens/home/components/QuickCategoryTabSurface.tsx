@@ -1,4 +1,5 @@
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { ANDROID_QUICK_TAB } from '../quick-tab-icons/policy';
 
 // Tabs on the green header: see-through white tiles with rounded tops that sit
 // flush on the content below. The picked tab is a lighter tile with a short
@@ -6,9 +7,10 @@ import { StyleSheet, View } from 'react-native';
 export const QUICK_TAB_GAP = 5;
 // On a light (pastel) header the tiles are whiter and the bar dark, so both still show.
 export function QuickCategoryTabSurface({width,selected=false,light=false}:{width:number;selected?:boolean;light?:boolean}) {
+ const android=Platform.OS==='android';
  return <View pointerEvents="none" testID={selected?'quick-tab-active-card':'quick-tab-card'}
-  style={[styles.card,{width:Math.max(0,width-QUICK_TAB_GAP)},selected?(light?styles.lightActive:styles.active):(light?styles.lightInactive:styles.inactive)]}>
-   {selected&&<View testID="quick-tab-underline" style={[styles.underline,light&&styles.lightUnderline]}/>}
+  style={[styles.card,android&&styles.androidCard,{width:Math.max(0,width-(android?ANDROID_QUICK_TAB.gap:QUICK_TAB_GAP))},selected?(light?styles.lightActive:android?styles.androidActive:styles.active):(light?styles.lightInactive:android?styles.androidInactive:styles.inactive)]}>
+   {selected&&<View testID="quick-tab-underline" style={[styles.underline,android&&styles.androidUnderline,light&&styles.lightUnderline]}/>}
  </View>;
 }
 const styles=StyleSheet.create({
@@ -21,4 +23,9 @@ const styles=StyleSheet.create({
  lightActive:{backgroundColor:'rgba(255,255,255,0.8)'},
  lightUnderline:{backgroundColor:'#101C10'},
  underline:{width:'60%',height:2.5,borderTopLeftRadius:2,borderTopRightRadius:2,backgroundColor:'#FFFFFF'},
+ // Android: tiles start at the screen edge, fill the row and carry a flat tint.
+ androidCard:{left:0,top:0,borderTopLeftRadius:ANDROID_QUICK_TAB.radius,borderTopRightRadius:ANDROID_QUICK_TAB.radius},
+ androidInactive:{backgroundColor:ANDROID_QUICK_TAB.inactive},
+ androidActive:{backgroundColor:ANDROID_QUICK_TAB.active},
+ androidUnderline:{height:ANDROID_QUICK_TAB.underlineHeight},
 });

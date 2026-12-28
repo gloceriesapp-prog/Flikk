@@ -9,7 +9,7 @@ export function productShareMessage(p: { name: string; weight?: string; price: n
   // Skip the size when the name already says it ("Amul Tru, 180 ml").
   const size = p.weight && !p.name.toLowerCase().includes(p.weight.toLowerCase()) ? ` (${p.weight})` : '';
   const shop = p.storeName ? ` at ${p.storeName}` : '';
-  return `${p.name}${size} for ₹${p.price}${shop}. Order it on Gloceries: ${GLOCERIES_URL}`;
+  return `${p.name}${size} for ₹${p.price}${shop}. Order it on Anyday: ${GLOCERIES_URL}`;
 }
 
 export async function shareProduct(p: Parameters<typeof productShareMessage>[0]): Promise<void> {

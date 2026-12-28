@@ -23,6 +23,7 @@ interface RawOrderItem {
 }
 
 interface RawAssignment {
+  has_meat?: boolean;
   id: string;
   order_number: string;
   status: BackendOrderStatus;
@@ -182,6 +183,7 @@ export function toRiderOrder(row: RawAssignment): RiderOrder | null {
     tripId: row.trip_id ?? undefined,
     paymentMethod: row.payment_method === 'online' ? 'online' : 'cod',
     cashToCollect: Number(row.cash_to_collect) || 0,
+    hasMeat: row.has_meat === true,
     packing: row.status === 'placed',
     readyAt: row.status === 'placed' ? readyAtOf(row.preparation_deadline_at) : null,
   };

@@ -542,6 +542,7 @@ export interface Tables {
     delivery_fee_tiers: Json;
     delivery_overdue_alert_minutes: number;
     dispatch_after_accept_seconds: number;
+    dispatch_lead_minutes: number;
     dispatch_radius_steps_m: number[];
     dispatch_step_seconds: number;
     estimated_delivery_minutes: number;
@@ -910,6 +911,7 @@ export interface Tables {
     id: string;
     is_bulk: boolean;
     item_total: number;
+    leg_declined_at: string | null;
     live_revision: number;
     order_number: string;
     packed_at: string | null;
@@ -950,16 +952,21 @@ export interface Tables {
   };
   payment_capture_inbox: {
     amount_paise: number;
+    captured_at: string | null;
     created_at: string;
     currency: string;
+    fee_paise: number | null;
+    method: string | null;
     payment_id: string;
     provider_order_id: string | null;
     reason: string;
+    refunded_paise: number | null;
     resolution_reference: string | null;
     source: string;
     state: string;
     target_id: string | null;
     target_kind: string | null;
+    tax_paise: number | null;
     updated_at: string;
   };
   payment_reconciliation_cursor: {
@@ -1619,6 +1626,7 @@ export interface Tables {
   };
   trip_refunds: {
     attempts: number;
+    decline_paise: number;
     id: string;
     last_error: string | null;
     lease_token: string | null;
@@ -1628,6 +1636,7 @@ export interface Tables {
     provider_refund_id: string | null;
     refunded_paise: number;
     request_paise: number | null;
+    round: number;
     status: string;
     target_paise: number;
     trip_id: string;
@@ -1654,6 +1663,7 @@ export interface Tables {
     promo_code_id: string | null;
     provider_order_id: string | null;
     provider_payment_id: string | null;
+    removed_amount: number;
     reservation_expires_at: string;
     reservation_release_after: string;
     status: string;

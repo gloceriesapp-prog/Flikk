@@ -111,3 +111,10 @@ describe('GET /rider/cash-balance', () => {
     expect(db.filters).toEqual([['rider_cash_collections', 'eq:rider_id', 'rider-1'], ['rider_cash_collections', 'is:settled_at', null]]);
   });
 });
+
+it('takes a removed shop off the cash as the amount recorded on the trip', () => {
+  const legs = [{ trip_id: 't', store_id: 'a', status: 'packed', total: 30 },
+    { trip_id: 't', store_id: 'b', status: 'cancelled', total: 220, leg_declined_at: '2026-12-26T10:00:00Z' }];
+  const order = { id: 'o', trip_id: 't', payment_method: 'cod', trips: { total: 105, delivery_fee: 45, removed_amount: '45' } };
+  expect(deliveryMoney(order, legs, settings).cash_to_collect).toBe(60);
+});

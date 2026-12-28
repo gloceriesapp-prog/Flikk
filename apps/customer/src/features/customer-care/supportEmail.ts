@@ -4,7 +4,7 @@ export interface SupportTarget { orderId: string; isTrip?: boolean }
 export const DEFAULT_SUPPORT_EMAIL = 'hello@gloceries.com';
 const SUBJECTS: Record<IssueCategory, string> = {
   missing_items: 'Missing items', damaged_products: 'Damaged products',
-  payment: 'Payment or refund', delivery: 'Delivery issue', general: 'Help with Gloceries',
+  payment: 'Payment or refund', delivery: 'Delivery issue', general: 'Help with Anyday',
 };
 
 export function supportEmailAddress(configured: string | null | undefined): string {
@@ -18,5 +18,5 @@ export function supportEmailAddress(configured: string | null | undefined): stri
 export function supportEmailUrl(email: string, category: IssueCategory = 'general', target?: SupportTarget): string {
   const reference = target && /^[0-9a-f-]{36}$/i.test(target.orderId)
     ? ` — ${target.isTrip ? 'Trip' : 'Order'} ${target.orderId}` : '';
-  return `mailto:${encodeURIComponent(supportEmailAddress(email))}?subject=${encodeURIComponent(`Gloceries support: ${SUBJECTS[category] ?? SUBJECTS.general}${reference}`)}`;
+  return `mailto:${encodeURIComponent(supportEmailAddress(email))}?subject=${encodeURIComponent(`Anyday support: ${SUBJECTS[category] ?? SUBJECTS.general}${reference}`)}`;
 }

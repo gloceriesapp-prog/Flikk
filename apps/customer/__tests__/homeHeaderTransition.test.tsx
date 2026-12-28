@@ -30,7 +30,7 @@ it('all header pieces share one tint and snap to the new colour together', async
   expect(withTiming).not.toHaveBeenCalled();
 });
 
-it('sets the tint before mode subscribers render and restores the selected Gloceries category', () => {
+it('sets the tint before mode subscribers render and restores the selected Anyday category', () => {
   useHomeHeaderThemeStore.getState().setColor('#C4ECB0');
   const observed: (string | null)[] = [];
   const unsubscribe = useHomeModeStore.subscribe(() => observed.push(useHomeHeaderThemeStore.getState().color));

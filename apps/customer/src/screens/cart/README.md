@@ -184,3 +184,9 @@ Delivery instruction drafts preserve existing address instructions. Saving uses
 blocked while instruction edits are unsaved or saving. Recipient Change opens
 the existing address form. Saved address instructions continue into the order's
 existing delivery-address snapshot; no separate UI-only delivery promise is used.
+
+## Layout
+
+Flat 16-radius cards on light grey (`cartStyles.ts`). The header is a plain "Checkout" bar; the server-bill saving
+(`components/SavingsStrip.tsx`) sits under it and under the order summary. The delivery time is a line in the
+"Your order" card. `CheckoutEtaBadge` and `CheckoutSavingsPill` are no longer used by the cart.

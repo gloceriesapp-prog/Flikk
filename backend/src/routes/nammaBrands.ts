@@ -37,7 +37,7 @@ nammaBrandsRouter.get('/', async (req, res, next) => {
 
     // In-stock products of these brands in nearby shops, at customer prices.
     const { data: productRows, error: productsError } = await supabase.from('products')
-      .select('*, product_variants(*), stores!inner(is_active)')
+      .select('*, product_variants(*), stores!inner(is_active, name, fssai_number, address_line, city)')
       .in('brand_id', cards.map(card => card.brand_id)).in('store_id', stores)
       .eq('approval_status', 'approved').eq('customer_visible', true).eq('preorder_enabled', false).is('quick_tab_key', null)
       .eq('is_in_stock', true).neq('stock_status', 'out_of_stock').eq('stores.is_active', true);

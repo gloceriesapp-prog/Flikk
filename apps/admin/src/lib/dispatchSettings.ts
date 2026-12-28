@@ -12,6 +12,9 @@ export interface DispatchSettings {
   // Seconds after the store accepts an order before riders are offered it
   // (it is still being packed). 0 = straight away.
   acceptDelaySeconds: number;
+  // Meat and fish orders: minutes before the shop's ready time to start the
+  // rider search (migration 20261226100000).
+  meatLeadMinutes: number;
 }
 
 export const DISPATCH_LIMITS = {
@@ -22,10 +25,11 @@ export const DISPATCH_LIMITS = {
   maxStepSeconds: 600,
   maxTripsPerRider: 20,
   maxAcceptDelaySeconds: 600,
+  maxMeatLeadMinutes: 60,
 } as const;
 
 export function parseDispatchSettings(body: unknown): { ok: true; value: DispatchSettings } | { ok: false; error: string } {
-  const input = (body ?? {}) as { radiusStepsKm?: unknown; stepSeconds?: unknown; maxActiveTripsPerRider?: unknown; acceptDelaySeconds?: unknown };
+  const input = (body ?? {}) as { radiusStepsKm?: unknown; stepSeconds?: unknown; maxActiveTripsPerRider?: unknown; acceptDelaySeconds?: unknown; meatLeadMinutes?: unknown };
   if (!Array.isArray(input.radiusStepsKm) || input.radiusStepsKm.length < 1 || input.radiusStepsKm.length > DISPATCH_LIMITS.maxRings) {
     return { ok: false, error: `Add between 1 and ${DISPATCH_LIMITS.maxRings} dispatch rings.` };
   }
@@ -49,5 +53,9 @@ export function parseDispatchSettings(body: unknown): { ok: true; value: Dispatc
   if (typeof acceptDelaySeconds !== 'number' || !Number.isInteger(acceptDelaySeconds) || acceptDelaySeconds < 0 || acceptDelaySeconds > DISPATCH_LIMITS.maxAcceptDelaySeconds) {
     return { ok: false, error: `Wait after the store accepts must be a whole number between 0 and ${DISPATCH_LIMITS.maxAcceptDelaySeconds} seconds.` };
   }
-  return { ok: true, value: { radiusStepsKm: sorted, stepSeconds, maxActiveTripsPerRider: max, acceptDelaySeconds } };
+  const meatLeadMinutes = input.meatLeadMinutes;
+  if (typeof meatLeadMinutes !== 'number' || !Number.isInteger(meatLeadMinutes) || meatLeadMinutes < 0 || meatLeadMinutes > DISPATCH_LIMITS.maxMeatLeadMinutes) {
+    return { ok: false, error: `Meat and fish lead time must be a whole number between 0 and ${DISPATCH_LIMITS.maxMeatLeadMinutes} minutes.` };
+  }
+  return { ok: true, value: { radiusStepsKm: sorted, stepSeconds, maxActiveTripsPerRider: max, acceptDelaySeconds, meatLeadMinutes } };
 }

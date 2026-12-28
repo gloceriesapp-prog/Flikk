@@ -27,12 +27,12 @@ export function CancellationNoteCard() {
   useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   return (
-    <View className="gap-1.5 rounded-2xl bg-white px-4 py-4">
-      <Text className="text-[16px] font-semibold text-ink">{translateUI("cart.cancellation.heading", undefined, "Changes & cancellations")}</Text>
+    <View className="gap-1 px-2">
+      <Text className="text-[14px] font-semibold text-[#6B7078]">{translateUI("cart.cancellation.heading", undefined, "Changes & cancellations")}</Text>
       <Text className="text-[14px] leading-[21px] text-ink/60 font-medium">
        {translateUI("policy.cancellation", undefined, CONSUMER_POLICY.cancellation)}</Text>
       <Pressable accessibilityRole="link" onPress={() => navigation.navigate('RefundPolicy')} className="min-h-11 justify-center">
-        <Text className="text-[14px] font-semibold text-[#155DFC]">{translateUI('policy.view', undefined, 'View cancellation & refund policy')}</Text>
+        <Text className="text-[14px] font-semibold text-[#6B7078] underline">{translateUI('policy.view', undefined, 'View cancellation & refund policy')}</Text>
       </Pressable>
     </View>
   );

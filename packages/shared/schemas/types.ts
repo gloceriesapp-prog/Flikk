@@ -539,9 +539,11 @@ export type OrderListItem = {
         name: string;
         avg_prep_minutes: number | null;
     } | null;
+    leg_declined_at: string | null;
     trips: {
         total: number;
         delivery_fee: number;
+        removed_amount: number;
     } | null;
     id: string;
     status: 'placed' | 'packed' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'failed';

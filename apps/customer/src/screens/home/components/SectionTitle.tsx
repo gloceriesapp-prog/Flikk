@@ -7,6 +7,7 @@ import { createContext, useContext, useState } from 'react';
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AppImage } from '../../../components/AppImage';
+import { ANDROID_SECTION_HEADING, ANDROID_SECTION_SUBHEADING } from '../../../theme/typography';
 import { SectionViewAll } from './SectionViewAll';
 import { useSectionHeading } from '../section-heading/SectionHeadingScope';
 
@@ -45,8 +46,9 @@ export function SectionTitle({
   const inBand = useContext(BandHeadingContext);
   const open = !showAction || settings?.showSeeAll === false ? undefined : (onSeeAll ?? action);
   if (inBand) return null;
+  // View All sits on the title's line; an image centres the whole row.
   return (
-    <View className="mb-5 flex-row items-center gap-2 px-4">
+    <View className={`mb-5 flex-row gap-2 px-4 ${image ? 'items-center' : 'items-start'}`}>
       {image && failed !== image ? (
         <LinearGradient
           colors={['#ECECF5', '#B4B8CD']}
@@ -64,13 +66,13 @@ export function SectionTitle({
         </LinearGradient>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text accessibilityRole="header" numberOfLines={2} className={SECTION_TITLE_TEXT_CLASS} style={textColor ? { color: textColor } : undefined}>
+        <Text accessibilityRole="header" numberOfLines={2} className={SECTION_TITLE_TEXT_CLASS} style={[ANDROID_SECTION_HEADING, textColor ? { color: textColor } : null]}>
           {title}
         </Text>
         {sub ? (
           <Text
             numberOfLines={2}
-            style={textColor ? { color: textColor } : undefined}
+            style={[ANDROID_SECTION_SUBHEADING, textColor ? { color: textColor } : null]}
             className="mt-1 text-[13.5px] leading-[18px] font-medium text-[#6E7178]"
           >
             {sub}

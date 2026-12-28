@@ -8,6 +8,7 @@ jest.mock('../src/screens/home/content/ManagedHomeTab', () => ({ useManagedHomeS
 jest.mock('../src/screens/home/hometab/HomeTabTileGrid', () => ({ HomeTabExtras: () => null, HomeTabTileGrid: () => null }));
 jest.mock('../src/screens/home/festival/greeting/FestivalGreetingPanel', () => ({ FestivalGreetingPanel: () => null }));
 jest.mock('../src/screens/home/regional/components/UdupiWelcomeBanner', () => ({ UdupiWelcomeBanner: () => null }));
+jest.mock('../src/screens/home/sliding-banners/useDefaultSlidingRow', () => ({ useDefaultSlidingRow: () => ({ id: 'shop-categories', cards: [] }), useDefaultStoryRow: () => ({ id: 'story-cards', cards: [] }) }));
 jest.mock('../src/screens/home/sections/AllTabSections', () => ({ useAllTabSectionItems: () => [] }));
 jest.mock('../src/screens/home/sweets/SweetsTabContent', () => ({ useSweetsSectionItems: () => ['welcome', 'products', 'footer'].map(key => ({ key: `sweets-${key}`, node: jest.requireActual('react').createElement(jest.requireActual('react-native').Text, null, `Sweets ${key}`) })) }));
 jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ useHeaderTint: () => ({ value: '#76090F' }) }));

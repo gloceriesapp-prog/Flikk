@@ -47,6 +47,7 @@ import { useHeaderColors } from './header-theme/useHeaderColors';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { HIDDEN_TILES, isTileView } from './app-tiles/appTiles';
 import { useVerticalConfig, useVerticals } from './app-tiles/useVerticals';
+import { useHomeTopPanel } from './festive-panel/useHomeTopPanel';
 import { useEmeraldNightHeader } from './header-theme/useEmeraldNightHeader';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import { locationFlowOwnsHomeTheme } from '../../navigation/home/addressSheetUnderlay';
@@ -101,7 +102,10 @@ export function HomeScreen({ navigation, route }: Props) {
   const { copy } = useAppConfig();
   const adminColorsFor = useCallback((tabId: string) => readTabHeaderColours(copy, tabId), [copy]);
   const adminColors = useMemo(() => adminColorsFor(activeTab?.id ?? (sweets ? SWEETS_TAB.id : ALL_TAB_HEADER_ID)), [adminColorsFor, activeTab?.id, sweets]);
-  const emeraldNightEligible = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader);
+  // The starry header is only for a Home with nothing under the tabs; a panel
+  // there needs the plain header colour it joins.
+  const { hasPanel } = useHomeTopPanel();
+  const emeraldNightEligible = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader) && !hasPanel;
   const resolvedHeader = useMemo(
     () => resolveHeaderTheme({ tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader, adminColors }),
     [tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader, adminColors],

@@ -49,7 +49,7 @@ export function razorpayOptions(order: RazorpayOrder, method: PaymentMethod = 'o
     order_id: order.providerOrderId,
     amount: order.amountPaise,
     currency: order.currency,
-    name: 'Gloceries',
+    name: 'Anyday',
     description: 'Groceries and essentials',
     prefill: {
       ...customer,

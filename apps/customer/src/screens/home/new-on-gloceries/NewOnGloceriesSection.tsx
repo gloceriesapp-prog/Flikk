@@ -24,7 +24,7 @@ interface Props {
   subtitle?: string | null;
 }
 
-export function NewOnGloceriesSection({ title = 'New on Gloceries', subtitle }: Props) {
+export function NewOnGloceriesSection({ title = 'New on Anyday', subtitle }: Props) {
   useLanguageRender();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { data: stores = [] } = useNewOnGloceries();

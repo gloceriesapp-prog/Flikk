@@ -39,4 +39,8 @@ const out = bestPickupOrder([...many].reverse(), self, at(13.3));
 assert.equal(new Set(ids(out)).size, 8);
 assert.equal(out[0]!.id, 'M0');
 
+// Meat or fish is collected last even when it is the nearer shop.
+const meat = { ...a, id: 'meat', last: true };
+assert.deepEqual(ids(bestPickupOrder([meat, b], self, at(13.3))), ['B', 'meat']);
+
 console.log('pickupRoute selfcheck passed');

@@ -13,14 +13,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (denied) return denied;
 
   const { id } = await params;
-  const body = (await req.json().catch(() => null)) as { reference?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { reference?: unknown; expectedPaise?: unknown } | null;
   const reference = manualRefundReference(body?.reference);
   if (!reference) {
     return NextResponse.json({ error: 'Enter the bank/UPI reference (UTR) for the refund you sent.' }, { status: 400 });
   }
 
   try {
-    const { error } = await supabaseAdmin.rpc('mark_order_refund_manual', { p_order: id, p_reference: reference });
+    const { error } = await supabaseAdmin.rpc('mark_order_refund_manual', { p_order: id, p_reference: reference,
+      // Trip refunds: the amount the admin saw, so a changed one is refused.
+      ...(Number.isInteger(body?.expectedPaise) ? { p_expected_paise: body!.expectedPaise } : {}) });
     if (error) return NextResponse.json({ error: error.message || 'This refund is not awaiting a manual payout.' }, { status: 409 });
     return NextResponse.json({ refundStatus: 'completed' });
   } catch (err) {

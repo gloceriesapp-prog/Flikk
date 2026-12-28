@@ -26,6 +26,8 @@ export interface RouteStop {
   // Rider → this store, when known (the dispatch offer's own distance, or
   // from the rider's GPS fix).
   fromRiderKm: number | null;
+  // Meat or fish: collected after every other store.
+  last?: boolean;
 }
 
 const MAX_EXACT = 6;
@@ -49,6 +51,9 @@ function permutations<T>(items: readonly T[]): T[][] {
   return items.flatMap((item, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]));
 }
 
+// No "last" store may come before one that is not.
+const lastStopsLast = (stops: readonly RouteStop[]) => stops.every((s, i) => !s.last || stops.slice(i + 1).every((later) => later.last));
+
 function nearestNext<T>(items: readonly T[], stop: (t: T) => RouteStop): T[] {
   const remaining = [...items];
   const ordered: T[] = [];
@@ -68,10 +73,13 @@ function nearestNext<T>(items: readonly T[], stop: (t: T) => RouteStop): T[] {
 // result is stable across re-renders.
 export function bestPickupOrder<T>(items: readonly T[], stop: (t: T) => RouteStop, customer: LatLng | null): T[] {
   if (items.length <= 1) return [...items];
-  if (items.length > MAX_EXACT) return nearestNext(items, stop);
-  let best: T[] = [...items];
+  const first = items.filter((t) => !stop(t).last);
+  const last = items.filter((t) => stop(t).last);
+  if (items.length > MAX_EXACT) return [...nearestNext(first, stop), ...nearestNext(last, stop)];
+  let best: T[] = [...first, ...last];
   let bestKm = routeKm(best.map(stop), customer);
   for (const order of permutations(items)) {
+    if (!lastStopsLast(order.map(stop))) continue;
     const km = routeKm(order.map(stop), customer);
     if (km < bestKm - 1e-9) {
       best = order;

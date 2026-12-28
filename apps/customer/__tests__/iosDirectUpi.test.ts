@@ -69,7 +69,7 @@ it('does not claim success for a cancellation or a different provider order', as
 });
 it('refuses an old binary without silently opening Standard Checkout', async () => {
   delete NativeModules.RazorpayCustomui;
-  await expect(openRazorpayCheckout(order(), 'upi_app:gpay')).rejects.toThrow('latest Gloceries');
+  await expect(openRazorpayCheckout(order(), 'upi_app:gpay')).rejects.toThrow('latest Anyday');
   expect(StandardCheckout.open).not.toHaveBeenCalled();
 });
 it('honors the live server payment switch without opening either SDK', async () => {

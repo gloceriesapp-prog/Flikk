@@ -196,7 +196,7 @@ export function ImageStyleChoiceField({ value, category, onChange, disabled = fa
             <input type="checkbox" checked={removeGeminiWatermark} disabled={disabled} onChange={event => onRemoveGeminiWatermarkChange(event.target.checked)} />
             Remove Gemini watermark
           </label>
-          <p className="mt-1 text-xs leading-5 text-muted">Turn on before choosing photos, or use Clean current photo in Edit. Removes the visible Gemini logo before crop and upload. Scaled or inset logos may need a small background repair. Inspect the preview before confirming. Images without a detected logo stay unchanged; your background choice below still applies.</p>
+          <p className="mt-1 text-xs leading-5 text-muted">Turn on before choosing photos, or use Clean current photo in Edit. Removes the visible Gemini logo before crop and upload. Only the logo itself is changed. Check the preview before confirming. Images without a detected logo stay unchanged; your background choice below still applies.</p>
         </div>
       )}
       <StyleRadios

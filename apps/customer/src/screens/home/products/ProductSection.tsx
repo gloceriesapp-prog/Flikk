@@ -18,12 +18,14 @@ interface Props {
   products: Product[];
   layout?: HomeProductLayout;
   showDiscountBadge?: boolean;
+  /** Shrinks the horizontal row's cards. */
+  cardScale?: number;
 }
 
-export function ProductSection({ title, subtitle, products, layout = 'grid', showDiscountBadge = false }: Props) {
+export function ProductSection({ title, subtitle, products, layout = 'grid', showDiscountBadge = false, cardScale = 1 }: Props) {
   products = withOnionBadgePreview(products, title);
   const { width } = useWindowDimensions();
-  const cardWidth = horizontalProductCardWidth(width);
+  const cardWidth = Math.round(horizontalProductCardWidth(width) * cardScale);
   const gridCardWidth = Math.max(80, (width - 24 - 10) / 3);
   const estimatedMinutes = useDeliveryEstimateMinutes();
   const categoryWindows = useCategoryWindows();

@@ -35,12 +35,15 @@ interface Props {
 }
 
 const SOCIAL_LINKS = [
-  { name: 'instagram', get label() { return translateUI("ui.40bb6b3dfcf70258", undefined, "Open Gloceries on Instagram"); }, copyKey: 'app.social.instagramUrl' },
-  { name: 'linkedin', get label() { return translateUI("ui.da822ea074b94636", undefined, "Open Gloceries on LinkedIn"); }, copyKey: 'app.social.linkedinUrl' },
-  { name: 'whatsapp', get label() { return translateUI("ui.72a8c6ec4cdb2a99", undefined, "Contact Gloceries on WhatsApp"); }, copyKey: 'app.social.whatsappUrl' },
+  { name: 'instagram', get label() { return translateUI("ui.cb3975a670056e13", undefined, "Open Anyday on Instagram"); }, copyKey: 'app.social.instagramUrl' },
+  { name: 'linkedin', get label() { return translateUI("ui.00a19acbb67327e9", undefined, "Open Anyday on LinkedIn"); }, copyKey: 'app.social.linkedinUrl' },
+  { name: 'whatsapp', get label() { return translateUI("ui.51d3467505cacfbc", undefined, "Contact Anyday on WhatsApp"); }, copyKey: 'app.social.whatsappUrl' },
 ] as const;
 
-export function SocialLinksRow() {
+const BRAND_COLORS = { instagram: '#C13584', linkedin: '#0A66C2', whatsapp: '#25D366' } as const;
+
+/** `plain`: larger brand-coloured icons with no circle behind them. */
+export function SocialLinksRow({ plain = false }: { plain?: boolean }) {
   useLanguageRender();
   // Admin App copy; anything but an https link (a "-" for example) hides it.
   const urls = {
@@ -50,11 +53,11 @@ export function SocialLinksRow() {
   };
   const links = SOCIAL_LINKS.map(link => ({ ...link, label: link.label, url: urls[link.copyKey].trim() })).filter(link => /^https:\/\/\S+$/.test(link.url));
   return (
-    <View className="mt-4 flex-row items-center gap-3">
+    <View className={`mt-4 flex-row items-center ${plain ? 'gap-6' : 'gap-3'}`}>
       {links.map(link => <Pressable key={link.name} accessibilityRole="link" accessibilityLabel={link.label}
-        className="h-11 w-11 items-center justify-center rounded-full bg-ink/5"
+        className={`h-11 w-11 items-center justify-center rounded-full ${plain ? '' : 'bg-ink/5'}`}
         onPress={() => { void Linking.openURL(link.url).catch(() => Alert.alert('Could not open link', 'Please check your connection and try again.')); }}>
-        <SocialIcon name={link.name} />
+        <SocialIcon name={link.name} size={plain ? 34 : 24} color={plain ? BRAND_COLORS[link.name] : undefined} />
       </Pressable>)}
     </View>
   );
@@ -66,7 +69,7 @@ export function BrandFooter({ variant = 'large', showSocialLinks = false }: Prop
     return (
       <View className="items-center gap-1.5 pb-4 pt-5">
         <View className="flex-row items-center gap-2">
-          <Text className="text-[13px] font-semibold text-ink/35">{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text>
+          <Text className="text-[13px] font-semibold text-ink/35">{translateUI("ui.324928c5bce19f03", undefined, "Anyday")}</Text>
           <Text className="text-[13px] font-semibold text-ink/35">v{APP_VERSION}</Text>
         </View>
         <View className="flex-row items-center gap-1">
@@ -87,7 +90,7 @@ export function BrandFooter({ variant = 'large', showSocialLinks = false }: Prop
     // physical bottom edge). Whatever's above this footer never reaches
     // that far down, so only this block needs the extra clearance.
     <View className="mt-8 px-6 pb-44 pt-10">
-      <Text className="text-5xl font-semibold tracking-tight text-ink/10">{translateUI("ui.a3cb01d9a1c67472", undefined, "Gloceries")}</Text>
+      <Text className="text-5xl font-semibold tracking-tight text-ink/10">{translateUI("ui.324928c5bce19f03", undefined, "Anyday")}</Text>
       {/* Real filled heart (AppIcon's `fill` prop — see that component's own
           note on why `color` alone never solid-fills a hugeicons stroke
           icon), not the ❤️ emoji — renders identically across platforms

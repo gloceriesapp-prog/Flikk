@@ -29,6 +29,11 @@ the app already uses, so a tapped result behaves identically everywhere.
 
 No typo tolerance, ranking, or multi-word AND/OR — a plain `ILIKE` substring
 match on product name, real but simple, matching every other feed in
-`backend/src/routes/stores.ts`. No recent-searches list (a different feature
-from `useRecentSearchesStore.ts`, which is address search for delivery
-locations, not this screen).
+`backend/src/routes/stores.ts`.
+
+## Recent searches
+
+`components/SearchChips.tsx` keeps the last six searches on the phone, newest
+first, and shows up to two rows of boxes, each with the first matching
+product's picture and the searched text. (`useRecentSearchesStore.ts` is a
+different list: delivery addresses.)

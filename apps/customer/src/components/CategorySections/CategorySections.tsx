@@ -1,4 +1,4 @@
-import { translateUI, useLanguageRender } from "../../features/language/translate";
+import { useLanguageRender } from "../../features/language/translate";
 import { ScreenSkeleton } from '../loading/ScreenSkeleton';
 // Grouped category grid ("Groceries & Staples", "Snacks & Drinks", etc.) —
 // the single shared piece screens/categories/CategoriesScreen.tsx (full
@@ -16,7 +16,6 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { View } from 'react-native';
 import type { AppStackParamList } from '../../navigation/types';
-import { HomeSectionButton } from '../../screens/home/components/HomeSectionButton';
 import { SectionHeadingScope } from '../../screens/home/section-heading/SectionHeadingScope';
 import { CategorySectionGroup } from './CategorySectionGroup';
 import { useCategorySections } from './useCategorySections';
@@ -36,16 +35,10 @@ export function CategorySections({ homeOnly = false, onPressCategory }: {
   if (isPending && sections.length === 0) return <View className="px-5"><ScreenSkeleton layout="categories" /></View>;
   return (
     <View>
-      {nonEmptySections.map((section) => (
-        homeOnly ? <SectionHeadingScope key={section.id} scope="categories" id={section.id}><CategorySectionGroup section={section} homeOnly onSeeAll={() => navigation.navigate('Categories')} /></SectionHeadingScope> : <CategorySectionGroup key={section.id} section={section} onPressCategory={onPressCategory} />
+      {nonEmptySections.map((section, index) => (
+        // One View All for the whole list, beside the first heading.
+        homeOnly ? <SectionHeadingScope key={section.id} scope="categories" id={section.id}><CategorySectionGroup section={section} homeOnly onSeeAll={index === 0 ? () => navigation.navigate('Categories') : undefined} /></SectionHeadingScope> : <CategorySectionGroup key={section.id} section={section} onPressCategory={onPressCategory} />
       ))}
-      {homeOnly && nonEmptySections.length > 0 && (
-        <HomeSectionButton
-          label={translateUI("ui.84520bb797646131", undefined, "See all categories")}
-          items={nonEmptySections.flatMap((section) => section.categories).slice(0, 3)}
-          onPress={() => navigation.navigate('Categories')}
-        />
-      )}
     </View>
   );
 }

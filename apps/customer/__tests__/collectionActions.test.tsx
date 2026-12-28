@@ -22,7 +22,7 @@ it('does not count duplicates or reordering as extra products', () => {
 it('keeps one heading action and opens the full unique collection in preview order', async () => {
  const preview=parivarProducts.slice(0,6);
  const view=await render(<SectionHeadingScope scope="all" id="picks"><SectionTitle>Picks</SectionTitle><HomeProductCollectionButton label="See all" title="Picks" products={[...parivarProducts,parivarProducts[0]]} preview={preview}/></SectionHeadingScope>);
- expect(view.getAllByRole('button', {name:'See all'})).toHaveLength(1);
- await fireEvent.press(view.getByRole('button', {name:'See all'}));
+ expect(view.queryByRole('button', {name:'See all'})).toBeNull();
+ await fireEvent.press(view.getByRole('button', {name:'View All'}));
  expect(mockNavigate).toHaveBeenCalledWith('HomeSectionCollection', expect.objectContaining({products:parivarProducts}));
 });

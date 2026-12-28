@@ -94,6 +94,12 @@ export function FestivePanelManager() {
         </label>
 
         <h2 className="text-sm font-semibold text-ink">Picture strip</h2>
+        <label className={LABEL}>Card row
+          <select className={FIELD} value={panel.cardSource} onChange={(e) => patch({ cardSource: e.target.value as FestivePanel['cardSource'] })}>
+            <option value="categories">Shop categories (same cards as Spotlight cards)</option>
+            <option value="custom">My own small cards, below</option>
+          </select>
+        </label>
         <label className={LABEL}>Heading (shown when there is no picture)
           <input className={FIELD} maxLength={FESTIVE_TITLE_MAX} value={panel.title} onChange={(e) => patch({ title: e.target.value })} />
         </label>
