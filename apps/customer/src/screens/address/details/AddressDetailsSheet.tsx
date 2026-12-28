@@ -7,6 +7,7 @@ import { LocalizedText as Text } from '../../../features/language/LocalizedText'
 import { translateCopy } from '../../../features/language/translate';
 import { IconlyChevronLeft } from '../../../components/icons/IconlyChevronLeft';
 import { APP_FONT } from '../../../theme/fonts';
+import { actionColors, darkCard } from '../../../theme/tokens';
 export function AddressDetailsSheet({children,canSave,saving,onSave,onBack,saveLabel}:{children:ReactNode;canSave:boolean;saving:boolean;onSave:()=>void;onBack:()=>void;saveLabel?:string}){
  const focused=useIsFocused();
  const keyboardVisible=useKeyboardState(state=>state.isVisible);
@@ -29,4 +30,4 @@ export function AddressDetailsSheet({children,canSave,saving,onSave,onBack,saveL
  </View>
  </Modal>;
 }
-const styles=StyleSheet.create({overlay:{flex:1,backgroundColor:'rgba(0,0,0,0.5)',justifyContent:'flex-end'},keyboardFrame:{flex:1,justifyContent:'flex-end'},sheet:{flex:1,marginHorizontal:12,borderRadius:26,backgroundColor:'#F8F8FB',overflow:'hidden',flexShrink:1},header:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,paddingVertical:9},back:{width:36,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF'},title:{flex:1,textAlign:'center',fontFamily:APP_FONT.bold,fontSize:20,lineHeight:26,color:'#171C2E'},scroll:{flex:1},content:{paddingHorizontal:12,paddingBottom:16,gap:12},footer:{backgroundColor:'#F8F8FB',padding:12},save:{minHeight:50,borderRadius:26,backgroundColor:'#272936',alignItems:'center',justifyContent:'center'},saveText:{fontFamily:APP_FONT.semibold,fontSize:17,color:'#FFFFFF'}});
+const styles=StyleSheet.create({overlay:{flex:1,backgroundColor:'rgba(0,0,0,0.5)',justifyContent:'flex-end'},keyboardFrame:{flex:1,justifyContent:'flex-end'},sheet:{flex:1,marginHorizontal:12,borderRadius:28,backgroundColor:darkCard.sheet,overflow:'hidden',flexShrink:1},header:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,paddingVertical:9},back:{width:36,height:40,borderRadius:20,alignItems:'center',justifyContent:'center',backgroundColor:'#FFFFFF'},title:{flex:1,textAlign:'center',fontFamily:APP_FONT.bold,fontSize:22,lineHeight:28,color:'#171C2E'},scroll:{flex:1},content:{paddingHorizontal:12,paddingBottom:16,gap:12},footer:{backgroundColor:darkCard.sheet,padding:12},save:{minHeight:54,borderRadius:28,backgroundColor:actionColors.fill,alignItems:'center',justifyContent:'center'},saveText:{fontFamily:APP_FONT.bold,fontSize:18,color:'#FFFFFF'}});

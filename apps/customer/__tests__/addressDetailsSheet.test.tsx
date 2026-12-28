@@ -5,7 +5,7 @@ import { AddressDetailsSheet } from '../src/screens/address/details/AddressDetai
 import { AddressFormScreen } from '../src/screens/address/AddressFormScreen';
 import { createAddress, updateAddress, type ApiAddress } from '../src/api/addresses';
 import { fetchAccountInfo } from '../src/api/auth';
-import { addressDetailsInitial, addressFlowReturnCount, indianPhoneDigits, savedAddressLabel } from '../src/screens/address/details/addressDetailsModel';
+import { addressDetailsInitial, addressFlowReturnCount, floorText, indianPhoneDigits, savedAddressLabel } from '../src/screens/address/details/addressDetailsModel';
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true}));
 const mockSetLocation=jest.fn();
 let mockKeyboardVisible=false;
@@ -32,46 +32,55 @@ beforeEach(()=>{
 });
 it('saves a new +91 address once, selects its pin and returns to cart without a second confirmation',async()=>{
  const test=setup(),view=await render(test.element);
- await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
+ await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
  expect(view.getByText('+91')).toBeTruthy();
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'4B');
- await fireEvent.changeText(view.getByLabelText('Building / Cluster name'),'Shanti Nivas');
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'4B');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
+ await fireEvent.changeText(view.getByLabelText('Other details (Optional)'),'Shanti Nivas');
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));
  await waitFor(()=>expect(test.navigation.pop).toHaveBeenCalledWith(2));
  expect(createAddress).toHaveBeenCalledTimes(1);
- expect(createAddress).toHaveBeenCalledWith(expect.objectContaining({line1:'4B, Shanti Nivas, Temple Road, Udupi',map_address:'Temple Road, Udupi',recipient_name:'Asha Test',recipient_phone:'+919000000001',make_default:true,landmark:''}));
+ expect(createAddress).toHaveBeenCalledWith(expect.objectContaining({line1:'Floor 4B, Shanti Nivas, Temple Road, Udupi',map_address:'Temple Road, Udupi',recipient_name:'Asha Test',recipient_phone:'+919000000001',make_default:true,landmark:'Opposite school'}));
  expect(mockSetLocation).toHaveBeenCalledWith(expect.objectContaining({latitude:13.2,longitude:74.7}));
  expect(test.client.getQueryData<ApiAddress[]>(['addresses','customer'])?.[0].id).toBe('new');
  expect(view.queryByText('Who are you ordering for?')).toBeNull();await view.unmount();test.client.clear();
 });
 it('keeps the form open on failure and does not change the selected delivery pin',async()=>{
  jest.mocked(createAddress).mockRejectedValue(new Error('offline'));
- const test=setup(),view=await render(test.element);await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'House 12');
+ const test=setup(),view=await render(test.element);await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'House 12');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));
  await waitFor(()=>expect(view.getByText('Could not save this address. Please try again.')).toBeTruthy());
  expect(mockSetLocation).not.toHaveBeenCalled();expect(test.navigation.pop).not.toHaveBeenCalled();await view.unmount();test.client.clear();
 });
 it('retries a saved address after a pin-persistence failure without creating a duplicate',async()=>{
  mockSetLocation.mockRejectedValueOnce(new Error('storage')).mockResolvedValue(undefined);
- const test=setup(),view=await render(test.element);await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'House 12');
+ const test=setup(),view=await render(test.element);await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'House 12');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));
  await waitFor(()=>expect(view.getByText('Could not save this address. Please try again.')).toBeTruthy());
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));await waitFor(()=>expect(test.navigation.pop).toHaveBeenCalled());
  expect(createAddress).toHaveBeenCalledTimes(1);expect(updateAddress).toHaveBeenCalledWith('new',expect.anything());await view.unmount();test.client.clear();
 });
-it('does not save invalid phone numbers or addresses without house details',async()=>{
- const test=setup(),view=await render(test.element);await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
+it('does not save without a landmark or with an invalid phone number',async()=>{
+ const test=setup(),view=await render(test.element);await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));expect(createAddress).not.toHaveBeenCalled();
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'House 12');
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'House 12');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
  await fireEvent.changeText(view.getByLabelText('Phone number'),'123');
  await fireEvent.press(view.getByRole('button',{name:'Save address'}));expect(createAddress).not.toHaveBeenCalled();await view.unmount();test.client.clear();
 });
+it('writes a bare floor as "Floor 2" and reads it back into the floor field',()=>{
+ expect(floorText('2')).toBe('Floor 2');expect(floorText('2nd floor')).toBe('2nd floor');expect(floorText(' ')).toBe('');
+ const saved=addressDetailsInitial({line1:'Floor 2, Sea View, Temple Road, Udupi'} as ApiAddress,'Temple Road, Udupi');
+ expect(saved).toMatchObject({floor:'2',other:'Sea View'});
+});
 it('preserves saved house details, nicknames and recipient names when editing',()=>{
  const initial=addressDetailsInitial({line1:'4B, Shanti Nivas, Temple Road, Udupi',recipient_name:'Asha Test',recipient_phone:'+919000000001',label:'Home · Parents'} as ApiAddress,'Temple Road, Udupi');
- expect(initial).toEqual({apartment:'4B',building:'Shanti Nivas',firstName:'Asha',lastName:'Test',phone:'9000000001',label:'Home',nickname:'Parents'});
+ expect(initial).toEqual({floor:'',other:'4B, Shanti Nivas',name:'Asha Test',phone:'9000000001',label:'Home',nickname:'Parents'});
  expect(savedAddressLabel('Other','Parents')).toBe('Parents');expect(indianPhoneDigits('+91 90000 00001')).toBe('9000000001');
  expect(addressFlowReturnCount(['Home','SelectLocation','LocationSearch','AddressForm'])).toBe(3);
 });
@@ -94,13 +103,14 @@ it('uses a newly saved Send address for only its selected endpoint and leaves th
  const sendSelection=useSendRouteStore.getState().begin('drop',1,'SendDeliveryDetails');
  jest.mocked(createAddress).mockImplementation(async input=>({...input,id:'send-new',is_default:false} as ApiAddress));
  const test=setup(undefined,sendSelection),view=await render(test.element);
- await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'4B');
- await fireEvent.changeText(view.getByLabelText('Building / Cluster name'),'Shanti Nivas');
+ await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'4B');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
+ await fireEvent.changeText(view.getByLabelText('Other details (Optional)'),'Shanti Nivas');
  await fireEvent.press(view.getByRole('button',{name:'Use address'}));
  await waitFor(()=>expect(test.navigation.popTo).toHaveBeenCalledWith('SendDeliveryDetails'));
  expect(createAddress).toHaveBeenCalledWith(expect.objectContaining({make_default:false}));
- expect(useSendRouteStore.getState().drop).toMatchObject({addressId:'send-new',addressLabel:'4B, Shanti Nivas, Temple Road, Udupi'});
+ expect(useSendRouteStore.getState().drop).toMatchObject({addressId:'send-new',addressLabel:'Floor 4B, Shanti Nivas, Temple Road, Udupi'});
  expect(useSendRouteStore.getState().details.dropContact).toEqual({name:'Asha Test',phone:'9000000001'});
  expect(useSendRouteStore.getState().pickup).toBeUndefined();expect(mockSetLocation).not.toHaveBeenCalled();
  await view.unmount();test.client.clear();
@@ -108,8 +118,9 @@ it('uses a newly saved Send address for only its selected endpoint and leaves th
 it('lets a guest complete the same Send form as a local draft without saving an account address',async()=>{
  mockCustomerId=null;const sendSelection=useSendRouteStore.getState().begin('pickup',1);
  const test=setup(undefined,sendSelection),view=await render(test.element);
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'12');
- await fireEvent.changeText(view.getByLabelText('First name'),'Guest');
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'12');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
+ await fireEvent.changeText(view.getByLabelText('Receiver name'),'Guest');
  await fireEvent.changeText(view.getByLabelText('Phone number'),'9876543210');
  await fireEvent.press(view.getByRole('button',{name:'Use address'}));
  await waitFor(()=>expect(test.navigation.popTo).toHaveBeenCalledWith('Home'));
@@ -120,8 +131,9 @@ it('lets a guest complete the same Send form as a local draft without saving an 
 it('rejects an expired Send form without saving or replacing any route address',async()=>{
  const sendSelection=useSendRouteStore.getState().begin('pickup',1);
  const test=setup(undefined,sendSelection),view=await render(test.element);
- await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'12');
+ await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'12');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
  useSendRouteStore.getState().cancel(sendSelection);
  await fireEvent.press(view.getByRole('button',{name:'Use address'}));
  expect(view.getByText('This location selection has expired. Go back and choose the location again.')).toBeTruthy();
@@ -134,8 +146,9 @@ it('ignores a late Send save response after a different endpoint selection start
  let finishSave!:(address:ApiAddress)=>void;
  jest.mocked(createAddress).mockImplementation(()=>new Promise(resolve=>{finishSave=resolve;}));
  const test=setup(undefined,sendSelection),view=await render(test.element);
- await waitFor(()=>expect(view.getByDisplayValue('Asha')).toBeTruthy());
- await fireEvent.changeText(view.getByLabelText('Apt. & Floor No. / Villa No.'),'12');
+ await waitFor(()=>expect(view.getByDisplayValue('Asha Test')).toBeTruthy());
+ await fireEvent.changeText(view.getByLabelText('Floor number (Optional)'),'12');
+ await fireEvent.changeText(view.getByLabelText('Landmark'),'Opposite school');
  await fireEvent.press(view.getByRole('button',{name:'Use address'}));
  await waitFor(()=>expect(createAddress).toHaveBeenCalled());
  const next=useSendRouteStore.getState().begin('drop',1);

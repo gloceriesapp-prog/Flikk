@@ -2,12 +2,15 @@
 
 `AddressFormScreen` owns saving an address after a confirmed map pin. The
 `details/` components render a transparent keyboard-aware sheet, Home/Work/Other
-choices, apartment/building fields and receiver details with a fixed +91 prefix.
-Landmark, directions, nickname and last name are optional. At least one house or
-building field, a resolved map area, first name and valid Indian mobile are required.
+choices, floor/other/landmark fields and receiver details with a fixed +91 prefix.
+Floor number and Other details are optional. A landmark, a resolved map area, the
+receiver's name and a valid Indian mobile are required. Directions and nicknames are
+no longer asked; values already saved are kept (changing Home/Work/Other drops an
+old nickname). A bare floor is saved as "Floor 2". The cards are dark (`darkCard` in
+`theme/tokens.ts`).
 
 `addressDetailsModel` handles existing address hydration, phone normalization,
-labels and return navigation. Apartment/building and the exact resolved map
+labels and return navigation. Floor/other details and the exact resolved map
 address compose the existing `line1`; the original map address also remains in
 `map_address`. Directions preserve existing delivery instruction choices on edit.
 No synthetic place names or map images are inserted.
