@@ -13,7 +13,9 @@ it('is closed first, then shows nutrition with Store details behind its own row'
   expect(view.queryByText('23 kcal')).toBeNull();
   await fireEvent.press(view.getByRole('button', { name: 'View all product details' }));
   expect(view.getByText('23 kcal')).toBeTruthy();
-  expect(view.getByText('Per 100 g')).toBeTruthy();
+  // Plain saved data is drawn as a pack label too.
+  expect(view.getByText('Nutritional Information')).toBeTruthy();
+  expect(view.getByText('Amount per 100 g')).toBeTruthy();
   expect(view.queryByText(/Test shop/)).toBeNull();
   await fireEvent.press(view.getByRole('button', { name: 'Store details' }));
   expect(view.getByText('Store name: Test shop')).toBeTruthy();

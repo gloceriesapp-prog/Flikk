@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { packTemplate, tableCells, toPackTable, toSimpleList, toIngredients, toNutrition } from './nutrition';
+import { packTemplate, tableCells, toPackTable, packView, toIngredients, toNutrition } from './nutrition';
 
 test('nutrition is left alone when not sent and removed when cleared', () => {
   assert.equal(toNutrition({}), undefined);
@@ -59,12 +59,24 @@ test('switching a simple list to the pack table adds the label heading, keeping 
   assert.equal(table.columns, 3);
   assert.deepEqual(table.rows.map((row) => row.label), ['', 'Serving size', 'Amount per 100 g*', 'Energy (kcal)']);
   assert.equal(table.rows[3]!.value, '724');
-  // Nothing is added twice, and going back drops only the heading rows.
+  // Nothing is added twice.
   assert.equal(toPackTable(table).rows.length, table.rows.length);
-  assert.deepEqual(toSimpleList(table), list);
 });
 
 test('a joined row draws name and value in one box', () => {
   const cells = tableCells({ label: 'Serving size', value: '10 g', join: true }, 3);
   assert.deepEqual(cells.map((cell) => [cell.text, cell.span, cell.side ?? '']), [['Serving size', 2, '10 g'], ['', 1, '']]);
+});
+
+test('every product is drawn as a pack label, with nothing made up', () => {
+  const view = packView({ basis: 'Per 100 g', rows: [{ label: 'Energy', value: '23 kcal' }] });
+  assert.equal(view.basis, 'Nutritional Information');
+  assert.equal(view.columns, 2);
+  assert.deepEqual(view.rows.map((row) => [row.label, row.value]), [['Amount per 100 g', ''], ['Energy', '23 kcal']]);
+  // An unfilled template hides its empty serving size line and %RDA column.
+  const blank = packView({ ...packTemplate(), rows: packTemplate().rows.map((row) => (row.label.startsWith('Energy') ? { ...row, value: '724' } : row)) });
+  assert.ok(!blank.rows.some((row) => row.label === 'Serving size'));
+  assert.equal(blank.columns, 2);
+  const rda = packView({ ...packTemplate(), rows: [...packTemplate().rows, { label: 'Iron', value: '1', more: ['2%'] }] });
+  assert.equal(rda.columns, 3);
 });

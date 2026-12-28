@@ -1,6 +1,6 @@
 'use client';
 
-import { NUTRITION_BASES, NUTRITION_LIMITS, USUAL_NUTRIENTS, packTemplate, rowCells, toPackTable, toSimpleList, type Nutrition, type NutritionRow } from '@/lib/nutrition';
+import { NUTRITION_BASES, NUTRITION_LIMITS, packTemplate, rowCells, toPackTable, type Nutrition, type NutritionRow } from '@/lib/nutrition';
 import { NutritionPreview } from './NutritionPreview';
 
 const FIELD = 'h-9 rounded-lg border border-border bg-card px-3 text-sm text-ink';
@@ -12,12 +12,10 @@ const COLUMN_NAMES = ['Nutrient', 'Value', 'Column 3', 'Column 4'];
 
 // The table on the customer's product page. Everything in it can be changed.
 export function NutritionEditor({ value, onChange }: { value: Nutrition | null; onChange: (next: Nutrition | null) => void }) {
-  const table = value?.style === 'table';
-  const columns = table ? value?.columns ?? 2 : 2;
+  const columns = value?.columns ?? 2;
   const basis = value?.basis ?? NUTRITION_BASES[0]!;
   const rows = value?.rows ?? [];
-  const custom = !NUTRITION_BASES.includes(basis);
-  const patch = (change: Partial<Nutrition>) => onChange({ ...value, basis, rows, ...change });
+  const patch = (change: Partial<Nutrition>) => onChange({ ...value, basis, rows, style: 'table', columns, ...change });
   const setRows = (next: NutritionRow[]) => (next.length ? patch({ rows: next }) : onChange(null));
   const edit = (index: number, change: (row: NutritionRow) => NutritionRow) => setRows(rows.map((row, i) => (i === index ? change(row) : row)));
   const setCell = (row: NutritionRow, column: number, text: string): NutritionRow => {
@@ -37,7 +35,6 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
     [next[index], next[index + by]] = [next[index + by]!, next[index]!];
     setRows(next);
   };
-  const missing = USUAL_NUTRIENTS.filter((name) => !rows.some((row) => row.label.trim().toLowerCase() === name.toLowerCase()));
   const full = rows.length >= NUTRITION_LIMITS.rows;
 
   return (
@@ -47,14 +44,7 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
 
       {rows.length > 0 && <>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <label className="text-xs font-medium text-muted" htmlFor="nutrition-style">Style</label>
-          <select id="nutrition-style" className={FIELD} value={table ? 'table' : 'list'}
-            onChange={(e) => onChange((e.target.value === 'table' ? toPackTable : toSimpleList)({ ...value, basis, rows }))}>
-            <option value="list">Simple list</option>
-            <option value="table">Pack table</option>
-          </select>
-          {table ? <>
-            <label className="text-xs font-medium text-muted" htmlFor="nutrition-columns">Columns</label>
+          <label className="text-xs font-medium text-muted" htmlFor="nutrition-columns">Columns</label>
             <select id="nutrition-columns" className={FIELD} value={columns} onChange={(e) => patch({ columns: Number(e.target.value) })}>
               {[2, 3, 4].map((count) => <option key={count} value={count}>{count}</option>)}
             </select>
@@ -65,21 +55,11 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
             </select>
             <input aria-label="Nutrition heading" className={`${FIELD} min-w-0 flex-1`} maxLength={NUTRITION_LIMITS.basis} placeholder="Heading, e.g. Nutritional Information"
               value={basis} onChange={(e) => patch({ basis: e.target.value })} />
-          </> : <>
-            <label className="text-xs font-medium text-muted" htmlFor="nutrition-basis">Values are</label>
-            <select id="nutrition-basis" className={FIELD} value={custom ? 'custom' : basis}
-              onChange={(e) => patch({ basis: e.target.value === 'custom' ? '' : e.target.value })}>
-              {NUTRITION_BASES.map((option) => <option key={option} value={option}>{option}</option>)}
-              <option value="custom">Other (type it)</option>
-            </select>
-            {custom && <input aria-label="Nutrition heading" className={FIELD} maxLength={NUTRITION_LIMITS.basis} placeholder="Per 30 g"
-              value={basis} onChange={(e) => patch({ basis: e.target.value })} />}
-          </>}
         </div>
-        {table && <p className="mt-2 text-xs text-muted">B makes a cell bold. ⇔ puts the name and value in one box, as on the serving size line. Delete rows that are not on the pack. Empty lines are not saved.</p>}
+        <p className="mt-2 text-xs text-muted">Every product shows as a pack label. B makes a cell bold. ⇔ puts the name and value in one box, as on the serving size line. Delete rows that are not on the pack. Empty lines are not saved.</p>
         <ul className="mt-3 flex flex-col gap-2">
           {rows.map((row, index) => {
-            const isLine = table && !!row.full;
+            const isLine = !!row.full;
             return (
               <li key={index} className={`flex min-w-0 items-center gap-1 rounded-lg bg-bg p-1.5 ${columns > 3 ? 'flex-wrap' : ''}`}>
                 {rowCells({ ...row, full: isLine }, columns).map((text, column) => (
@@ -93,7 +73,7 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
                       className={`${SMALL} font-bold ${row.bold?.[column] ? 'bg-ink text-white' : 'text-ink'}`} onClick={() => edit(index, (current) => toggleBold(current, column))}>B</button>
                   </span>
                 ))}
-                {table && !isLine && <button type="button" aria-label={`Join name and value on row ${index + 1}`} title="Name and value in one box" aria-pressed={!!row.join}
+                {!isLine && <button type="button" aria-label={`Join name and value on row ${index + 1}`} title="Name and value in one box" aria-pressed={!!row.join}
                   className={`${SMALL} ${row.join ? 'bg-ink text-white' : 'text-ink'}`} onClick={() => edit(index, (current) => ({ ...current, join: !current.join }))}>⇔</button>}
                 <button type="button" aria-label={`Move row ${index + 1} up`} className={`${SMALL} text-ink`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
                 <button type="button" aria-label={`Move row ${index + 1} down`} className={`${SMALL} text-ink`} disabled={index === rows.length - 1} onClick={() => move(index, 1)}>↓</button>
@@ -102,16 +82,14 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
             );
           })}
         </ul>
-        {table && <input aria-label="Footnote" className={`${FIELD} mt-2 w-full`} maxLength={NUTRITION_LIMITS.note}
-          placeholder="Footnote under the table, e.g. what * and # mean" value={value?.note ?? ''} onChange={(e) => patch({ note: e.target.value })} />}
+        <input aria-label="Footnote" className={`${FIELD} mt-2 w-full`} maxLength={NUTRITION_LIMITS.note}
+          placeholder="Footnote under the table, e.g. what * and # mean" value={value?.note ?? ''} onChange={(e) => patch({ note: e.target.value })} />
       </>}
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={BUTTON} disabled={full} onClick={() => setRows([...rows, { label: '', value: '' }])}>Add row</button>
-        {table && <button type="button" className={BUTTON} disabled={full} onClick={() => setRows([...rows, { label: '', value: '', full: true }])}>Add full-width line</button>}
-        {!table && missing.length > 0 && <button type="button" className={BUTTON} disabled={rows.length + missing.length > NUTRITION_LIMITS.rows}
-          onClick={() => setRows([...rows, ...missing.map((label) => ({ label, value: '' }))])}>Add usual names</button>}
-        {table && toPackTable({ ...value!, rows }).rows.length > rows.length && <button type="button" className={BUTTON} disabled={full}
+        {rows.length > 0 && <button type="button" className={BUTTON} disabled={full} onClick={() => setRows([...rows, { label: '', value: '', full: true }])}>Add full-width line</button>}
+        {rows.length > 0 && toPackTable({ ...value!, rows }).rows.length > rows.length && <button type="button" className={BUTTON} disabled={full}
           onClick={() => onChange(toPackTable({ ...value!, rows }))}>Add pack heading rows</button>}
         {rows.length === 0 && <button type="button" className={BUTTON} onClick={() => onChange(packTemplate())}>Start from pack layout</button>}
         {rows.length > 0 && <button type="button" className={BUTTON} onClick={() => onChange(null)}>Clear nutrition info</button>}
