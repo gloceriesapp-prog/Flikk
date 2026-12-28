@@ -78,7 +78,7 @@ export const COPY_KEYS = {
   'checkout.placeOrder.cta': { default: 'Select payment method', hint: 'Cart button before a payment method is chosen (opens Choose how to pay)' },
   'orders.empty.title': { default: 'No orders yet.', hint: 'Orders screen heading when there are no orders' },
   'support.hours.text': { default: '', hint: 'Support availability line on the Help screen, e.g. "We reply 7 AM – 10 PM". Blank = hidden' },
-  'serviceability.unavailable.locationHeading': { default: 'Delivering to', hint: 'Out of range screen: heading above the address' },
+  'serviceability.unavailable.locationHeading': { default: 'Your location', hint: 'Out of range screen: heading above the address' },
   'serviceability.unavailable.offerTitle': { default: 'We deliver where you are now', hint: 'Out of range screen: card shown when the live location is covered' },
   'serviceability.unavailable.offerAction': { default: 'Switch', hint: 'Out of range screen: button on that card' },
   'serviceability.unavailable.sent': { default: 'Request sent. Thank you!', hint: 'Out of range screen: bottom button after it is tapped' },
