@@ -1,67 +1,71 @@
-import { LocalizedText as Text } from "../../../features/language/LocalizedText";
-import { translateUI, useLanguageRender } from "../../../features/language/translate";
-import { useCopy } from '../../../api/appConfig';
 // Full-screen replacement for Home when no shop delivers to the picked
 // location (useNearestStore's isServiceable, a server-side distance check).
-// Only four things: where you are, why there is nothing to order, the
-// categories as a preview, and one button to ask for Gloceries here.
+// Where you are, "coming soon", where we do deliver, our social pages, and one
+// button to ask for the app here. Every text is editable in admin (App copy).
 
 import { useState } from 'react';
-import { CheckmarkCircle02Icon, ChevronDownIcon, ThumbsUpIcon, Location01Icon } from '@hugeicons/core-free-icons';
-import { Alert, ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { CheckmarkCircle02Icon, ChevronRightIcon } from '@hugeicons/core-free-icons';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { AppIcon } from '../../../components/AppIcon';
-import { CategorySections } from '../../../components/CategorySections/CategorySections';
+import { SocialLinksRow } from '../../../components/BrandFooter';
+import { ScreenStatusBar as StatusBar } from '../../../components/ScreenStatusBar';
+import { LocalizedText as Text } from '../../../features/language/LocalizedText';
+import { translateUI, useLanguageRender } from '../../../features/language/translate';
+import { useCopy } from '../../../api/appConfig';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { subscribeAreaWaitlist } from '../../../api/areaUpvotes';
 import { useAreaUpvote } from '../../../hooks/useAreaUpvote';
 import { useLocationStore } from '../../../store/useLocationStore';
-import { colors } from '../../../theme/tokens';
+import { actionColors } from '../../../theme/tokens';
+import { APP_FONT } from '../../../theme/fonts';
 import type { AppStackParamList } from '../../../navigation/types';
-import { AreaArtwork, RANGE_COLORS, ZigzagEdge } from './AreaArtwork';
+import { DeliveryModeSwitcher } from '../components/DeliveryModeSwitcher';
 import { readablePlace } from './liveCoverage';
 import { useLiveCoverage } from './useLiveCoverage';
-import { DeliveryModeSwitcher } from '../components/DeliveryModeSwitcher';
-import { HomeSearchBar } from '../components/HomeSearchBar';
-import { HomeSearchActions } from '../top-header/HomeSearchActions';
-import { ScreenStatusBar as StatusBar } from '../../../components/ScreenStatusBar';
 
+const ARTWORK = require('../../../../assets/illustrations/coming-soon.webp');
+const ARTWORK_RATIO = 1200 / 416;
 // Built-in titles an older server can still send; a title typed in admin wins.
-const OLD_TITLES = ['We’re on our way to you.', 'Your Area Could Be Next!'];
-const TITLE = 'Not in your lane just yet';
+const OLD_TITLES = ['We’re on our way to you.', 'Your Area Could Be Next!', 'Not in your lane just yet'];
+const TITLE = 'Coming soon\nto your city';
+
+/** Admin types the places separated by commas or bullets. */
+export function liveAreaLine(raw: string): string {
+  return raw.split(/[,•]/).map((area) => area.trim()).filter(Boolean).join(' • ');
+}
 
 export function UnavailableZoneScreen() {
   useLanguageRender();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { wash, rust, ink, soft } = RANGE_COLORS;
   const configuredTitle = useCopy('serviceability.unavailable.title');
   const title = !configuredTitle || OLD_TITLES.includes(configuredTitle) ? TITLE : configuredTitle;
-  const badge = useCopy('serviceability.unavailable.badge');
   const message = useCopy('serviceability.unavailable.message');
+  const liveHeading = useCopy('serviceability.unavailable.liveHeading');
+  const liveAreas = liveAreaLine(useCopy('serviceability.unavailable.liveAreas'));
+  const followHeading = useCopy('serviceability.unavailable.followHeading');
   const buttonLabel = useCopy('serviceability.unavailable.button');
+  const changeLabel = useCopy('serviceability.unavailable.changeLocation');
   const heading = useCopy('serviceability.unavailable.locationHeading');
-  const movePin = useCopy('serviceability.unavailable.movePin');
-  const liveButton = useCopy('serviceability.unavailable.liveButton');
-  const locatingLabel = useCopy('serviceability.unavailable.locating');
   const offerTitle = useCopy('serviceability.unavailable.offerTitle');
   const offerAction = useCopy('serviceability.unavailable.offerAction');
   const sentLabel = useCopy('serviceability.unavailable.sent');
   const notifyNote = useCopy('serviceability.unavailable.notifyNote');
-  const alertTitle = useCopy('serviceability.unavailable.alertTitle');
-  const alertMessage = useCopy('serviceability.unavailable.alertMessage');
   const isFocused = useIsFocused();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const location = useLocationStore((s) => s.location);
   const placeName = readablePlace(location?.addressLabel?.trim() || location?.city?.trim() || 'Set your location');
-  const { locating, offer, acceptOffer, useLiveLocation: findMe } = useLiveCoverage();
+  const { offer, acceptOffer } = useLiveCoverage();
   const { voted, submitting, upvote } = useAreaUpvote();
   const customerId = useAuthStore(state => state.customerId);
   const spot = JSON.stringify([customerId, location?.latitude, location?.longitude]);
   const [notifiedSpot, setNotifiedSpot] = useState<string | null>(null);
   const changeLocation = () => navigation.navigate('SelectLocation');
+  // Smaller phones get a smaller title, so it keeps to two lines.
+  const titleSize = Math.min(38, Math.round(width * 0.094));
 
   // One tap records the demand and, for a signed-in customer, also asks to be
   // told when this spot is covered. Only a confirmed request is promised.
@@ -75,97 +79,97 @@ export function UnavailableZoneScreen() {
       // The vote is saved; the notify request is an extra.
     }
   };
-  const explainOrdering = () => Alert.alert(
-    alertTitle,
-    alertMessage,
-    [{ text: 'Change location', onPress: changeLocation }, { text: 'OK', style: 'cancel' }],
-  );
 
   return (
-    <View className="flex-1 bg-white">
+    <View style={styles.screen}>
       {isFocused && <StatusBar style="dark" />}
-      {/* Same header pieces and sizes as Home; the search row stays pinned. */}
-      <View style={{ height: insets.top, backgroundColor: wash }} />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }} bounces={false} stickyHeaderIndices={[1]}>
-        <View style={{ backgroundColor: wash, paddingHorizontal: 16, paddingTop: 10, minHeight: 64 }}>
-          <View className="flex-row items-center justify-between">
-            <Pressable onPress={changeLocation} className="min-w-0 flex-1 pr-3"
-              accessibilityRole="button" accessibilityLabel={translateUI("ui.ecc787eab22423c6", {value1: placeName}, "Selected area: {value1}. Change location")}>
-              <Text className="text-[22px] font-extrabold leading-[28px]" style={{ color: ink }}>{heading}</Text>
-              <View className="flex-row items-center gap-0.5">
-                <Text numberOfLines={1} className="shrink text-lg font-semibold" style={{ color: soft }}>{placeName}</Text>
-                <AppIcon icon={ChevronDownIcon} size={16} color={soft} strokeWidth={2.2} />
-              </View>
-            </Pressable>
-            <DeliveryModeSwitcher light showWishlist={false} />
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <Pressable onPress={changeLocation} style={styles.place}
+          accessibilityRole="button" accessibilityLabel={translateUI("ui.ecc787eab22423c6", {value1: placeName}, "Selected area: {value1}. Change location")}>
+          <View style={styles.placeHeading}>
+            <Text maxFontSizeMultiplier={1.3} style={styles.heading}>{heading}</Text>
+            <AppIcon icon={ChevronRightIcon} size={16} color={INK} strokeWidth={2.2} />
           </View>
-        </View>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.address}>{placeName}</Text>
+        </Pressable>
+        <DeliveryModeSwitcher light showWishlist={false} />
+      </View>
 
-        <View className="flex-row items-end gap-2 px-4 pt-1" style={{ backgroundColor: wash }}>
-          <View className="flex-1">
-            <HomeSearchBar onPress={explainOrdering} borderClassName="border border-[#EBCFB8]" surfaceClassName="bg-white" />
-          </View>
-          <HomeSearchActions />
-        </View>
-
-        <View>
-          <View className="px-5 pt-7" style={{ backgroundColor: wash }}>
-            {/* The notice hangs from the search bar on two threads. */}
-            {[52, 196].map(left => (
-              <View key={left} style={{ position: 'absolute', top: 0, left, width: 1.5, height: 30, backgroundColor: rust }} />
-            ))}
-            <View className="self-start rounded-lg px-3 py-1.5" style={{ backgroundColor: rust }}>
-              <Text className="text-[12px] font-extrabold tracking-[0.6px] text-white">{badge}</Text>
-            </View>
-            <View className="flex-row items-end gap-2 pt-3">
-              <View className="min-w-0 flex-1 gap-2 pb-4">
-                <Text accessibilityRole="header" className="text-[22px] font-extrabold leading-[28px] tracking-[-0.4px]" style={{ color: ink }}>{title}</Text>
-                <Pressable accessibilityRole="button" onPress={changeLocation} className="min-h-11 justify-center">
-                  <Text className="text-[13px] font-semibold leading-5" style={{ color: soft }}>{`${message}\n${movePin} ›`}</Text>
-                </Pressable>
-              </View>
-              <AreaArtwork />
-            </View>
-          </View>
-          <ZigzagEdge width={width} />
-        </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} style={[styles.title, { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) }]}>{title}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={styles.message}>{message}</Text>
 
         {offer ? (
-          <Pressable accessibilityRole="button" onPress={acceptOffer} className="mx-4 mt-3 min-h-14 flex-row items-center gap-3 rounded-2xl bg-ink px-4 py-3">
-            <AppIcon icon={Location01Icon} size={20} color="#A8D93A" strokeWidth={2} />
-            <View className="min-w-0 flex-1">
-              <Text className="text-[14px] font-bold text-white">{offerTitle}</Text>
-              <Text numberOfLines={1} className="text-[12px] text-white/70">{readablePlace(offer.addressLabel)}</Text>
+          <Pressable accessibilityRole="button" onPress={acceptOffer} style={styles.offer}>
+            <View style={styles.offerText}>
+              <Text style={styles.offerTitle}>{offerTitle}</Text>
+              <Text numberOfLines={1} style={styles.offerAddress}>{readablePlace(offer.addressLabel)}</Text>
             </View>
-            <Text className="text-[14px] font-bold text-white">{offerAction}</Text>
+            <Text style={styles.offerTitle}>{offerAction}</Text>
           </Pressable>
-        ) : (
-          <Pressable accessibilityRole="button" accessibilityState={{ busy: locating }} disabled={locating} onPress={findMe}
-            className="mx-4 mt-3 min-h-12 flex-row items-center justify-center gap-2 rounded-2xl border border-black/10">
-            {locating ? <ActivityIndicator size="small" color={colors.ink} /> : <AppIcon icon={Location01Icon} size={18} color={colors.ink} strokeWidth={2} />}
-            <Text className="text-[14px] font-semibold text-ink">{locating ? locatingLabel : liveButton}</Text>
-          </Pressable>
-        )}
+        ) : null}
 
-        <CategorySections onPressCategory={explainOrdering} />
+        <Image source={ARTWORK} style={styles.artwork} resizeMode="contain" accessible={false} />
+
+        {liveAreas ? (
+          <View style={styles.live}>
+            <Text maxFontSizeMultiplier={1.3} style={styles.sectionHeading}>{liveHeading}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={styles.areas}>{liveAreas}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.follow}>
+          <Text maxFontSizeMultiplier={1.3} style={styles.sectionHeading}>{followHeading}</Text>
+          <SocialLinksRow plain />
+        </View>
       </ScrollView>
 
-      <View className="absolute left-0 right-0 border-t border-black/5 bg-white px-5 pt-3" style={{ bottom: 0, paddingBottom: insets.bottom + 12 }}>
-        <Pressable
-          onPress={requestArea}
-          disabled={voted || submitting}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: voted || submitting }}
-          className={`min-h-14 flex-row items-center justify-center gap-2.5 rounded-full px-6 ${voted ? 'bg-ink/60' : 'bg-ink'}`}
-        >
-          {submitting ? <ActivityIndicator size="small" color="#FFFFFF" />
-            : <AppIcon icon={voted ? CheckmarkCircle02Icon : ThumbsUpIcon} size={19} color="#FFFFFF" />}
-          <Text className="shrink text-center text-[15px] font-semibold text-white">
-            {voted ? sentLabel : buttonLabel}
-          </Text>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 6 }]}>
+        <Pressable onPress={requestArea} disabled={voted || submitting} accessibilityRole="button"
+          accessibilityState={{ disabled: voted || submitting }} className="active:opacity-80">
+          {/* The fill is a plain View: NativeWind drops a style function on Pressable. */}
+          <View style={[styles.button, voted && styles.buttonDone]}>
+            {submitting ? <ActivityIndicator size="small" color="#FFFFFF" />
+              : voted ? <AppIcon icon={CheckmarkCircle02Icon} size={19} color="#FFFFFF" /> : null}
+            <Text maxFontSizeMultiplier={1.25} style={styles.buttonText}>{voted ? sentLabel : buttonLabel}</Text>
+          </View>
         </Pressable>
-        {notifiedSpot === spot ? <Text className="pt-2 text-center text-[12px] text-ink/60">{notifyNote}</Text> : null}
+        {notifiedSpot === spot ? <Text style={styles.note}>{notifyNote}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={changeLocation} style={styles.change}>
+          <Text maxFontSizeMultiplier={1.25} style={styles.changeText}>{changeLabel}</Text>
+        </Pressable>
       </View>
     </View>
   );
 }
+
+const INK = '#333333', SOFT = '#5E5E5E';
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#FFFFFF' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20, paddingBottom: 8 },
+  place: { flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
+  placeHeading: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  heading: { fontFamily: APP_FONT.bold, fontSize: 16, lineHeight: 22, color: INK },
+  address: { fontFamily: APP_FONT.regular, fontSize: 12.5, lineHeight: 17, color: '#6B6B6B' },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1, alignItems: 'center', paddingTop: 20, paddingBottom: 24 },
+  title: { fontFamily: APP_FONT.extrabold, color: INK, textAlign: 'center', paddingHorizontal: 20, letterSpacing: -0.5 },
+  message: { fontFamily: APP_FONT.regular, fontSize: 18, lineHeight: 25, color: SOFT, textAlign: 'center', marginTop: 14, paddingHorizontal: 20, maxWidth: 340 },
+  offer: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 20, marginHorizontal: 20, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#101C10' },
+  offerText: { flex: 1, minWidth: 0 },
+  offerTitle: { fontFamily: APP_FONT.bold, fontSize: 14, color: '#FFFFFF' },
+  offerAddress: { fontFamily: APP_FONT.regular, fontSize: 12, color: '#C9CFC9' },
+  artwork: { width: '92%', maxWidth: 420, height: undefined, aspectRatio: ARTWORK_RATIO, marginTop: 40 },
+  live: { alignItems: 'center', marginTop: 24, paddingHorizontal: 20, gap: 6 },
+  sectionHeading: { fontFamily: APP_FONT.medium, fontSize: 16, lineHeight: 22, color: SOFT, textAlign: 'center' },
+  areas: { fontFamily: APP_FONT.bold, fontSize: 14, lineHeight: 21, color: INK, textAlign: 'center' },
+  follow: { alignItems: 'center', marginTop: 40 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, backgroundColor: '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E5E7EB', elevation: 12, shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -4 } },
+  button: { minHeight: 48, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 20, backgroundColor: actionColors.fill },
+  buttonDone: { backgroundColor: actionColors.muted },
+  buttonText: { flexShrink: 1, textAlign: 'center', fontFamily: APP_FONT.bold, fontSize: 15, color: '#FFFFFF' },
+  note: { fontFamily: APP_FONT.regular, fontSize: 12, color: SOFT, textAlign: 'center', paddingTop: 8 },
+  change: { minHeight: 44, marginTop: 4, alignItems: 'center', justifyContent: 'center' },
+  changeText: { fontFamily: APP_FONT.bold, fontSize: 14, color: actionColors.fill },
+});

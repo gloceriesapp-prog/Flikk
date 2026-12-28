@@ -40,7 +40,10 @@ const SOCIAL_LINKS = [
   { name: 'whatsapp', get label() { return translateUI("ui.51d3467505cacfbc", undefined, "Contact Anyday on WhatsApp"); }, copyKey: 'app.social.whatsappUrl' },
 ] as const;
 
-export function SocialLinksRow() {
+const BRAND_COLORS = { instagram: '#C13584', linkedin: '#0A66C2', whatsapp: '#25D366' } as const;
+
+/** `plain`: larger brand-coloured icons with no circle behind them. */
+export function SocialLinksRow({ plain = false }: { plain?: boolean }) {
   useLanguageRender();
   // Admin App copy; anything but an https link (a "-" for example) hides it.
   const urls = {
@@ -50,11 +53,11 @@ export function SocialLinksRow() {
   };
   const links = SOCIAL_LINKS.map(link => ({ ...link, label: link.label, url: urls[link.copyKey].trim() })).filter(link => /^https:\/\/\S+$/.test(link.url));
   return (
-    <View className="mt-4 flex-row items-center gap-3">
+    <View className={`mt-4 flex-row items-center ${plain ? 'gap-6' : 'gap-3'}`}>
       {links.map(link => <Pressable key={link.name} accessibilityRole="link" accessibilityLabel={link.label}
-        className="h-11 w-11 items-center justify-center rounded-full bg-ink/5"
+        className={`h-11 w-11 items-center justify-center rounded-full ${plain ? '' : 'bg-ink/5'}`}
         onPress={() => { void Linking.openURL(link.url).catch(() => Alert.alert('Could not open link', 'Please check your connection and try again.')); }}>
-        <SocialIcon name={link.name} />
+        <SocialIcon name={link.name} size={plain ? 34 : 24} color={plain ? BRAND_COLORS[link.name] : undefined} />
       </Pressable>)}
     </View>
   );

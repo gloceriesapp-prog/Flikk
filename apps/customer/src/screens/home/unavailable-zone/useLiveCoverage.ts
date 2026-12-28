@@ -2,9 +2,9 @@ import * as Location from 'expo-location';
 import { useIsFocused } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking } from 'react-native';
+import { AppState } from 'react-native';
 import { getDeviceLocationFix } from '../../../location/deviceLocation';
-import { requestLocationPermission, reverseGeocode } from '../../../location/geocoding';
+import { reverseGeocode } from '../../../location/geocoding';
 import { useLocationStore, type DeliveryLocation } from '../../../store/useLocationStore';
 import { nearbyStoresQuery } from '../nearby-stores/nearbyStoresQuery';
 import { liveMove } from './liveCoverage';
@@ -15,25 +15,19 @@ import { liveMove } from './liveCoverage';
 export function useLiveCoverage() {
   const client = useQueryClient();
   const focused = useIsFocused();
-  const [locating, setLocating] = useState(false);
   const [offer, setOffer] = useState<DeliveryLocation | null>(null);
   const busy = useRef(false);
   const mounted = useRef(true);
 
-  const check = useCallback(async (asked: boolean) => {
+  const check = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
-    if (asked) setLocating(true);
     const pin = useLocationStore.getState().location;
     // Drop a slow GPS answer if another address was chosen meanwhile.
     const current = () => mounted.current && useLocationStore.getState().location === pin;
     try {
-      const allowed = asked ? await requestLocationPermission() : await hasPrecisePermission();
-      if (!allowed) {
-        if (asked) Alert.alert('Location is off', 'Allow location access so we can check where you are.',
-          [{ text: 'Not now', style: 'cancel' }, { text: 'Open Settings', onPress: () => { void Linking.openSettings().catch(() => undefined); } }]);
-        return;
-      }
+      // Never prompts: it only looks when precise location is already allowed.
+      if (!(await hasPrecisePermission())) return;
       const fix = await getDeviceLocationFix({ fresh: true });
       const address = await reverseGeocode(fix);
       if (address.resolved === false || !address.addressLabel.trim()) throw new Error('unresolved');
@@ -41,15 +35,13 @@ export function useLiveCoverage() {
         addressLabel: address.addressLabel, city: address.city, source: 'device' };
       const served = (await client.fetchQuery(nearbyStoresQuery(live))).length > 0;
       if (!current()) return;
-      const move = liveMove(pin, live, served, asked);
+      const move = liveMove(pin, live, served, false);
       setOffer(move === 'offer' ? live : null);
       if (move === 'switch') await useLocationStore.getState().setLocation(live);
-      if (asked && !served && mounted.current) Alert.alert('Not there yet either', 'No shop delivers to where you are right now.');
     } catch {
-      if (asked && mounted.current) Alert.alert('Could not find you', 'Turn on GPS and try again, or choose your pin on the map.');
+      // A missing GPS fix just means there is nothing to offer.
     } finally {
       busy.current = false;
-      if (mounted.current) setLocating(false);
     }
   }, [client]);
 
@@ -64,7 +56,7 @@ export function useLiveCoverage() {
       const pin = useLocationStore.getState().location;
       if (pin) void client.invalidateQueries({ queryKey: nearbyStoresQuery(pin).queryKey });
       setOffer(null);
-      void check(false);
+      void check();
     };
     look();
     const listener = AppState.addEventListener('change', state => { if (state === 'active') look(); });
@@ -72,7 +64,7 @@ export function useLiveCoverage() {
   }, [focused, check, client]);
 
   const acceptOffer = () => { if (offer) void useLocationStore.getState().setLocation(offer); };
-  return { locating, offer, acceptOffer, useLiveLocation: () => void check(true) };
+  return { offer, acceptOffer };
 }
 
 async function hasPrecisePermission() {

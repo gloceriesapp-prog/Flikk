@@ -19,8 +19,8 @@ const paths = {
   ]
 } as const;
 
-export function SocialIcon({ name }: { name: keyof typeof paths }) {
-  return <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" accessible={false}>
-    {paths[name].map((d, index) => <Path key={index} d={d} fill="#000000" fillRule={name === 'whatsapp' ? undefined : 'evenodd'} clipRule={name === 'whatsapp' ? undefined : 'evenodd'} />)}
+export function SocialIcon({ name, size = 24, color = '#000000' }: { name: keyof typeof paths; size?: number; color?: string }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessible={false}>
+    {paths[name].map((d, index) => <Path key={index} d={d} fill={color} fillRule={name === 'whatsapp' ? undefined : 'evenodd'} clipRule={name === 'whatsapp' ? undefined : 'evenodd'} />)}
   </Svg>;
 }
