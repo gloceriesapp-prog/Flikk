@@ -1,4 +1,6 @@
 {
+  "address.details.floor": "Floor number (Optional)",
+  "address.details.other": "Other details (Optional)",
   "cart.recommendations.heading": "More picks for your basket",
   "cart.header.arrivalEstimate": "Est. arrival: {value1} mins",
   "cart.basket.heading": "Your basket",

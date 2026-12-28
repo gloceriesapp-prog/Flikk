@@ -1,4 +1,6 @@
 {
+  "address.details.floor": "मंज़िल संख्या (वैकल्पिक)",
+  "address.details.other": "अन्य विवरण (वैकल्पिक)",
   "product.details.ingredients": "सामग्री",
   "copy.cart.empty.subtitle": "यहाँ देखने के लिए किसी दुकान से उत्पाद जोड़ें।",
   "copy.cart.empty.title": "आपका कार्ट खाली है",

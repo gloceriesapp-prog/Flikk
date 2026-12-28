@@ -1,4 +1,10 @@
 {
+  "address.details.floor": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
+  "address.details.other": [
+    "apps/customer/src/screens/address/AddressFormScreen.tsx"
+  ],
   "cart.delivery.meatReason": [
     "apps/customer/src/screens/cart/CartScreen.tsx"
   ],

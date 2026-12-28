@@ -38,6 +38,18 @@ export const brandColors = {
   muted: actionColors.muted,
 } as const;
 
+// Dark cards on a light sheet (address details).
+export const darkCard = {
+  sheet: '#F1F2F5',
+  card: '#14161C',
+  field: '#22252E',
+  border: '#343845',
+  focus: '#FFFFFF',
+  text: '#FFFFFF',
+  label: '#A9AEBD',
+  required: '#FF6B84',
+} as const;
+
 export const spacing = (multiplier: number) => multiplier * 4;
 
 export const radius = {
