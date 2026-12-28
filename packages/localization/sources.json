@@ -560,9 +560,6 @@
   "ui.232f2a7e73c477c6": [
     "apps/customer/src/features/customer-care/SupportScreen.tsx"
   ],
-  "ui.45e24edb51c490fa": [
-    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
-  ],
   "ui.23e39291d6135814": [
     "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx",
     "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx",
@@ -1356,9 +1353,6 @@
   ],
   "ui.640173c2be8ce6c5": [
     "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
-  ],
-  "ui.6c2a001be4878a9d": [
-    "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
   ],
   "ui.6414be60e37fba8f": [
     "apps/customer/src/screens/home/festival/collections/useFestivalCollection.ts"
