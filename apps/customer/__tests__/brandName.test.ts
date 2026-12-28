@@ -28,4 +28,11 @@ describe('app name', () => {
       expect(OLD_NAME.test(messages)).toBe(false);
     }
   });
+
+  it('keeps the old name out of the store listing text', () => {
+    const listing = path.join(root, 'store-metadata');
+    for (const file of fs.readdirSync(listing, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.txt'))) {
+      expect([file, OLD_NAME.test(fs.readFileSync(path.join(listing, file), 'utf8'))]).toEqual([file, false]);
+    }
+  });
 });
