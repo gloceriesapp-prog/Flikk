@@ -1,6 +1,6 @@
 // The product page's nutrition table. Values are typed from the pack label as text.
-// Two styles: the simple name/value list, and a pack-label table with up to four
-// columns, bold cells and full-width lines. Every row keeps `label` and `value`,
+// Every product is drawn as a pack label (`packView`): up to four columns, bold
+// cells and full-width lines. Older saved data is a plain name and value list. Every row keeps `label` and `value`,
 // so apps installed before the pack table still show the first two columns.
 export interface NutritionRow { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean; join?: boolean }
 export interface Nutrition { basis: string; rows: NutritionRow[]; style?: 'table'; columns?: number; note?: string; tone?: 'white' }
@@ -34,10 +34,23 @@ export function toPackTable(value: Nutrition): Nutrition {
   };
 }
 
-/** Back to the name and value list: the label's heading rows go with the table. */
-export function toSimpleList(value: Nutrition): Nutrition {
-  const rows = value.rows.filter((row) => !row.full && !/^amount per|serving size/i.test(row.label));
-  return { basis: value.basis === PACK_TITLE ? NUTRITION_BASES[0]! : value.basis, rows: rows.map(({ label, value: cell, bold }) => ({ label, value: cell, ...(bold ? { bold } : {}) })) };
+/**
+ * The one layout every product's nutrition is drawn in: the printed pack label.
+ * Adds the title and the "Amount per …" line when the saved data has none, and
+ * leaves out an empty serving size line and empty columns. No numbers are added.
+ */
+export function packView(value: Nutrition): Nutrition {
+  const filled = (row: Nutrition['rows'][number]) => [row.value, ...(row.more ?? [])].some((cell) => !!cell?.trim());
+  const rows = value.rows.filter((row) => (row.label.trim() || filled(row)) && !(/^serving size/i.test(row.label) && !filled(row)));
+  const per = /^per /i.test(value.basis) ? value.basis : '';
+  if (per && !rows.some((row) => /^amount per/i.test(row.label))) {
+    const first = rows.findIndex((row) => !row.full && !/^serving size/i.test(row.label));
+    rows.splice(first < 0 ? rows.length : first, 0, { label: per.replace(/^per/i, 'Amount per'), value: '', bold: [true, true, true], join: true });
+  }
+  // A third column is shown only when some nutrient has something in it.
+  const used = rows.filter((row) => !row.full && !/^amount per/i.test(row.label))
+    .reduce((most, row) => Math.max(most, ...(row.more ?? []).map((cell, i) => (cell?.trim() ? i + 3 : 2))), 2);
+  return { ...value, style: 'table', basis: !value.basis || per ? PACK_TITLE : value.basis, columns: Math.min(used, value.columns ?? 2), rows };
 }
 
 /** Row names of a usual Indian pack label, ready for the admin to type the numbers. */
