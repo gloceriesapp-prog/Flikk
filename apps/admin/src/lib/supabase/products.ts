@@ -1,4 +1,4 @@
-import { customerVisibilityColumn, shadowColumns, slotDeliveryColumn, nutritionColumn } from './quickTabScope';
+import { customerVisibilityColumn, shadowColumns, slotDeliveryColumn, nutritionColumn, ingredientsColumn } from './quickTabScope';
 // Maps between the real public.products (+ product_variants, + joined store
 // name/district) and this dashboard's own Product type (lib/types.ts), plus
 // the two client-side reads Inventory needs (fetchProducts,
@@ -47,6 +47,7 @@ export interface ProductRow {
   preorder_min_qty?: number | null;
   preorder_lead_days?: number | null;
   nutrition?: Product['nutrition'];
+  ingredients?: string | null;
   bulk_min_kg: number | string | null;
   bg_color: string | null;
   local_name: string | null;
@@ -77,14 +78,15 @@ export interface ProductRow {
 }
 
 export const PRODUCT_SELECT =
-  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(*), product_options(*), image_has_alpha, shadow_enabled, original_image_url, nutrition';
+  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(*), product_options(*), image_has_alpha, shadow_enabled, original_image_url, nutrition, ingredients';
 const SHADOW_COLUMNS = ', image_has_alpha, shadow_enabled, original_image_url';
 
 export function productColumns(scoped: boolean) {
   const withSlot = slotDeliveryColumn ? PRODUCT_SELECT : PRODUCT_SELECT.replace(' slot_delivery,', '');
   const columns = shadowColumns ? withSlot : withSlot.replace(SHADOW_COLUMNS, '');
   const withNutrition = nutritionColumn ? columns : columns.replace(', nutrition', '');
-  const visibleColumns = customerVisibilityColumn ? `${withNutrition}, customer_visible` : withNutrition;
+  const withIngredients = ingredientsColumn ? withNutrition : withNutrition.replace(', ingredients', '');
+  const visibleColumns = customerVisibilityColumn ? `${withIngredients}, customer_visible` : withIngredients;
   return scoped ? visibleColumns : visibleColumns.replace(', quick_tab_key', '');
 }
 
@@ -182,6 +184,7 @@ export function mapRowToProduct(row: ProductRow): Product {
     preorderLeadDays: row.preorder_lead_days ?? 0,
     // Stays undefined until the nutrition migration is applied.
     nutrition: row.nutrition,
+    ingredients: row.ingredients,
     bulkMinKg: row.bulk_min_kg == null ? null : Number(row.bulk_min_kg),
     bgColor: row.bg_color ?? undefined,
     localName: row.local_name ?? undefined,

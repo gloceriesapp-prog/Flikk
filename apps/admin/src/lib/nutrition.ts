@@ -27,3 +27,15 @@ export function toNutrition(input: { nutrition?: Nutrition | null }): Nutrition 
   if (basis.length > NUTRITION_LIMITS.basis) throw new Error(`The nutrition heading can be up to ${NUTRITION_LIMITS.basis} characters.`);
   return { basis, rows };
 }
+
+export const INGREDIENTS_LIMIT = 2000;
+
+/** undefined: leave as saved. null or blank: remove them. Typed from the pack label, kept as written. */
+export function toIngredients(input: { ingredients?: string | null }): string | null | undefined {
+  const value = input.ingredients;
+  if (value === undefined || value === null) return value;
+  if (typeof value !== 'string') throw new Error('Ingredients are not valid.');
+  const text = value.trim();
+  if (text.length > INGREDIENTS_LIMIT) throw new Error(`Ingredients can be up to ${INGREDIENTS_LIMIT} characters.`);
+  return text || null;
+}

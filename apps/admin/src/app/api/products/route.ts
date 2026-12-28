@@ -8,12 +8,12 @@
 // deliberate copy of the backend's own logic — see that file's own note on
 // why this dashboard can't just call the backend directly yet.
 
-import { toNutrition } from '@/lib/nutrition';
+import { toIngredients, toNutrition } from '@/lib/nutrition';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { isHomeContentKey } from '@/lib/homeContent';
-import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, resolveQuickTabCategory, saveCatalogueProduct, saveProductExtras, saveProductNutrition, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, resolveQuickTabCategory, saveCatalogueProduct, saveProductExtras, saveProductIngredients, saveProductNutrition, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
 import { productColumns, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
 import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
 import { toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
@@ -61,6 +61,7 @@ export async function POST(request: Request) {
     // Validated before anything is written.
     const options = toProductOptions(input);
     const nutrition = toNutrition(input);
+    const ingredients = toIngredients(input);
     const extras = { ...(extraImageUrls ? { extra_image_urls: extraImageUrls } : {}), ...toCutOptions(input), ...toCommissionWaiver(input), ...toUnitPriceFlag(input), ...toMorningSlot(input), ...toSlotDelivery(input), ...toServingOptions(input), ...toPreorder(input), ...toBrand(input), ...toCatalogueItemLink(input) };
     const row = { ...toProductRow(input), approval_status: 'approved' };
     const variants = toVariantPayload(input.variants);
@@ -92,6 +93,7 @@ export async function POST(request: Request) {
     }
 
     await saveProductNutrition(productId, nutrition);
+    await saveProductIngredients(productId, ingredients);
 
     const { data, error: refetchError } = await withQuickTabScope(scoped => supabaseAdmin
       .from('products')

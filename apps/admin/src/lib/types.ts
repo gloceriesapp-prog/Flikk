@@ -415,6 +415,8 @@ export interface Product {
   preorderLeadDays?: number;
   // Undefined only while the database has no nutrition column yet.
   nutrition?: import('./nutrition').Nutrition | null;
+  // Undefined only while the database has no ingredients column yet.
+  ingredients?: string | null;
   // Pastel card background extracted from imageUrl at upload time
   // (lib/bgColor.ts, app/api/upload), or a category tint / neutral mist
   // when extraction wasn't possible — see lib/productValidation.ts

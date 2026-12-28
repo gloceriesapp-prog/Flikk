@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toNutrition } from './nutrition';
+import { toIngredients, toNutrition } from './nutrition';
 
 test('nutrition is left alone when not sent and removed when cleared', () => {
   assert.equal(toNutrition({}), undefined);
@@ -20,4 +20,11 @@ test('half-filled, oversized and unheaded tables are refused', () => {
   assert.throws(one('Energy', '1 kcal', ' '), /Per 100 g/);
   assert.throws(one('x'.repeat(41), '1 g'), /names/);
   assert.throws(() => toNutrition({ nutrition: { basis: 'Per 100 g', rows: Array.from({ length: 21 }, () => ({ label: 'a', value: '1' })) } }), /20 rows/);
+});
+
+test('ingredients are trimmed, cleared when blank, and capped', () => {
+  assert.equal(toIngredients({}), undefined);
+  assert.equal(toIngredients({ ingredients: '  ' }), null);
+  assert.equal(toIngredients({ ingredients: ' Wheat flour, salt ' }), 'Wheat flour, salt');
+  assert.throws(() => toIngredients({ ingredients: 'x'.repeat(2001) }), /2000 characters/);
 });

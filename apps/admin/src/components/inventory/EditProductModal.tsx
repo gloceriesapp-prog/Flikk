@@ -33,6 +33,7 @@ import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
 import { ProductFlavoursEditor } from './ProductFlavoursEditor';
 import { ServingOptionsEditor } from './ServingOptionsEditor';
 import { PreorderEditor } from './PreorderEditor';
+import { IngredientsField } from './IngredientsField';
 import { NutritionEditor } from './NutritionEditor';
 import { toNutrition } from '@/lib/nutrition';
 import { HomeSectionChecklist, useHomeSectionChoice } from '@/components/home/HomeSectionChecklist';
@@ -170,6 +171,7 @@ export function EditProductModal({
         ...draft,
         // Only a changed table is saved.
         nutrition: draft.nutrition === product.nutrition ? undefined : draft.nutrition,
+        ingredients: draft.ingredients === product.ingredients ? undefined : draft.ingredients,
         ...(styleChanged.current && imageStyle.style !== 'premium' ? { imageStyle: imageStyle.style } : {}),
         // Kept in sync with variants[0] — see lib/productValidation.ts
         // toProductRow, which the API route recomputes server-side anyway.
@@ -299,6 +301,10 @@ export function EditProductModal({
             placeholder="Description — optional"
             aria-label="Description"
           />
+
+          {product.ingredients === undefined ? <p className="text-xs text-muted">Ingredients need a database update before they can be added.</p> : (
+            <IngredientsField value={draft.ingredients ?? ''} onChange={(ingredients) => setDraft((current) => ({ ...current, ingredients }))} />
+          )}
 
           {product.nutrition === undefined ? <p className="text-xs text-muted">Nutrition info needs a database update before it can be added.</p> : (
             <NutritionEditor value={draft.nutrition ?? null} onChange={(nutrition) => setDraft((current) => ({ ...current, nutrition }))} />

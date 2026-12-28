@@ -29,6 +29,7 @@ import { ImageStyleChoiceField, type ImageStyleChoice } from './PremiumImagePane
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 import { appendProductPhotos, swapFirstGalleryPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 import { ChickenOptionsEditor } from './ChickenOptionsEditor';
+import { IngredientsField } from './IngredientsField';
 import { NutritionEditor } from './NutritionEditor';
 import { toNutrition, type Nutrition } from '@/lib/nutrition';
 import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
@@ -69,6 +70,7 @@ function makeEmptyDraft(stores: StoreOption[]) {
     preorderMinQty: 1,
     preorderLeadDays: 0,
     nutrition: null as Nutrition | null,
+    ingredients: '',
     bulkMinKg: null as number | null,
     bgColor: undefined as string | undefined,
     subCategoryId: undefined as string | undefined,
@@ -202,6 +204,7 @@ export function AddProductModal({
         preorderMinQty: draft.preorderMinQty,
         preorderLeadDays: draft.preorderLeadDays,
         nutrition: draft.nutrition ?? undefined,
+        ingredients: draft.ingredients.trim() || undefined,
         bulkMinKg: draft.bulkMinKg,
         bgColor: draft.bgColor,
         subCategoryId: draft.subCategoryId,
@@ -312,6 +315,10 @@ export function AddProductModal({
             placeholder="Description — optional"
             aria-label="Description"
           />
+
+          {existingProducts.some((p) => p.ingredients === undefined) ? <p className="text-xs text-muted">Ingredients need a database update before they can be added.</p> : (
+            <IngredientsField value={draft.ingredients} onChange={(ingredients) => setDraft((current) => ({ ...current, ingredients }))} />
+          )}
 
           {existingProducts.some((p) => p.nutrition === undefined) ? <p className="text-xs text-muted">Nutrition info needs a database update before it can be added.</p> : (
             <NutritionEditor value={draft.nutrition} onChange={(nutrition) => setDraft((current) => ({ ...current, nutrition }))} />

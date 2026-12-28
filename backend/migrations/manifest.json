@@ -1108,6 +1108,10 @@
     {
       "file": "20261227100000_product_nutrition.sql",
       "sha256": "b983435a984bf5c7290ddd74979ad82985cc74106c350c74b4ef4074ed174b0c"
+    },
+    {
+      "file": "20261228100000_product_ingredients.sql",
+      "sha256": "b28505d6af5be108e402233d1d088a3bd293ecc6e9650df303812cb3d5fc017a"
     }
   ]
 }

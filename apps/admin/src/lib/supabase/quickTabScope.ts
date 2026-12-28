@@ -8,6 +8,8 @@ export let shadowColumns = true;
 export let customerVisibilityColumn = true;
 // False once Postgres reports products.nutrition missing (migration 20261227100000).
 export let nutritionColumn = true;
+// False once Postgres reports products.ingredients missing (migration 20261228100000).
+export let ingredientsColumn = true;
 
 export async function withQuickTabScope<T extends { error: DatabaseError | null }>(
   read: (scoped: boolean) => PromiseLike<T>,
@@ -29,6 +31,10 @@ export async function withQuickTabScope<T extends { error: DatabaseError | null 
   }
   if (result.error?.code === '42703' && /\bnutrition\b/.test(result.error.message)) {
     nutritionColumn = false;
+    result = await read(true);
+  }
+  if (result.error?.code === '42703' && /\bingredients\b/.test(result.error.message)) {
+    ingredientsColumn = false;
     result = await read(true);
   }
   // Older schemas have no scoped products. Fall back only when Postgres

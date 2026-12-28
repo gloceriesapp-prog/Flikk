@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 import { ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons/core-free-icons';
 import { LocalizedText as Text } from '../../features/language/LocalizedText';
 import { translateCopy, translateUI, useLanguageRender } from '../../features/language/translate';
@@ -20,14 +20,15 @@ function Row({ title, open, onToggle, children }: { title: string; open: boolean
   );
 }
 
-/** "View all product details": nutrition and the selling store, only with what is really on file. */
-export function ProductDetailsSection({ product }: { product: Pick<Product, 'nutrition' | 'sellerDetails'> }) {
+/** "View all product details": ingredients, nutrition and the selling store, only with what is really on file. */
+export function ProductDetailsSection({ product }: { product: Pick<Product, 'ingredients' | 'nutrition' | 'sellerDetails'> }) {
   useLanguageRender();
-  const { nutrition, sellerDetails } = product;
+  const { ingredients, nutrition, sellerDetails } = product;
+  const hasProductDetails = !!(ingredients || nutrition);
   const [open, setOpen] = useState(false);
   const [productOpen, setProductOpen] = useState(true);
-  const [storeOpen, setStoreOpen] = useState(!nutrition);
-  if (!nutrition && !sellerDetails) return null;
+  const [storeOpen, setStoreOpen] = useState(!hasProductDetails);
+  if (!hasProductDetails && !sellerDetails) return null;
   const heading = translateCopy('View all product details');
   const lines = sellerDetails ? [
     [translateCopy('Store name'), sellerDetails.name],
@@ -41,8 +42,13 @@ export function ProductDetailsSection({ product }: { product: Pick<Product, 'nut
         <View style={styles.arrow}><AppIcon icon={open ? ArrowUp01Icon : ArrowDown01Icon} size={14} color="#FFFFFF" /></View>
       </Pressable>
       {open && <View style={styles.body}>
-        {nutrition && <Row title={translateCopy('Product details')} open={productOpen} onToggle={() => setProductOpen(value => !value)}>
-          <NutritionTable nutrition={nutrition} />
+        {hasProductDetails && <Row title={translateCopy('Product details')} open={productOpen} onToggle={() => setProductOpen(value => !value)}>
+          {!!ingredients && <View style={styles.store}>
+            {/* Typed by an admin from the pack, so it is not run through translation. */}
+            <Text style={styles.storeLabel}>{translateCopy('Ingredients')}</Text>
+            <RNText selectable style={styles.storeLine}>{ingredients}</RNText>
+          </View>}
+          {nutrition && <NutritionTable nutrition={nutrition} />}
         </Row>}
         {lines.length > 0 && <Row title={translateCopy('Store details')} open={storeOpen} onToggle={() => setStoreOpen(value => !value)}>
           <View style={styles.store}>
@@ -68,5 +74,5 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 4, paddingBottom: 4 },
   store: { gap: 6, paddingHorizontal: 8, paddingBottom: 10 },
   storeLine: { fontFamily: APP_FONT.medium, fontSize: 14, lineHeight: 20, color: '#14171F' },
-  storeLabel: { color: '#62646B' },
+  storeLabel: { fontFamily: APP_FONT.medium, fontSize: 14, lineHeight: 20, color: '#62646B' },
 });

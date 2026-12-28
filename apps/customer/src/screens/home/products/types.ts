@@ -143,6 +143,8 @@ export interface Product {
   };
   // "Product details" table, typed by an admin from the pack label.
   nutrition?: { basis: string; rows: { label: string; value: string }[] };
+  // Ingredient list, shown as typed from the pack label.
+  ingredients?: string;
   // "Similar products" horizontal row on ProductDetailSheet
   // (SimilarProductsRow) — a flat list of other Products to show, not a
   // computed recommendation. Optional; most data.ts entries won't set it.

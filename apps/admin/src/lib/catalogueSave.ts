@@ -64,15 +64,20 @@ export async function saveProductExtras(productId: string, extras: ProductExtras
   if (error) throw new CatalogueSaveError(500, 'Product saved, but its extra photos or cut options were not. Try saving again.');
 }
 
-// Written on its own so a database without the column (migration
-// 20261227100000) fails with a clear message instead of losing other extras.
-export async function saveProductNutrition(productId: string, nutrition: Nutrition | null | undefined): Promise<void> {
-  if (nutrition === undefined) return;
-  const { error } = await supabaseAdmin.from('products').update({ nutrition }).eq('id', productId);
+// Label details are written one column at a time, so a database without one of
+// them (migrations 20261227100000, 20261228100000) fails with a clear message
+// instead of losing other extras.
+async function saveLabelColumn(productId: string, column: 'nutrition' | 'ingredients', value: unknown, what: string): Promise<void> {
+  if (value === undefined) return;
+  const { error } = await supabaseAdmin.from('products').update({ [column]: value }).eq('id', productId);
   if (!error) return;
-  if (error.code === 'PGRST204' || error.code === '42703') throw new CatalogueSaveError(503, 'Product saved, but its nutrition info was not: this database needs the nutrition update first.');
-  throw new CatalogueSaveError(500, 'Product saved, but its nutrition info was not. Try saving again.');
+  if (error.code === 'PGRST204' || error.code === '42703') throw new CatalogueSaveError(503, `Product saved, but its ${what} was not: this database needs the ${column} update first.`);
+  throw new CatalogueSaveError(500, `Product saved, but its ${what} was not. Try saving again.`);
 }
+export const saveProductNutrition = (productId: string, nutrition: Nutrition | null | undefined) =>
+  saveLabelColumn(productId, 'nutrition', nutrition, 'nutrition info');
+export const saveProductIngredients = (productId: string, ingredients: string | null | undefined) =>
+  saveLabelColumn(productId, 'ingredients', ingredients, 'ingredient list');
 
 // Gloceries' extra per pack sits outside save_catalogue_product too (partner
 // saves never touch it, so it survives their price edits). Written after the

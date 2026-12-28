@@ -64,6 +64,8 @@ export interface ProductWriteInput {
   preorderLeadDays?: number | null;
   // Nutrition table. Absent leaves it unchanged; null removes it.
   nutrition?: import('./nutrition').Nutrition | null;
+  // Ingredient list. Absent leaves it unchanged; blank or null removes it.
+  ingredients?: string | null;
   // Extracted from imageUrl at upload time (app/api/upload -> lib/bgColor.ts),
   // null when extraction failed or no photo was set — toProductRow below
   // is where the category-tint/mist fallback steps of that chain run.

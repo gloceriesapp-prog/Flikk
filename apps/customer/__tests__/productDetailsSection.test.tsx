@@ -18,6 +18,13 @@ it('is closed first, then shows nutrition with Store details behind its own row'
   expect(view.getByText('Address: Main road, Udupi')).toBeTruthy();
 });
 
+it('shows ingredients as typed, also for a product with no nutrition table', async () => {
+  const view = await render(<ProductDetailsSection product={{ ingredients: 'Wheat flour, salt' }} />);
+  await fireEvent.press(view.getByLabelText('View all product details'));
+  expect(view.getByText('Ingredients')).toBeTruthy();
+  expect(view.getByText('Wheat flour, salt')).toBeTruthy();
+});
+
 it('leaves out what is not on file', async () => {
   const view = await render(<ProductDetailsSection product={{ sellerDetails: { name: 'Test shop', address: '' } }} />);
   await fireEvent.press(view.getByRole('button', { name: 'View all product details' }));

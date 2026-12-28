@@ -67,6 +67,8 @@ export interface ApiProduct {
   brands?: { name: string | null } | null;
   // Admin's nutrition table (jsonb); absent before its migration.
   nutrition?: unknown;
+  // Admin's ingredient list; absent before its migration.
+  ingredients?: string | null;
   is_veg: boolean | null;
   freshness_tag: string | null;
   product_variants: ApiVariant[];
@@ -200,5 +202,6 @@ export function mapApiProduct(row: ApiProduct): Product {
         }
       : undefined,
     nutrition: productNutrition(row.nutrition),
+    ingredients: row.ingredients?.trim() || undefined,
   };
 }

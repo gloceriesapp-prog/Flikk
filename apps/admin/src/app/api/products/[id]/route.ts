@@ -8,8 +8,8 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductNutrition, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
-import { toNutrition } from '@/lib/nutrition';
+import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductIngredients, saveProductNutrition, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { toIngredients, toNutrition } from '@/lib/nutrition';
 import { productColumns, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
 import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
 import { toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
@@ -48,10 +48,12 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[
     // Validated before anything is written.
     const options = toProductOptions(input);
     const nutrition = toNutrition(input);
+    const ingredients = toIngredients(input);
     const extras = { ...(input.imageStyle ? { premium_image_url: null } : {}), ...(extraImageUrls ? { extra_image_urls: extraImageUrls } : {}), ...toCutOptions(input), ...toCommissionWaiver(input), ...toUnitPriceFlag(input), ...toMorningSlot(input), ...toSlotDelivery(input), ...toServingOptions(input), ...toPreorder(input), ...toBrand(input), ...toCatalogueItemLink(input) };
     await saveCatalogueProduct(id, { ...toProductRow(input), pending_image_url: null }, toVariantPayload(input.variants), input.imageStyle);
     await saveProductExtras(id, extras);
     await saveProductNutrition(id, nutrition);
+    await saveProductIngredients(id, ingredients);
     // The queued extras go with the queued cover, or they would join a later
     // approval. Best effort: the column needs migration 20261221100000.
     await supabaseAdmin.from('products').update({ pending_extra_image_urls: null }).eq('id', id).not('pending_extra_image_urls', 'is', null);
