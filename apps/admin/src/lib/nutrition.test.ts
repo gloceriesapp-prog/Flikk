@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toIngredients, toNutrition } from './nutrition';
+import { packTemplate, tableCells, toIngredients, toNutrition } from './nutrition';
 
 test('nutrition is left alone when not sent and removed when cleared', () => {
   assert.equal(toNutrition({}), undefined);
@@ -19,7 +19,7 @@ test('half-filled, oversized and unheaded tables are refused', () => {
   assert.throws(one('', '2 g'), /Name the nutrition row/);
   assert.throws(one('Energy', '1 kcal', ' '), /Per 100 g/);
   assert.throws(one('x'.repeat(41), '1 g'), /names/);
-  assert.throws(() => toNutrition({ nutrition: { basis: 'Per 100 g', rows: Array.from({ length: 21 }, () => ({ label: 'a', value: '1' })) } }), /20 rows/);
+  assert.throws(() => toNutrition({ nutrition: { basis: 'Per 100 g', rows: Array.from({ length: 31 }, () => ({ label: 'a', value: '1' })) } }), /30 rows/);
 });
 
 test('ingredients are trimmed, cleared when blank, and capped', () => {
@@ -27,4 +27,27 @@ test('ingredients are trimmed, cleared when blank, and capped', () => {
   assert.equal(toIngredients({ ingredients: '  ' }), null);
   assert.equal(toIngredients({ ingredients: ' Wheat flour, salt ' }), 'Wheat flour, salt');
   assert.throws(() => toIngredients({ ingredients: 'x'.repeat(2001) }), /2000 characters/);
+});
+
+test('a pack table keeps extra columns, bold cells, full lines and gaps', () => {
+  const saved = toNutrition({ nutrition: { style: 'table', columns: 3, basis: 'Nutritional Information', note: ' * approx ', rows: [
+    { label: ' 10 servings per container ', value: 'ignored', full: true },
+    { label: 'Amount per 100 g*', value: '', more: ['%RDA#'], bold: [true, true, true] },
+    { label: 'Cholesterol (mg)', value: '220' },
+    { label: '', value: '' },
+  ] } });
+  assert.deepEqual(saved, { style: 'table', columns: 3, basis: 'Nutritional Information', note: '* approx', rows: [
+    { label: '10 servings per container', value: '', full: true },
+    { label: 'Amount per 100 g*', value: '', more: ['%RDA#'], bold: [true, true, true] },
+    { label: 'Cholesterol (mg)', value: '220', more: [''] },
+  ] });
+  // The header joins its empty middle cell; a trailing empty cell stays.
+  assert.deepEqual(tableCells(saved!.rows[1]!, 3).map((cell) => [cell.text, cell.span]), [['Amount per 100 g*', 2], ['%RDA#', 1]]);
+  assert.deepEqual(tableCells(saved!.rows[2]!, 3).map((cell) => cell.span), [1, 1, 1]);
+});
+
+test('the pack layout carries names only, never numbers', () => {
+  const template = packTemplate();
+  assert.equal(template.rows.every((row) => row.value === ''), true);
+  assert.throws(() => toNutrition({ nutrition: { ...template, columns: 5 } }), /2 to 4 columns/);
 });
