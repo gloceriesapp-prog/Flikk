@@ -35,11 +35,11 @@ describe('unavailable area screen', () => {
 
   it('lists the served places and lets the customer ask or change location', async () => {
     const view = await render(<UnavailableZoneScreen />);
-    expect(view.getByText('Coming soon\nto your city')).toBeTruthy();
+    expect(view.getByText('Not here yet,\nbut on our way')).toBeTruthy();
     expect(view.getByText('Udupi • Manipal • Uchila • Shirva')).toBeTruthy();
-    await fireEvent.press(view.getByText('Request Anyday in your city'));
+    await fireEvent.press(view.getByText('Bring Anyday here'));
     expect(mockUpvote).toHaveBeenCalledTimes(1);
-    await fireEvent.press(view.getByText('Change Location'));
+    await fireEvent.press(view.getByText('Try another location'));
     expect(mockNavigate).toHaveBeenCalledWith('SelectLocation');
   });
 

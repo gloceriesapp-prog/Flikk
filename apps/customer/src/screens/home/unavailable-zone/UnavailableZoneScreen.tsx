@@ -1,6 +1,6 @@
 // Full-screen replacement for Home when no shop delivers to the picked
 // location (useNearestStore's isServiceable, a server-side distance check).
-// Where you are, "coming soon", where we do deliver, our social pages, and one
+// Where you are, a short "not here yet", where we do deliver, our social pages, and one
 // button to ask for the app here. Every text is editable in admin (App copy).
 
 import { useState } from 'react';
@@ -30,8 +30,8 @@ import { LocationPromptSheet } from './LocationPromptSheet';
 const ARTWORK = require('../../../../assets/illustrations/coming-soon.webp');
 const ARTWORK_RATIO = 1200 / 416;
 // Built-in titles an older server can still send; a title typed in admin wins.
-const OLD_TITLES = ['We’re on our way to you.', 'Your Area Could Be Next!', 'Not in your lane just yet'];
-const TITLE = 'Coming soon\nto your city';
+const OLD_TITLES = ['We’re on our way to you.', 'Your Area Could Be Next!', 'Not in your lane just yet', 'Coming soon\nto your city'];
+const TITLE = 'Not here yet,\nbut on our way';
 
 /** Admin types the places separated by commas or bullets. */
 export function liveAreaLine(raw: string): string {
