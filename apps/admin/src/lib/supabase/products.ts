@@ -11,6 +11,7 @@ import { customerVisibilityColumn, shadowColumns, slotDeliveryColumn, nutritionC
 
 import type { PendingProductChanges, Product, ProductOption, ProductVariant, Serving, StockStatus, Store } from '../types';
 import type { UnitType } from '../product-options';
+import type { StoreOption } from '../../../../../packages/product-form/src/lib/storeOption';
 
 interface ProductVariantRow {
   id: string;
@@ -222,11 +223,7 @@ export async function fetchProducts(): Promise<Product[]> {
   return readJson<Product[]>('/api/products', 'Could not load products.');
 }
 
-export interface StoreOption {
-  id: string;
-  name: string;
-  district: string;
-}
+export type { StoreOption };
 
 export async function fetchStoreOptions(): Promise<StoreOption[]> {
   const stores = await readJson<Store[]>('/api/stores', 'Could not load stores.');

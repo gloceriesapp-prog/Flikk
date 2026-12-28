@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@source '../../../../packages/product-form/src';
 
 /* Admin design system. Plain and quiet: white everywhere, hairline grey
    borders instead of shadows, near-black text, and Gloceries blue only on the

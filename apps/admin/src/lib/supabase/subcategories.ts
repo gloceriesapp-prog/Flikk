@@ -7,6 +7,7 @@
 // lib/supabase/categories.ts's own note.
 
 import { supabase } from './client';
+import type { CatalogueTreeCategory } from '../../../../../packages/product-form/src/lib/catalogueTree';
 
 export interface SubCategory {
   id: string;
@@ -80,11 +81,7 @@ export async function fetchAllSubCategoryOptions(): Promise<SubCategoryOption[]>
 // The catalogue tree for the product form's one picker: every category (in
 // Categories-page order) with its sub-categories. A product is filed under a
 // sub-category and takes its category from it (migration 20261104140000).
-export interface CatalogueTreeCategory {
-  id: string;
-  name: string;
-  subCategories: { id: string; name: string }[];
-}
+export type { CatalogueTreeCategory };
 
 export async function fetchCatalogueTree(): Promise<CatalogueTreeCategory[]> {
   const { data, error } = await supabase
