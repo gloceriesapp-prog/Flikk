@@ -4,9 +4,51 @@ import { translateCopy, useLanguageRender } from '../../features/language/transl
 import type { Product } from '../../screens/home/products/types';
 import { APP_FONT } from '../../theme/fonts';
 
+type Nutrition = NonNullable<Product['nutrition']>;
+
+/** A pack-table row's cells: an empty cell between two others joins the one on its left. */
+function tableCells(row: Nutrition['rows'][number], columns: number) {
+  if (row.full) return [{ text: row.label, span: columns, bold: !!row.bold?.[0] }];
+  const cells = Array.from({ length: columns }, (_, i) => (i === 0 ? row.label : i === 1 ? row.value : row.more?.[i - 2]) ?? '');
+  const out: { text: string; span: number; bold: boolean }[] = [];
+  cells.forEach((text, i) => {
+    if (i > 0 && !text && cells.slice(i + 1).some(Boolean)) out[out.length - 1]!.span += 1;
+    else out.push({ text, span: 1, bold: !!row.bold?.[i] });
+  });
+  return out;
+}
+
+// The name column is wider than the number columns, as on a pack.
+const width = (first: boolean, span: number) => (first ? 2.2 + span - 1 : span);
+
+/** Bordered grid laid out like the printed label. */
+function PackTable({ nutrition }: { nutrition: Nutrition }) {
+  const columns = nutrition.columns ?? 2;
+  return (
+    <View style={styles.pack}>
+      <View style={styles.grid}>
+        {!!nutrition.basis && <View style={styles.gridRow}>
+          <View style={[styles.gridCell, styles.gridFull]}><Text accessibilityRole="header" style={styles.gridTitle}>{translateCopy(nutrition.basis)}</Text></View>
+        </View>}
+        {nutrition.rows.map((row, index) => (
+          <View key={`${index}-${row.label}`} style={styles.gridRow} accessible>
+            {tableCells(row, columns).map((cell, i) => (
+              <View key={i} style={[styles.gridCell, { flex: width(i === 0, cell.span) }]}>
+                <Text style={[styles.gridText, cell.bold && styles.gridBold, i > 0 && styles.gridCentre]}>{i === 0 ? translateCopy(cell.text) : cell.text}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+      {!!nutrition.note && <Text style={styles.note}>{nutrition.note}</Text>}
+    </View>
+  );
+}
+
 /** Label column shaded, values on the right, as typed by admin. Usual names are translated. */
-export function NutritionTable({ nutrition }: { nutrition: NonNullable<Product['nutrition']> }) {
+export function NutritionTable({ nutrition }: { nutrition: Nutrition }) {
   useLanguageRender();
+  if (nutrition.style === 'table') return <PackTable nutrition={nutrition} />;
   return (
     <View style={styles.box}>
       <Text accessibilityRole="header" style={styles.heading}>{translateCopy('Nutrition Info:')}</Text>
@@ -19,8 +61,8 @@ export function NutritionTable({ nutrition }: { nutrition: NonNullable<Product['
           const last = index === nutrition.rows.length - 1;
           return (
             <View key={`${index}-${row.label}`} style={styles.row}>
-              <View style={[styles.labelCell, !last && styles.labelLine]}><Text style={styles.cell}>{translateCopy(row.label)}</Text></View>
-              <View style={[styles.valueCell, !last && styles.valueLine]}><Text style={[styles.cell, styles.value]}>{row.value}</Text></View>
+              <View style={[styles.labelCell, !last && styles.labelLine]}><Text style={[styles.cell, row.bold?.[0] && styles.strong]}>{translateCopy(row.label)}</Text></View>
+              <View style={[styles.valueCell, !last && styles.valueLine]}><Text style={[styles.cell, styles.value, row.bold?.[1] && styles.strong]}>{row.value}</Text></View>
             </View>
           );
         })}
@@ -42,4 +84,15 @@ const styles = StyleSheet.create({
   basis: { fontFamily: APP_FONT.bold, fontSize: 13, lineHeight: 18, color: '#14171F', textAlign: 'right' },
   cell: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 18, color: '#62646B' },
   value: { textAlign: 'right' },
+  strong: { fontFamily: APP_FONT.bold, color: '#14171F' },
+  pack: { gap: 6, paddingHorizontal: 4, paddingTop: 8, paddingBottom: 4 },
+  grid: { borderTopWidth: 1, borderLeftWidth: 1, borderColor: '#8A8C93', backgroundColor: '#FFFFFF' },
+  gridRow: { flexDirection: 'row' },
+  gridCell: { minWidth: 0, justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRightWidth: 1, borderBottomWidth: 1, borderColor: '#8A8C93' },
+  gridFull: { flex: 1 },
+  gridTitle: { fontFamily: APP_FONT.bold, fontSize: 15, lineHeight: 20, color: '#14171F', textAlign: 'center' },
+  gridText: { fontFamily: APP_FONT.medium, fontSize: 13, lineHeight: 18, color: '#14171F' },
+  gridBold: { fontFamily: APP_FONT.bold },
+  gridCentre: { textAlign: 'center' },
+  note: { fontFamily: APP_FONT.medium, fontSize: 11, lineHeight: 15, color: '#62646B' },
 });

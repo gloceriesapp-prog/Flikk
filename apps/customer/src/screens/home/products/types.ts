@@ -142,7 +142,15 @@ export interface Product {
     address: string;
   };
   // "Product details" table, typed by an admin from the pack label.
-  nutrition?: { basis: string; rows: { label: string; value: string }[] };
+  // `style: 'table'` is the pack-label grid: `more` holds columns 3 and 4, `bold`
+  // is per cell, and a `full` row is one line across the table.
+  nutrition?: {
+    basis: string;
+    rows: { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean }[];
+    style?: 'table';
+    columns?: number;
+    note?: string;
+  };
   // Ingredient list, shown as typed from the pack label.
   ingredients?: string;
   // "Similar products" horizontal row on ProductDetailSheet

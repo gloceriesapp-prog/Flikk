@@ -1,31 +1,86 @@
 // The product page's nutrition table. Values are typed from the pack label as text.
-export interface NutritionRow { label: string; value: string }
-export interface Nutrition { basis: string; rows: NutritionRow[] }
+// Two styles: the simple name/value list, and a pack-label table with up to four
+// columns, bold cells and full-width lines. Every row keeps `label` and `value`,
+// so apps installed before the pack table still show the first two columns.
+export interface NutritionRow { label: string; value: string; more?: string[]; bold?: boolean[]; full?: boolean }
+export interface Nutrition { basis: string; rows: NutritionRow[]; style?: 'table'; columns?: number; note?: string }
 
 export const NUTRITION_BASES = ['Per 100 g', 'Per 100 ml', 'Per serving'];
 export const USUAL_NUTRIENTS = ['Energy', 'Protein', 'Carbohydrate', 'Fiber', 'Sugars', 'Total Fat'];
-export const NUTRITION_LIMITS = { rows: 20, label: 40, value: 30, basis: 30 };
+export const NUTRITION_LIMITS = { rows: 30, label: 40, value: 30, line: 80, basis: 40, note: 200, columns: 4, bytes: 7000 };
+
+/** Row names of a usual Indian pack label. Numbers are left for the admin to type. */
+export function packTemplate(): Nutrition {
+  const row = (label: string, strong = false): NutritionRow => ({ label, value: '', ...(strong ? { bold: [true] } : {}) });
+  return {
+    style: 'table', columns: 3, basis: 'Nutritional Information',
+    rows: [
+      { label: '', value: '', full: true },
+      row('Serving size'),
+      { label: 'Amount per 100 g*', value: '', more: ['%RDA#'], bold: [true, true, true] },
+      row('Energy (kcal)', true), row('Total Fat (g)', true), row('Saturated Fat (g)'), row('Trans Fat (g)'),
+      row('Cholesterol (mg)'), row('Carbohydrate (g)', true), row('Total Sugars (g)'), row('Added Sugars (g)'),
+      row('Protein (g)', true), row('Sodium (mg)', true),
+    ],
+  };
+}
+
+export const rowCells = (row: NutritionRow, columns: number): string[] =>
+  row.full ? [row.label] : Array.from({ length: columns }, (_, i) => (i === 0 ? row.label : i === 1 ? row.value : row.more?.[i - 2]) ?? '');
+
+/** How a pack-table row is drawn: an empty cell between two others joins the one on its left. */
+export function tableCells(row: NutritionRow, columns: number): { text: string; span: number; bold: boolean }[] {
+  if (row.full) return [{ text: row.label, span: columns, bold: !!row.bold?.[0] }];
+  const cells = rowCells(row, columns);
+  const out: { text: string; span: number; bold: boolean }[] = [];
+  cells.forEach((text, i) => {
+    const joins = i > 0 && !text.trim() && cells.slice(i + 1).some((later) => later.trim());
+    if (joins) out[out.length - 1]!.span += 1;
+    else out.push({ text, span: 1, bold: !!row.bold?.[i] });
+  });
+  return out;
+}
 
 /** undefined: leave as saved. null: remove it. Rows left completely blank are dropped. */
 export function toNutrition(input: { nutrition?: Nutrition | null }): Nutrition | null | undefined {
   const value = input.nutrition;
   if (value === undefined || value === null) return value;
   if (typeof value !== 'object' || !Array.isArray(value.rows)) throw new Error('Nutrition info is not valid.');
-  const rows = value.rows
-    .map((row) => ({ label: String(row?.label ?? '').trim(), value: String(row?.value ?? '').trim() }))
-    .filter((row) => row.label || row.value);
+  const table = value.style === 'table';
+  const columns = table ? Number(value.columns ?? 2) : 2;
+  if (!Number.isInteger(columns) || columns < 2 || columns > NUTRITION_LIMITS.columns) throw new Error(`A nutrition table has 2 to ${NUTRITION_LIMITS.columns} columns.`);
+
+  const rows: NutritionRow[] = [];
+  for (const raw of value.rows) {
+    const full = table && !!raw?.full;
+    const cells = rowCells({ label: raw?.label, value: raw?.value, more: Array.isArray(raw?.more) ? raw.more : [], full }, columns)
+      .map((cell) => String(cell ?? '').trim());
+    if (!cells.some(Boolean)) continue;
+    const [label = '', second = '', ...more] = cells;
+    if (full) {
+      if (label.length > NUTRITION_LIMITS.line) throw new Error(`Full-width lines can be up to ${NUTRITION_LIMITS.line} characters.`);
+    } else {
+      // The simple list is name and value pairs; a pack table may have gaps.
+      if (!table && !label) throw new Error(`Name the nutrition row with the value "${second}".`);
+      if (!table && !second) throw new Error(`Enter a value for ${label}, or remove that nutrition row.`);
+      if (label.length > NUTRITION_LIMITS.label) throw new Error(`Nutrient names can be up to ${NUTRITION_LIMITS.label} characters.`);
+      if ([second, ...more].some((cell) => cell.length > NUTRITION_LIMITS.value)) throw new Error(`Nutrition values can be up to ${NUTRITION_LIMITS.value} characters.`);
+    }
+    const bold = cells.map((_, i) => !!raw?.bold?.[i]);
+    rows.push({ label, value: second, ...(more.length ? { more } : {}), ...(bold.some(Boolean) ? { bold } : {}), ...(full ? { full } : {}) });
+  }
   if (!rows.length) return null;
   if (rows.length > NUTRITION_LIMITS.rows) throw new Error(`Nutrition info can have up to ${NUTRITION_LIMITS.rows} rows.`);
-  for (const row of rows) {
-    if (!row.label) throw new Error(`Name the nutrition row with the value "${row.value}".`);
-    if (!row.value) throw new Error(`Enter a value for ${row.label}, or remove that nutrition row.`);
-    if (row.label.length > NUTRITION_LIMITS.label) throw new Error(`Nutrient names can be up to ${NUTRITION_LIMITS.label} characters.`);
-    if (row.value.length > NUTRITION_LIMITS.value) throw new Error(`Nutrition values can be up to ${NUTRITION_LIMITS.value} characters.`);
-  }
+
   const basis = String(value.basis ?? '').trim();
-  if (!basis) throw new Error('Choose what the nutrition values are for, such as Per 100 g.');
+  if (!basis && !table) throw new Error('Choose what the nutrition values are for, such as Per 100 g.');
   if (basis.length > NUTRITION_LIMITS.basis) throw new Error(`The nutrition heading can be up to ${NUTRITION_LIMITS.basis} characters.`);
-  return { basis, rows };
+  const note = table ? String(value.note ?? '').trim() : '';
+  if (note.length > NUTRITION_LIMITS.note) throw new Error(`The footnote can be up to ${NUTRITION_LIMITS.note} characters.`);
+  const result: Nutrition = { basis, rows, ...(table ? { style: 'table' as const, columns } : {}), ...(note ? { note } : {}) };
+  // The database caps this column at 8 KB.
+  if (new TextEncoder().encode(JSON.stringify(result)).length > NUTRITION_LIMITS.bytes) throw new Error('This nutrition table is too large. Shorten some text or remove rows.');
+  return result;
 }
 
 export const INGREDIENTS_LIMIT = 2000;
