@@ -19,6 +19,8 @@ exports.CATEGORY_PAGES = [
     { name: 'Cooking Needs', section: 'Kitchen Staples', sources: ['Salt, Sugar & Jaggery', 'Cooking Essentials', 'Pickles & Papad'], groups: ['Salt & Sugar', 'Pastes', 'Dry Fruits', 'Pickles'] },
     { name: 'Breakfast', section: 'Kitchen Staples', sources: ['Breakfast & Spreads'], groups: ['Ready to Eat', 'Mixes', 'Noodles', 'Spreads', 'Sauces'] },
     { name: 'Tea & Coffee', section: 'Snacks & Drinks', sources: ['Tea, Coffee & Health Drinks'], groups: ['Tea', 'Coffee', 'Health Drinks'] },
+    // Ids come from the position here, so add new pages at the end.
+    { name: 'Sweets', section: 'Snacks & Drinks', sources: ['Sweets'], groups: ['Burfi & Peda', 'Laddu', 'Mysore Pak', 'Halwa', 'Jalebi', 'Kaju', 'Other Sweets'] },
 ].map((p, index) => ({ ...p, id: `80000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
     groups: p.groups.map((name, i) => ({ name, id: `81000000-0000-4000-8000-${String((index + 1) * 100 + i + 1).padStart(12, '0')}` })) }));
 function pageForProduct(p) {
@@ -46,6 +48,7 @@ function groupForProduct(p) {
         case 'Cooking Essentials': return /cashew|kaju|almond|badam|pista|raisin|anjeer|dried fig|tutti frutti/.test(n) ? 'Dry Fruits' : 'Pastes';
         case 'Breakfast & Spreads': return /noodle|pasta|pazzta|ramen|macaron|hakka|kimchi/.test(n) ? 'Noodles' : /mix|custard|flakes|chocos|oats/.test(n) ? 'Mixes' : /sauce|ketchup|soya/.test(n) ? 'Sauces' : /honey|jam|mayonnaise|spread/.test(n) ? 'Spreads' : 'Ready to Eat';
         case 'Tea, Coffee & Health Drinks': return /coffee|bru|cothas/.test(n) ? 'Coffee' : /horlicks|\bboost\b|health drink/.test(n) ? 'Health Drinks' : 'Tea';
+        case 'Sweets': return exports.CATEGORY_PAGES.find(page => page.name === 'Sweets').groups.some(group => group.name === sub) ? sub : 'Other Sweets';
         default: return null;
     }
 }
