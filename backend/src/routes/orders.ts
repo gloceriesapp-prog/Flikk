@@ -1,4 +1,4 @@
-import { partnerOrderError } from '../partner/orders.js';
+import { partnerOrderError, PARTNER_ORDER_SELECT } from '../partner/orders.js';
 import { resolveStoreAccess } from '../stores/access.js';
 import { logger } from '../lib/logger.js';
 import { deliveryStores } from '../customer-experience/browse.js';
@@ -32,7 +32,7 @@ import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
 import { notifySlaCancelled, type SlaCancelled } from '../jobs/orderSla.js';
 import { assertNewOrderAllowed } from '../payments/availability.js';
-import { applyCustomerPrices } from '../lib/customerPrice.js';
+import { applyCustomerPrices, toStoreOrder } from '../lib/customerPrice.js';
 import { resolvePreorder } from '../lib/preorders.js';
 
 export const ordersRouter = Router();
@@ -282,18 +282,14 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     if (error) throw new AppError(503, 'TRACKING_UNAVAILABLE', 'Tracking is temporarily unavailable. Please retry.');
     if (!data) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
 
+    // Not for stores: this row carries the customer's contact details, address
+    // and prices. Stores read their orders through /partner/orders.
     const u = req.user!;
     const visible =
       u.role === 'admin' ||
       (u.role === 'customer' && data.customer_id === u.id) ||
-      (u.role === 'rider' && data.rider_id === u.id) ||
-      u.role === 'store_owner'; // further narrowed by store ownership check below
+      (u.role === 'rider' && data.rider_id === u.id);
     if (!visible) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
-
-    if (u.role === 'store_owner') {
-      const store = await resolveStoreAccess(u.id, data.store_id);
-      if (!store) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
-    }
 
     // riders.user_id -> users.id, same FK orders.rider_id points at — no
     // direct orders->riders FK for PostgREST to auto-embed, so this is a
@@ -320,6 +316,20 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     next(err);
   }
 });
+
+// What the caller gets back after a status change. A store only ever sees its
+// own view of the order, never the customer's details or prices. The change
+// has already happened, so a failed re-read must not fail the request.
+async function statusReply(role: string, row: { id?: unknown; status?: unknown }) {
+  if (role !== 'store_owner') return row;
+  const { data, error } = await supabase.from('orders').select(PARTNER_ORDER_SELECT)
+    .eq('id', String(row.id)).maybeSingle();
+  if (error || !data) {
+    logger.error({ err: error, orderId: row.id }, 'Store order view unavailable after status change');
+    return { id: row.id, status: row.status };
+  }
+  return toStoreOrder(data);
+}
 
 interface StatusBody {
   status: OrderStatus;
@@ -422,7 +432,7 @@ ordersRouter.patch(
         }
         const { data: cancelled, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
         if (readError) throw readError;
-        res.json(cancelled);
+        res.json(await statusReply(req.user!.role, cancelled));
         return;
       }
 
@@ -497,7 +507,7 @@ ordersRouter.patch(
       // time TrackOrderScreen polls.
       // The database trigger records an inbox entry and durable push job atomically.
 
-      res.json(updated);
+      res.json(await statusReply(req.user!.role, updated));
     } catch (err) {
       next(err);
     }
