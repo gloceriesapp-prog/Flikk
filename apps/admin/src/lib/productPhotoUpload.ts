@@ -1,4 +1,4 @@
-import { MAX_EXTRA_IMAGES } from './productValidation';
+import { MAX_PHOTOS } from './productValidation';
 import { prepareAdminImage } from './prepareAdminImage';
 
 export type UploadedPhoto = { url: string; bgColor: string | null; warning?: string; originalUrl?: string };
@@ -27,6 +27,7 @@ export function appendProductPhotos(
   current: { imageUrl?: string; extraImageUrls?: string[] },
   photos: UploadedPhoto[],
   replaceCover = false,
+  max = MAX_PHOTOS, // cover included
 ) {
   const cover = replaceCover || !current.imageUrl ? photos[0] : undefined;
   const imageUrl = cover?.url ?? current.imageUrl;
@@ -37,7 +38,8 @@ export function appendProductPhotos(
     imageUrl,
     extraImageUrls: [...new Set(orderedUrls)]
       .filter((url) => url !== imageUrl)
-      .slice(0, MAX_EXTRA_IMAGES),
+      // Never drops a photo the product already has.
+      .slice(0, Math.max(max - 1, existingUrls.length)),
     ...(cover ? { bgColor: cover.bgColor ?? undefined } : {}),
   };
 }

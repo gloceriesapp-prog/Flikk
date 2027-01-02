@@ -1,22 +1,18 @@
 'use client';
 import { useState } from 'react';
-import { BAND_THEMES, BAND_THEME_NAMES, FRESH_CHOICES, freshSectionPlacement, freshTabTitle, resolveSectionStyles, type HomeContentDocument, type HomeContentKey, type FreshChoice } from '@/lib/homeContent';
+import { BAND_THEMES, BAND_THEME_NAMES, resolveSectionStyles, type HomeContentDocument, type HomeContentKey } from '@/lib/homeContent';
 import { Field, inputClass } from './Fields';
 
 /** Counts are an explicit preview scenario, never saved in the published JSON.
  * Admin cannot know a shopper's address-specific inventory. Unknown counts must
  * not be mistaken for zero while the catalogue is loading. */
-export function PremiumLayoutPreview({ document, tab }: { document: HomeContentDocument; tab: HomeContentKey }) {
-  const [choice, setChoice] = useState<FreshChoice>('everyday');
+export function PremiumLayoutPreview({ document }: { document: HomeContentDocument; tab: HomeContentKey }) {
   const [counts, setCounts] = useState<Record<string, number | undefined>>({});
-  const sections = document.sections.filter(s => s.kind !== 'footer' && (tab !== 'fresh' || [choice, 'both'].includes(freshSectionPlacement(s, document.sections))));
+  const sections = document.sections.filter(s => s.kind !== 'footer');
   const resolved = resolveSectionStyles(sections, counts);
   return <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
     <h3 className="font-bold text-slate-900">Customer layout preview</h3>
     <p className="text-xs text-slate-600">Enter product counts for a delivery area to preview the same layout rules as the app. Blank means unknown; these counts are never published. The customer uses actual nearby stock.</p>
-    {tab === 'fresh' && <select aria-label="Preview Fresh choice" className={inputClass} value={choice} onChange={e => setChoice(e.target.value as FreshChoice)}>
-      {FRESH_CHOICES.map(key => <option key={key} value={key}>{freshTabTitle(document.freshTabs, key)}</option>)}
-    </select>}
     <div className="grid gap-2 sm:grid-cols-2">{sections.filter(s => s.kind === 'products').map(s => <Field key={s.id} label={s.title || s.id}>
       <input aria-label={`Preview product count for ${s.title}`} className={inputClass} type="number" min={0} max={10000} value={counts[s.id] ?? ''}
         onChange={e => setCounts(previous => ({ ...previous, [s.id]: e.target.value === '' ? undefined : Math.max(0, Math.floor(Number(e.target.value))) }))} />

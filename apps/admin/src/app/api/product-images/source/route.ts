@@ -15,6 +15,15 @@ async function registeredPhoto(url: string) {
   return data ? { image_url: data.has_alpha ? data.public_url : data.source_url ?? data.public_url } : null;
 }
 
+// The saved cover, or the untouched upload behind it when one is registered:
+// there the logo is still full size and in its corner.
+async function savedCover(id: string) {
+  const cover = await supabaseAdmin.from('products').select('image_url').eq('id', id).maybeSingle();
+  if (cover.error || !cover.data?.image_url) return cover;
+  const original = await registeredPhoto(cover.data.image_url).catch(() => null);
+  return { data: original ?? cover.data, error: null };
+}
+
 export async function GET(request: Request) {
   const { denied } = await requireAdmin();
   if (denied) return denied;
@@ -25,7 +34,7 @@ export async function GET(request: Request) {
   }
   const { data, error } = url
     ? await registeredPhoto(url).then(data => ({ data, error: null }), error => ({ data: null, error }))
-    : await supabaseAdmin.from('products').select('image_url').eq('id', id).maybeSingle();
+    : await savedCover(id);
   if (error) return NextResponse.json({ error: 'Could not load the saved photo.' }, { status: 503 });
   const source = data?.image_url && safeProductPhotoUrl(data.image_url, process.env.R2_PUBLIC_BASE_URL);
   if (!source) return NextResponse.json({ error: 'This photo cannot be opened here. Upload the original photo instead.' }, { status: 400 });

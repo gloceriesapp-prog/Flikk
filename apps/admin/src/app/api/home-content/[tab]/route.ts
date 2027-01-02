@@ -4,6 +4,7 @@ import { TAB_KEYS, isHomeContentKey, createCustomContent, referencedIds, validat
 import { removeMissingReferences } from '@/features/home-content/missingReferences';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
+import { isSameOrigin } from '@/lib/sameOrigin';
 
 export const dynamic = 'force-dynamic';
 const SELECT = 'tab_key, home_tab_id, revision, updated_at, content';
@@ -73,8 +74,7 @@ export async function PUT(request: Request, context: Context) {
   if (denied) return denied;
   const auth = await resolveTab(context);
   if (auth.error) return auth.error;
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin)
+  if (!isSameOrigin(request))
     return NextResponse.json(
       { error: 'Cross-origin publication is not allowed.' },
       { status: 403 },

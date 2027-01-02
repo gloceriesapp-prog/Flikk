@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { ApplicationRow } from '@/components/approvals/ApplicationRow';
 import { ProductReviewRow } from '@/components/approvals/ProductReviewRow';
+import { ProductApprovalGrid } from '@/components/approvals/ProductApprovalGrid';
 import { StoreChangeRequests } from '@/components/stores/StoreChangeRequests';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
 import { fetchStoreOptions, type StoreOption } from '@/lib/supabase/products';
@@ -28,7 +29,7 @@ export default function ApprovalsPage() {
   const [stores, setStores] = useState<Application[]>([]);
   const [storeUpdateCount, setStoreUpdateCount] = useState(0);
   const [riders, setRiders] = useState<Application[]>([]);
-  const [products, setProducts] = useState<{ pending: Product[]; imageChanges: Product[]; edits: Product[] }>({ pending: [], imageChanges: [], edits: [] });
+  const [products, setProducts] = useState<{ pendingCount: number; imageChanges: Product[]; edits: Product[] }>({ pendingCount: 0, imageChanges: [], edits: [] });
   const [storeOptions, setStoreOptions] = useState<StoreOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export default function ApprovalsPage() {
       if (!storesRes.ok || !ridersRes.ok || !productsRes.ok) throw new Error('Could not load applications.');
       setStores(await storesRes.json());
       setRiders(await ridersRes.json());
-      const productGroups = (await productsRes.json()) as { pending: Product[]; imageChanges: Product[]; edits?: Product[] };
+      const productGroups = (await productsRes.json()) as { pendingCount: number; imageChanges: Product[]; edits?: Product[] };
       setProducts({ ...productGroups, edits: productGroups.edits ?? [] });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load applications.');
@@ -78,7 +79,7 @@ export default function ApprovalsPage() {
   }, [load]);
 
   const applications = tab === 'store' ? stores : riders;
-  const productCount = products.pending.length + products.imageChanges.length + products.edits.length;
+  const productCount = products.pendingCount + products.imageChanges.length + products.edits.length;
   const pendingCount = tab === 'product' ? productCount : applications.filter((a) => a.status === 'pending').length;
 
   function tabCount(kind: TabKind): number {
@@ -148,18 +149,8 @@ export default function ApprovalsPage() {
         {loading ? (
           <p className="py-8 text-center text-sm text-muted">Loading…</p>
         ) : tab === 'product' ? (
-          productCount === 0 ? (
-            <p className="py-8 text-center text-sm text-muted">Nothing awaiting review.</p>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {products.pending.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">New products</p>
-                  {products.pending.map((p) => (
-                    <ProductReviewRow key={p.id} product={p} mode="new" stores={storeOptions} onDone={load} />
-                  ))}
-                </div>
-              )}
+          <div className="flex flex-col gap-5">
+              <ProductApprovalGrid stores={storeOptions} onChanged={load} />
               {products.imageChanges.length > 0 && (
                 <div className="flex flex-col gap-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">Image changes</p>
@@ -176,8 +167,7 @@ export default function ApprovalsPage() {
                   ))}
                 </div>
               )}
-            </div>
-          )
+          </div>
         ) : applications.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted">No applications yet.</p>
         ) : (

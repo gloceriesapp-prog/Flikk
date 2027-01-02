@@ -17,6 +17,10 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/stores/[id
     if (readError) throw readError;
     if (!current) return NextResponse.json({ error: 'Store not found.' }, { status: 404 });
     validateMergedStore(current, patch);
+    // The database would quietly keep it closed; say why instead.
+    if (patch.is_active === true && (current as { owner_user_id?: string | null }).owner_user_id === null) {
+      return NextResponse.json({ error: 'Add the store’s owner before opening it.' }, { status: 409 });
+    }
     const { data, error } = await supabaseAdmin.from('stores').update(patch).eq('id', id).select(STORE_SELECT).maybeSingle();
     if (error?.code === 'P0409' && error.message === 'STORE_SUSPENDED') {
       return NextResponse.json({ error: 'This store is suspended. Unsuspend it before opening it.' }, { status: 409 });

@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ImagePlus, X } from '@/components/icons';
 import { useProductPhotoCrop } from './photo-crop/useProductPhotoCrop';
-import { MAX_EXTRA_IMAGES } from '@/lib/productValidation';
+import { MAX_PHOTOS } from '@/lib/productValidation';
+import { orderByName } from '@/lib/photoOrder';
 import { fitSavedPhotos, loadPhotoFile } from '@/lib/fitReviewPhotos';
 import { isFittedPhoto } from '@/lib/productPhotoCrop';
+import { useImproveQuality } from './ImproveQualityToggle';
 import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
 
 export function ProductGalleryEditor({
@@ -23,7 +25,12 @@ export function ProductGalleryEditor({
   onPhotoUploaded,
   existingProductId,
   onFitted,
+  max = MAX_PHOTOS,
+  fileOrder,
 }: {
+  max?: number; // cover included
+  // Selected files with these names go first, in this order.
+  fileOrder?: string[];
   // Swaps refitted photos in place (old url to new photo). Shows the Fit button.
   onFitted?: (swaps: Map<string, UploadedPhoto>) => void;
   existingProductId?: string;
@@ -42,6 +49,7 @@ export function ProductGalleryEditor({
 }) {
   const { preparePhotos, cropDialog, processingNotice } = useProductPhotoCrop(removeGeminiWatermark);
   const [preparing, setPreparing] = useState(false);
+  const { improve, toggle } = useImproveQuality(!removeGeminiWatermark);
   const input = useRef<HTMLInputElement>(null);
   const replaceCoverOnPick = useRef(false);
   const inFlight = useRef(false);
@@ -49,7 +57,9 @@ export function ProductGalleryEditor({
   useEffect(() => () => sourceRequest.current?.abort(), []);
   const [remaining, setRemaining] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
-  const available = MAX_EXTRA_IMAGES - urls.length + (hasCover ? 0 : 1);
+  const [loadingSaved, setLoadingSaved] = useState(false);
+  const count = urls.length + Number(hasCover);
+  const available = Math.max(0, max - count);
 
   function choosePhotos(replaceCover: boolean) {
     replaceCoverOnPick.current = replaceCover;
@@ -57,15 +67,24 @@ export function ProductGalleryEditor({
   }
 
   async function uploadBatch(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    const files = orderByName(Array.from(event.target.files ?? []), fileOrder);
     event.target.value = '';
-    await uploadFiles(files, replaceCoverOnPick.current);
+    // Too many photos: let uploadFiles say so before any time is spent on them.
+    const fits = files.length <= available + Number(replaceCoverOnPick.current && hasCover);
+    if (inFlight.current) return;
+    setPreparing(true);
+    onUploadingChange(true);
+    try {
+      await uploadFiles(fits ? await improve(files) : files, replaceCoverOnPick.current);
+    } finally {
+      if (!inFlight.current) { setPreparing(false); onUploadingChange(false); }
+    }
   }
 
   async function cleanCurrentPhoto() {
     if (inFlight.current || !existingProductId) return;
     // Disable the form during the read-only download as well as cleanup.
-    inFlight.current = true; setPreparing(true); onUploadingChange(true); setErrors([]);
+    inFlight.current = true; setPreparing(true); setLoadingSaved(true); onUploadingChange(true); setErrors([]);
     const operation = new AbortController();
     sourceRequest.current = operation;
     let file: File;
@@ -79,7 +98,7 @@ export function ProductGalleryEditor({
       if (!operation.signal.aborted) setErrors([error instanceof Error ? error.message : 'Could not load the photo.']);
       return;
     } finally {
-      inFlight.current = false; setPreparing(false); onUploadingChange(false);
+      inFlight.current = false; setPreparing(false); setLoadingSaved(false); onUploadingChange(false);
       if (sourceRequest.current === operation) sourceRequest.current = null;
     }
     await uploadFiles([file], true, true);
@@ -116,7 +135,8 @@ export function ProductGalleryEditor({
     if (inFlight.current || !files.length) return;
     const capacity = available + Number(replaceCover && hasCover);
     if (files.length > capacity) {
-      setErrors([`Choose up to ${capacity} photo${capacity === 1 ? '' : 's'}, or remove existing gallery photos to make room.`]);
+      setErrors([capacity ? `Choose up to ${capacity} photo${capacity === 1 ? '' : 's'}, or remove existing gallery photos to make room.`
+        : `A product can have at most ${max} photos. Remove one to add another.`]);
       return;
     }
 
@@ -169,6 +189,14 @@ export function ProductGalleryEditor({
     }
   }
 
+  // Ticking the box cleans the saved main photo straight away.
+  const wasOn = useRef(removeGeminiWatermark);
+  useEffect(() => {
+    const turnedOn = removeGeminiWatermark && !wasOn.current;
+    wasOn.current = removeGeminiWatermark;
+    if (turnedOn && existingProductId && hasCover) void cleanCurrentPhoto();
+  });
+
   function move(from: number, to: number) {
     const next = [...urls];
     const [url] = next.splice(from, 1);
@@ -179,7 +207,9 @@ export function ProductGalleryEditor({
   return (
     <div className="flex flex-col gap-2">
       {cropDialog}
+      {loadingSaved && <p role="status" className="text-xs text-muted">Loading the saved photo…</p>}
       {processingNotice && <p role="status" className="text-xs text-muted">{processingNotice}</p>}
+      {removeGeminiWatermark && errors.length > 0 && <p role="alert" className="text-xs text-danger">{errors[0]}</p>}
       {existingProductId && hasCover && removeGeminiWatermark && <button type="button" onClick={cleanCurrentPhoto}
         disabled={preparing || remaining > 0} className="self-start rounded-xl border border-brand px-3 py-2 text-xs font-semibold text-brand disabled:opacity-50">
         Clean current photo
@@ -207,7 +237,7 @@ export function ProductGalleryEditor({
         </div>
       )}
       <p className="text-xs font-medium text-muted">
-        Photos ({urls.length + Number(hasCover)}/{MAX_EXTRA_IMAGES + 1})
+        Photos ({count}/{max})
       </p>
       <p className="text-xs text-muted">
         {coverFields ? 'Select multiple files from the Product images tile. The first becomes the main image.' : hasCover ? 'Use the arrows to change the photo order.' : 'The first uploaded photo becomes the main image.'}
@@ -258,6 +288,7 @@ export function ProductGalleryEditor({
           </button>
         )}
       </div>
+      {toggle}
       {onFitted && saved.length > 0 && (
         <button type="button" onClick={() => void fitCurrentPhotos()} disabled={preparing || remaining > 0}
           className="flex h-9 items-center gap-1.5 self-start rounded-full border border-border bg-card px-3 text-sm font-medium text-ink hover:bg-accent disabled:opacity-50">
@@ -268,7 +299,7 @@ export function ProductGalleryEditor({
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp"
         aria-label="Choose product photos" onChange={uploadBatch} className="hidden" />
       {remaining > 0 && <p role="status" className="text-xs text-muted">Uploading photos · {remaining} remaining</p>}
-      {errors.length > 0 && (
+      {!removeGeminiWatermark && errors.length > 0 && (
         <ul role="alert" className="space-y-1 text-xs text-danger">
           {errors.map((error, index) => <li key={index}>{error}</li>)}
         </ul>

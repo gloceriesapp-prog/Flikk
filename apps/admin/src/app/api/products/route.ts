@@ -8,14 +8,15 @@
 // deliberate copy of the backend's own logic — see that file's own note on
 // why this dashboard can't just call the backend directly yet.
 
+import { toIngredients, toNutrition } from '@/lib/nutrition';
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { isHomeContentKey } from '@/lib/homeContent';
-import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, resolveQuickTabCategory, saveCatalogueProduct, saveProductExtras, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, resolveQuickTabCategory, saveCatalogueProduct, saveProductExtras, saveProductIngredients, saveProductNutrition, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
 import { productColumns, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
 import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
-import { toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
+import { checkPhotoCount, toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
 
 // Inventory/festival reads. Service role + admin check, not the browser anon
 // client: RLS hides pending products' sizes and inactive stores from anon.
@@ -32,7 +33,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { denied } = await requireAdmin();
+  const { actor, denied } = await requireAdmin();
   if (denied) return denied;
   const body = await request.json().catch(() => null);
 
@@ -57,10 +58,15 @@ export async function POST(request: Request) {
     // backend/src/routes/partner.ts's own note on the partner-app side of
     // this same gate). Product row + packs land in one transaction.
     const extraImageUrls = toExtraImageUrls(input);
+    checkPhotoCount(input.imageUrl, extraImageUrls);
     // Validated before anything is written.
     const options = toProductOptions(input);
+    const nutrition = toNutrition(input);
+    const ingredients = toIngredients(input);
     const extras = { ...(extraImageUrls ? { extra_image_urls: extraImageUrls } : {}), ...toCutOptions(input), ...toCommissionWaiver(input), ...toUnitPriceFlag(input), ...toMorningSlot(input), ...toSlotDelivery(input), ...toServingOptions(input), ...toPreorder(input), ...toBrand(input), ...toCatalogueItemLink(input) };
-    const row = { ...toProductRow(input), approval_status: 'approved' };
+    // One filled from pasted JSON waits in Approvals like any upload.
+    const pasted = body?.fromPaste === true;
+    const row = { ...toProductRow(input), approval_status: pasted ? 'pending' : 'approved' };
     const variants = toVariantPayload(input.variants);
     const markups = toVariantMarkups(input.variants);
     let productId: string;
@@ -87,6 +93,13 @@ export async function POST(request: Request) {
       await saveProductExtras(productId, extras);
       await saveVariantMarkups(productId, markups);
       if (options) await saveProductOptions(productId, options);
+    }
+
+    await saveProductNutrition(productId, nutrition);
+    await saveProductIngredients(productId, ingredients);
+    if (pasted) {
+      const { error: attributionError } = await supabaseAdmin.from('products').update({ submitted_by: actor.email }).eq('id', productId);
+      if (attributionError) console.error('Could not record who added the product', attributionError.code);
     }
 
     const { data, error: refetchError } = await withQuickTabScope(scoped => supabaseAdmin

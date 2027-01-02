@@ -9,7 +9,7 @@ export const FESTIVE_MAX_CARDS = 8;
 export const FESTIVE_TITLE_MAX = 32;
 export const FESTIVE_CARD_TITLE_MAX = 28;
 // Heights in dp: [smallest, default, largest].
-export const FESTIVE_HEIGHTS = Object.freeze({ bannerHeight: [40, 64, 180], cardHeight: [60, 72, 130] });
+export const FESTIVE_HEIGHTS = Object.freeze({ bannerHeight: [40, 64, 180], cardHeight: [84, 86, 130] });
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const HTTPS = /^https:\/\/\S+$/;

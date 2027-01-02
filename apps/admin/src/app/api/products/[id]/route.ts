@@ -8,10 +8,11 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { CatalogueSaveError, catalogueErrorStatus, resolveCatalogueCategory, saveCatalogueProduct, saveProductExtras, saveProductIngredients, saveProductNutrition, saveProductOptions, saveVariantMarkups } from '@/lib/catalogueSave';
+import { toIngredients, toNutrition } from '@/lib/nutrition';
 import { productColumns, mapRowToProduct, type ProductRow } from '@/lib/supabase/products';
 import { withQuickTabScope } from '@/lib/supabase/quickTabScope';
-import { toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
+import { checkPhotoCount, toCommissionWaiver, toCutOptions, toExtraImageUrls, toProductOptions, toBrand, toCatalogueItemLink, toPreorder, toMorningSlot, toSlotDelivery, toServingOptions, toUnitPriceFlag, toVariantMarkups, toProductRow, toVariantPayload, validateProductInput, type ProductWriteInput } from '@/lib/productValidation';
 
 // Moving a product to another store waits until no order for it is in
 // progress: that order is packed and paid out at the store it was placed with.
@@ -44,11 +45,21 @@ export async function PATCH(request: Request, ctx: RouteContext<'/api/products/[
     // supersedes any partner-submitted pending photo — clear it in the same
     // save (see app/api/products/[id]/image-review for the review path).
     const extraImageUrls = toExtraImageUrls(input);
+    if (extraImageUrls) {
+      // A product that already has more than the limit keeps them.
+      const { data: saved } = await supabaseAdmin.from('products').select('image_url, extra_image_urls').eq('id', id).maybeSingle();
+      const had = (saved?.image_url ? 1 : 0) + ((saved?.extra_image_urls as string[] | null)?.length ?? 0);
+      checkPhotoCount(input.imageUrl, extraImageUrls, had);
+    }
     // Validated before anything is written.
     const options = toProductOptions(input);
+    const nutrition = toNutrition(input);
+    const ingredients = toIngredients(input);
     const extras = { ...(input.imageStyle ? { premium_image_url: null } : {}), ...(extraImageUrls ? { extra_image_urls: extraImageUrls } : {}), ...toCutOptions(input), ...toCommissionWaiver(input), ...toUnitPriceFlag(input), ...toMorningSlot(input), ...toSlotDelivery(input), ...toServingOptions(input), ...toPreorder(input), ...toBrand(input), ...toCatalogueItemLink(input) };
     await saveCatalogueProduct(id, { ...toProductRow(input), pending_image_url: null }, toVariantPayload(input.variants), input.imageStyle);
     await saveProductExtras(id, extras);
+    await saveProductNutrition(id, nutrition);
+    await saveProductIngredients(id, ingredients);
     // The queued extras go with the queued cover, or they would join a later
     // approval. Best effort: the column needs migration 20261221100000.
     await supabaseAdmin.from('products').update({ pending_extra_image_urls: null }).eq('id', id).not('pending_extra_image_urls', 'is', null);
@@ -80,12 +91,15 @@ export async function DELETE(_request: Request, ctx: RouteContext<'/api/products
     // never be hard-deleted (same real-history reasoning as the promo-codes
     // route's note on promo_redemptions). Deactivating via Out of stock is the
     // real fix for "stop selling this."
-    const { count, error: countError } = await supabaseAdmin
-      .from('order_items')
-      .select('id', { count: 'exact', head: true })
-      .eq('product_id', id);
-    if (countError) throw countError;
-    if ((count ?? 0) > 0) return NextResponse.json({ error: HAS_ORDERS_MESSAGE }, { status: 409 });
+    // All checked before the packs go, so a refused delete changes nothing.
+    for (const table of ['order_items', 'inventory_reservations', 'product_popularity_daily']) {
+      const { count, error: countError } = await supabaseAdmin
+        .from(table)
+        .select('product_id', { count: 'exact', head: true })
+        .eq('product_id', id);
+      if (countError) throw countError;
+      if ((count ?? 0) > 0) return NextResponse.json({ error: HAS_ORDERS_MESSAGE }, { status: 409 });
+    }
 
     // product_variants.product_id also has no cascade, so clear the packs
     // first; festival/wishlist references do cascade and need no handling.

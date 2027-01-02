@@ -1,4 +1,7 @@
 {
+  "cart.delivery.meatReason": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
   "copy.cart.empty.subtitle": [
     "packages/home-content/copyKeys.js"
   ],
@@ -115,6 +118,18 @@
   ],
   "copy.wishlist.unavailable.note": [
     "packages/home-content/copyKeys.js"
+  ],
+  "track.meat.late": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
+  "track.meat.removedCash": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
+  "track.meat.removedOnline": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
+  ],
+  "track.meat.removedTitle": [
+    "apps/customer/src/screens/track-order/components/MeatOrderNotes.tsx"
   ],
   "ui.007f7d4876b09f6b": [
     "apps/customer/src/screens/reorder/ReorderScreen.tsx"
@@ -399,7 +414,7 @@
   "ui.18f7df69586b81c8": [
     "apps/customer/src/screens/purchase/components/OrderFilterSheet.tsx"
   ],
-  "ui.190619f042e282ae": [
+  "ui.6f45d2851e4407c4": [
     "apps/customer/src/screens/profile/ProfileScreen.tsx"
   ],
   "ui.194a4b4728e0cb06": [
@@ -497,7 +512,7 @@
   "ui.2074e3ba07d2bd99": [
     "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
   ],
-  "ui.20af602a25f73d17": [
+  "ui.9bf95db293769311": [
     "apps/customer/src/screens/referral/ReferralScreen.tsx"
   ],
   "ui.20f3f9a87a9f694b": [
@@ -539,7 +554,7 @@
   "ui.232f2a7e73c477c6": [
     "apps/customer/src/features/customer-care/SupportScreen.tsx"
   ],
-  "ui.2360c6072a08b4ce": [
+  "ui.45e24edb51c490fa": [
     "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
   ],
   "ui.23e39291d6135814": [
@@ -657,13 +672,13 @@
   "ui.2c05f56843cb43f9": [
     "apps/customer/src/screens/cart/components/MorningSlotChooser.tsx"
   ],
-  "ui.2c0702ad0f99a405": [
+  "ui.a6c159c7d393c4f1": [
     "apps/customer/src/screens/profile/components/RateUsModal.tsx"
   ],
   "ui.2c1f2b1701a86e64": [
     "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
   ],
-  "ui.2c4722b6ede3fc3b": [
+  "ui.ad063f0ab374a416": [
     "apps/customer/src/screens/profile/ProfileScreen.tsx"
   ],
   "ui.2c6b2e253c01fb2e": [
@@ -681,9 +696,6 @@
   ],
   "ui.2e00ba716fe55018": [
     "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
-  ],
-  "ui.2e35d0b72af5ccee": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.2e3d7173f1e75a22": [
     "apps/customer/src/screens/purchase/PurchaseScreen.tsx"
@@ -945,7 +957,7 @@
   "ui.40ac7ffb265ffc8b": [
     "apps/customer/src/screens/profile/components/RateUsModal.tsx"
   ],
-  "ui.40bb6b3dfcf70258": [
+  "ui.cb3975a670056e13": [
     "apps/customer/src/components/BrandFooter.tsx"
   ],
   "ui.410d5595dd747cfd": [
@@ -1043,7 +1055,7 @@
     "apps/customer/src/screens/categories/CategoriesScreen.tsx",
     "apps/customer/src/screens/home/components/RotatingSearchHint.tsx"
   ],
-  "ui.4a00f69cf58af71b": [
+  "ui.b5c01f4e1ad13bf5": [
     "apps/customer/src/features/app-release/ReleaseGate.tsx"
   ],
   "ui.4a33eacd5fa65f2b": [
@@ -1177,7 +1189,7 @@
     "apps/customer/src/screens/track-order/components/OnTheWayCard.tsx"
   ],
   "ui.56ef8f20955f2564": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
   ],
   "ui.573cc7163e9813d7": [
     "apps/customer/src/features/checkout-recovery/PaymentRecoveryScreen.tsx"
@@ -1249,7 +1261,7 @@
   "ui.5c7057e14c61d206": [
     "apps/customer/src/screens/payment-method/components/NetbankingBankPicker.tsx"
   ],
-  "ui.5c9a66104c261777": [
+  "ui.c245069ad12f26e7": [
     "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
   ],
   "ui.5ca26b5dbb2812f9": [
@@ -1339,7 +1351,7 @@
   "ui.640173c2be8ce6c5": [
     "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
   ],
-  "ui.6412ec0e79f2ea03": [
+  "ui.6c2a001be4878a9d": [
     "apps/customer/src/screens/home/components/DeliveryHeading.tsx"
   ],
   "ui.6414be60e37fba8f": [
@@ -1359,9 +1371,6 @@
   ],
   "ui.6596183266e1aecc": [
     "apps/customer/src/features/notifications/PromotionalPreferencesCard.tsx"
-  ],
-  "ui.65c53ebdf8045599": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.65de8fe2269137fb": [
     "apps/customer/src/components/ProductDetailSheet/ProductDetailInfo.tsx"
@@ -1532,7 +1541,7 @@
   "ui.72987b0667251c28": [
     "apps/customer/src/screens/cart/CartScreen.tsx"
   ],
-  "ui.72a8c6ec4cdb2a99": [
+  "ui.51d3467505cacfbc": [
     "apps/customer/src/components/BrandFooter.tsx"
   ],
   "ui.733e61a4d6f0f21d": [
@@ -1568,9 +1577,6 @@
   ],
   "ui.7532c4db86e091dc": [
     "apps/customer/src/features/customer-care/SupportScreen.tsx"
-  ],
-  "ui.7582480fb6b95714": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.7599ee1a9440e745": [
     "apps/customer/src/screens/address/components/ConfirmAddressSheet.tsx"
@@ -1711,7 +1717,7 @@
   "ui.814f4ed2d5bd33e3": [
     "apps/customer/src/screens/about/AboutGloceriesScreen.tsx"
   ],
-  "ui.815e6d9568c34f99": [
+  "ui.ec5cab2dca112197": [
     "apps/customer/src/screens/profile/ProfileScreen.tsx"
   ],
   "ui.8170a34b9b361902": [
@@ -1844,7 +1850,7 @@
   "ui.8979c99403920286": [
     "apps/customer/src/screens/home/components/HighDemandBadge.tsx"
   ],
-  "ui.89873b7bddf1d637": [
+  "ui.c3afe5fd32bf9bf7": [
     "apps/customer/src/features/app-release/ReleaseGate.tsx"
   ],
   "ui.89a0574842b325a5": [
@@ -1898,7 +1904,7 @@
   "ui.8e669df00e3b747d": [
     "apps/customer/src/screens/track-order/sections/order-summary/OrderSummarySection.tsx"
   ],
-  "ui.8efc9ba6a366e1c9": [
+  "ui.db94c97d96ee3b05": [
     "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
   ],
   "ui.8f0481109fe299eb": [
@@ -1947,16 +1953,13 @@
   "ui.925a46fefcd19d1a": [
     "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
   ],
-  "ui.92f20835546e90c8": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
-  ],
   "ui.9362caacac7b5b81": [
     "apps/customer/src/screens/cart/components/BillDetailsCard.tsx"
   ],
   "ui.939775e64c6d874e": [
     "apps/customer/src/components/ProductDetailSheet/ProductCutOptions.tsx"
   ],
-  "ui.93b81f87e0a0665a": [
+  "ui.361247f3f22ea8ec": [
     "apps/customer/src/screens/profile/components/RateUsModal.tsx"
   ],
   "ui.93c91c851e7acc17": [
@@ -2149,7 +2152,7 @@
   "ui.a35eccb8b25bc41a": [
     "apps/customer/src/features/app-updates/PreviewUpdateInfo.tsx"
   ],
-  "ui.a3cb01d9a1c67472": [
+  "ui.324928c5bce19f03": [
     "apps/customer/src/components/BrandFooter.tsx",
     "apps/customer/src/features/active-order-tracker/ActiveOrderBar.tsx",
     "apps/customer/src/features/customer-onboarding/components/ProfileSetupLayout.tsx",
@@ -2573,7 +2576,7 @@
   "ui.c3ac65a854c489a6": [
     "apps/customer/src/screens/home/groceries/components/GroceryCollectionSection.tsx"
   ],
-  "ui.c3ce92733761fdd1": [
+  "ui.dc6a90bed361215f": [
     "apps/customer/src/screens/track-order/components/DeliveredFooter.tsx"
   ],
   "ui.c4184bd7daacadec": [
@@ -2593,7 +2596,7 @@
   "ui.c5ea6e3c2fbbe3c0": [
     "apps/customer/src/components/ProductDetailSheet/SimilarProductsRow.tsx"
   ],
-  "ui.c61f65a72bbaa37a": [
+  "ui.44fe926e5861a822": [
     "apps/customer/src/components/StartupWelcome.tsx"
   ],
   "ui.c65cb6b210b9b6fc": [
@@ -2614,7 +2617,7 @@
   "ui.c86903d136a1f051": [
     "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
   ],
-  "ui.c8da5e52e44530f2": [
+  "ui.a19e6a611765c85f": [
     "apps/customer/src/screens/profile/ProfileScreen.tsx"
   ],
   "ui.c8e49aa41a569cfb": [
@@ -2774,7 +2777,7 @@
   "ui.d696a35bdd1883da": [
     "apps/customer/src/screens/home/components/DeliveryModeSwitcher.tsx"
   ],
-  "ui.d6db0df1a8ed2682": [
+  "ui.fe26625ecbf898ed": [
     "apps/customer/src/features/customer-onboarding/screens/CustomerNameScreen.tsx"
   ],
   "ui.d6e645b7d2b2da64": [
@@ -2796,9 +2799,6 @@
   ],
   "ui.d74760ec7e665b24": [
     "apps/customer/src/screens/location/SelectLocationScreen.tsx"
-  ],
-  "ui.d762d73cacccd54b": [
-    "apps/customer/src/components/ProductDetailSheet/SellerDetailsCard.tsx"
   ],
   "ui.d78639cd61c62a7e": [
     "apps/customer/src/screens/location/LocationSearchScreen.tsx"
@@ -2871,7 +2871,7 @@
   "ui.da7c0101da197d6a": [
     "apps/customer/src/screens/track-order/data.ts"
   ],
-  "ui.da822ea074b94636": [
+  "ui.00a19acbb67327e9": [
     "apps/customer/src/components/BrandFooter.tsx"
   ],
   "ui.daee7606b339f3c3": [
@@ -3028,7 +3028,7 @@
   "ui.e700307579b5cf4b": [
     "apps/customer/src/features/checkout-recovery/CheckoutAttemptRecoveryScreen.tsx"
   ],
-  "ui.e7f6cea6f3091398": [
+  "ui.97b822913e85e326": [
     "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
   ],
   "ui.e7fd629133a10cf6": [
@@ -3163,7 +3163,7 @@
   "ui.f10988e79e8d9a49": [
     "apps/customer/src/screens/category-detail/filters/CategoryFilterSheet.tsx"
   ],
-  "ui.f169e6a53063b29a": [
+  "ui.6acae49e74b241bb": [
     "apps/customer/src/screens/profile/ProfileScreen.tsx"
   ],
   "ui.f1e165e5301fb53f": [
@@ -3202,7 +3202,7 @@
   "ui.f41ed41a5e0820eb": [
     "apps/customer/src/components/ProductDetailSheet/ProductDetailSheet.tsx"
   ],
-  "ui.f422e7e9c5971221": [
+  "ui.30b9a3e1f8a69480": [
     "apps/customer/src/features/app-updates/OtaUpdatePrompt.tsx"
   ],
   "ui.f468ed38f202c600": [
@@ -3232,7 +3232,7 @@
   "ui.f5cc17a5ad18b0e9": [
     "apps/customer/src/screens/LoginScreen.tsx"
   ],
-  "ui.f5ea342fc98ab040": [
+  "ui.5c1c2c3b0a3d3dc1": [
     "apps/customer/src/screens/home/unavailable-zone/UnavailableZoneScreen.tsx"
   ],
   "ui.f5fcb2b7fc2a1e69": [
@@ -3369,5 +3369,116 @@
   ],
   "ui.ffdcc94164716ea4": [
     "apps/customer/src/screens/home/festival/greeting/FestivalGreetingPanel.tsx"
+  ],
+  "cart.savings.strip": [
+    "apps/customer/src/screens/cart/components/SavingsStrip.tsx"
+  ],
+  "cart.delivery.estimate": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.delivery.storeClosed": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.delivery.orderingUnavailable": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.delivery.unconfirmed": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.recommendations.title": [
+    "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
+  ],
+  "cart.instructions.heading": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.receiver": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.order.oneItem": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.order.items": [
+    "apps/customer/src/screens/cart/CartScreen.tsx"
+  ],
+  "cart.coupon.viewOffers": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "cart.coupon.saved": [
+    "apps/customer/src/screens/cart/components/PromoCodeCard.tsx"
+  ],
+  "cart.tip.title": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.tip.subtitle": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.tip.share": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.tip.custom": [
+    "apps/customer/src/screens/cart/components/RiderTipCard.tsx"
+  ],
+  "cart.instructions.addNote": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.editNote": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.noBell": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.special": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.instructions.save": [
+    "apps/customer/src/screens/cart/delivery-preferences/CartDeliveryInstructionsCard.tsx"
+  ],
+  "cart.recommendations.more": [
+    "apps/customer/src/screens/cart/components/ForgotToAddSection.tsx"
+  ],
+  "product.details.viewAll": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.ingredients": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.store": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.storeName": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.details.fssai": [
+    "apps/customer/src/components/ProductDetailSheet/ProductDetailsSection.tsx"
+  ],
+  "product.nutrition.info": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.per100g": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.per100ml": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.perServing": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.energy": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.protein": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.carbohydrate": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.fiber": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.sugars": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
+  ],
+  "product.nutrition.fat": [
+    "apps/customer/src/components/ProductDetailSheet/NutritionTable.tsx"
   ]
 }

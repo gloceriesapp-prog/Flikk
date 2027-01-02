@@ -3,12 +3,14 @@ import { requireAdmin } from '@/lib/auth/requireAdmin';
 // approving a partner application: the store is owned by the existing
 // account with that phone, which becomes an approved store_owner. Refused if
 // the account already owns a store (also enforced by migration 110's
-// stores_one_per_owner trigger) or belongs to a rider/admin.
+// stores_one_per_owner trigger) or belongs to a rider/admin. Without an owner
+// phone the store is added closed and hidden; see api/stores/[id]/owner.
 
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { STORE_SELECT, mapRowToStore, type StoreRow } from '@/lib/supabase/stores';
-import { normalizeOwnerPhone, ownerPhoneVariants, toStoreRow, validateStoreInput, type StoreWriteInput } from '@/lib/storeValidation';
+import { isSetupPending, normalizeOwnerPhone, toStoreRow, validateStoreInput, type StoreWriteInput } from '@/lib/storeValidation';
+import { approveStoreOwner, findStoreOwner, ownerConflictMessage } from '@/lib/storeOwner';
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -25,24 +27,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    const phone = normalizeOwnerPhone(input.ownerPhone)!;
-    const { data: owners, error: ownerError } = await supabaseAdmin
-      .from('users')
-      .select('id, role')
-      .in('phone', ownerPhoneVariants(phone))
-      .limit(2);
-    if (ownerError) throw ownerError;
-    if (!owners?.length) {
-      return fail('No Gloceries account uses that phone. Ask the owner to sign in to the Gloceries Partner app once with it, then try again.', 404);
+    // No owner phone: the store is saved as "setup pending", with no account touched.
+    let ownerId: string | null = null;
+    if (!isSetupPending(input)) {
+      const owner = await findStoreOwner(normalizeOwnerPhone(input.ownerPhone)!);
+      if ('error' in owner) return fail(owner.error, owner.status);
+      ownerId = owner.id;
     }
-    if (owners.length > 1) return fail('More than one account matches that phone. Resolve the duplicate account first.', 409);
-    const owner = owners[0];
-    if (owner.role === 'rider' || owner.role === 'admin') {
-      return fail(`That phone belongs to a ${owner.role} account. One phone number can hold only one role.`, 409);
-    }
-    const { count, error: countError } = await supabaseAdmin.from('stores').select('id', { count: 'exact', head: true }).eq('owner_user_id', owner.id);
-    if (countError) throw countError;
-    if ((count ?? 0) > 0) return fail('That account already owns a store. Edit the existing store instead.', 409);
 
     const { data: zones, error: zoneError } = await supabaseAdmin.from('zones').select('id').eq('is_active', true);
     if (zoneError) throw zoneError;
@@ -50,22 +41,21 @@ export async function POST(request: Request) {
     const zone = input.zoneId ? zones.find((z) => z.id === input.zoneId) : zones.length === 1 ? zones[0] : undefined;
     if (!zone) return fail(input.zoneId ? 'Pick an active zone.' : 'Several zones are active — choose the store’s zone.', 400);
 
-    const { data, error } = await supabaseAdmin.from('stores').insert(toStoreRow(input, owner.id, zone.id)).select(STORE_SELECT).single();
-    if (error?.code === 'P0409' && error.message === 'STORE_MANAGER_CANNOT_OWN') return fail('Remove this account from its current store team before making it a primary owner.', 409);
-    if (error?.code === 'P0409' && error.message === 'STORE_ALREADY_OWNED') return fail('That account already owns a store.', 409);
+    const { data, error } = await supabaseAdmin.from('stores').insert(toStoreRow(input, ownerId, zone.id)).select(STORE_SELECT).single();
+    const conflict = error && ownerConflictMessage(error);
+    if (conflict) return fail(conflict, 409);
+    if (error?.code === '23502' && ownerId === null) return fail('Adding a store without an owner needs the latest database update (migration 20261230160000).', 409);
     if (error) throw error;
 
-    // Same role/approval the normal approval path sets.
-    const { error: roleError } = await supabaseAdmin
-      .from('users')
-      .update({ role: 'store_owner', is_approved: true, is_rejected: false })
-      .eq('id', owner.id);
-    if (roleError) {
-      await supabaseAdmin.from('stores').delete().eq('id', (data as { id: string }).id);
-      throw roleError;
+    if (ownerId) {
+      const { error: roleError } = await approveStoreOwner(ownerId);
+      if (roleError) {
+        await supabaseAdmin.from('stores').delete().eq('id', (data as { id: string }).id);
+        throw roleError;
+      }
+      // Nothing left to resume into once the real store exists (as in approval).
+      await supabaseAdmin.from('store_onboarding_drafts').delete().eq('user_id', ownerId);
     }
-    // Nothing left to resume into once the real store exists (as in approval).
-    await supabaseAdmin.from('store_onboarding_drafts').delete().eq('user_id', owner.id);
 
     return NextResponse.json(mapRowToStore(data as unknown as StoreRow));
   } catch (err) {

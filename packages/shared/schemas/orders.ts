@@ -114,8 +114,10 @@ export const orderListItemSchema = z.strictObject({
     products: z.object({ name: z.string(), image_url: z.string().nullable() }).nullable(),
   })),
   stores: store.nullable(),
+  /** Set when this shop's meat or fish was removed from a multi-shop order. */
+  leg_declined_at: timestamp.nullable(),
   /** The combined charge when this order is one shop of a trip. */
-  trips: z.object({ total: rupees, delivery_fee: rupees }).nullable(),
+  trips: z.object({ total: rupees, delivery_fee: rupees, removed_amount: rupees }).nullable(),
 });
 export type OrderListItem = z.infer<typeof orderListItemSchema>;
 

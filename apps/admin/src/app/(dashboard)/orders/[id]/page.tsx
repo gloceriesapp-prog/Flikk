@@ -28,7 +28,7 @@ type ActionKind = 'cancel' | 'end_overdue' | 'packed' | 'out_for_delivery' | 'un
 
 const ACTION_COPY: Record<ActionKind, { title: string; confirm: string; danger?: boolean; needsReason: boolean }> = {
   cancel: { title: 'Cancel order', confirm: 'Cancel order', danger: true, needsReason: true },
-  end_overdue: { title: 'End late delivery and refund', confirm: 'End and refund', danger: true, needsReason: true },
+  end_overdue: { title: 'End late delivery', confirm: 'End delivery', danger: true, needsReason: true },
   packed: { title: 'Mark packed', confirm: 'Mark packed', needsReason: true },
   out_for_delivery: { title: 'Mark picked up', confirm: 'Mark picked up', needsReason: true },
   unassign: { title: 'Remove rider', confirm: 'Remove rider', danger: true, needsReason: true },
@@ -201,9 +201,9 @@ export default function OrderDetailPage() {
           <h3 className="text-sm font-semibold text-ink">{ACTION_COPY[action].title}?</h3>
           <p className="mt-1 text-xs text-muted">
             {action === 'cancel' && (isTrip
-              ? `This cancels the whole trip (${order.trip!.legs.length} shops), releases stock and starts one refund for the shared payment.`
-              : 'Stock is released and, for an online payment, the refund starts automatically. The customer is notified.')}
-            {action === 'end_overdue' && 'The rider already has the order. It is marked failed, an online payment is refunded in full, and the customer is notified. The store is still paid. Call the rider first and ask them to return the items.'}
+              ? `This cancels the whole trip (${order.trip!.legs.length} shops), releases stock and prepares one refund for the shared payment, which waits for your approval on the Refunds page.`
+              : 'Stock is released and, for an online payment, the refund waits for your approval on the Refunds page. The customer is notified.')}
+            {action === 'end_overdue' && 'The rider already has the order. It is marked failed, the full refund of an online payment waits for your approval on the Refunds page, and the customer is notified. The store is still paid. Call the rider first and ask them to return the items.'}
             {action === 'packed' && 'Use this when the shop packed the order but could not mark it in the app. Riders nearby are offered it next.'}
             {action === 'out_for_delivery' && 'Use this when the rider collected the order but their app could not record the pickup.'}
             {action === 'unassign' && (isTrip ? 'The rider is removed from every stop of this trip and it is offered to riders again.' : 'The rider is removed and the order is offered to riders again.')}
@@ -358,7 +358,7 @@ export default function OrderDetailPage() {
           <Section title="Payment">
             <Row label="Method">{order.payment.method === 'online' ? `Online${order.payment.provider ? ` (${order.payment.provider})` : ''}` : 'Cash on delivery'}</Row>
             {order.payment.method === 'online' && <Row label="Payment id">{order.payment.providerPaymentId ?? 'Not paid'}</Row>}
-            <Row label="Refund">{order.payment.refundStatus === 'manual_required' ? 'manual refund needed' : order.payment.refundStatus}</Row>
+            <Row label="Refund">{order.payment.refundJob?.needsApproval ? <Link href="/refunds" className="underline">waiting for your approval</Link> : order.payment.refundStatus === 'manual_required' ? 'manual refund needed' : order.payment.refundStatus}</Row>
             {order.payment.providerRefundId && <Row label="Refund ref">{order.payment.providerRefundId}</Row>}
             {order.payment.refundedAt && <Row label="Refunded">{formatDateTime(order.payment.refundedAt)}</Row>}
             {order.payment.refundJob && (

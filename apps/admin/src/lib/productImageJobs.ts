@@ -115,6 +115,16 @@ export function shouldPublish(reason: JobReason | null): boolean {
   return reason === null || reason === 'low resolution';
 }
 
+// Listings the admin copied this photo to (Approvals → Compare) get the cleaned
+// one too. Best effort: the table is missing before migration 20261231100000.
+async function publishToCopies(sourceId: string, from: string[], resultUrl: string) {
+  const { data } = await supabaseAdmin.from('product_photo_changes').select('product_id').eq('source_product_id', sourceId).in('new_image_url', from);
+  const ids = [...new Set((data ?? []).map((row) => row.product_id as string))];
+  if (!ids.length) return;
+  const { error } = await supabaseAdmin.from('products').update({ image_url: resultUrl }).in('id', ids).in('image_url', from);
+  if (error) console.error('Cleaned photo not copied', error.code);
+}
+
 // Put a cleaned photo on the product in place of the photo its job started
 // from: the main photo, or that one extra photo (order kept). Only while the
 // product still shows it (the original or a fitted upload made from it), so
@@ -131,5 +141,6 @@ export async function publish(job: { product_id: string; slot: JobSlot; original
   const { data, error } = await supabaseAdmin.from('products').update({ image_url: resultUrl })
     .eq('id', job.product_id).in('image_url', from).not('image_url', 'like', `%/products/${PRODUCT_ORIGINALS_SCOPE}/%`).select('id');
   if (error) throw error;
+  await publishToCopies(job.product_id, from, resultUrl);
   return (data ?? []).length > 0;
 }

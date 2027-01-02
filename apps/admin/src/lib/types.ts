@@ -270,6 +270,8 @@ export interface Store {
   suspendedReason?: string | null;
   suspendedAt?: string | null;
   ownerName: string;
+  // No owner account yet: added by name, hidden from customers.
+  setupPending?: boolean;
   joinedAt: string;
   // Real onboarding fields (AddStoreModal / storeValidation.ts) — same
   // document set Application already tracks pre-approval, now on the live
@@ -367,6 +369,7 @@ export type StockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 // inventory sync with store POS is explicitly out of scope until MVP
 // validates). stockStatus is store-reported, not live-polled.
 export interface Product {
+  createdAt?: string;
   /** Write-only image style intent from Edit product; not a stored column. */
   imageStyle?: 'none' | 'standard';
   quickTabKey?: string;
@@ -413,6 +416,10 @@ export interface Product {
   preorderEnabled?: boolean;
   preorderMinQty?: number;
   preorderLeadDays?: number;
+  // Undefined only while the database has no nutrition column yet.
+  nutrition?: import('./nutrition').Nutrition | null;
+  // Undefined only while the database has no ingredients column yet.
+  ingredients?: string | null;
   // Pastel card background extracted from imageUrl at upload time
   // (lib/bgColor.ts, app/api/upload), or a category tint / neutral mist
   // when extraction wasn't possible — see lib/productValidation.ts
@@ -537,6 +544,8 @@ export interface ProductVariant {
   // Gloceries' extra in rupees on top of `price` (the store price). Admin
   // only; customers pay price + this, capped at MRP (customerUnitPrice).
   platformMarkup?: number;
+  // No stock was given, so the default (7) was used; approval points it out.
+  stockDefaulted?: boolean;
 }
 
 // What AddProductModal actually collects and POSTs to /api/products —

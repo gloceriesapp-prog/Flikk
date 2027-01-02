@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronDown, HelpCircle, PanelLeftClose, PanelLeftOpen, Search } from '@/components/icons';
 import clsx from 'clsx';
-import { NAV_GROUPS, OVERVIEW_ITEM, type NavItem } from '@/lib/nav';
+import { NAV_GROUPS, OVERVIEW_ITEM, isWithin, itemHrefs, type NavItem } from '@/lib/nav';
 import { useAdminRealtime } from '@/lib/realtime/useAdminRealtime';
 import { SidebarSearch } from './SidebarSearch';
 
@@ -61,12 +61,14 @@ export function Sidebar() {
     return () => clearInterval(id);
   }, [loadCounts]);
 
-  const isActiveHref = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActiveItem = (item: NavItem) => itemHrefs(item).some((href) => isWithin(pathname, href));
+  // An entry's badge is the sum of what needs attention on all its tabs.
+  const countOf = (item: NavItem) => itemHrefs(item).reduce((n, href) => n + (counts[href] ?? 0), 0);
 
   function renderItem(item: NavItem) {
-    const isActive = isActiveHref(item.href);
+    const isActive = isActiveItem(item);
     const Icon = item.icon;
-    const count = counts[item.href] ?? 0;
+    const count = countOf(item);
     return (
       <Link
         key={item.href}
@@ -139,9 +141,9 @@ export function Sidebar() {
         {renderItem(OVERVIEW_ITEM)}
 
         {NAV_GROUPS.map((group) => {
-          const hasActive = group.items.some((i) => isActiveHref(i.href));
+          const hasActive = group.items.some(isActiveItem);
           const open = collapsed || hasActive || !closedGroups[group.title];
-          const groupCount = group.items.reduce((n, i) => n + (counts[i.href] ?? 0), 0);
+          const groupCount = group.items.reduce((n, i) => n + countOf(i), 0);
           return (
             <div key={group.title} className="flex flex-col gap-0.5">
               {!collapsed ? (

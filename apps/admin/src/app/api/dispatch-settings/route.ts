@@ -3,7 +3,9 @@
 // - dispatch_step_seconds: how long each ring is offered before widening,
 // - max_active_trips_per_rider: live trips one rider may hold (null = no limit),
 // - dispatch_after_accept_seconds: wait after the store accepts before the
-//   first ring (migration 20261026090000).
+//   first ring (migration 20261026090000),
+// - dispatch_lead_minutes: meat and fish orders wait until this long before the
+//   shop's ready time (migration 20261226100000).
 // Read by the backend on every dispatch pass (advance_dispatch_offers via
 // riderDispatch worker, nearby_dispatchable_riders, rider_dispatch_offers,
 // accept_dispatch_offer and the orders capacity trigger), so a save applies to
@@ -15,7 +17,7 @@ import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { parseDispatchSettings, type DispatchSettings } from '@/lib/dispatchSettings';
 
-const COLUMNS = 'id, dispatch_radius_steps_m, dispatch_step_seconds, max_active_trips_per_rider, dispatch_after_accept_seconds';
+const COLUMNS = 'id, dispatch_radius_steps_m, dispatch_step_seconds, max_active_trips_per_rider, dispatch_after_accept_seconds, dispatch_lead_minutes';
 
 interface Row {
   id: string;
@@ -23,6 +25,7 @@ interface Row {
   dispatch_step_seconds: number | null;
   max_active_trips_per_rider: number | null;
   dispatch_after_accept_seconds: number | null;
+  dispatch_lead_minutes: number | null;
 }
 
 function toSettings(row: Row): DispatchSettings {
@@ -31,6 +34,7 @@ function toSettings(row: Row): DispatchSettings {
     stepSeconds: row.dispatch_step_seconds ?? 45,
     maxActiveTripsPerRider: row.max_active_trips_per_rider,
     acceptDelaySeconds: row.dispatch_after_accept_seconds ?? 15,
+    meatLeadMinutes: row.dispatch_lead_minutes ?? 10,
   };
 }
 
@@ -57,6 +61,7 @@ export async function PATCH(request: Request) {
         dispatch_step_seconds: parsed.value.stepSeconds,
         max_active_trips_per_rider: parsed.value.maxActiveTripsPerRider,
         dispatch_after_accept_seconds: parsed.value.acceptDelaySeconds,
+        dispatch_lead_minutes: parsed.value.meatLeadMinutes,
         updated_at: new Date().toISOString(),
       })
       .eq('id', settings.id)

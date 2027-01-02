@@ -12,6 +12,7 @@ import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
 import type { ProductOption, ProductVariant } from '@/lib/types';
 import { MAX_PRODUCT_OPTIONS, packKey } from '@/lib/productValidation';
 import { appendProductPhotos, swapFirstGalleryPhoto, type UploadedPhoto } from '@/lib/productPhotoUpload';
+import { MAX_EXTRA_IMAGES } from '@/lib/productValidation';
 import { ProductImageUpload } from './ProductImageUpload';
 import { ProductGalleryEditor } from './ProductGalleryEditor';
 
@@ -124,13 +125,14 @@ export function ProductFlavoursEditor({ category = '', options, variants = [], o
           )}
           <ProductGalleryEditor
             preserveOriginal={preserveOriginal} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={onPhotoUploaded}
+            max={MAX_EXTRA_IMAGES + 1}
             urls={option.extraImageUrls ?? []}
             hasCover={!!option.imageUrl}
             onChange={(extraImageUrls) => update(keyOf(option), () => ({ extraImageUrls }))}
             onSwapCover={() => update(keyOf(option), (current) => swapFirstGalleryPhoto(current) ?? {})}
             onUploadingChange={busy}
             onUpload={(photos) => update(keyOf(option), (current) => {
-              const { imageUrl, extraImageUrls } = appendProductPhotos(current, photos);
+              const { imageUrl, extraImageUrls } = appendProductPhotos(current, photos, false, MAX_EXTRA_IMAGES + 1);
               return { imageUrl, extraImageUrls };
             })}
           />

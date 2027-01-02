@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { ATTENTION_THRESHOLD_MINUTES } from '@/lib/mock-data';
+import { countRefundsAwaitingApproval } from '@/lib/refunds/pending';
 
 export interface AttentionItem {
   key: string;
@@ -19,8 +20,11 @@ const ITEMS: { key: string; label: string; href: string }[] = [
   { key: 'pendingStoreUpdates', label: 'Partner store updates to review', href: '/approvals' },
   { key: 'pendingRiderApplications', label: 'Rider applications to review', href: '/approvals' },
   { key: 'pendingProducts', label: 'Products / photos awaiting approval', href: '/approvals' },
+  { key: 'refundsAwaitingApproval', label: 'Refunds waiting for your approval', href: '/refunds' },
   { key: 'refundsNeedingAction', label: 'Refunds failed or needing manual action', href: '/refunds' },
   { key: 'openSupportTickets', label: 'Support requests waiting for a reply', href: '/support' },
+  // Meat or fish past the ready time the shop gave, still not packed.
+  { key: 'lateToPack', label: 'Meat or fish orders late to pack (call the shop)', href: '/orders' },
   { key: 'noRiderFound', label: 'Orders no rider accepted (assign one)', href: '/dispatch' },
   // Delivery SLA (migration 20261213090000): picked up and late (call the
   // rider), and late orders alert-only mode would have cancelled (24 h).
@@ -49,14 +53,16 @@ export async function GET() {
   const { denied } = await requireAdmin();
   if (denied) return denied;
   try {
-    const [{ data, error }, { count: pendingStoreUpdates, error: changesError }, sla] = await Promise.all([
+    const [{ data, error }, { count: pendingStoreUpdates, error: changesError }, sla, refundsAwaitingApproval] = await Promise.all([
       supabaseAdmin.rpc('admin_attention_counts', { p_stuck_minutes: ATTENTION_THRESHOLD_MINUTES }),
       supabaseAdmin.from('store_profile_change_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       slaCounts(),
+      // Best-effort like the SLA counts: 0 until the migration is applied.
+      countRefundsAwaitingApproval().catch(() => 0),
     ]);
     if (error) throw error;
     if (changesError) throw changesError;
-    const counts = { ...(data ?? {}), pendingStoreUpdates: pendingStoreUpdates ?? 0, ...sla } as Record<string, number>;
+    const counts = { ...(data ?? {}), pendingStoreUpdates: pendingStoreUpdates ?? 0, refundsAwaitingApproval, ...sla } as Record<string, number>;
     const items: AttentionItem[] = ITEMS.map((item) => ({ ...item, count: Number(counts[item.key] ?? 0) }));
     return NextResponse.json({ items, total: items.reduce((sum, item) => sum + item.count, 0) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {

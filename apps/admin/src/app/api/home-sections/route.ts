@@ -1,4 +1,5 @@
 import { withNewForYouSection } from '../../../../../../packages/home-content/newForYouSection.js';
+import { FIXED_HOME_BLOCKS } from '../../../../../../packages/home-content/homeBlocks.js';
 import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE, withRecommendedSection } from '../../../../../../packages/home-content/recommendedSection.js';
 // Server-side read/write for the home_sections layout config (migration 058)
 // — the customer Home "All" tab's admin-controllable sections. Service-role
@@ -128,6 +129,35 @@ export async function GET() {
     return NextResponse.json(await listSections());
   } catch {
     return NextResponse.json({ error: 'Could not load the home sections.' }, { status: 500 });
+  }
+}
+
+// What's on Home: one Live switch. Changes only `enabled`; a fixed block that
+// has no row yet gets one. Any other unknown key is refused.
+export async function PATCH(request: Request) {
+  const { denied } = await requireAdmin();
+  if (denied) return denied;
+  const body = await request.json().catch(() => null);
+  const key = typeof body?.key === 'string' ? body.key : '';
+  const enabled = body?.enabled;
+  if (!/^[a-z0-9-]{1,80}$/.test(key) || typeof enabled !== 'boolean') {
+    return NextResponse.json({ error: 'Choose a section and whether to show it.' }, { status: 400 });
+  }
+  try {
+    const { data, error } = await supabaseAdmin.from('home_sections').update({ enabled }).eq('key', key).select('key');
+    if (error) throw error;
+    if (!data?.length) {
+      if (!FIXED_HOME_BLOCKS.includes(key) && key !== 'new-for-you') return NextResponse.json({ error: 'That section does not exist.' }, { status: 404 });
+      const recommended = key === RECOMMENDED_SECTION_KEY;
+      const inserted = await supabaseAdmin.from('home_sections').insert({
+        key, enabled, sort_index: 0, is_custom: isCustomSection(key), pinned_only: recommended,
+        ...(recommended ? { title: 'Recommended for you' } : {}),
+      });
+      if (inserted.error) throw inserted.error;
+    }
+    return NextResponse.json({ key, enabled });
+  } catch {
+    return NextResponse.json({ error: 'Could not save. Please try again.' }, { status: 500 });
   }
 }
 

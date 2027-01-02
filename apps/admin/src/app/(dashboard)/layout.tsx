@@ -1,5 +1,6 @@
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopNav } from '@/components/layout/TopNav';
+import { SectionTabs } from '@/components/layout/SectionTabs';
 import { requireAdminPage } from '@/lib/auth/requireAdminPage';
 
 // Route group (dashboard) — adds no URL segment, wraps every real screen
@@ -22,6 +23,7 @@ export default async function DashboardLayout({ children }: LayoutProps<'/'>) {
       <Sidebar />
       <div className="flex flex-1 flex-col overflow-hidden">
         <TopNav />
+        <SectionTabs />
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1360px] px-8 pb-12 pt-7">{children}</div>
         </main>

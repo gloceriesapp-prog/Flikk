@@ -1,0 +1,12 @@
+export const WAVE_BLOCK_KEY: 'wave-banner';
+export const FIXED_HOME_BLOCKS: readonly string[];
+export const SWITCH_ONLY_BLOCKS: readonly string[];
+export const RENDERED_SECTION_KEYS: readonly string[];
+export function isHomeBlockHidden(rows: readonly { key: string; enabled: boolean }[] | null | undefined, key: string): boolean;
+export function homeBlockOrder(input: { sectionKeys: readonly string[]; wavePlacement?: string | null }): string[];
+export const SHOP_ROW_ID: 'shop-categories';
+export const SHOP_ROW_PLACEMENT: 'namma-brands';
+type CardRow = { id: string; enabled: boolean; screen: string; placement: string; cards: readonly unknown[]; layout?: string; frame?: boolean; look?: string };
+export function builtInRows(rows: readonly CardRow[]): { story: boolean; shop: boolean };
+export function placeRows<T extends { key: string }, R extends { placement: string }>(items: readonly T[], rows: readonly R[], toItem: (row: R) => T): T[];
+export function homeListKeys(input: { sectionKeys: readonly string[]; wavePlacement: string | null; rows: readonly CardRow[]; order?: readonly string[] }): string[];

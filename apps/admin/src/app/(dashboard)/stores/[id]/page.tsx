@@ -13,6 +13,8 @@ import { StoreChangeRequests } from '@/components/stores/StoreChangeRequests';
 import { StoreZonePanel } from '@/components/stores/StoreZonePanel';
 import { PartnerAccountPanel, type PartnerAccountAction } from '@/components/stores/PartnerAccountPanel';
 import { STORE_PAYOUT_SELECT, toStorePayoutView } from '@/lib/storePayout';
+import { StoreOwnerSetup } from '@/components/stores/StoreOwnerSetup';
+import { missingForGoLive } from '@/lib/storeValidation';
 
 export default async function StoreDetailPage({ params }: PageProps<'/stores/[id]'>) {
   await requireAdminPage();
@@ -32,7 +34,7 @@ export default async function StoreDetailPage({ params }: PageProps<'/stores/[id
   // Partner account (migration 114): the owner's suspension state and the
   // audit trail of suspend/reinstate actions.
   const { data: ownerRef } = await supabaseAdmin.from('stores').select('owner_user_id').eq('id', id).maybeSingle();
-  const ownerId = (ownerRef as { owner_user_id: string } | null)?.owner_user_id ?? null;
+  const ownerId = (ownerRef as { owner_user_id: string | null } | null)?.owner_user_id ?? null;
   const [{ data: owner }, { data: actions }] = ownerId
     ? await Promise.all([
         supabaseAdmin.from('users').select('name, phone, partner_suspended, partner_suspended_reason, partner_suspended_at').eq('id', ownerId).maybeSingle(),
@@ -63,8 +65,10 @@ export default async function StoreDetailPage({ params }: PageProps<'/stores/[id
       <StoreSuspensionPanel storeId={store.id} suspended={!!store.adminSuspended} reason={store.suspendedReason ?? null} suspendedAt={store.suspendedAt ?? null} />
       <StoreChangeRequests storeId={store.id} />
       <StoreZonePanel storeId={store.id} zoneId={store.zoneId ?? null} zoneName={store.zone} />
-      <StorePayoutPanel storeId={store.id} payout={payout} />
-      <StoreTeamPanel storeId={store.id} />
+      {ownerId ? <>
+        <StorePayoutPanel storeId={store.id} payout={payout} />
+        <StoreTeamPanel storeId={store.id} />
+      </> : <StoreOwnerSetup storeId={store.id} ownerName={store.ownerName} missing={missingForGoLive(data as unknown as Record<string, unknown>)} />}
       <StoreCommissionPanel
         key={`commission:${storeRate ?? 'default'}`}
         storeId={store.id}

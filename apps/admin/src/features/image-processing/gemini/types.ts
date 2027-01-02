@@ -1,7 +1,7 @@
-export type GeminiCleanupResult = { file: File; status: 'removed' | 'unchanged'; repaired?: boolean };
+export type GeminiCleanupResult = { file: File; status: 'removed' | 'unchanged' };
 export type GeminiWorkerReply =
   | { ok: true; status: 'unchanged' }
-  | { ok: true; status: 'removed'; blob: Blob; repaired?: boolean }
+  | { ok: true; status: 'removed'; blob: Blob }
   | { ok: false; error: string };
 
 export const GEMINI_UPLOAD_BYTES = 20 * 1024 * 1024;
