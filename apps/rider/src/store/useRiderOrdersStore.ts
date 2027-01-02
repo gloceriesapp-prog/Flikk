@@ -42,11 +42,13 @@
 
 import * as SecureStore from 'expo-secure-store';
 import * as Haptics from 'expo-haptics';
-import { AppState, Vibration } from 'react-native';
+import { Alert, AppState, Vibration } from 'react-native';
 import { create } from 'zustand';
 import { acceptDispatchOffer, fetchDispatchOffers, updateRiderStatus, type AcceptDispatchOfferResult, type DispatchOffer } from '../api/dispatch';
 import { fetchAssignmentHistory, fetchAssignments, markOrderArrived, toRiderOrder, updateOrderStatus } from '../api/orders';
 import { mergeHistory } from './orderHistory';
+import { createOutbox, type PendingAction, type PendingKind } from '../features/pending/outbox';
+import { onlineStore } from '../network/online';
 import type { RiderOrder } from '../data/mockOrders';
 import { getCurrentCoordinates, hasLocationPermission, requestLocationPermission } from '../location/riderLocation';
 import { startBackgroundLocation, stopBackgroundLocation } from '../location/backgroundLocation';
@@ -125,6 +127,8 @@ const ACTIVE_ORDERS_KEY = 'gloceries_rider_active_orders';
 // midnight refresh). Live current session is added on top at read time
 // (useActiveMsToday), so this only holds *completed* session time.
 const ACTIVE_MS_KEY = 'gloceries_rider_active_ms_today';
+// SecureStore keys allow only letters, digits, '.', '-' and '_'.
+const pendingKey = (owner: string) => `gloceries_rider_pending_step_${owner.replace(/\D/g, '')}`;
 
 // How often, while online, to report a fresh position + refresh the
 // nearby-offers list. One precise read per tick (getCurrentCoordinates), not
@@ -205,6 +209,9 @@ interface RiderOrdersState {
   goOnline: () => Promise<boolean>;
   goOffline: () => void;
   resetForSignOut: () => Promise<void>;
+  // The slid step the server has not confirmed yet; null when none.
+  pending: PendingAction | null;
+  discardPending: () => void;
   advanceOrderStatus: (orderId: string) => Promise<void>;
   cancelOrder: (orderId: string, reason: string) => Promise<void>;
   // Post-pickup delivery failure — the terminal counterpart to cancelOrder
@@ -391,7 +398,83 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     }, DELIVERY_PING_INTERVAL_MS);
   }
 
+  // What the phone shows once the server has confirmed a step. Safe to run
+  // twice: the assignments poll may have moved the order already.
+  function applyStep(orderId: string, kind: PendingKind) {
+    const order = get().activeOrders.find((o) => o.id === orderId);
+    // A poll that started before this step must not undo it.
+    arrivalVersion += 1;
+    if (!order) return;
+    const sameJob = (o: RiderOrder) => o.id === orderId || (!!order.tripId && o.tripId === order.tripId);
+
+    if (kind === 'pickup') {
+      set((state) => ({
+        activeOrders: state.activeOrders.map((o) => (o.id === orderId && o.status === 'assigned' ? { ...o, status: 'picked_up' } : o)),
+      }));
+      if (!isLocalOrder(orderId) && get().isOnline && AppState.currentState === 'active') void pingAndRefresh(false);
+      return;
+    }
+
+    if (kind === 'arrive') {
+      set((state) => ({
+        activeOrders: state.activeOrders.map((o) =>
+          o.status === 'picked_up' && sameJob(o) ? { ...o, status: 'arrived_at_customer' } : o
+        ),
+      }));
+      return;
+    }
+
+    if (kind === 'fail') {
+      // The server ends every order of a trip together. A failed job has no
+      // local bucket: the assignments poll drops it too (api/orders.ts).
+      set((state) => ({ activeOrders: state.activeOrders.filter((o) => !sameJob(o)) }));
+      return;
+    }
+
+    // The server delivers every active trip leg at once.
+    const completedIds = new Set(get().activeOrders.filter(sameJob).map((o) => o.id));
+    set((state) => {
+      const delivered = state.activeOrders.filter(o => completedIds.has(o.id)).map(o => ({
+        ...o, status: 'delivered' as const, deliveredAt: new Date().toISOString(),
+        // The customer's tip is paid in full on delivery — keep it on the receipt.
+        customerRating: undefined,
+      }));
+      return {
+        activeOrders: state.activeOrders.filter(o => !completedIds.has(o.id)),
+        completedOrders: [...delivered, ...state.completedOrders.filter(o => !completedIds.has(o.id))],
+      };
+    });
+    void persistHistory(get().completedOrders);
+  }
+
+  // Steps waiting for the server's answer (features/pending/outbox.ts).
+  const outbox = createOutbox({
+    owner: () => useAuthStore.getState().phone,
+    send: ({ orderId, kind, reason }) =>
+      kind === 'arrive'
+        ? markOrderArrived(orderId)
+        : updateOrderStatus(orderId, kind === 'pickup' ? 'out_for_delivery' : kind === 'deliver' ? 'delivered' : 'failed', reason),
+    applied: ({ orderId, kind }) => applyStep(orderId, kind),
+    rejected: (err) => {
+      Alert.alert('Could not update this trip', err instanceof Error ? err.message : 'Please try again.');
+      get().syncNow();
+    },
+    changed: (pending) => set({ pending }),
+    read: (owner) => SecureStore.getItemAsync(pendingKey(owner)),
+    write: (owner, value) => (value === null ? SecureStore.deleteItemAsync(pendingKey(owner)) : SecureStore.setItemAsync(pendingKey(owner), value)),
+    schedule: (run, ms) => {
+      const timer = setTimeout(run, ms);
+      return () => clearTimeout(timer);
+    },
+  });
+  const resendPending = () => void outbox.load().then(() => outbox.flush());
+  onlineStore.subscribe(() => {
+    if (onlineStore.getSnapshot()) void outbox.flush();
+  });
+
   return {
+  pending: null,
+  discardPending: () => void outbox.discard().then(() => get().syncNow()),
   isOnline: false,
   onlineSince: null,
   activeMsToday: 0,
@@ -437,6 +520,8 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
 
   startSync: () => {
     if (pollTimer) return; // already running
+    // Runs at boot and on every return to the foreground.
+    resendPending();
     void syncAssignments();
     if (!historyPulled) void pullServerHistory();
     pollTimer = setInterval(() => void syncAssignments(), POLL_INTERVAL_MS);
@@ -556,6 +641,8 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
     get().stopSync();
     stopLocationPing();
     historyPulled = false;
+    // The saved step stays on the phone for this rider's next sign-in.
+    outbox.reset();
     set({
       isOnline: false, onlineSince: null, resumeOnline: false, nearbyOffers: [], popupOfferId: null,
       activeOrders: [], completedOrders: [], cancelledOrders: [],
@@ -586,55 +673,10 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   advanceOrderStatus: async (orderId) => {
     const order = get().activeOrders.find((o) => o.id === orderId);
     if (!order) return;
-    // Local demo orders move on-device only — no backend row to PATCH.
-    const local = isLocalOrder(orderId);
-
-    if (order.status === 'assigned') {
-      // Real transition: packed -> out_for_delivery. Backend also stamps
-      // picked_up_at here (orderStateMachine.ts's timestampColumnFor).
-      if (!local) await updateOrderStatus(orderId, 'out_for_delivery');
-      set((state) => ({
-        activeOrders: state.activeOrders.map((o) => (o.id === orderId ? { ...o, status: 'picked_up' } : o)),
-      }));
-      if (!local && get().isOnline && AppState.currentState === 'active') void pingAndRefresh(false);
-      return;
-    }
-
-    if (order.status === 'picked_up') {
-      if (!local) await markOrderArrived(orderId);
-      arrivalVersion += 1;
-      set((state) => ({
-        activeOrders: state.activeOrders.map((o) =>
-          o.status === 'picked_up' && (o.id === orderId || (order.tripId && o.tripId === order.tripId))
-            ? { ...o, status: 'arrived_at_customer' }
-            : o
-        ),
-      }));
-      return;
-    }
-
-    if (order.status === 'arrived_at_customer') {
-      // Real transition: out_for_delivery -> delivered on the rider's slide
-      // (no customer code since migration 20261204130000). A refusal throws
-      // here, before any local state moves to delivered.
-      if (!local) await updateOrderStatus(orderId, 'delivered');
-      // The server verifies one shared proof and commits every active trip leg.
-      const completedIds = new Set(get().activeOrders.filter(o =>
-        o.id === orderId || (!!order.tripId && o.tripId === order.tripId)
-      ).map(o => o.id));
-      set((state) => {
-        const delivered = state.activeOrders.filter(o => completedIds.has(o.id)).map(o => ({
-          ...o, status: 'delivered' as const, deliveredAt: new Date().toISOString(),
-          // The customer's tip is paid in full on delivery — keep it on the receipt.
-          customerRating: undefined,
-        }));
-        return {
-          activeOrders: state.activeOrders.filter(o => !completedIds.has(o.id)),
-          completedOrders: [...delivered, ...state.completedOrders.filter(o => !completedIds.has(o.id))],
-        };
-      });
-      void persistHistory(get().completedOrders);
-    }
+    const kind: PendingKind = order.status === 'assigned' ? 'pickup' : order.status === 'picked_up' ? 'arrive' : 'deliver';
+    // Local demo orders move on-device only — no backend row to update.
+    if (isLocalOrder(orderId)) applyStep(orderId, kind);
+    else await outbox.submit({ orderId, kind });
   },
 
   cancelOrder: async (orderId, reason) => {
@@ -659,18 +701,10 @@ export const useRiderOrdersStore = create<RiderOrdersState>((set, get) => {
   },
 
   failOrder: async (orderId, reason) => {
-    // Real transition out_for_delivery -> failed (this app's 'picked_up' /
-    // 'arrived_at_customer'). A rejection (not picked up yet, trip leg —
-    // TRIP_FAILURE_UNSUPPORTED, not this rider's order) is a real 400/403/409
-    // from the backend, thrown straight through so the caller can Alert it
-    // rather than silently pretend the drop was closed out. reason is a code
-    // from RIDER_DELIVERY_FAILURE_REASONS (@gloceries/shared), validated server-side.
-    if (!isLocalOrder(orderId)) await updateOrderStatus(orderId, 'failed', reason);
-
-    // Terminal + paid server-side — just leave the active list. No local
-    // failed/cancelled bucket to add it to (mirrors how the assignments poll
-    // drops a server-reported 'failed' order entirely, api/orders.ts).
-    set((state) => ({ activeOrders: state.activeOrders.filter((o) => o.id !== orderId) }));
+    // out_for_delivery -> failed. reason is a code from
+    // RIDER_DELIVERY_FAILURE_REASONS (@gloceries/shared), validated server-side.
+    if (isLocalOrder(orderId)) applyStep(orderId, 'fail');
+    else await outbox.submit({ orderId, kind: 'fail', reason });
   },
 
   };

@@ -18,7 +18,7 @@ export function CategorySections({ sections }: { sections: HomeCategorySection[]
                 <Link href={`/shop?category=${category.id}`} className="home-category-tile">
                   <span className="home-category-photo">
                     {category.image_url && (
-                      <Image src={category.image_url} alt="" fill sizes="(max-width:640px) 28vw, 132px" className="object-contain p-2" />
+                      <Image src={category.image_url} alt="" fill sizes="(max-width:640px) 28vw, 160px" className="object-contain p-2" />
                     )}
                   </span>
                   <span className="home-category-name">{category.name}</span>

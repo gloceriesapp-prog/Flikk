@@ -59,7 +59,6 @@ export function HomeCategoryScreen({ route, navigation }: NativeStackScreenProps
           imageUri={tab?.headerImageUrl || (isFestival ? tab?.festival?.headerImageUri ?? undefined : categoryKind === 'groceries' ? groceryHeaderImage : undefined)}
           fallbackImageUri={categoryKind === 'groceries' ? groceryHeaderImage : undefined}
           backgroundColor={tab ? headerBannerBackground(tab) : undefined}
-          imageFit={isFestival ? 'contain' : 'cover'}
           seamless={isFestival}
         />
         {tab ? (

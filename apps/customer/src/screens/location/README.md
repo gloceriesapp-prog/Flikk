@@ -1,6 +1,7 @@
 # Customer location flow
 
-`LocationPermissionScreen` requests foreground GPS access, then opens
+`LocationPermissionScreen` explains why first (one Continue button, only when the
+phone was never asked), then requests foreground GPS access and opens
 `LocationSearchScreen`. `SelectLocationScreen` offers saved addresses, recent
 searches and manual search. The map screen keeps one selected coordinate and
 reverse-geocodes every explicit selection and settled manual pan. Confirming a delivery location

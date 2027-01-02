@@ -12,54 +12,38 @@ export type AppTileId = 'glo-now' | 'meat' | 'puja' | 'preorder' | 'send';
 export type TileView = 'puja' | 'preorder' | 'send';
 export interface AppTileItem { id: AppTileId; label: string; tabId?: string }
 
-// Android reference proportions: 72 dp fallback, 8 dp gaps, plain white
-// inactive faces. Responsive sizing below retains the fifth-card preview.
-// Selection changes colour, never dimensions or position.
+// Measured from Noon Minutes at 360 dp: 72 dp squares, 20 dp corners, 8 dp
+// apart, 16 dp from the edge, slightly see-through white. Selection changes
+// colour, never dimensions or position.
 export const APP_TILE = {
   size: 72, radius: 20, gap: 8, inset: 16,
-  face: ['#FFFFFF', '#FFFFFF'],
+  face: 'rgba(255,255,255,0.92)',
 } as const;
 
-// Four complete cards plus a 20% preview of the fifth. Count the leading
-// inset and all four gaps; trailing content padding is beyond the viewport.
+// Four full cards and a third of the fifth, so the row reads as scrollable.
 export function appTileSize(viewportWidth: number, count: number): number {
   if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || count <= 0) return APP_TILE.size;
   const overflowing = count > 4;
-  // Keep tiles at a normal 4-column proportion when fewer than 4 are visible
-  // (e.g. while optional verticals are temporarily hidden).
+  // Keep cards at a normal 4-column width when fewer than 4 are visible.
   const layoutCount = Math.max(4, count);
   const gaps = overflowing ? 4 : layoutCount - 1;
   const insets = APP_TILE.inset * (overflowing ? 1 : 2);
-  return Math.max(48, Math.floor((viewportWidth - insets - gaps * APP_TILE.gap) / (overflowing ? 4.2 : layoutCount)));
+  return Math.max(60, Math.min(104, Math.floor((viewportWidth - insets - gaps * APP_TILE.gap) / (overflowing ? 4.33 : layoutCount))));
 }
 
-export const WIDE_TILE_HEIGHT = 64;
-export const WIDE_TILE_RADIUS = 18;
-
-// When 1–3 tiles are visible (e.g. glo NOW + Meat & Seafood), spread them
-// equally across the full header width at a sleek horizontal height instead
-// of leaving half the row blank or creating giant squares.
+// One to three cards spread equally across the header instead of leaving half
+// the row blank.
 export function appTileDimensions(
   viewportWidth: number,
   count: number,
 ): { width: number; height: number; radius: number } {
-  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || count <= 0) {
-    return { width: APP_TILE.size, height: APP_TILE.size, radius: APP_TILE.radius };
-  }
+  const square = (size: number) => ({ width: size, height: size, radius: Math.round((size * APP_TILE.radius) / APP_TILE.size) });
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || count <= 0) return square(APP_TILE.size);
   if (count <= 3) {
     const usable = viewportWidth - APP_TILE.inset * 2 - (count - 1) * APP_TILE.gap;
-    return {
-      width: Math.max(88, Math.floor(usable / count)),
-      height: WIDE_TILE_HEIGHT,
-      radius: WIDE_TILE_RADIUS,
-    };
+    return { width: Math.max(88, Math.floor(usable / count)), height: APP_TILE.size, radius: APP_TILE.radius };
   }
-  const size = appTileSize(viewportWidth, count);
-  return {
-    width: size,
-    height: size,
-    radius: Math.round((size * APP_TILE.radius) / APP_TILE.size),
-  };
+  return square(appTileSize(viewportWidth, count));
 }
 export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, string]> = {
   'glo-now': APP_TILE_PALETTES['glo-now'].selected,
@@ -70,10 +54,9 @@ export const TILE_FILL: Record<Exclude<AppTileId, 'send'>, readonly [string, str
 
 export const isTileView = (id: AppTileId): id is TileView => id === 'puja' || id === 'preorder' || id === 'send';
 
-// Tiles temporarily hidden on Home regardless of remote /home/verticals
-// response until re-enabled. All code, views, and catalogue products stay intact.
-// With Meat hidden, its Home tab moves into the quick tabs (HomeCategoryTabs).
-export const HIDDEN_TILES: ReadonlySet<string> = new Set(['meat', 'puja', 'preorder', 'send']);
+// Tiles kept off Home whatever /home/verticals says. Their code, views and
+// products stay. While Meat shows as a card, its quick tab is not drawn.
+export const HIDDEN_TILES: ReadonlySet<string> = new Set<string>();
 
 // Driven by the unified vertical config (backend GET /home/verticals with
 // bundled DEFAULT_VERTICALS for instant cold start). A vertical linked to a

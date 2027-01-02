@@ -1,5 +1,9 @@
 import { useCallback, useState } from 'react';
 
+// Every header banner is this shape: 1080 × 384 artwork, full width, so the
+// height follows the screen (128 dp on a 360 dp phone). Other shapes are cut to fit.
+export const HEADER_BANNER_RATIO = 1080 / 384;
+
 const ratios = new Map<string, number>();
 const CACHE_LIMIT = 64;
 export function bannerImageRatio(width?: number, height?: number): number | undefined {

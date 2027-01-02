@@ -112,7 +112,9 @@ export function createCatalogueSave(db: SupabaseClient) {
     if (error) {
       if (error.code === 'P0409') throw new CatalogueSaveError(409, error.message);
       if (error.code === 'P0400') throw new CatalogueSaveError(400, `Product saved, but its types were not: ${error.message}.`);
-      throw new CatalogueSaveError(500, 'Product saved, but its types were not. Try saving again.');
+      // The database's own reason, so a failure can be fixed instead of retried.
+    console.error('save_product_options failed', error.code, error.message, error.details);
+    throw new CatalogueSaveError(500, `Product saved, but its types were not (${error.code || 'no code'}: ${error.message}).`);
     }
   }
 

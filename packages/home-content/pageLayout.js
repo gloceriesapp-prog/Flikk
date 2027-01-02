@@ -17,7 +17,7 @@ export const BUILT_IN_BLOCKS = Object.freeze({
   grocery: [{ id: 'grocery-categories', label: 'Grocery category cards' }],
   fresh: [
     { id: 'fresh-promo-carousel', label: 'Top carousel' },
-    { id: 'fresh-produce-tabs', label: 'Vegetables, Fruits and Village choices with their products' },
+    { id: 'fresh-category-tiles', label: 'Fresh category cards' },
   ],
 });
 

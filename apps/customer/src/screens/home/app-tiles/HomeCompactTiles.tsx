@@ -25,9 +25,9 @@ export function HomeCompactTiles({ top }: { top: number }) {
   const select = useAppTileStore(state => state.select);
   const collapse = useTileCollapseContext();
   const shown = useTilesCollapsed(collapse?.progress);
-  // The header's bottom colour, same as the pinned search row and the
-  // status strip once scrolled, so the folded header is one colour.
-  const tint = useHeaderTint('bottom');
+  // The colour the pinned search row starts with, same as the status strip
+  // once scrolled, so the folded header has no join.
+  const tint = useHeaderTint('mid');
   const emeraldNight = useHomeHeaderThemeStore(state => state.homeVideoVisible);
   const strip = useAnimatedStyle(() => ({ opacity: collapse?.progress.value ?? 0, backgroundColor: emeraldNight ? 'transparent' : tint.value }));
   // The compact strip cross-fades with the large tiles. Its own pills must

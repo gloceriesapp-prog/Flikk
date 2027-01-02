@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { readPageLayout } from '../../../../../../packages/home-content/pageLayout.js';
+import { readPageLayout, writePageLayoutToCopy } from '../../../../../../packages/home-content/pageLayout.js';
 import { savePageToCopy } from '../../../../../../packages/home-content/pageSave.js';
 import { readSlidingBanners } from '../../../../../../packages/home-content/slidingBanners.js';
 
-// One quick category page's card rows and block order (Page builder). Both live
-// in app_content.copy, saved with the same revision check as sliding banners.
+// One quick category page's card rows and block order (Page builder), and the
+// "All" tab's block order (What's on Home). Both live in app_content.copy, saved
+// with the same revision check as sliding banners.
 export const dynamic = 'force-dynamic';
 
 const readContent = () => supabaseAdmin.from('app_content').select('copy, updated_at').eq('id', true).maybeSingle();
@@ -38,7 +39,11 @@ export async function PUT(request: Request) {
 
   let result: ReturnType<typeof savePageToCopy>;
   try {
-    result = savePageToCopy(asCopy(current?.copy), String(body?.screen ?? ''), body?.layout as never, body?.rows as never); // validated inside
+    const screen = String(body?.screen ?? '');
+    // "All" is What's on Home: it saves the order only and never the card rows.
+    result = screen === 'all'
+      ? { copy: writePageLayoutToCopy(asCopy(current?.copy), screen, body?.layout as never), rows: [] }
+      : savePageToCopy(asCopy(current?.copy), screen, body?.layout as never, body?.rows as never); // validated inside
   } catch (err) {
     return fail(err instanceof Error ? err.message : 'Invalid page.', 400);
   }

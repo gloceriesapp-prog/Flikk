@@ -1,0 +1,4 @@
+# Python 3.12. torch and torchvision come from the CPU index (see Dockerfile).
+spandrel==0.4.2
+pillow==13.0.0
+numpy==2.6.0

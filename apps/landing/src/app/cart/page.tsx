@@ -6,7 +6,7 @@ export default function CartPage() {
   return (
     <>
       <ShopHeader />
-      <main className="web-commerce web-checkout">
+      <main className="web-commerce web-checkout cart-page">
         <PageBar title="Cart" />
         <CartView />
       </main>

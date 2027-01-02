@@ -3,7 +3,7 @@
 import { nonVegBandArtwork } from '../../../../../packages/home-content/nonVegBandArtwork.js';
 import { freshSectionBand } from '../../../../../packages/home-content/freshCatalogueBands.js';
 import { ProductImageUpload } from '@/components/inventory/ProductImageUpload';
-import { BAND_THEMES, BAND_THEME_NAMES, type BandTheme, CHRISTMAS_CARDS_ID, freshSectionPlacement, freshTabTitle, categoryCardStyle, createItem, type CategoryCardStyle, type HomeContentKey, type HomeContentSection, type HomeContentItem, type FreshTabs } from '@/lib/homeContent';
+import { BAND_THEMES, BAND_THEME_NAMES, type BandTheme, CHRISTMAS_CARDS_ID, categoryCardStyle, createItem, type CategoryCardStyle, type HomeContentKey, type HomeContentSection, type HomeContentItem } from '@/lib/homeContent';
 import { Field, inputClass, Toggle } from './Fields';
 import { PopularBrandPicker } from './PopularBrandPicker';
 import { SelectionEditor } from './SelectionEditor';
@@ -13,15 +13,11 @@ export function SectionEditor({
   value: section,
   tabKey,
   tabTitle,
-  sections,
-  freshTabs,
   onChange,
 }: {
   value: HomeContentSection;
   tabKey: HomeContentKey;
   tabTitle: string;
-  sections: HomeContentSection[];
-  freshTabs?: FreshTabs;
   onChange: (value: HomeContentSection) => void;
 }) {
   const update = (patch: Partial<HomeContentSection>) => onChange({ ...section, ...patch });
@@ -57,22 +53,6 @@ export function SectionEditor({
           onChange={(enabled) => update({ enabled })}
         />
       </div>
-      {tabKey === 'fresh' && section.kind !== 'footer' && (
-        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-          <Field label="Show this section in" hint="Choose the destination, then edit its title and product selection below. Village origin must be verified by you.">
-            <select className={inputClass} value={freshSectionPlacement(section, sections)}
-              onChange={event => update({ freshPlacement: event.target.value as HomeContentSection['freshPlacement'] })}>
-              <option value="intro">Above the choices</option>
-              <option value="everyday">{freshTabTitle(freshTabs, 'everyday')}</option>
-              <option value="fruits">{freshTabTitle(freshTabs, 'fruits')}</option>
-              <option value="village">{freshTabTitle(freshTabs, 'village')}</option>
-              <option value="both">All three choices</option>
-            </select>
-          </Field>
-          {['products', 'hero'].includes(section.kind) && <button type="button" className="text-sm font-semibold text-blue-600"
-            onClick={() => update({ selection: { mode: 'manual', productIds: section.selection.productIds, categoryIds: [], storeIds: [], includeTerms: [], excludeTerms: [], discountedOnly: false } })}>Choose exact products for this section</button>}
-        </div>
-      )}
       {section.kind === 'products' && <div className="space-y-4 rounded-2xl bg-slate-50 p-4">
         <Field label="Section design">
           <select className={inputClass} value={section.style ?? ''} onChange={event => update({ style: event.target.value as 'plain' | 'band' })}>
@@ -390,22 +370,6 @@ export function SectionEditor({
                     </button>
                   </div>
                 </div>
-                {tabKey === 'fresh' && section.kind !== 'footer' && (
-        <div className="space-y-3 rounded-xl bg-slate-50 p-4">
-          <Field label="Show this section in" hint="Choose the destination, then edit its title and product selection below. Village origin must be verified by you.">
-            <select className={inputClass} value={freshSectionPlacement(section, sections)}
-              onChange={event => update({ freshPlacement: event.target.value as HomeContentSection['freshPlacement'] })}>
-              <option value="intro">Above the choices</option>
-              <option value="everyday">{freshTabTitle(freshTabs, 'everyday')}</option>
-              <option value="fruits">{freshTabTitle(freshTabs, 'fruits')}</option>
-              <option value="village">{freshTabTitle(freshTabs, 'village')}</option>
-              <option value="both">All three choices</option>
-            </select>
-          </Field>
-          {['products', 'hero'].includes(section.kind) && <button type="button" className="text-sm font-semibold text-blue-600"
-            onClick={() => update({ selection: { mode: 'manual', productIds: section.selection.productIds, categoryIds: [], storeIds: [], includeTerms: [], excludeTerms: [], discountedOnly: false } })}>Choose exact products for this section</button>}
-        </div>
-      )}
       {section.kind === 'products' && <div className="space-y-4 rounded-2xl bg-slate-50 p-4">
         <Field label="Section design">
           <select className={inputClass} value={section.style ?? ''} onChange={event => update({ style: event.target.value as 'plain' | 'band' })}>

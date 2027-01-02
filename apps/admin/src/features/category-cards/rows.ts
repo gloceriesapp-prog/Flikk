@@ -12,6 +12,15 @@ export const rowFor = (rows: SlidingRow[], tabId: string) => rows.find((row) => 
 
 const meat = (title: string, targetId: string, bgFrom: string, bgTo: string): SlidingCard => ({ ...newCard(), title, targetType: 'meat_group', targetId, bgFrom, bgTo });
 
+const fresh = (title: string, targetId: string, bgFrom: string, bgTo: string): SlidingCard => ({ ...newCard(), title, targetType: 'fresh_group', targetId, bgFrom, bgTo });
+
+/** The Fresh tab's built-in cards, without their pictures. */
+export const FRESH_STARTER: SlidingCard[] = [
+  fresh('Vegetables', 'everyday', '#48A85A', '#1F6B38'),
+  fresh('Fruits', 'fruits', '#FF9F43', '#D4590A'),
+  fresh('Village Fresh', 'village', '#B9825A', '#7A4A2A'),
+];
+
 /** The three cards the Meat tab has built in, without their product pictures. */
 export const MEAT_STARTER: SlidingCard[] = [
   meat('Fish & Seafood', 'fish', '#6DB6F2', '#2E86DE'),

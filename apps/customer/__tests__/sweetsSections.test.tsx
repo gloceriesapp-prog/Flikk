@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useCartStore } from '../src/store/useCartStore';
 import manifest from '../../../packages/parivar-catalogue/products.json';
 import { SweetsCatalogueContext } from '../src/screens/home/sweets/catalogue/SweetsCatalogue';
 import { selectSweetsShelf, type SweetsShelf } from '../src/screens/home/sweets/catalogue/shelves';
@@ -12,6 +14,10 @@ import { KajuRoyaleSection } from '../src/screens/home/sweets/kaju-royale/KajuRo
 import { KolkataCoolerSection } from '../src/screens/home/sweets/kolkata-cooler/KolkataCoolerSection';
 import { LadduFavouritesSection } from '../src/screens/home/sweets/laddu-favourites/LadduFavouritesSection';
 
+const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false, gcTime: Infinity } } });
+const wrap = (node: ReactElement) => <QueryClientProvider client={client}>{node}</QueryClientProvider>;
+beforeEach(() => useCartStore.setState(useCartStore.getInitialState(), true));
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
 jest.mock('../src/components/AppImage', () => ({ AppImage: jest.requireActual('react-native').Image }));
 
 // The sweets sections show the live Parivar catalogue (shelves.ts picks each
@@ -36,19 +42,20 @@ describe.each(SECTIONS)('%s', (title, shelf, section, subtitle) => {
   const products = selectSweetsShelf(catalogue, shelf, 3);
 
   it('shows its heading and no made-up products without a catalogue', async () => {
-    const view = await render(section());
+    const view = await render(wrap(section()));
     expect(view.getByText(title)).toBeTruthy();
     expect(view.getByText(subtitle)).toBeTruthy();
-    expect(view.queryByRole('button', { name: 'Add to cart' })).toBeNull();
+    expect(view.queryByRole('button', { name: /to cart$/ })).toBeNull();
   });
 
-  it('shows real catalogue products that can be added', async () => {
+  it('shows real catalogue products on the main card, where + becomes the stepper', async () => {
     expect(products.length).toBeGreaterThan(0);
-    const view = await render(<SweetsCatalogueContext.Provider value={products}>{section()}</SweetsCatalogueContext.Provider>);
+    const view = await render(wrap(<SweetsCatalogueContext.Provider value={products}>{section()}</SweetsCatalogueContext.Provider>));
     for (const product of products) expect(view.getAllByText(product.name).length).toBeGreaterThan(0);
-    const add = view.getAllByRole('button', { name: 'Add to cart' });
-    expect(add.length).toBeGreaterThan(0);
-    for (const button of add) expect(button).toBeEnabled();
+    const [first] = products;
+    await fireEvent.press(view.getByRole('button', { name: `Add ${first.name} to cart` }));
+    expect(view.getByRole('button', { name: `Increase quantity of ${first.name}` })).toBeTruthy();
+    expect(useCartStore.getState().items).toEqual([expect.objectContaining({ productId: first.id, variantId: first.defaultVariantId, price: first.price })]);
   });
 });
 

@@ -9,6 +9,7 @@ Node + Express (TypeScript strict) + Supabase (service role). pnpm. One API for 
 - `middleware/auth.ts` — `requireAuth`, `requireRole`. `lib/errors.ts` — `AppError(status, code, message)`.
 - `migrations/` — timestamp-named SQL + `manifest.json`. `tests/sql/` — real-Postgres concurrency/permission tests used by CI.
 - `scripts/` — migration tools, disposable-Postgres test scripts (e.g. `test-welcome-delivery.mjs`).
+- Optional helper servers (`REMBG_URL`, `UPSCALE_URL`): an upload never fails when they are unset or down.
 - Subsystem notes: `*.md` in this folder (CHECKOUT_QUOTES, PAYMENTS, PAYOUTS, ORDER_SAFETY, COMMERCE_SECURITY…). Read the relevant one first.
 
 ## Rules

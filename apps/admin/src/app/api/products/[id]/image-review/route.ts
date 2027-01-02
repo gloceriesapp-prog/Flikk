@@ -52,6 +52,10 @@ export async function PATCH(request: Request, ctx: { params: Promise<{ id: strin
       .update({
         image_url: current.pending_image_url,
         pending_image_url: null,
+        // The old photo's tint, premium copy and original do not belong to the new one.
+        ...('bg_color' in current ? { bg_color: '#F6FAF0' } : {}),
+        ...('premium_image_url' in current ? { premium_image_url: null } : {}),
+        ...('original_image_url' in current ? { original_image_url: null } : {}),
         ...(current.pending_extra_image_urls ? { extra_image_urls: current.pending_extra_image_urls, pending_extra_image_urls: null } : {}),
       })
       .eq('id', id);

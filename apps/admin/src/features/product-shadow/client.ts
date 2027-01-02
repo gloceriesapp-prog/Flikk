@@ -18,6 +18,10 @@ export const setGlobalShadows = (enabled: boolean, fetcher: Fetch = fetch) =>
 export const makeCutout = (sourceUrl: string, fetcher: Fetch = fetch) =>
   send<{ url: string; sourceUrl: string }>(fetcher, '/api/product-images/cutout', 'POST', { sourceUrl });
 
+// The same photo with a leftover rim of its old background taken off.
+export const makeCleanEdges = (sourceUrl: string, fetcher: Fetch = fetch) =>
+  send<{ url: string; sourceUrl: string }>(fetcher, '/api/product-images/cutout', 'POST', { sourceUrl, mode: 'clean' });
+
 // "Use cutout": the cut-out becomes the cover, the old photo is kept to undo.
 // "Use original": the original back as the cover (originalImageUrl null).
 export const setProductImage = (productId: string, imageUrl: string, originalImageUrl: string | null, fetcher: Fetch = fetch) =>

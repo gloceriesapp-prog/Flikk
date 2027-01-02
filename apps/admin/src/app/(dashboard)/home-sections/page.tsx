@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import clsx from 'clsx';
+import Link from 'next/link';
 import type { AppContent } from '@/lib/appContentValidation';
 import { HomeSectionHeadingFields } from '@/features/section-headings/HomeSectionHeadingFields';
 import { saveHeadingChanges } from '@/features/section-headings/saveHeadingChanges';
@@ -25,6 +26,8 @@ import { fetchCategories } from '@/lib/supabase/categories';
 import type { Category, Product } from '@/lib/types';
 import { defaultHomeBanner, supportsHomeBanner, homeProductLayout, isHomeProductLayout, type HomeProductLayout } from '../../../../../../packages/home-content/sectionLayout.js';
 import { RECOMMENDED_SECTION_KEY } from '../../../../../../packages/home-content/recommendedSection.js';
+import { SWITCH_ONLY_BLOCKS } from '../../../../../../packages/home-content/homeBlocks.js';
+import { sectionStatus, STATUS_CLASS, type SectionStatus } from '@/lib/homeSectionStatus';
 
 interface HomeSection {
   heading_image_url?: string;
@@ -84,7 +87,8 @@ function labelFor(section: HomeSection) {
   return SECTION_META[section.key]?.label ?? section.key;
 }
 
-const fromServer = (rows: HomeSection[], copy: Record<string, string> = {}) => rows.map((row) => {
+// Blocks that only have a switch are managed on What's on Home, not here.
+const fromServer = (rows: HomeSection[], copy: Record<string, string> = {}) => rows.filter((row) => !SWITCH_ONLY_BLOCKS.includes(row.key)).map((row) => {
   return { ...homeSectionHeadingDraft(row, copy),
     starts_at: isoToScheduleInput(row.starts_at), ends_at: isoToScheduleInput(row.ends_at) };
 });
@@ -96,26 +100,6 @@ const LAYOUT_OPTIONS = [
 ] as const;
 
 const inputClass = 'w-full rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-ink';
-
-// What a customer sees for this section right now, with the fix when it is
-// not showing. Mirrors the app: a section with nothing to list is skipped.
-type SectionStatus = { label: string; tone: 'live' | 'off' | 'warn'; hint?: string };
-// inStock: ids of products customers can buy now (undefined while loading).
-function sectionStatus(s: HomeSection, inStock?: Set<string>, now = Date.now()): SectionStatus {
-  if (!s.enabled) return { label: 'Hidden', tone: 'off', hint: 'Switched off. Turn on “Show on Home” and save.' };
-  if (s.starts_at && Date.parse(s.starts_at) > now) return { label: 'Scheduled', tone: 'off', hint: `Starts ${s.starts_at.replace('T', ' ')} IST.` };
-  if (s.ends_at && Date.parse(s.ends_at) <= now) return { label: 'Ended', tone: 'off', hint: 'Its “Hide after” time has passed.' };
-  if ((s.is_custom || s.pinned_only) && !s.source_category_id && s.product_ids.length === 0)
-    return { label: 'Not showing', tone: 'warn', hint: 'No products yet. Open it, pick products or choose a category, then save.' };
-  if ((s.is_custom || s.pinned_only) && !s.source_category_id && inStock && !s.product_ids.some((id) => inStock.has(id)))
-    return { label: 'Not showing', tone: 'warn', hint: 'Every picked product is out of stock. Pick in-stock products or choose a category.' };
-  return { label: 'Live', tone: 'live' };
-}
-const STATUS_CLASS: Record<SectionStatus['tone'], string> = {
-  live: 'bg-emerald-50 text-emerald-700',
-  off: 'bg-slate-100 text-slate-600',
-  warn: 'bg-amber-50 text-amber-800',
-};
 
 function StepTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{children}</h3>;
@@ -136,6 +120,8 @@ export default function HomeSectionsPage() {
   const [newLayout, setNewLayout] = useState<HomeProductLayout>('grid');
   const [creating, setCreating] = useState(false);
   const [headingChanges, setHeadingChanges] = useState<Record<string, string>>({});
+  // An order saved on What's on Home wins in the app, so the arrows here stop.
+  const [orderedOnHomeMap, setOrderedOnHomeMap] = useState(false);
   const [headingUploads, setHeadingUploads] = useState<Record<string, boolean>>({});
   const uploadingHeading = Object.values(headingUploads).some(Boolean);
 
@@ -164,6 +150,9 @@ export default function HomeSectionsPage() {
   useEffect(() => {
     Promise.resolve().then(load);
     void fetchCategories().then(setCategories, () => setCategories(null));
+    void fetch('/api/page-layout?screen=all', { cache: 'no-store' })
+      .then(async (res) => setOrderedOnHomeMap(res.ok && ((await res.json()) as { layout: { order: string[] } }).layout.order.length > 0))
+      .catch(() => {});
   }, [load]);
 
   const inStock = useMemo(() => products.length
@@ -305,6 +294,9 @@ export default function HomeSectionsPage() {
       </div>
 
       {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
+      {orderedOnHomeMap && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        The order is now set on <Link href="/home-map" className="font-semibold underline">What’s on Home</Link>. Use its arrows to move sections.
+      </p>}
 
       <fieldset disabled={saving || creating} className="flex flex-col gap-3">
         {sections.map((s, i) => {
@@ -318,8 +310,8 @@ export default function HomeSectionsPage() {
             <div key={s.key} className={clsx('card p-4', open && 'ring-2 ring-blue-500/30')}>
               <div className="flex items-center gap-3">
                 <div className="flex flex-col">
-                  <button type="button" onClick={() => move(i, -1)} disabled={recommended || i === 0 || sections[i - 1]?.key === RECOMMENDED_SECTION_KEY} aria-label="Move up" className="icon-btn h-7 w-7"><ArrowUp size={14} /></button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={recommended || i === sections.length - 1} aria-label="Move down" className="icon-btn h-7 w-7"><ArrowDown size={14} /></button>
+                  <button type="button" onClick={() => move(i, -1)} disabled={orderedOnHomeMap || recommended || i === 0 || sections[i - 1]?.key === RECOMMENDED_SECTION_KEY} aria-label="Move up" className="icon-btn h-7 w-7"><ArrowUp size={14} /></button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={orderedOnHomeMap || recommended || i === sections.length - 1} aria-label="Move down" className="icon-btn h-7 w-7"><ArrowDown size={14} /></button>
                 </div>
                 <span className="w-6 shrink-0 text-center text-xs font-semibold text-muted">{i + 1}</span>
                 <button type="button" onClick={() => setExpanded(open ? null : s.key)} aria-expanded={open}

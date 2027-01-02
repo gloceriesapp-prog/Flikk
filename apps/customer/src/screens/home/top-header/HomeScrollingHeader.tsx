@@ -1,9 +1,9 @@
 import { useRoute } from '@react-navigation/native';
 import { EmeraldNightBackground } from './EmeraldNightBackground';
 /** @jsxImportSource react */
-import { useContext, useMemo } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { StyleSheet, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { useHeaderColors } from '../header-theme/useHeaderColors';
@@ -16,6 +16,8 @@ import { AppTopHeader } from './AppTopHeader';
 import { HomeCompactTiles } from '../app-tiles/HomeCompactTiles';
 import { useAppTileRow } from '../app-tiles/HomeAppTiles';
 import { TileCollapseContext, useTileCollapse } from '../app-tiles/useTileCollapse';
+import { HeaderSky } from '../header-sky/HeaderSky';
+import { CampaignTint } from '../campaign-cards/CampaignTint';
 
 // Delivery and location scroll away; search/categories share the list's
 // sticky row. The list reserves this header's measured height. Translating it out keeps
@@ -26,17 +28,19 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
 }) {
   const videoEnabled = useHomeHeaderThemeStore(state => state.homeVideoVisible);
   const route = useRoute();
-  const homeVideo = route.name === 'Home' && videoEnabled;
+  const skyScene = useHomeHeaderThemeStore(state => state.sky);
+  const sky = route.name === 'Home' ? skyScene : null;
+  const homeVideo = route.name === 'Home' && videoEnabled && !sky;
   const sendHeader = useAppTileStore(state => state.selected === 'send') && route.name === 'Home';
   const scroll = useContext(TopHeaderScrollContext);
-  const { top: topColor, bottom: bottomColor } = useHeaderColors();
+  const { top: topColor, mid: rowTopColor } = useHeaderColors();
   const customTheme = useCustomHeaderTheme();
   const hasOwnColors = useHomeHeaderThemeStore(state => !!state.stops);
   const customStrip = customTheme.enabled && !sendHeader && !hasOwnColors ? (customTheme.statusStripColor ?? customTheme.topColor) : null;
   // The strip is the header's top colour, and turns into the search row's
   // colour as the header scrolls away. Only opacity animates.
   const stripColor = customStrip ?? (homeVideo ? EMERALD_NIGHT_GRADIENT[0] : topColor);
-  const collapsedStyle = useAnimatedStyle(() => ({ opacity: customStrip || homeVideo ? 0 : Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height))) }));
+  const collapsedStyle = useAnimatedStyle(() => ({ opacity: (customStrip && !sky) || homeVideo ? 0 : Math.max(0, Math.min(1, (scroll?.value ?? 0) / Math.max(1, height))) }));
   const skyWindowStyle = useAnimatedStyle(() => ({ height: homeSkyFrame(scroll?.value ?? 0, height || 100, top).height }));
   const skyArtworkStyle = useAnimatedStyle(() => {
     const frame = homeSkyFrame(scroll?.value ?? 0, height || 100, top);
@@ -51,6 +55,11 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
   const movingStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: homeHeaderTranslation(scroll?.value ?? 0, height) }],
   }));
+  // The sky rests once its header has scrolled out of sight.
+  const [skyVisible, setSkyVisible] = useState(true);
+  useAnimatedReaction(() => (scroll?.value ?? 0) < Math.max(1, height), (visible, previous) => {
+    if (visible !== previous) runOnJS(setSkyVisible)(visible);
+  }, [height]);
   // Keep native layout stable: a zero-height clipping window can retain stale
   // clipping after Android Fabric restores the translated content. Both native
   // wrappers pass empty-space taps through, so the pinned search stays usable.
@@ -60,14 +69,18 @@ export function HomeScrollingHeader({ top, height, onLayout }: {
         <EmeraldNightBackground height={top + (height || 100)} />
       </Animated.View>
     </Animated.View>}
-    <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: homeVideo ? 28 : 31, backgroundColor: stripColor }]}>
-      <Animated.View testID="home-status-strip-collapsed" style={[StyleSheet.absoluteFill, { backgroundColor: bottomColor }, collapsedStyle]} />
+    {sky && !sendHeader && <Animated.View testID="home-header-sky-background" pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: top + (height || 100), zIndex: 29 }, movingStyle]}>
+      <HeaderSky sky={sky} height={top + (height || 100)} visible={skyVisible} />
+    </Animated.View>}
+    <Animated.View testID="home-status-strip" pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: top, zIndex: homeVideo || sky ? 28 : 31, backgroundColor: stripColor }]}>
+      <Animated.View testID="home-status-strip-collapsed" style={[StyleSheet.absoluteFill, { backgroundColor: rowTopColor }, collapsedStyle]} />
       {sendHeader && <SendBackground offset={0} headerHeight={height} />}
+      <CampaignTint />
     </Animated.View>
     <Animated.View testID="home-header-window" collapsable={false} pointerEvents="box-none" style={{ position: 'absolute', top, left: 0, right: 0, height: height || undefined, overflow: 'hidden', zIndex: 30 }}>
       <Animated.View testID="home-moving-header" collapsable={false} pointerEvents="box-none" onLayout={onLayout} style={movingStyle}>
         {sendHeader && <SendBackground offset={top} headerHeight={height} />}
-        <AppTopHeader scrollWithPage videoBackground={homeVideo} />
+        <AppTopHeader scrollWithPage videoBackground={homeVideo || !!sky} />
       </Animated.View>
     </Animated.View>
     {route.name === 'Home' && <HomeCompactTiles top={top} />}

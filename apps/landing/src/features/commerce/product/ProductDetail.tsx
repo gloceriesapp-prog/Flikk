@@ -206,9 +206,9 @@ function Detail({ product }: { product: Product }) {
 }
 
 export function ProductDetail({ id }: { id: string }) {
-  const { pin, ready, save } = useDeliveryPin();
+  const { pin, ready } = useDeliveryPin();
   const { status, products, error, retry } = useProducts(pin, { productId: id });
-  if (ready && !pin) return <LocationRequired onSelect={save} />;
+  if (ready && !pin) return <LocationRequired />;
   if (status === 'loading') return <GridSkeleton count={2} />;
   if (status === 'error') return <Notice title="Product could not load" text={error} onAction={retry} />;
   const product = products.find((item) => item.id === id);

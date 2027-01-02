@@ -1,20 +1,17 @@
 import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
-import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSweetsShelfProducts } from '../catalogue/SweetsCatalogue';
+import { SweetsProductShelf } from '../components/SweetsProductShelf';
+import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { LocalizedText as Text } from '../../../../features/language/LocalizedText';
 import { translateCopy, useLanguageRender } from '../../../../features/language/translate';
-import { JALEBI_PREVIEW_PRODUCTS } from './data';
-import { JalebiPreviewCard } from './JalebiPreviewCard';
 import { JALEBI_SPIRAL } from './JalebiArtwork';
 
 export function JalebiJunctionSection() {
-  const catalogueProducts = useSweetsShelf('jalebi', JALEBI_PREVIEW_PRODUCTS, 24);
+  const catalogueProducts = useSweetsShelfProducts('jalebi');
   useLanguageRender();
-  const { width } = useWindowDimensions();
-  const cardWidth = Math.min(174, Math.floor((width - 44) / 2.3));
   return (
     <LinearGradient
       testID="sweets-jalebi-junction"
@@ -58,17 +55,7 @@ export function JalebiJunctionSection() {
           <SectionHeadingAction />
         </View>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, gap: 12, alignItems: 'flex-start' }}
-        snapToInterval={cardWidth + 12}
-        decelerationRate="fast"
-      >
-        {catalogueProducts.map((product) => (
-          <JalebiPreviewCard key={product.id} product={product} width={cardWidth} />
-        ))}
-      </ScrollView>
+      <SweetsProductShelf products={catalogueProducts} coloured />
       
       <SweetsShelfButton shelf="jalebi" title="Jalebi Junction" previewCount={24} />
     </LinearGradient>

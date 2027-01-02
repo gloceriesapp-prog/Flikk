@@ -76,14 +76,14 @@ export function RotatingSearchHint() {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Text className="text-base font-medium text-ink/55" style={{ lineHeight: LINE_HEIGHT, includeFontPadding: false }}>{translateUI("ui.49c266baaaa70981", undefined, "Search")}</Text>
+      <Text className="text-[17.5px] font-medium text-ink/55" style={{ lineHeight: LINE_HEIGHT, includeFontPadding: false }}>{translateUI("ui.49c266baaaa70981", undefined, "Search")}</Text>
       <View collapsable={false} className="flex-1" style={{ height: itemHeight, overflow: 'hidden' }}>
         <Animated.View style={animatedStyle}>
           {LOOP_HINTS.map((hint, index) => (
             <Text
               key={`${hint}-${index}`}
               style={{ height: itemHeight, lineHeight: LINE_HEIGHT, includeFontPadding: false }}
-              className="text-base font-semibold text-ink/75"
+              className="text-[17.5px] font-semibold text-ink/75"
               numberOfLines={1}
             >
               &quot;{hint}&quot;

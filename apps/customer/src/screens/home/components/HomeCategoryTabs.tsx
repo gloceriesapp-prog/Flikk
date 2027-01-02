@@ -1,6 +1,5 @@
 import { LocalizedText as Text } from '../../../features/language/LocalizedText';
 import { HIDDEN_TILES } from '../app-tiles/appTiles';
-import { CatalogueName } from '../../../features/language/content/useCatalogueName';
 import { translateCopy, useLanguageRender } from '../../../features/language/translate';
 // Home's header category row: picture + label per tab, All first. Tapping a
 // tab swaps the Home body to that category in place (HomeScreen.tsx) instead
@@ -21,17 +20,21 @@ import Animated, {
   useDerivedValue,
   type SharedValue,
 } from 'react-native-reanimated';
-import { useCopyImage } from '../../../api/appConfig';
+import { useCopy, useCopyImage } from '../../../api/appConfig';
 import { QuickTabIcon } from '../quick-tab-icons/QuickTabIcon';
+import { CategoryGlyph } from '../quick-tab-icons/CategoryGlyph';
+import { glyphKeyFor } from '../quick-tab-icons/categoryGlyphs';
+import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
+import { CATEGORY_TAGS, categoryTag } from '../data/categoryTags';
 import {
   quickTabWidth,
   quickTabScrollOffset,
   QUICK_TAB_VISIBLE_COUNT,
   ANDROID_QUICK_TAB,
+  QUICK_TAB_ICON_DP,
 } from '../quick-tab-icons/policy';
 import { ALL_TAB, buildHeaderCategories } from '../data/categoryTabs';
 import { useHomeTabs } from '../data/useHomeTabs';
-import { GROCERY_QUICK_CATEGORY_IMAGE, quickCategoryArtwork } from '../quick-categories/data';
 import {QuickCategoryTabSurface} from './QuickCategoryTabSurface';
 import { useHeaderIsLight, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { HomeHeaderHeightContext } from '../top-header/homeHeaderLayout';
@@ -64,12 +67,24 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
   const emeraldNight = useHomeHeaderThemeStore(state => state.homeVideoVisible);
   const light = headerIsLight || emeraldNight;
   const labelColor = light ? '#101C10' : '#FFFFFF';
+  const { data: tabs = [] } = useHomeTabs();
+  const groceryImage = useCopyImage(
+    'home.quickCategories.groceryImageUrl',
+    GROCERY_QUICK_CATEGORY_IMAGE,
+  );
+  // Admin App content; blank keeps the basket icon.
+  const allImage = useCopyImage('home.categoryTabs.allImageUrl', '');
+  const tagLists = [useCopy(CATEGORY_TAGS[0].key, ''), useCopy(CATEGORY_TAGS[1].key, ''), useCopy(CATEGORY_TAGS[2].key, '')];
+  // Meat is a quick tab unless the Meat & Seafood header tile is showing.
+  const categories = buildHeaderCategories(HIDDEN_TILES.has('meat') ? tabs : tabs.filter(tab => tab.contentKey !== 'meat'));
   const collapse = useDerivedValue(() =>
     Math.max(0, Math.min(1, ((scrollY?.value ?? 0) - headerHeight) / 80)),
   );
   const android = Platform.OS === 'android';
   const iconArea = android ? ANDROID_QUICK_TAB.iconArea : 50;
-  const iconTop = android ? ANDROID_QUICK_TAB.iconTop : 14;
+  const iconTop = android ? ANDROID_QUICK_TAB.iconTop : 18;
+  // The tag strip fades and folds away with the pictures.
+  const tagStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - collapse.value * 2) }));
   const iconStyle = useAnimatedStyle(() => ({
     height: iconArea * (1 - collapse.value),
     paddingTop: iconTop * (1 - collapse.value),
@@ -80,21 +95,12 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
     paddingTop: 14 * collapse.value,
     paddingBottom: 2 * collapse.value,
   }));
-  const { data: tabs = [] } = useHomeTabs();
-  const groceryImage = useCopyImage(
-    'home.quickCategories.groceryImageUrl',
-    GROCERY_QUICK_CATEGORY_IMAGE,
-  );
-  // Admin App content; blank keeps the basket icon.
-  const allImage = useCopyImage('home.categoryTabs.allImageUrl', '');
   const scrollRef = useRef<ScrollView>(null);
   // Five compact tabs plus a half-tab preview advertise horizontal scrolling.
   const [initialOffset] = useState(() => ({ x: position.target ?? position.offset, y: 0 }));
   const scrollOffset = useRef(initialOffset.x);
   const restorePending = useRef(true);
   const contentWidth = useRef(0);
-  // Meat is a quick tab unless the Meat & Seafood header tile is showing.
-  const categories = buildHeaderCategories(HIDDEN_TILES.has('meat') ? tabs : tabs.filter(tab => tab.contentKey !== 'meat'));
   const [rowWidth, setRowWidth] = useState(0);
   const window = useWindowDimensions();
   const viewportWidth = rowWidth || window.width;
@@ -215,12 +221,14 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
                   festivalImage: tab?.festival?.headerImageUri ?? undefined,
                 });
           const selected = category.id === activeId;
+          const glyph = glyphKeyFor(category.id === ALL_TAB.id ? ALL_TAB.id : tab?.contentKey, category.label);
+          const tag = categoryTag(category.label, tagLists);
           return (
             <Pressable
               key={category.id}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              accessibilityLabel={translateCopy(category.label)}
+              accessibilityLabel={tag ? `${translateCopy(category.label)}, ${translateCopy(tag.label)}` : translateCopy(category.label)}
               onPressIn={() => {
                 if (!selected) onPrepare?.(category.id);
               }}
@@ -232,8 +240,17 @@ export const HomeCategoryTabs = memo(function HomeCategoryTabs({
               // On Android the tile ends one gap short of its slot, so the content does too.
               style={{ width: tabWidth, zIndex: 2, paddingBottom: 5, paddingRight: android ? ANDROID_QUICK_TAB.gap : 0 }}
             >
+              {tag && <Animated.View pointerEvents="none" testID={`quick-tab-tag-${category.id}`}
+                style={[{ position: 'absolute', top: android ? 0 : 4, left: android ? 0 : 3, right: android ? ANDROID_QUICK_TAB.gap : 3, height: ANDROID_QUICK_TAB.tagHeight, justifyContent: 'center', paddingHorizontal: 2,
+                  borderTopLeftRadius: ANDROID_QUICK_TAB.radius, borderTopRightRadius: ANDROID_QUICK_TAB.radius, backgroundColor: tag.background }, tagStyle]}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1} className="text-center text-[9.5px] leading-[12px]" style={{ color: tag.color, fontWeight: '600' }}>{translateCopy(tag.label)}</Text>
+              </Animated.View>}
               <Animated.View testID={`quick-tab-icon-${category.id}`} style={[{ overflow: 'hidden' }, iconStyle]}>
-                <QuickTabIcon uri={imageUrl} icon={category.icon} color={labelColor} />
+                {glyph ? (
+                  <CategoryGlyph glyph={glyph} selected={selected} color={labelColor} size={android ? ANDROID_QUICK_TAB.icon : QUICK_TAB_ICON_DP} />
+                ) : (
+                  <QuickTabIcon uri={imageUrl} icon={category.icon} color={labelColor} size={android ? ANDROID_QUICK_TAB.icon : undefined} />
+                )}
               </Animated.View>
               <Animated.View style={labelSpacing}>
               <Animated.Text

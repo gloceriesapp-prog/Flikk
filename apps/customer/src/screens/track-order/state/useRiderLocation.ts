@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useIsFocused } from '@react-navigation/native';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { fetchDeliveryRoute, fetchOrderRiderLocation, fetchTripRiderLocation } from '../../../api/tracking';
+import { fetchDeliveryRoute, fetchOrderRiderLocation, fetchPlannedRoute, fetchTripRiderLocation } from '../../../api/tracking';
 import { usesGoogleMaps } from '../../../location/mapProvider';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { useAppForeground } from './useAppForeground';
@@ -64,6 +64,26 @@ export function useRiderLocation(id: string, isTrip: boolean, trackable: boolean
     gcTime: 0,
     retry: false,
   });
+  // Before pickup the map shows the store -> customer road instead.
+  const pickup = query.data?.pickup;
+  const destination = query.data?.destination;
+  const beforePickup = !outForDelivery && leg !== 'drop' && !!pickup && !!destination;
+  const planned = useQuery({
+    queryKey: ['planned-route', isTrip, id, customerId, pickup?.lat, pickup?.lng, destination?.lat, destination?.lng],
+    enabled: enabled && CAN_SHOW_ROAD_ROUTE && beforePickup,
+    queryFn: async ({ signal }) => {
+      const road = (await fetchPlannedRoute(id, isTrip, signal)).planned_route;
+      return road && road.length >= 2 ? road : null;
+    },
+    staleTime: q => q.state.data ? Infinity : ROUTE_RETRY_MS,
+    refetchInterval: q => {
+      const { data, dataUpdateCount, errorUpdateCount } = q.state;
+      return !data && dataUpdateCount + errorUpdateCount === 1 ? ROUTE_RETRY_MS : false;
+    },
+    refetchIntervalInBackground: false,
+    gcTime: 0,
+    retry: false,
+  });
   const { refetch, isFetching } = route;
   const lastReroute = useRef(0);
   const reroute = useCallback(() => {
@@ -75,6 +95,7 @@ export function useRiderLocation(id: string, isTrip: boolean, trackable: boolean
     reroute,
     data: trackable ? query.data : undefined,
     route: trackable && active && leg ? route.data ?? undefined : undefined,
+    plannedRoute: trackable && beforePickup ? planned.data ?? undefined : undefined,
     fetchedAt: query.dataUpdatedAt,
   };
 }

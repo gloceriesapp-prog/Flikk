@@ -1,10 +1,10 @@
 import { resolveManagedGroup } from './resolveManagedGroup';
-import { DesignedProductBand } from './DesignedProductBand';
+import { DesignShelfCard } from './DesignShelfCard';
 import { freshSectionBand } from '../../../../../../packages/home-content/freshCatalogueBands.js';
 import { FreshCatalogueBand } from '../fresh/components/FreshCatalogueBand';
 import { BrandFooter } from '../../../components/BrandFooter';
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
-import { Fragment, memo, useMemo, useState } from 'react';
+import { Fragment, memo, useMemo } from 'react';
 import type { HomeBrowseItem } from '../browse/homeBrowseTypes';
 import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -37,8 +37,9 @@ import { FestivalFeatureCards } from '../festival/components/FestivalFeatureCard
 import { CHRISTMAS_CARDS_ID, withChristmasCards } from './contracts';
 import { FestivalPicksSection } from '../festival/picks/FestivalPicksSection';
 import { BROWSE_LOADING_COPY } from '../loading/BrowseLoadingText';
-import { FreshProduceTabs } from '../fresh/components/FreshProduceTabs';
-import { FRESH_EMPTY_COPY, freshChoiceProducts, partitionFreshSections, type FreshProduceMode } from '../fresh/freshProduceSections';
+import { FreshCategoryTiles } from '../fresh/FreshCategoryTiles';
+import { freshChoiceProducts, partitionFreshSections } from '../fresh/freshProduceSections';
+import type { FreshGroupKey } from '../fresh/freshGroups';
 import { PromoCarousel } from '../promo-carousel/PromoCarousel';
 import { buildFreshPromoCards } from '../fresh/freshPromoCards';
 import { buildMeatPromoCards, meatCarouselPosition } from '../meat/meatPromoCards';
@@ -187,11 +188,13 @@ const ManagedSection = memo(function ManagedSection({
         </View>
       </View>
     );
-  if (section.kind === 'products' && section.style === 'band') {
-    return <DesignedProductBand section={section} productCount={products.length} onSeeAll={hasMoreProducts ? () => openCollection() : undefined}>
-      {products.length ? <ContentProducts products={previewProducts} section={productSection} /> : state}
-    </DesignedProductBand>;
-  }
+  // Design (band) shelves are the tinted design card; plain shelves stay as they are.
+  if (section.kind === 'products' && section.style === 'band')
+    return (
+      <DesignShelfCard section={section} onSeeAll={hasMoreProducts ? () => openCollection() : undefined}>
+        {products.length ? <ContentProducts design products={previewProducts} section={productSection} /> : state}
+      </DesignShelfCard>
+    );
   if (section.kind === 'hero')
     return (
       <View
@@ -280,7 +283,6 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
   const { data, isPending, isError, refetch } = useHomeContent();
   const record = data?.find(row => row.tabKey === tabKey);
   const inventory = useNearbyGroceryInventory(tabKey, Boolean(record?.content.enabled));
-  const [freshMode, setFreshMode] = useState<FreshProduceMode>('everyday');
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   return useMemo(() => {
     if (!record) return [{ key: 'content-state', node: <View className="pt-8"><ContentState
@@ -296,22 +298,30 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
       getImageUrls: () => sectionPreviewImages(section, inventory.visibleProducts),
       node: <SectionHeadingScope scope={tabKey} id={section.id}><ManagedSection tabKey={tabKey} section={resolved ? { ...section, ...(section.style ? { style: resolved.style } : {}) } : section} resolved={resolved} inventory={inventory} /></SectionHeadingScope> });
     if (tabKey === 'fresh') {
-      const sections = partitionFreshSections(content.sections);
+      // As on Meat: a row of cards, then every section in admin's order.
+      const groups = partitionFreshSections(content.sections);
       const stockReady = inventory.hasLocation && !inventory.isLoading && !(inventory.isError && !inventory.visibleProducts.length);
-      const selected = resolveManagedGroup(sections[freshMode], inventory.visibleProducts, stockReady);
+      const enabled = content.sections.filter(section => section.enabled);
+      const shelves = resolveManagedGroup(enabled.filter(section => section.kind !== 'footer'), inventory.visibleProducts, stockReady).map(item => row(item.section, item));
+      const villageProducts = stockReady ? freshChoiceProducts(groups.village, inventory.visibleProducts) : [];
+      const villageSection = groups.village.find(section => section.kind === 'products' || section.kind === 'hero');
+      const village = villageSection && villageProducts.length ? { sectionId: villageSection.id, imageUrl: villageProducts.find(product => product.image_url)?.image_url ?? undefined } : undefined;
       const promoCards = buildFreshPromoCards(posters, stockReady ? {
-        everyday: freshChoiceProducts(sections.everyday, inventory.visibleProducts),
-        fruits: freshChoiceProducts(sections.fruits, inventory.visibleProducts),
-        village: freshChoiceProducts(sections.village, inventory.visibleProducts),
+        everyday: freshChoiceProducts(groups.everyday, inventory.visibleProducts),
+        fruits: freshChoiceProducts(groups.fruits, inventory.visibleProducts),
+        village: villageProducts,
       } : {});
+      const openGroup = (target: string) => {
+        if (target !== 'village') navigation.navigate('FreshGroup', { group: target as FreshGroupKey });
+        else if (village) navigation.navigate('HomeContentCollection', { tabKey, sectionId: village.sectionId });
+      };
       return [
         ...(promoCards.length ? [{ key: 'fresh-promo-carousel', getImageUrls: () => promoCards.flatMap(card => card.kind === 'poster' ? [card.imageUrl] : card.imageUrls),
-          node: <PromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') setFreshMode(card.target as FreshProduceMode); }} /> }] : []),
-        ...sections.intro.map(section => row(section)),
-        { key: 'fresh-produce-tabs', node: <FreshProduceTabs value={freshMode} onChange={setFreshMode} titles={content.freshTabs} images={content.freshTabImages} /> },
-        ...(selected.length ? selected.map(item => ({ ...row(item.section, item), block: 'fresh-produce-tabs' })) : [{ key: 'fresh-empty', block: 'fresh-produce-tabs', node: <View className="px-5 py-8"><Text className="text-center text-[14px] leading-[21px] text-ink/60">{FRESH_EMPTY_COPY[freshMode]}</Text></View> }]),
-        ...sections.footer.map(section => row(section)),
-        ...(!sections.footer.length ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),
+          node: <PromoCarousel cards={promoCards} onOrder={card => { if (card.kind === 'group') openGroup(card.target); }} /> }] : []),
+        { key: 'fresh-category-tiles', node: <FreshCategoryTiles titles={content.freshTabs} images={content.freshTabImages} village={village} /> },
+        ...shelves,
+        ...enabled.filter(section => section.kind === 'footer').map(section => row(section)),
+        ...(!enabled.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : []),
       ];
     }
     const sections = (tabKey === 'festivals' ? withChristmasCards(content.sections) : content.sections).filter(section => section.enabled);
@@ -338,7 +348,7 @@ export function useManagedHomeSectionItems(tabKey: HomeContentKey, posters: { id
         ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
     }
     return [...sections.map(section => row(section)), ...(!sections.some(section => section.kind === 'footer') ? [{ key: 'footer-space', node: <View className="h-44" /> }] : [])];
-  }, [record, inventory, tabKey, freshMode, isPending, isError, refetch, posters, navigation]);
+  }, [record, inventory, tabKey, isPending, isError, refetch, posters, navigation]);
 }
 
 export function ManagedHomeTab({ tabKey }: { tabKey: HomeContentKey }) {

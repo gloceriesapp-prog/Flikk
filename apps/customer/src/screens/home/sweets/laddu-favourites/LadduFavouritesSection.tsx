@@ -1,13 +1,13 @@
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
-import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
+import { useSweetsShelfProducts } from '../catalogue/SweetsCatalogue';
+import { SweetsProductShelf } from '../components/SweetsProductShelf';
 import { View } from 'react-native';
 import { useLanguageRender } from '../../../../features/language/translate';
 import { SectionTitle } from '../../components/SectionTitle';
-import { SweetsPreviewProducts } from '../components/SweetsPreviewProducts';
-import { LADDU_HEADING_IMAGE, LADDU_PREVIEW_PRODUCTS } from './data';
+import { LADDU_HEADING_IMAGE } from './data';
 
 export function LadduFavouritesSection() {
- const catalogueProducts = useSweetsShelf('laddu', LADDU_PREVIEW_PRODUCTS, 6);
+ const catalogueProducts = useSweetsShelfProducts('laddu', 6);
   useLanguageRender();
   return (
     <View testID="sweets-laddu-favourites" className="bg-white pb-8 pt-2">
@@ -17,12 +17,7 @@ export function LadduFavouritesSection() {
       >
         Laddu Favourites
       </SectionTitle>
-      <SweetsPreviewProducts
-        products={catalogueProducts}
-        horizontal
-        testID="laddu-product-rail"
-        cardPrefix="laddu-card"
-      />
+      <SweetsProductShelf products={catalogueProducts} />
       <SweetsShelfButton shelf="laddu" title="Laddu Favourites" previewCount={6} />
     </View>
   );

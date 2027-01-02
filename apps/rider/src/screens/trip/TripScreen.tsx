@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ArrowLeft, EllipsisVertical } from 'lucide-react-native';
 import type { Coordinates, RiderOrder } from '../../data/mockOrders';
-import { isStoreStep, orderTripLegs, stepOrder, tripLegs, tripStep } from '../../features/trip/tripStep';
+import { isStoreStep, orderTripLegs, otherStoresPacking, stepOrder, tripLegs, tripStep } from '../../features/trip/tripStep';
 import { openNavigation } from '../../location/openNavigation';
 import type { AppStackParamList } from '../../navigation/types';
 import { useRiderOrdersStore } from '../../store/useRiderOrdersStore';
@@ -55,11 +55,20 @@ export function TripScreen({ route, navigation }: Props) {
   // it). ponytail: in-memory, so leaving the screen means sliding it again.
   const [arrived, setArrived] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const sending = useRiderOrdersStore((s) => s.pending !== null);
+  const discardPending = useRiderOrdersStore((s) => s.discardPending);
   const [attempt, setAttempt] = useState(0);
   const [cancelVisible, setCancelVisible] = useState(false);
   // Bottom card height, so the map frames the route above it.
   const [cardHeight, setCardHeight] = useState(320);
   const [failureVisible, setFailureVisible] = useState(false);
+
+  // A queued step that ends (confirmed or refused) resets the slide knob.
+  const [wasSending, setWasSending] = useState(sending);
+  if (wasSending !== sending) {
+    setWasSending(sending);
+    if (!sending) setAttempt((n) => n + 1);
+  }
 
   const legs = useMemo(() => orderTripLegs(tripLegs(activeOrders, orderId), origin), [activeOrders, orderId, origin]);
   const step = tripStep(legs, arrived);
@@ -135,6 +144,12 @@ export function TripScreen({ route, navigation }: Props) {
   function openHelp() {
     const support = { text: 'Help & support', onPress: () => navigation.navigate('Support') };
     const close = { text: 'Close', style: 'cancel' as const };
+    // Nothing else may change the order while a step is still being sent.
+    if (sending) {
+      const stop = { text: 'Stop sending', style: 'destructive' as const, onPress: discardPending };
+      Alert.alert('Still sending', 'Stop only if it keeps failing. You will have to slide again.', [stop, support, close]);
+      return;
+    }
     if (atStore) {
       Alert.alert('Need help?', undefined, [
         { text: 'Cancel this order', style: 'destructive', onPress: () => setCancelVisible(true) },
@@ -159,7 +174,7 @@ export function TripScreen({ route, navigation }: Props) {
         <DropOrderView
           legs={legs.filter((o) => o.status === 'picked_up' || o.status === 'arrived_at_customer')}
           atDoor={step.kind === 'at_customer'}
-          busy={busy}
+          busy={busy || sending}
           attempt={attempt}
           onSlide={onSlide}
           onCall={callCustomer}
@@ -204,7 +219,8 @@ export function TripScreen({ route, navigation }: Props) {
             <TripStepCard
               step={step}
               nextUp={nextUp}
-              busy={busy}
+              otherPacking={otherStoresPacking(legs, order.id)}
+              busy={busy || sending}
               attempt={attempt}
               onSlide={onSlide}
               onCall={() => (atStore ? call(order.storePhone, order.storeName) : callCustomer())}
@@ -214,6 +230,11 @@ export function TripScreen({ route, navigation }: Props) {
           </>
       )}
 
+      {sending && !busy ? (
+        <View accessibilityRole="alert" className="absolute inset-x-4 rounded-2xl bg-ink px-4 py-3" style={{ top: insets.top + 64 }}>
+          <Text className="text-center text-[15px] font-semibold text-white">Sending… We will keep trying. Keep the app open.</Text>
+        </View>
+      ) : null}
       <CancelOrderModal
         visible={cancelVisible}
         onCancel={() => setCancelVisible(false)}
@@ -232,7 +253,8 @@ export function TripScreen({ route, navigation }: Props) {
           setFailureVisible(false);
           void run(async () => {
             await failOrder(order.id, reason);
-            goHome();
+            // Still sending: stay here so the rider sees it.
+            if (!useRiderOrdersStore.getState().pending) goHome();
           });
         }}
       />

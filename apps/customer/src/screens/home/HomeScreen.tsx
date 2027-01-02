@@ -11,7 +11,7 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { useFocusEffect, useIsFocused, useNavigationState } from '@react-navigation/native';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, runOnJS, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { HomeSearchSheet } from './top-header/HomeSearchSheet';
 import { ImageRequestPriorityBoundary } from '../../components/media/ImageRequestPriority';
 import { HomeBrowseFeed, type HomeListHandle } from './browse/HomeBrowseFeed';
@@ -20,7 +20,7 @@ import { useSettledHomeContent } from './browse/useSettledHomeContent';
 import { homeBrowseDestination } from './browse/homeBrowseDestination';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppConfig } from '../../api/appConfig';
-import { ALL_TAB_HEADER_ID, readTabHeaderColours } from '../../../../../packages/home-content/tabHeaderColors.js';
+import { ALL_TAB_HEADER_ID, readTabHeaderColours, readTabHeaderSky, readTabHeaderText } from '../../../../../packages/home-content/tabHeaderColors.js';
 import { HomeLoader } from './loading/HomeLoader';
 import { HomeTabSkeleton } from './loading/HomeTabSkeleton';
 import { useHomeStartupCover } from './loading/homeStartupCover';
@@ -44,16 +44,26 @@ import { isUdupiTab, useHomeModeStore } from './mode-switch/useHomeModeStore';
 import { headerColorFor, useHomeHeaderThemeStore, useHeaderIsLight } from './header-theme/homeHeaderTheme';
 import { resolveHeaderTheme } from './header-theme/headerThemeResolver';
 import { useHeaderColors } from './header-theme/useHeaderColors';
+import { CategoryRowGradient } from './header-theme/CategoryRowGradient';
 import { useAppTileStore } from './app-tiles/useAppTileStore';
 import { HIDDEN_TILES, isTileView } from './app-tiles/appTiles';
 import { useVerticalConfig, useVerticals } from './app-tiles/useVerticals';
 import { useHomeTopPanel } from './festive-panel/useHomeTopPanel';
+import { dealFade, shade } from '../../../../../packages/home-content/dealGrid.js';
+import { isLightColour } from '../../../../../packages/home-content/campaignCards.js';
+import { SKY_SCENES } from './header-sky/skyScenes';
+import { CampaignTint } from './campaign-cards/CampaignTint';
+import { useCampaignHeader, useCampaignTintStore } from './campaign-cards/campaignTintStore';
 import { useEmeraldNightHeader } from './header-theme/useEmeraldNightHeader';
 import { useHeaderDeliveryScope } from './top-header/headerDeliveryScope';
 import { locationFlowOwnsHomeTheme } from '../../navigation/home/addressSheetUnderlay';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Home'>;
+
+// Past this scroll offset the campaign cards are above the screen.
+const CAMPAIGN_OUT_OF_SIGHT = 360;
+const setCampaignScrolledAway = (scrolledAway: boolean) => useCampaignTintStore.setState({ scrolledAway });
 
 export function HomeScreen({ navigation, route }: Props) {
   useLanguageRender();
@@ -104,7 +114,9 @@ export function HomeScreen({ navigation, route }: Props) {
   const adminColors = useMemo(() => adminColorsFor(activeTab?.id ?? (sweets ? SWEETS_TAB.id : ALL_TAB_HEADER_ID)), [adminColorsFor, activeTab?.id, sweets]);
   // The starry header is only for a Home with nothing under the tabs; a panel
   // there needs the plain header colour it joins.
-  const { hasPanel } = useHomeTopPanel();
+  const { hasPanel, showCampaigns, campaigns, showGrid, grid } = useHomeTopPanel();
+  // Campaign cards and the deal grid colour the All tab only; other tabs keep their own.
+  const campaignsOnAll = (showCampaigns || showGrid) && !udupi && !sweets && !activeTab && !tileView && tile === 'glo-now';
   const emeraldNightEligible = useEmeraldNightHeader(!udupi && !sweets && !activeTab && !tileView && tile === 'glo-now', ownsHeader) && !hasPanel;
   const resolvedHeader = useMemo(
     () => resolveHeaderTheme({ tile, tileView, activeVertical, activeTab, sweets, udupi, emeraldNightEligible, ownsHeader, adminColors }),
@@ -181,10 +193,32 @@ export function HomeScreen({ navigation, route }: Props) {
   const headerColor = resolvedHeader.color;
   const setHeaderColor = useHomeHeaderThemeStore((state) => state.setColor);
   // A retained Home screen must not overwrite Store's mode-switch intent.
+  // An admin sky on this tab wins over its colours, the cards and the grid.
+  const sky = udupi || tileView ? null : readTabHeaderSky(copy, activeTab?.id ?? (sweets ? SWEETS_TAB.id : ALL_TAB_HEADER_ID));
+  const scene = sky ? SKY_SCENES[sky] : null;
+  const setSky = useHomeHeaderThemeStore((state) => state.setSky);
+  useLayoutEffect(() => { if (ownsHeader) setSky(sky); }, [ownsHeader, sky, setSky]);
+  useCampaignHeader({
+    owns: ownsHeader,
+    active: campaignsOnAll && !sky,
+    colours: showGrid ? [grid.headerColor] : campaigns.cards.map(card => card.headerColor),
+    fade: showGrid ? dealFade(grid) : undefined,
+    glass: showGrid ? (isLightColour(grid.headerColor) ? shade(grid.headerColor, 0.45) : '#FFFFFF') : undefined,
+    color: scene?.top ?? headerColor,
+    stops: scene?.stops ?? resolvedHeader.stops,
+    setHeader: setHeaderColor,
+  });
+  // Sliding campaign cards choose their own contrast; elsewhere Admin does.
+  const tabText = sky ? 'black' : (campaignsOnAll && showCampaigns) || udupi ? 'auto' : readTabHeaderText(copy, activeTab?.id ?? (sweets ? SWEETS_TAB.id : ALL_TAB_HEADER_ID));
+  const setTabTextMode = useHomeHeaderThemeStore((state) => state.setTabTextMode);
   useLayoutEffect(() => {
-    if (!ownsHeader) return;
-    setHeaderColor(headerColor, resolvedHeader.stops);
-  }, [ownsHeader, headerColor, resolvedHeader.stops, setHeaderColor]);
+    if (!ownsHeader) return undefined;
+    setTabTextMode(tabText);
+    return () => setTabTextMode('auto');
+  }, [ownsHeader, tabText, setTabTextMode]);
+  useAnimatedReaction(() => scrollY.value > CAMPAIGN_OUT_OF_SIGHT, (away, previous) => {
+    if (away !== previous) runOnJS(setCampaignScrolledAway)(away);
+  });
   // Keep the selected tint across routes. Unmounting an older Home instance
   // must not reset the active Store/Home header during a navigation pop.
   const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);
@@ -198,10 +232,13 @@ export function HomeScreen({ navigation, route }: Props) {
     const nextUdupi = !!selected && isUdupiTab(selected);
     setHomeVideoVisible(false);
     setMode(nextUdupi ? 'udupi' : 'gloceries');
-    const own = nextUdupi ? null : adminColorsFor(id === ALL_TAB.id ? ALL_TAB_HEADER_ID : id);
+    const tabId = id === ALL_TAB.id ? ALL_TAB_HEADER_ID : id;
+    const own = nextUdupi ? null : adminColorsFor(tabId);
+    const nextSky = nextUdupi ? null : readTabHeaderSky(copy, tabId);
     setHeaderColor(own?.[0] ?? headerColorFor({ udupi: nextUdupi, preorder: false, tabName: id === SWEETS_TAB.id ? 'Sweets' : selected?.name,tabKey:id===SWEETS_TAB.id?'sweets':selected?.contentKey, tabHeaderColor: selected?.festival?.headerColor }), own);
+    if (nextSky) setHeaderColor(SKY_SCENES[nextSky].top, SKY_SCENES[nextSky].stops);
     setSelection({ id, enabled: quickCategoriesEnabled });
-  }, [selectedCategoryId, realTabs, setHeaderColor, setMode, quickCategoriesEnabled, setHomeVideoVisible, adminColorsFor]);
+  }, [selectedCategoryId, realTabs, setHeaderColor, setMode, quickCategoriesEnabled, setHomeVideoVisible, adminColorsFor, copy]);
   // Header tiles and quick tabs stay in step. Picking Meat & Seafood shows the
   // Meat tab and Glo Now returns to All, both in place; picking a quick tab
   // moves the tile to Meat & Seafood (Meat tab) or Glo Now (any other).
@@ -262,6 +299,8 @@ export function HomeScreen({ navigation, route }: Props) {
   const categorySpacer = useMemo(() => <View testID="home-category-spacer" pointerEvents="none" style={{ height: categoryHeight }} />, [categoryHeight]);
   const categoryHeader = useMemo(() => (
     <Animated.View testID="home-sticky-search-categories" style={stickyBackground}>
+      <CategoryRowGradient />
+      <CampaignTint />
       {/* Search visibility comes from the active vertical config (e.g. off on Send). */}
       {activeVertical.categories.showSearch && <HomeSearchSheet scrollY={scrollY} />}
       {/* Quick-category tabs follow the active vertical config (on for Glo Now). */}
@@ -290,7 +329,7 @@ export function HomeScreen({ navigation, route }: Props) {
     // so it stays in place while Home/category pages transition underneath.
     <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1,backgroundColor:'#FFFFFF' }}>
       {/* System icons follow the active palette contrast. */}
-      {isFocused && <StatusBar style={headerIsLight ? "dark" : "light"} />}
+      {isFocused && <StatusBar style={sky ? SKY_SCENES[sky].statusBar : headerIsLight ? "dark" : "light"} />}
       <TimeToFullDisplay record={homeReady} />
       <ImageRequestPriorityBoundary priority={isFocused ? 'normal' : 'low'}>
       <HomeBrowseFeed

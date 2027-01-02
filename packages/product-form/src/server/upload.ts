@@ -6,22 +6,27 @@ import sharp from 'sharp';
 import { publicFolder, MediaError, r2Config } from '../../../server-media/policy.cjs';
 import { hasTransparency } from '../../../server-media/alpha.cjs';
 import { frameProductCard } from '../../../server-media/productCardFrame.cjs';
+import { cleanEdges } from '../../../server-media/cleanEdges.cjs';
 import { generateProductBgColor } from './bgColor';
 import { boundedForm, UploadBodyTooLarge } from './boundedForm';
 import { fitProductImage, productAreaIsSmall } from './productImage';
 import { PRODUCT_ORIGINALS_SCOPE } from './productImageOriginal';
 import { publicImageStore } from './publicImages';
+import { improvePhoto, type UpscaleStatus } from '../../../server-media/upscaleImage.cjs';
+
+// A cut-out saved with a rim of its old background gets it taken off.
+const withCleanEdges = async (image: Buffer) => (await cleanEdges(sharp, image).catch(() => null)) ?? image;
 
 async function productWebp(input: Buffer): Promise<Buffer> {
   const meta = await sharp(input, { limitInputPixels: 20_000_000, animated: false }).metadata();
   // A confirmed 4:5 crop is already framed. Never trim, enlarge or crop it again.
   if (meta.width === 1000 && meta.height === 1250 && (!meta.orientation || meta.orientation === 1)) {
-    return sharp(input, { limitInputPixels: 20_000_000, animated: false }).timeout({ seconds: 8 })
-      .webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+    return withCleanEdges(await sharp(input, { limitInputPixels: 20_000_000, animated: false }).timeout({ seconds: 8 })
+      .webp({ quality: 92, alphaQuality: 100 }).toBuffer());
   }
   if (await hasTransparency(sharp, input)) {
     const placed = await frameProductCard(sharp, input).catch(() => null);
-    if (placed) return placed;
+    if (placed) return withCleanEdges(placed);
   }
   return fitProductImage(input);
 }
@@ -55,7 +60,11 @@ export async function handleUpload(request: Request, db: SupabaseClient, storePu
     const input = Buffer.from(await file.arrayBuffer());
     // Confirmed 1000×1250 crops retain their composition. Transparent originals
     // use centred 4:5 placement; older unprepared photos keep the legacy fitter.
-    const webpBuffer = folder === 'products' ? await productWebp(input) : await sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'warning' })
+    // Optional "Improve quality", product photos only. The stored original stays as sent.
+    let working: Buffer = input;
+    let upscale: UpscaleStatus | undefined;
+    if (folder === 'products' && formData.get('upscale') === 'true') ({ bytes: working, upscale } = await improvePhoto(sharp, input));
+    const webpBuffer = folder === 'products' ? await productWebp(working) : await sharp(input, { limitInputPixels: 20_000_000, animated: false, failOn: 'warning' })
       .timeout({seconds:8})
       .rotate()
       .resize(maxDimension, maxDimension, { fit: 'inside', withoutEnlargement: true })
@@ -69,7 +78,7 @@ export async function handleUpload(request: Request, db: SupabaseClient, storePu
     const original = await storeOriginal(storePublicImage, input).catch(() => null);
     if (original) await db.from('media_assets').update({ source_url: original }).eq('id', asset.assetId);
     const warning = (await productAreaIsSmall(input).catch(() => false)) ? SMALL_PHOTO_WARNING : null;
-    return Response.json({ ...asset, bgColor, warning, originalUrl: original });
+    return Response.json({ ...asset, bgColor, warning, originalUrl: original, ...(upscale ? { upscaled: upscale === 'applied', upscale } : {}) });
   } catch (err) {
     if (err instanceof MediaError) return Response.json({ error: err.message, code: err.code }, { status: err.status });
     if (err instanceof UploadBodyTooLarge) return Response.json({error:'Upload must be under 6MB.'},{status:413});

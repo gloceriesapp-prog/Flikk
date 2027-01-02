@@ -1,4 +1,12 @@
 {
+  "home.delivery.onHold": "ಡೆಲಿವರಿ ತಡೆಹಿಡಿಯಲಾಗಿದೆ",
+  "home.delivery.checkLater": "ನಂತರ ನೋಡಿ",
+  "home.delivery.isCurrently": "ಡೆಲಿವರಿ ಸದ್ಯ",
+  "home.delivery.unavailable": "ಲಭ್ಯವಿಲ್ಲ",
+  "home.delivery.highDemand": "ಹೆಚ್ಚು ಬೇಡಿಕೆ, ತಡವಾಗಬಹುದು",
+  "home.delivery.rain": "ಹತ್ತಿರ ಮಳೆ, ತಡವಾಗಬಹುದು",
+  "home.delivery.rainAndDemand": "ಮಳೆ ಮತ್ತು ಹೆಚ್ಚು ಬೇಡಿಕೆ",
+  "home.delivery.getIn": "ಡೆಲಿವರಿ ಸಮಯ",
   "address.details.floor": "ಮಹಡಿ ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)",
   "address.details.other": "ಇತರ ವಿವರಗಳು (ಐಚ್ಛಿಕ)",
   "copy.cart.empty.subtitle": "ಇಲ್ಲಿ ನೋಡಲು ಅಂಗಡಿಯಿಂದ ಉತ್ಪನ್ನಗಳನ್ನು ಸೇರಿಸಿ.",

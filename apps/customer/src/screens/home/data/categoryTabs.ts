@@ -8,6 +8,8 @@ import {
   Calendar03Icon,
   CarrotIcon,
   FishIcon,
+  GiftIcon,
+  Cupcake01Icon,
   KitchenUtensilsIcon,
   ShoppingBasket01Icon,
   ShoppingCart01Icon,
@@ -15,7 +17,6 @@ import {
 } from '@hugeicons/core-free-icons';
 import type { IconSvgElement } from '@hugeicons/react-native';
 import type { RemoteHomeTab } from './useHomeTabs';
-
 export interface Category {
   id: string;
   label: string;
@@ -58,6 +59,9 @@ const ICON_BY_TAB_NAME: Record<string, IconSvgElement> = {
   'meat & fish': FishIcon,
   meat: FishIcon,
   bakery: Bread01Icon,
+  sweets: Cupcake01Icon,
+  festival: GiftIcon,
+  festivals: GiftIcon,
   regional: Store03Icon,
   household: KitchenUtensilsIcon,
 };

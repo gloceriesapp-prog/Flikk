@@ -1,18 +1,19 @@
 'use client';
 
-// A1 (Products tab) — a product needing a founder decision, either a brand-new
-// partner listing (mode 'new' → PATCH /api/products/[id]/approval) or a
+// A1 (Products tab) — a change to a live product needing a founder decision: a
 // partner-submitted photo swap (mode 'image' → PATCH /api/products/[id]/image-review,
 // the same View/Download/Replace/Fit/Edit steps on the queued photos; Edit saves
-// through the product PATCH route, which publishes them and clears the queue), or a partner's name/price edit
-// to a live product (mode 'changes' → PATCH /api/products/[id]/change-review,
-// shown as live → proposed). Same bordered-card + amber-accent shape as
+// through the product PATCH route, which publishes them and clears the queue), or a
+// partner's name/price edit (mode 'changes' → PATCH /api/products/[id]/change-review,
+// shown as live → proposed). New products are in ProductApprovalGrid. Same bordered-card + amber-accent shape as
 // ApplicationRow so both tabs read the same.
 
 import { useState } from 'react';
 import { Check, ImagePlus, Package, Pencil, X } from '@/components/icons';
 import clsx from 'clsx';
 import { ProductReviewPhotos } from './ProductReviewPhotos';
+import { ComparePanel } from './ComparePanel';
+import { useSimilarProducts } from './useSimilarProducts';
 import { useFitReviewPhotos } from './useFitReviewPhotos';
 import { EditProductModal } from '@/components/inventory/EditProductModal';
 import { saveProductHomeSections } from '@/components/home/HomeSectionChecklist';
@@ -71,7 +72,7 @@ export function ProductReviewRow({
   onDone,
 }: {
   product: Product;
-  mode: 'new' | 'image' | 'changes';
+  mode: 'image' | 'changes';
   // For Edit (the EditProductModal's store picker).
   stores: StoreOption[];
   onDone: () => void;
@@ -80,9 +81,11 @@ export function ProductReviewRow({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
 
+  const [comparing, setComparing] = useState(false);
   const queued = mode === 'image';
-  // What approving would publish: the new listing's own photos, or the queued
-  // ones (without a queued gallery the live extras stay, so they are not listed).
+  const similar = useSimilarProducts(queued ? [product.id] : []);
+  const matches = similar.matches[product.id] ?? [];
+  // What approving would publish: the queued photos (without a queued gallery the live extras stay, so they are not listed).
   const reviewUrls = queued ? [product.pendingImageUrl, ...(product.pendingExtraImageUrls ?? [])] : [product.imageUrl, ...(product.extraImageUrls ?? [])];
   const photoFit = useFitReviewPhotos({
     productId: product.id,
@@ -107,12 +110,7 @@ export function ProductReviewRow({
     await call(endpoint, approvalBody);
   }
 
-  // Edit-before-approve. Mode 'new': a brand-new partner product's row IS
-  // the pending row (approval_status 'pending'), so the inventory editor writes
-  // straight to it through the same full PATCH /api/products/[id] rewrite
-  // Inventory uses (packs matched by id, pending photo cleared) — it never
-  // touches approval_status, so the product stays pending and the founder still
-  // presses Approve after. Mode 'image': the product is already live, so the
+  // Edit-before-approve. Mode 'image': the product is already live, so the
   // editor opens on the queued photos and saving publishes them ("Save and
   // approve"). The 'changes' row's proposed values live in pending_changes (a
   // separate queue the editor wouldn't see), so it has no Edit.
@@ -156,12 +154,10 @@ export function ProductReviewRow({
     return false;
   }
 
-  const approvalBody = mode === 'new' ? { approve: true } : { action: 'approve' };
-  const rejectBody = mode === 'new' ? { approve: false } : { action: 'reject' };
+  const approvalBody = { action: 'approve' };
+  const rejectBody = { action: 'reject' };
   const endpoint =
-    mode === 'new'
-      ? `/api/products/${product.id}/approval`
-      : mode === 'image'
+    mode === 'image'
         ? `/api/products/${product.id}/image-review`
         : `/api/products/${product.id}/change-review`;
 
@@ -197,27 +193,15 @@ export function ProductReviewRow({
         <p className="truncate text-xs text-muted">{product.storeName}</p>
         {product.submittedBy && <p className="truncate text-xs text-muted">Added by {product.submittedBy}</p>}
         {mode === 'changes' && <ChangeSummary product={product} />}
-        {mode === 'new' && (
-          <div className="mt-2 space-y-2">
-            <p className="text-xs text-muted">
-              {product.subCategoryId ? product.category : 'Category / subcategory needs review'}
-              {!product.subCategoryId && product.category !== 'Uncategorized' && ` · ${product.category}`}
-            </p>
-            <ul className="space-y-1 text-xs text-ink">
-              {product.variants.map((variant) => (
-                <li key={variant.id ?? `${variant.quantity}-${variant.unitType}`}>
-                  {packLabel(variant)}
-                  {variant.stockQuantity != null && ` · ${variant.stockQuantity} packs in stock`}
-                </li>
-              ))}
-            </ul>
-            <ProductReviewPhotos productId={product.id} urls={reviewUrls} busy={busy} onReplace={call} />
-            {fitButton}
-          </div>
-        )}
         {mode === 'image' && (
           <div className="mt-2 space-y-2">
             <ProductReviewPhotos queued productId={product.id} urls={reviewUrls} busy={busy} onReplace={call} />
+            {matches.length > 0 && (
+              <button type="button" onClick={() => setComparing(true)} disabled={busy} className="text-xs font-semibold text-ink underline">
+                Photos already there for this item ({matches.length})
+              </button>
+            )}
+            {similar.note && <p role="status" className="text-xs text-amber-700">{similar.note}</p>}
             {fitButton}
           </div>
         )}
@@ -255,6 +239,8 @@ export function ProductReviewRow({
           Approve
         </button>
       </div>
+
+      {comparing && <ComparePanel product={product} matches={matches} mode="image" needsFit={photoFit.count > 0} stores={stores} onClose={() => setComparing(false)} onDone={() => { onDone(); void similar.reload(); }} />}
 
       {editing && (
         <EditProductModal

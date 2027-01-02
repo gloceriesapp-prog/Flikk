@@ -6,6 +6,7 @@ import { CartDrawer } from "@/features/commerce/cart/CartDrawer";
 import "@/features/commerce/commerce.css";
 import "@/features/commerce/shop.css";
 import JsonLd from "@/components/seo/JsonLd";
+import { DevMobilePreview } from "@/components/dev/DevMobilePreview";
 import { SITE } from "@/lib/seo/config";
 import { organizationSchema, websiteSchema } from "@/lib/seo/schema";
 
@@ -85,6 +86,7 @@ export default function RootLayout({
         <CommerceProvider>
           {children}
           <CartDrawer />
+          {process.env.NODE_ENV === "development" && <DevMobilePreview />}
         </CommerceProvider>
       </body>
     </html>

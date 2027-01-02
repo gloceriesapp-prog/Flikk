@@ -96,6 +96,9 @@ export function AddProductScreen({ navigation }: Props) {
   const [suggestions, setSuggestions] = useState<CatalogueSuggestion[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const uploadedPhotos = useRef(new Map<string, string>());
+  // Off by default. Only small photos are changed (the server decides).
+  const [improveQuality, setImproveQuality] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const captureInProgress = useRef(false);
   const submitInProgress = useRef(false);
   const [takingPhoto, setTakingPhoto] = useState(false);
@@ -219,15 +222,20 @@ export function AddProductScreen({ navigation }: Props) {
     setSubmitting(true);
     try {
       const photoAssetIds: string[] = [];
+      setPhotoNote(null);
       // Only upload photos kept in the submission. A retry reuses any images
       // already uploaded successfully, in the same order.
       for (const photo of photos) {
-        let assetId = uploadedPhotos.current.get(photo.uri);
+        const key = `${improveQuality}:${photo.uri}`;
+        let assetId = uploadedPhotos.current.get(key);
         if (!assetId) {
           const compressed = await compressImageToTarget(photo.uri, photo.width);
           if (!isCurrentSession(epoch)) return;
-          ({ assetId } = await uploadProductPhoto(compressed.base64, 'image/jpeg'));
-          uploadedPhotos.current.set(photo.uri, assetId);
+          const uploaded = await uploadProductPhoto(compressed.base64, 'image/jpeg', improveQuality);
+          assetId = uploaded.assetId;
+          uploadedPhotos.current.set(key, assetId);
+          // The screen closes on success, so this shows only if adding fails.
+          if (improveQuality && uploaded.upscale !== 'applied' && uploaded.upscale !== 'not_needed') setPhotoNote('Could not improve quality. The photo was uploaded as it is.');
         }
         if (!isCurrentSession(epoch)) return;
         photoAssetIds.push(assetId);
@@ -381,6 +389,20 @@ export function AddProductScreen({ navigation }: Props) {
                 )}
               </View>
               {photoError && <Text className="text-[13px] font-medium text-danger">{photoError}</Text>}
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: improveQuality, disabled: submitting }}
+                disabled={submitting}
+                onPress={() => setImproveQuality((on) => !on)}
+                className="min-h-11 flex-row items-center gap-3"
+              >
+                <View className="h-5 w-5 items-center justify-center rounded border" style={{ borderColor: colors.ink, backgroundColor: improveQuality ? colors.ink : 'transparent' }}>
+                  {improveQuality && <Text className="text-xs font-bold text-white">✓</Text>}
+                </View>
+                <Text className="text-sm text-ink">Improve quality</Text>
+              </Pressable>
+              {submitting && improveQuality && <Text className="text-xs text-ink/70">Uploading and improving photos…</Text>}
+              {photoNote && !submitting && <Text className="text-xs text-ink/70">{photoNote}</Text>}
             </View>
 
             {formError && <Text className="text-[13px] font-medium text-danger">{formError}</Text>}

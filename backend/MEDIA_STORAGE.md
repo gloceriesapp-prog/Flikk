@@ -143,3 +143,15 @@ rules rather than sizing the API as the primary image CDN.
 Deploy the backend route before the customer update. Local tsx watch picks
 up the route; reload Expo to load the component change. No migration or
 new credential is required when R2 uploads are already configured.
+
+## Improve quality (optional upscale)
+
+`POST /partner/product-photo` takes `upscale: true` (default false) and then
+returns `upscaled` and `upscale` (`applied`, `not_needed`, `unavailable`). The
+admin form calls `/api/upload/improve` before cropping (the crop makes every
+photo 1000x1250); admin `/api/upload` also accepts `upscale=true`. Only product
+photos under 800 px are changed, through `workers/upscale-server`. The stored
+original stays as sent, so a later background cut-out does not use the upscale.
+
+Environment (names only): `UPSCALE_URL` (optional, backend and admin).
+

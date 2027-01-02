@@ -104,6 +104,20 @@ productBrowseRouter.get('/home-picks', async (req, res, next) => {
     res.json(picks);
   } catch (error) { next(error); }
 });
+// Admin's hand-picked products for Home's tall deal card (max 8), in the given
+// order, only those a delivering store still sells. Prices are the customer's.
+const SELECTION_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+productBrowseRouter.get('/selection', async (req, res, next) => {
+  try {
+    const raw = req.query.ids;
+    const ids = typeof raw === 'string' && raw.length <= 300 ? [...new Set(raw.split(','))] : [];
+    if (!ids.length || ids.length > 8 || ids.some(id => !SELECTION_ID.test(id))) {
+      throw new AppError(400, 'INVALID_PRODUCTS', 'Choose up to 8 valid product IDs.');
+    }
+    const stores = await deliveryStores(req.query);
+    res.json(applyCustomerPrices(await hydrateBrowse(ids.map(id => ({ id })), stores, PRODUCT_WITH_VARIANTS_SELECT)));
+  } catch (error) { next(error); }
+});
 // Home Pre-orders section: pre-order products from stores that deliver here,
 // plus the delivery slots a customer picks from (lib/preorders.ts).
 productBrowseRouter.get('/preorders', async (req, res, next) => {

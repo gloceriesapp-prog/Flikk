@@ -56,6 +56,13 @@ export function tripLegs(activeOrders: readonly RiderOrder[], orderId: string): 
   return order.tripId ? activeOrders.filter((o) => o.tripId === order.tripId) : [order];
 }
 
+// Other shops of the trip still packing. The server refuses "Picked up" at any
+// shop until every shop has packed (TRIP_NOT_READY, backend routes/orders.ts),
+// so the slide stays locked and names them.
+export function otherStoresPacking(legs: readonly RiderOrder[], currentId: string): string[] {
+  return legs.filter((o) => o.id !== currentId && o.status === 'assigned' && o.packing).map((o) => o.storeName);
+}
+
 export function tripStep(orderedLegs: readonly RiderOrder[], arrivedStoreIds: ReadonlySet<string>): TripStep {
   const live = orderedLegs.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
   if (!live.length) return { kind: 'done' };

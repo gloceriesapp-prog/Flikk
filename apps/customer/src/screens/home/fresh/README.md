@@ -62,12 +62,19 @@ Greens & Herbs shows up to six existing cards horizontally, matching the leafy-g
 
 The shared BrandFooter ends Fresh with the same brand sign-off as Home and Groceries. It owns bottom-navigation clearance, so FreshTab does not add extra bottom padding.
 
-Fresh shows a three-choice produce switch directly after Everyday Fresh: Vegetables (key `everyday`), Fruits (`fruits`) and Village Fresh (`village`). Vegetables keeps the regular published Fresh sections; Fruits starts with `fruit-favourites`; Village Fresh uses only the explicitly curated `home-grown-nearby` section; it never infers growing origin from product names or shop locations. Both choices use the same address-aware inventory and preserve Admin visibility, product selections and the shared footer. An empty/disabled village collection shows a clear empty state without inserting sample products.
+## Cards and sections (same as Meat)
 
-### Admin-managed Fresh choices
-In Category-tab content → Fruit & Veg, edit the three Fresh choice titles. Each non-footer section has a destination: above the choices, Vegetables, Fruits, Village Fresh, or all three (stored as `both`, its name from when there were two). Titles saved before Fruits existed fall back to the default "Fruits". Older app versions show a section placed under Fruits nowhere, so publish fruits placements after the app update is out. Edit its Title and use Choose exact vegetables to select real catalogue products in order. New Village sections are explicit assignments, never inferred from names. Hidden sections stay hidden; footers remain shared. Existing documents retain their legacy placement until edited.
+Under the carousel the Fresh tab shows three cards (`FreshCategoryTiles`), then every enabled
+section in admin's order, then the footer. There is no tab switch.
 
-Titles (`freshTabs`) and per-section destinations (`freshPlacement`) live inside the existing `home_content.content` JSONB document. Existing atomic revision updates, audit history, reference validation and realtime invalidation apply to the complete document; no schema migration is needed. Deploy the public backend serializer before publishing these new settings, then ship the customer update. The serializer extracts the metadata outside the version-1 wire content so older installed apps continue to load it.
+- Vegetables and Fruits open `FreshGroupScreen` (route `FreshGroup`): the category page with that
+  card's Fruits & Veg groups as its sidebar (`freshGroups.ts`).
+- Village Fresh opens the `home-grown-nearby` section and is hidden when it has nothing nearby.
+  Origin is never inferred from names or shop locations.
+- A card row saved in admin ("Add category cards", destination "Fresh page: …") replaces the
+  built-in cards without an app update.
+- Card names and pictures are `freshTabs` / `freshTabImages` in the home content document.
+  A section's saved `freshPlacement` now only decides which card group it feeds in the carousel.
 
 ## Card carousel
 
@@ -88,7 +95,7 @@ meat/meatPromoCards.ts     Meat's cards and where the row goes
 
 Fresh cards: admin posters for the Fresh tab (Home Categories → Ads &
 posters) first, then one card per Fresh group (vegetables, fruits, village)
-from that group's nearby products; Order now opens that group below.
+from that group's nearby products; Order now opens that card's page.
 Meat cards: one per Meat product section with nearby photos, titled as the
 section; Order now opens that section's full list. A card with no product
 photo is skipped; nothing is padded with samples.

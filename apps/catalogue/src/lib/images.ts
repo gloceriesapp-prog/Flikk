@@ -3,6 +3,7 @@
 // The full-detail original is stored too (media_assets.source_url), so admin's
 // background-removal / cut-out tools have the best source to work from.
 import 'server-only';
+import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { r2Config } from '../../../../packages/server-media/policy.cjs';
@@ -24,6 +25,8 @@ function store(input: Parameters<typeof uploadPublicImage>[1]) {
   return uploadPublicImage({ config, db, verifyDelivery: verifyPublicImage,
     put: async (Key, Body) => { await s3.send(new PutObjectCommand({ Bucket: config.bucket, Key, Body, ContentType: 'image/webp', CacheControl: 'public, max-age=31536000, immutable' })); },
     remove: async (Key) => { await s3.send(new DeleteObjectCommand({ Bucket: config.bucket, Key })); },
+    // The 160 and 400 px copies tiles use.
+    resize: (bytes, width) => sharp(bytes).resize({ width, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer(),
     hasAlpha: (bytes) => hasTransparency(sharp, bytes),
   }, input);
 }
@@ -37,6 +40,10 @@ export async function storeProductPhoto(input: Buffer): Promise<string> {
     .resize(800, 1040, { fit: 'contain', background: '#ffffff' })
     .flatten({ background: '#ffffff' })
     .webp({ quality: 88 }).toBuffer();
+  // The same photo sent again (a re-run upload) is not stored twice.
+  const { data: same } = await db.from('media_assets').select('public_url').eq('sha256', createHash('sha256').update(card).digest('hex'))
+    .eq('status', 'ready').eq('purpose', 'products').like('object_key', 'products/%-r.webp').limit(1);
+  if (same?.length) return same[0].public_url as string;
   const asset = await store({ folder: 'products', bytes: card });
   const original = await open(input).resize(2400, 2400, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 95 }).toBuffer()
     .then((bytes) => store({ folder: 'products', scope: ORIGINALS_SCOPE, bytes }))

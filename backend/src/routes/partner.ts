@@ -42,7 +42,7 @@ import {
 import { requireActivePartner, requireApproved, requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
 import { payoutAccountBudget, readPayoutAccount, writePayoutAccount } from '../lib/payoutAccount.js';
 import { validatePartnerUpi } from '../payouts/upiValidation.js';
-import { decodeImage, toProductWebp } from '../utils/image.js';
+import { decodeImage, toImprovedProductWebp } from '../utils/image.js';
 import { getStoreCommissionCard } from '../lib/commission.js';
 import { reverseGeocode } from '../lib/reverseGeocode.js';
 import { isValidFssaiFormat, isValidPanFormat } from '../lib/documentValidation.js';
@@ -658,13 +658,13 @@ partnerRouter.patch('/reviews/:id', async (req: AuthedRequest, res, next) => {
 // camera/gallery photo was in.
 partnerRouter.post('/product-photo', async (req: AuthedRequest, res, next) => {
   try {
-    const { base64 } = req.body as { base64?: string };
+    const { base64, upscale } = req.body as { base64?: string; upscale?: unknown };
     if (!base64) throw new AppError(400, 'MISSING_FIELDS', 'base64 is required.');
 
     const storeId = await ownStoreId(req.user!.id);
-    const webpBuffer = await toProductWebp(decodeImage(base64));
+    const { bytes: webpBuffer, upscale: status } = await toImprovedProductWebp(decodeImage(base64), upscale === true);
     const asset = await storePublicImage({ folder: 'products', bytes: webpBuffer, scope: storeId, uploadedBy: req.user!.id });
-    res.status(201).json(asset);
+    res.status(201).json(status ? { ...asset, upscaled: status === 'applied', upscale: status } : asset);
   } catch (err) {
     next(err);
   }

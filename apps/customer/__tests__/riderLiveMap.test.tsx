@@ -47,41 +47,26 @@ it('renders nothing when the server says tracking is inactive', async () => {
 });
 
 
-const isDashed = (line: { props: Record<string, unknown> }) => (line.props.coordinates as unknown[]).length === 2;
-
-it('shows only pins before dispatch, then a rider -> customer line without the store pin', async () => {
+it('draws the store -> home road before dispatch, and only pins without one', async () => {
   const pickup = { lat: 12.95, lng: 77.58 };
-  const route = [{ latitude: 12.95, longitude: 77.58 }, { latitude: 12.97, longitude: 77.59 }];
-  const response = { ...base, pickup };
-  const view = await render(<RiderLiveMap outForDelivery={false} response={response} route={route} fetchedAt={Date.now()} />);
+  const road = [{ latitude: 12.95, longitude: 77.58 }, { latitude: 12.95, longitude: 77.59 }, { latitude: 12.97, longitude: 77.59 }];
+  const response = { ...base, active: false, rider_location: null, pickup };
+  const view = await render(<RiderLiveMap outForDelivery={false} response={response} fetchedAt={Date.now()} />);
   expect(view.getByLabelText('Anyday')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
-  expect(view.queryByLabelText('Your rider')).toBeNull();
-  // Before dispatch: a dashed store -> home line, starting at the store.
-  const before = view.getAllByTestId('tracking-polyline');
-  expect(before.length).toBeGreaterThan(1);
-  expect(before.every(isDashed)).toBe(true);
-  expect(before[0]!.props.coordinates[0].latitude).toBeCloseTo(12.95, 2);
+  expect(view.queryByTestId('tracking-polyline')).toBeNull();
 
-  // The rider (12.98, 77.6) is nowhere near the store's road: dashed line
-  // from the scooter to the customer (no new route is requested).
-  await view.rerender(<RiderLiveMap outForDelivery response={response} route={route} fetchedAt={Date.now()} />);
-  expect(view.getByLabelText('Your rider')).toBeTruthy();
-  expect(view.getByLabelText('Delivery address')).toBeTruthy();
-  expect(view.queryByLabelText('Anyday')).toBeNull();
-  const lines = view.getAllByTestId('tracking-polyline');
-  expect(lines.every(isDashed)).toBe(true);
-  expect(lines[0]!.props.coordinates[0].latitude).toBeCloseTo(12.98, 2);
+  await view.rerender(<RiderLiveMap outForDelivery={false} response={response} plannedRoute={road} fetchedAt={Date.now()} />);
+  expect(view.getByTestId('tracking-polyline').props.coordinates).toEqual(road);
 });
 
-it('draws a dashed rider -> customer line when no road route is available', async () => {
+it('draws no line while out for delivery without a road route', async () => {
   const view = await render(<RiderLiveMap outForDelivery response={base} fetchedAt={Date.now()} />);
-  const lines = view.getAllByTestId('tracking-polyline');
-  expect(lines.length).toBeGreaterThan(1);
-  expect(lines.every(isDashed)).toBe(true);
+  expect(view.getByLabelText('Your rider')).toBeTruthy();
+  expect(view.queryByTestId('tracking-polyline')).toBeNull();
 });
 
-it('starts the road line at the scooter, keeps progress, and falls back to dashes off the road', async () => {
+it('starts the road line at the scooter, keeps progress, and keeps the last road line off the road', async () => {
   const pickup = { lat: 12.97, lng: 77.58 };
   const turn = { latitude: 12.97, longitude: 77.585 };
   const destination = { latitude: 12.975, longitude: 77.585 };
@@ -100,7 +85,7 @@ it('starts the road line at the scooter, keeps progress, and falls back to dashe
       fetchedAt={Date.now()}
     />
   );
-  const solid = () => view.getAllByTestId('tracking-polyline').find(line => !isDashed(line))?.props.coordinates;
+  const solid = () => view.getByTestId('tracking-polyline').props.coordinates;
   // Each new fix glides along the road for one polling interval; let it land.
   const settle = () => act(() => { jest.advanceTimersByTime(6_000); });
   jest.useFakeTimers();
@@ -121,8 +106,9 @@ it('starts the road line at the scooter, keeps progress, and falls back to dashe
 
   await view.rerender(at(12.973, 77.59));
   await settle();
-  expect(solid()).toBeUndefined();
-  expect(view.getAllByTestId('tracking-polyline').every(isDashed)).toBe(true);
+  // Off the road: the last road line stays, with no straight link to the rider.
+  expect(solid()).toHaveLength(2);
+  expect(solid()).not.toContainEqual({ latitude: 12.973, longitude: 77.59 });
 
   // Back on the road further along: the earlier progress still holds.
   await view.rerender(at(12.974, 77.585));
@@ -157,7 +143,7 @@ it('glides the rider along the road between fixes instead of jumping', async () 
   const mid = rider().coordinate;
   expect(mid.latitude === 12.97 || mid.longitude === 77.585).toBe(true);
   expect(mid).not.toEqual({ latitude: 12.973, longitude: 77.585 });
-  const line = view.getAllByTestId('tracking-polyline').find(l => !isDashed(l))!.props.coordinates;
+  const line = view.getByTestId('tracking-polyline').props.coordinates;
   expect(line[0]).toEqual(mid);
 
   await act(() => { jest.advanceTimersByTime(24_000); });
@@ -177,18 +163,16 @@ it('snaps instead of gliding when the jump is faster than a scooter (GPS glitch)
   jest.useRealTimers();
 });
 
-it('shows the rider heading to the store with a dashed store -> home line, not the road', async () => {
+it('shows the rider heading to the store with the store -> home road, not their own route', async () => {
   const store = { lat: 12.97, lng: 77.58 };
   const roadToStore = [{ latitude: 12.98, longitude: 77.6 }, { latitude: 12.975, longitude: 77.59 }, { latitude: 12.97, longitude: 77.58 }];
-  const view = await render(<RiderLiveMap outForDelivery={false} route={roadToStore} fetchedAt={Date.now()} response={{
+  const road = [{ latitude: 12.97, longitude: 77.58 }, { latitude: 12.97, longitude: 77.59 }];
+  const view = await render(<RiderLiveMap outForDelivery={false} route={roadToStore} plannedRoute={road} fetchedAt={Date.now()} response={{
     ...base, active: true, leg: 'pickup', pickup: store,
   }} />);
   // The rider, the store and the customer's home are all on the map.
   expect(view.getByLabelText('Your rider')).toBeTruthy();
   expect(view.getByLabelText('Anyday')).toBeTruthy();
   expect(view.getByLabelText('Delivery address')).toBeTruthy();
-  // Only the dashed store -> home path; the road is drawn from out for delivery.
-  const lines = view.getAllByTestId('tracking-polyline');
-  expect(lines.every(isDashed)).toBe(true);
-  expect(lines[0]!.props.coordinates[0].latitude).toBeCloseTo(12.97, 2);
+  expect(view.getByTestId('tracking-polyline').props.coordinates).toEqual(road);
 });

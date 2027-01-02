@@ -33,8 +33,8 @@ export function quickTabIconUri(uri: string, resizingEnabled = false): string {
 // Android: a 68 x 60 dp tile with a 4 dp gap, five across a 360 dp screen,
 // growing with the screen inside these limits.
 export const ANDROID_QUICK_TAB = {
-  gap: 4, radius: 14, minSlot: 64, maxSlot: 84,
-  iconArea: 40, iconTop: 6, underlineHeight: 2,
+  gap: 4, radius: 16, minSlot: 64, maxSlot: 84,
+  iconArea: 40, iconTop: 12, icon: 28, tagHeight: 12, underlineHeight: 2,
   active: 'rgba(255,255,255,0.45)', inactive: 'rgba(255,255,255,0.28)',
 } as const;
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
-import { ALL_TAB_HEADER_ID, readTabHeaderColours, writeTabHeaderColoursToCopy } from '../../../../../../packages/home-content/tabHeaderColors.js';
+import { ALL_TAB_HEADER_ID, readTabHeaderColours, readTabHeaderSky, readTabHeaderText, writeTabHeaderColoursToCopy, writeTabHeaderSkyToCopy, writeTabHeaderTextToCopy } from '../../../../../../packages/home-content/tabHeaderColors.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export async function GET() {
   const copy = asCopy(content.data?.copy);
   const rows = [{ id: ALL_TAB_HEADER_ID, name: 'All', is_active: true }, ...(tabs.data ?? [])];
   return NextResponse.json({
-    tabs: rows.map((tab) => ({ id: tab.id, name: tab.name, active: tab.is_active, colours: readTabHeaderColours(copy, tab.id) ?? [] })),
+    tabs: rows.map((tab) => ({ id: tab.id, name: tab.name, active: tab.is_active, colours: readTabHeaderColours(copy, tab.id) ?? [], text: readTabHeaderText(copy, tab.id), sky: readTabHeaderSky(copy, tab.id) ?? 'none' })),
     updatedAt: content.data?.updated_at ?? null,
   }, { headers: { 'Cache-Control': 'no-store' } });
 }
@@ -24,7 +24,7 @@ export async function GET() {
 export async function PUT(request: Request) {
   const { actor, denied } = await requireAdmin();
   if (denied) return denied;
-  const body = (await request.json().catch(() => null)) as { colours?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { colours?: unknown; text?: unknown; sky?: unknown } | null;
   const { data: current, error } = await readContent();
   if (error) return NextResponse.json({ error: 'Could not read current app content.' }, { status: 500 });
   const revision = request.headers.get('X-Content-Revision');
@@ -34,6 +34,8 @@ export async function PUT(request: Request) {
   let copy;
   try {
     copy = writeTabHeaderColoursToCopy(asCopy(current?.copy), body?.colours);
+    if (body?.text !== undefined) copy = writeTabHeaderTextToCopy(copy, body.text);
+    if (body?.sky !== undefined) copy = writeTabHeaderSkyToCopy(copy, body.sky);
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid colours.' }, { status: 400 });
   }

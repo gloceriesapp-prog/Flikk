@@ -21,8 +21,21 @@ export function AddressBook({
   const [addresses, setAddresses] = useState<Address[]>([]),
     [adding, setAdding] = useState(false),
     [picker, setPicker] = useState(false),
-    [pin, setPin] = useState<{ lat: number; lng: number } | null>(null),
-    [area, setArea] = useState(''),
+    [pin, setPin] = useState<{ lat: number; lng: number } | null>(() => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('gloceries_user_coords') ?? 'null');
+        return stored && Number.isFinite(stored.lat) && Number.isFinite(stored.lng) ? stored : null;
+      } catch {
+        return null;
+      }
+    }),
+    [area, setArea] = useState(() => {
+      try {
+        return localStorage.getItem('gloceries_user_location') ?? '';
+      } catch {
+        return '';
+      }
+    }),
     [house, setHouse] = useState(''),
     [landmark, setLandmark] = useState(''),
     [name, setName] = useState(account.name ?? ''),

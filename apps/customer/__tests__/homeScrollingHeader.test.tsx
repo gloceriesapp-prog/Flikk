@@ -18,6 +18,8 @@ jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => ({ HOME_HEAD
 jest.mock('react-native-reanimated', () => ({
   __esModule: true, default: { View: jest.requireActual('react-native').View },
   useAnimatedStyle: (factory: () => unknown) => factory(),
+  useAnimatedReaction: () => {},
+  runOnJS: (fn: unknown) => fn,
 }));
 
 it('moves a stable native header out while passing empty-space taps through', async () => {
@@ -73,6 +75,8 @@ it('removes Emerald Night and restores the section header surface outside All', 
   const view = await render(<HomeScrollingHeader top={24} height={190} onLayout={jest.fn()} />);
   expect(view.queryByTestId('home-emerald-header-background')).toBeNull();
   expect(StyleSheet.flatten(view.getByTestId('home-status-strip').props.style).backgroundColor).toBe('#0C1413');
+  // Scrolled, the strip takes the colour the search row starts with (the middle one).
+  expect(StyleSheet.flatten(view.getByTestId('home-status-strip-collapsed').props.style).backgroundColor).toBe('#288237');
 });
 
 it('continues the gradient base into the status strip after the header scrolls away', async () => {

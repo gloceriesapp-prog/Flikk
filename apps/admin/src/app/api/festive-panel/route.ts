@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
+import { readCampaigns, writeCampaignsToCopy } from '../../../../../../packages/home-content/campaignCards.js';
+import { readDealGrid, readWelcomeStyle, writeDealGridToCopy } from '../../../../../../packages/home-content/dealGrid.js';
 import { readFestivePanel, writeFestivePanelToCopy } from '../../../../../../packages/home-content/festivePanel.js';
 
 export const dynamic = 'force-dynamic';
@@ -13,7 +15,7 @@ export async function GET() {
   if (denied) return denied;
   const { data, error } = await readContent();
   if (error) return NextResponse.json({ error: 'Could not load the panel.' }, { status: 500 });
-  return NextResponse.json({ panel: readFestivePanel(asCopy(data?.copy)), updatedAt: data?.updated_at ?? null }, { headers: { 'Cache-Control': 'no-store' } });
+  return NextResponse.json({ panel: readFestivePanel(asCopy(data?.copy)), campaigns: readCampaigns(asCopy(data?.copy)), grid: readDealGrid(asCopy(data?.copy)), style: readWelcomeStyle(asCopy(data?.copy)), updatedAt: data?.updated_at ?? null }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 export async function PUT(request: Request) {
@@ -26,9 +28,18 @@ export async function PUT(request: Request) {
   const changed = NextResponse.json({ error: 'App content changed in another tab. Reload before saving.' }, { status: 409 });
   if (revision && revision !== 'new' && current?.updated_at && revision !== current.updated_at) return changed;
 
+  // Campaign cards and the deal grid ride along; a save without them leaves them as they are.
+  const { campaigns, grid, style, ...panelInput } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   let result;
+  let saving;
+  let dealing;
   try {
-    result = writeFestivePanelToCopy(asCopy(current?.copy), body);
+    result = writeFestivePanelToCopy(asCopy(current?.copy), panelInput);
+    // The chosen style is what switches the campaign cards on.
+    saving = campaigns === undefined ? undefined : writeCampaignsToCopy(result.copy, { ...(campaigns as object), enabled: style === 'campaigns' });
+    if (saving) result = { ...result, copy: saving.copy };
+    dealing = grid === undefined ? undefined : writeDealGridToCopy(result.copy, grid, style);
+    if (dealing) result = { ...result, copy: dealing.copy };
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : 'Invalid panel.' }, { status: 400 });
   }
@@ -42,5 +53,5 @@ export async function PUT(request: Request) {
   const { data: saved, error: saveError } = await write.select('updated_at').maybeSingle();
   if (saveError) return NextResponse.json({ error: 'Could not save the panel.' }, { status: 500 });
   if (!saved) return changed;
-  return NextResponse.json({ panel: result.panel, updatedAt: saved.updated_at });
+  return NextResponse.json({ panel: result.panel, campaigns: saving?.campaigns, grid: dealing?.grid, style, updatedAt: saved.updated_at });
 }

@@ -6,6 +6,7 @@ import { Pressable, View, useWindowDimensions, type GestureResponderEvent } from
 import { HeartIcon } from '@hugeicons/core-free-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useCampaignTintStore } from '../campaign-cards/campaignTintStore';
 import { AppIcon } from '../../../components/AppIcon';
 import { TranslateLanguageIcon } from '../../../components/icons/TranslateLanguageIcon';
 import { LanguagePopover, type LanguageAnchor } from '../../../features/language/LanguagePopover';
@@ -13,6 +14,7 @@ import type { AppStackParamList } from '../../../navigation/types';
 
 export function HomeSearchActions() {
   useLanguageRender();
+  const glass = useCampaignTintStore(state => state.skin?.glass);
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const [anchor, setAnchor] = useState<LanguageAnchor | null>(null);
   const selectedLanguage = useLanguageStore(state=>state.locale);
@@ -27,7 +29,8 @@ export function HomeSearchActions() {
     });
   }
   return <>
-    <View className="h-[52px] flex-row items-center rounded-[17px] border border-[#E3E7ED] bg-white px-0.5">
+    <View className="h-[52px] flex-row items-center rounded-[17px] border border-[#E3E7ED] bg-white px-0.5"
+      style={glass ? { backgroundColor: glass, borderRadius: 26, borderColor: 'rgba(0,0,0,0.08)' } : undefined}>
       <View ref={languageButton} collapsable={false}>
       <Pressable accessibilityRole="button" accessibilityLabel={translateUI("ui.b8352b44a588721c", undefined, "App language")} accessibilityState={{ expanded: anchor !== null }} onPress={openLanguages}
         className="h-11 w-11 items-center justify-center active:opacity-60">

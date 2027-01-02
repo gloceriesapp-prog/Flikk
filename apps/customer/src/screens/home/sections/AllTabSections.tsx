@@ -51,12 +51,12 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { AppStackParamList } from '../../../navigation/types';
 import { DesignedProductBand } from '../content/DesignedProductBand';
+import { homeBlockOrder, isHomeBlockHidden, WAVE_BLOCK_KEY } from '../../../../../../packages/home-content/homeBlocks.js';
 import { ContentProducts } from '../content/ContentProducts';
 import { RECOMMENDED_SECTION_KEY, RECOMMENDED_SECTION_TITLE } from '../../../../../../packages/home-content/recommendedSection.js';
 import type { HomeContentSection } from '../content/contracts';
 
 export type HomeSectionItem = HomeBrowseItem;
-
 // Everything a section renderer might need, resolved once per render.
 interface SectionCtx {
   rows: Record<ProductRowKey, Product[]>;
@@ -261,8 +261,6 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
   const welcomeImage = useCopyImage('home.welcome.imageUrl', WELCOME_ARTWORK_URI);
 
   // The header's category row replaces the Quick categories grid on Home.
-  // The welcome banner shows unless its Home Sections row is switched off.
-  const welcomeOn = !sectionConfig?.some((section) => section.key === 'welcome-banner' && !section.enabled);
   const sections = useMemo(() => resolveAllTabSections(sectionConfig).filter((section) => section.key !== 'quick-categories'), [sectionConfig]);
 
   // Only visible sections can claim products from a shared feed.
@@ -344,7 +342,7 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
       { key: 'category-sections', node: <CategorySections homeOnly /> },
       // Returning signed-in customers see repeat buys; hidden when empty/guest.
       { key: 'buy-again', node: <BuyAgainSection /> });
-    if (welcomeOn) items.push({
+    items.push({
       key: 'welcome-banner',
       getImageUrls: () => [welcomeImage],
       node: (
@@ -383,13 +381,13 @@ export function useAllTabSectionItems(onSelectCategory: (id: string) => void): H
         ),
       });
     }
-    // Today's best deals sit right under the admin category grid; without
-    // that grid on Home, under the category cards.
-    const dealsAfter = items.findIndex(item => item.key === 'category-sections');
-    items.splice(dealsAfter >= 0 ? dealsAfter + 1 : items.findIndex(item => item.key === 'category-cards') + 1, 0, { key: 'deals-showcase', node: <DealsShowcaseSection /> });
-    // Admin picks the block the wave banner follows; a missing one means the top.
-    if (waveBanner.enabled) items.splice(Math.max(0, items.findIndex(item => item.key === waveBanner.placement)) + 1, 0,
-      { key: 'wave-banner', node: <WaveBanner banner={waveBanner} /> });
-    return items;
-  }, [sections, ctx, picks, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, welcomeOn, welcomeImage, waveBanner]);
+    items.push({ key: 'deals-showcase', node: <DealsShowcaseSection /> });
+    if (waveBanner.enabled) items.push({ key: WAVE_BLOCK_KEY, node: <WaveBanner banner={waveBanner} /> });
+    // The order is shared with Admin -> What's on Home (homeBlocks.js).
+    const byKey = new Map(items.map(item => [item.key, item]));
+    return homeBlockOrder({ sectionKeys: sections.map(section => section.key), wavePlacement: waveBanner.enabled ? waveBanner.placement : null })
+      // A hidden block stays as an empty item, so card rows placed below it
+      // (useSlidingBannerItems) keep their place.
+      .flatMap((key): HomeSectionItem[] => (isHomeBlockHidden(sectionConfig, key) ? [{ key, node: <></> }] : [byKey.get(key) ?? []].flat()));
+  }, [sections, ctx, picks, copyByKey, loadingByKey, picksQuery.isPending, quickCategoriesLeading, shortcutsBackground, sectionConfig, welcomeImage, waveBanner]);
 }

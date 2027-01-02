@@ -31,12 +31,16 @@ const nextConfig: NextConfig = {
   // No other site may frame these pages (a disguised "Pay" button), guess file
   // types, or see more than our origin in a referrer.
   async headers() {
+    const dev = process.env.NODE_ENV === "development";
     return [
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'" },
-          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Content-Security-Policy",
+            value: `frame-ancestors ${dev ? "'self'" : "'none'"}; base-uri 'self'; object-src 'none'`,
+          },
+          { key: "X-Frame-Options", value: dev ? "SAMEORIGIN" : "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },

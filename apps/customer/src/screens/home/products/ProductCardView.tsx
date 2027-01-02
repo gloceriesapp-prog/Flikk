@@ -10,12 +10,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { MANAGED_FONT, APP_FONT } from '../../../theme/fonts';
 import { FlavourPickerSheet } from '../../../components/FlavourPicker/FlavourPickerSheet';
 import { useSharedValue, withTiming, ReduceMotion, Easing } from 'react-native-reanimated';
-import { PRODUCT_BAND_TEXT_INSET, PRODUCT_CARD_BOTTOM_SPACE, PRODUCT_CARD_SIDE_INSET, ProductCardWidthContext, ProductCardSurfaceContext } from './ProductCardLayout';
+import { DESIGN_CARD_FRAME, SLIDE_CARD_FRAME, SLIDE_PHOTO_RATIO, PRODUCT_BAND_TEXT_INSET, PRODUCT_CARD_BOTTOM_SPACE, PRODUCT_CARD_SIDE_INSET, ProductCardWidthContext, ProductCardSurfaceContext } from './ProductCardLayout';
 import { NotchedProductGallery } from './image-area/NotchedProductGallery';
 import { useShowProductShadow } from '../../../components/ProductImage';
 import { CART_CONTROL_DURATION, CART_PREVIEW_TILE, PHOTO_HEIGHT_RATIO, PRODUCT_TILE_HEIGHT_RATIO, cartPreviewTileMetrics, notchedCardMetrics } from './image-area/notchedCardGeometry';
 import { stockLabel } from '../../../components/stockLabel';
 import { ProductCardCartControl } from './ProductCardCartControl';
+import { actionColors } from '../../../theme/tokens';
 import { discountPercentLabel } from '../../../components/priceComparison';
 import { cartLineId, quickAddCut, requiresProductSelection } from '../../../store/cartIdentity';
 import { useCartStore } from '../../../store/useCartStore';
@@ -99,13 +100,16 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const knownWidth = useContext(ProductCardWidthContext);
   const surface = useContext(ProductCardSurfaceContext);
   const premium = surface === 'premium';
-  const band = surface === 'band' || premium;
+  const slide = surface === 'slide';
+  const band = surface === 'band' || premium || slide;
+  const design = surface === 'design';
   const titleLayout = useContext(ProductTitleLayoutContext);
   const titleLines = titleLayout?.lines ?? 2;
   const [measuredWidth, setImageWidth] = useState(0);
-  const imageWidth = knownWidth === undefined ? measuredWidth : Math.max(1, knownWidth - PRODUCT_CARD_SIDE_INSET * 2);
+  const imageWidth = knownWidth === undefined ? measuredWidth : Math.max(1, knownWidth - (design ? DESIGN_CARD_FRAME : PRODUCT_CARD_SIDE_INSET) * 2);
   const metrics = notchedCardMetrics(imageWidth || 120);
   const tile = cartPreviewTileMetrics(imageWidth || 98);
+  const photoHeight = slide ? Math.round((imageWidth || 98) * SLIDE_PHOTO_RATIO) : tile.height;
   const expanded = isAvailable && quantity > 0 && !chooseOptions;
   // ADD sits in the price row at the right (about half the card wide), then
   // the stepper. With a choice of packs/flavours it says "N options" under ADD.
@@ -146,21 +150,56 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
   const ink = onDark ? 'text-white' : 'text-[#1A1A1A]';
   const muted = onDark ? 'text-white/70' : 'text-[#6B6F76]';
   // ₹199 then the struck MRP number (no symbol), as in the reference card.
-  const priceRow = <View className={band?undefined:'flex-row items-center gap-1.5'} style={band?cardText.bandPriceRow:undefined}
+  const priceRow = <View className={band?undefined:'flex-row items-center gap-1.5'} style={band?[cardText.bandPriceRow, slide && { marginTop: 4 }]:undefined}
     accessible accessibilityLabel={mrp != null ? `₹${amount(price)}, MRP ₹${amount(mrp)}` : `₹${amount(price)}`}>
     {/* One text run keeps the currency and numerals on the same baseline,
         including when the customer increases the system text size. */}
     <Text numberOfLines={1} style={[cardText.price, band && cardText.bandPrice]} className={ink}>₹{amount(price)}</Text>
     {mrp != null && <Text numberOfLines={1} style={[cardText.mrp, band && cardText.bandMrp]} className={`${band?'':'flex-shrink '}line-through ${muted}`}>{amount(mrp)}</Text>}
   </View>;
+  if (design) return (
+    <Pressable testID={`design-card-${id}`} onPress={onPress} className={widthClassName} style={cardText.designCard}>
+      {showImage && <View testID={`product-image-${id}`} style={cardText.designPhoto} onLayout={event => {
+        if (knownWidth !== undefined) return;
+        const width = event.nativeEvent?.layout?.width;
+        if (width == null || !Number.isFinite(width) || width <= 0) return;
+        setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
+      }}>
+        {imageWidth > 0 && <NotchedProductGallery images={photos} width={imageWidth} height={imageWidth} diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false}
+          showShadow={showShadow && photos[0] === imageUrl} resizeMode="contain" surfaceColor={DESIGN_PHOTO} photoTint="transparent" />}
+        {/* The stepper is wide, so it takes the pill's corner while open. */}
+        {discount && discount !== '<1' && !expanded ? <View pointerEvents="none" testID={`discount-badge-${id}`} accessible accessibilityLabel={translateUI('ui.card_discount', { value1: discount }, '{value1}% off')} style={cardText.designPill}>
+          <Text style={cardText.designPillText}>−{discount}%</Text>
+        </View> : null}
+        <View style={cardText.designAdd}>{cartControl}</View>
+        {typeof isVeg === 'boolean' && <View pointerEvents="none" accessible accessibilityLabel={isVeg ? translateUI("ui.9d3f65348b248007", undefined, "Vegetarian") : translateUI("ui.df42d91d647a1c1c", undefined, "Non-vegetarian")} className="absolute right-2 top-2 rounded-[3px] border bg-white p-0.5" style={{ borderColor: isVeg ? '#00A650' : '#E23744' }}>
+          <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: isVeg ? '#00A650' : '#E23744' }} />
+        </View>}
+      </View>}
+      <View style={cardText.designDetails}>
+        <View style={cardText.designPriceRow} accessible accessibilityLabel={mrp != null ? `₹${amount(price)}, MRP ₹${amount(mrp)}` : `₹${amount(price)}`}>
+          <Text numberOfLines={1} style={[cardText.designPrice, mrp != null && { color: actionColors.fill }]}>₹{amount(price)}</Text>
+          {mrp != null && <Text numberOfLines={1} style={cardText.designMrp}>₹{amount(mrp)}</Text>}
+        </View>
+        <Text testID={`design-product-title-${id}`} style={cardText.designName} numberOfLines={3} ellipsizeMode="tail">
+          {displayName} <Text style={cardText.designWeight}>{weight.trim().replace(/ /g, '\u00A0')}</Text>
+        </Text>
+        {stockStatus ? <Text numberOfLines={1} style={cardText.bandStock}>{stockStatus}</Text> : null}
+        {product.slotDelivery === 'required' ? <View className="mt-1"><SlotDeliveryTag /></View> : null}
+        {product.preorder ? <Text numberOfLines={1} style={cardText.designWeight}>{preorderMinimumLabel(product.preorder.minQty, product.weight)}</Text> : null}
+        {badge && <ProductTagStrip badge={badge} />}
+      </View>
+    </Pressable>
+  );
   return (
     <Pressable onPress={onPress} onLayout={event => titleLayout?.reportCardWidth(event.nativeEvent.layout.width - PRODUCT_CARD_SIDE_INSET * 2 - (band ? PRODUCT_BAND_TEXT_INSET * 2 : 0))} className={`${widthClassName} gap-0`}
-      style={{ paddingHorizontal: PRODUCT_CARD_SIDE_INSET, paddingBottom: band ? 0 : PRODUCT_CARD_BOTTOM_SPACE }}>
+      style={{ paddingHorizontal: slide ? SLIDE_CARD_FRAME : PRODUCT_CARD_SIDE_INSET, paddingTop: slide ? SLIDE_CARD_FRAME : 0, paddingBottom: band ? 0 : PRODUCT_CARD_BOTTOM_SPACE }}>
       {/* Photo in a soft grey rounded box, product centred; discount badge
           tucked into the top-left corner. */}
       {showImage && (
         <View testID={`product-image-${id}`} className={`relative w-full overflow-hidden rounded-[18px] ${onDark ? 'bg-white/10' : band ? 'bg-white' : 'bg-[#F6F7F9]'}`}
-          style={{ aspectRatio: cartPreview ? 1 / PRODUCT_TILE_HEIGHT_RATIO : 1 / PHOTO_HEIGHT_RATIO, ...(cartPreview ? { borderWidth: 1, borderColor: CART_PREVIEW_TILE.border, borderRadius: tile.radius, borderCurve: 'continuous', backgroundColor: CART_PREVIEW_TILE.background } : {}), ...(band ? { borderWidth: 0, borderRadius: 0 } : {}) }}
+          style={{ aspectRatio: cartPreview ? 1 / PRODUCT_TILE_HEIGHT_RATIO : 1 / PHOTO_HEIGHT_RATIO, ...(cartPreview ? { borderWidth: 1, borderColor: CART_PREVIEW_TILE.border, borderRadius: tile.radius, borderCurve: 'continuous', backgroundColor: CART_PREVIEW_TILE.background } : {}), ...(band ? { borderWidth: 0, borderRadius: 0 } : {}),
+            ...(slide ? { aspectRatio: 1 / SLIDE_PHOTO_RATIO, borderRadius: 12, backgroundColor: '#F6F7F9' } : {}) }}
           onLayout={event => {
             if (knownWidth !== undefined) return;
             const width = event.nativeEvent?.layout?.width;
@@ -168,8 +207,8 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
             setImageWidth(previous => Math.abs(previous - width) < 0.5 ? previous : width);
           }}>
           {imageWidth > 0 && <NotchedProductGallery
-            images={photos} width={imageWidth} height={cartPreview ? tile.height : metrics.height}
-            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} showShadow={showShadow && photos[0] === imageUrl} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
+            images={photos} width={imageWidth} height={cartPreview ? photoHeight : metrics.height}
+            diameter={metrics.diameter} buttonWidth={buttonWidth} notched={false} showShadow={showShadow && photos[0] === imageUrl} resizeMode={cartPreview ? 'contain' : 'cover'} surfaceColor={slide ? '#F6F7F9' : cartPreview ? CART_PREVIEW_TILE.background : undefined} photoTint={cartPreview ? 'transparent' : undefined} />}
           {cartPreview && <View style={{ position: 'absolute', right: tile.right, bottom: tile.bottom }}>{cartControl}</View>}
           {discount && discount !== '<1' ? (
             <DiscountBadge
@@ -187,6 +226,16 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
       {/* Name and pack size; then MRP over price with ADD at the right.
           Section-wide title height keeps neighbouring details aligned.
           Extra notes go under the price. */}
+      {slide ? <View style={cardText.slideDetails}>
+        {priceRow}
+        <Text testID={`band-product-title-${id}`} style={cardText.slideName} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text>
+        <View style={cardText.slidePackRow}>
+          <Text numberOfLines={1} style={cardText.slideWeight}>{weight.trim()}</Text>
+          {stockStatus ? <Text numberOfLines={1} style={cardText.bandStock}>{stockStatus}</Text> : null}
+        </View>
+        {product.slotDelivery === 'required' ? <View className="mt-1"><SlotDeliveryTag /></View> : null}
+        {product.preorder ? <Text numberOfLines={1} style={cardText.slideWeight}>{preorderMinimumLabel(product.preorder.minQty, product.weight)}</Text> : null}
+      </View> :
       <View className={band ? undefined : cartPreview ? 'px-0.5 pt-2' : 'px-0.5 pt-2.5'} style={band ? { paddingHorizontal: PRODUCT_BAND_TEXT_INSET + 2, paddingTop: 8, paddingBottom: 10 } : undefined}>
         {band ? <Text testID={`band-product-title-${id}`} style={cardText.bandName} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text> : <Text style={[cartPreview ? cardText.tileName : cardText.name, { height: titleLines * (cartPreview ? 17.5 : 18) }, premium && { fontFamily: MANAGED_FONT.semibold, fontSize: 13.5 }]} className={onDark ? 'text-white' : cartPreview ? 'text-[#1A1A1A]' : 'text-[#1E2026]'} numberOfLines={2} ellipsizeMode="tail">{displayName}</Text>}
         {band?<View style={cardText.bandPackRow}>
@@ -210,10 +259,13 @@ function ProductCardViewImpl({ product, widthClassName = 'w-[32%]', showImage = 
           </View>
         ) : null}
         {badge && <ProductTagStrip badge={badge} />}
-      </View>
+      </View>}
     </Pressable>
   );
 }
+
+// Soft square behind the photo on the design card.
+const DESIGN_PHOTO = '#F6F5F3';
 
 // Memoized: this is the heavy presentational node (full View/Text tree +
 // NativeWind class processing + icons). Default shallow compare is correct —
@@ -255,6 +307,17 @@ export function SelfServiceProductCardView(
 // One type treatment on both platforms: firm two-line names, quieter pack text.
 // Fixed text slots keep neighbouring card prices and Add controls aligned.
 const cardText = StyleSheet.create({
+  designCard: { flexGrow: 1, padding: DESIGN_CARD_FRAME, borderRadius: 22, borderCurve: 'continuous', backgroundColor: '#FFFFFF' },
+  designPhoto: { width: '100%', aspectRatio: 1, borderRadius: 18, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: DESIGN_PHOTO },
+  designAdd: { position: 'absolute', right: 6, bottom: 6 },
+  designPill: { position: 'absolute', left: 6, bottom: 10, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: actionColors.fill },
+  designPillText: { fontFamily: APP_FONT.bold, fontSize: 11, lineHeight: 15, color: '#FFFFFF', includeFontPadding: false },
+  designDetails: { paddingHorizontal: 5, paddingTop: 8, paddingBottom: 6 },
+  designPriceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 4 },
+  designPrice: { fontFamily: APP_FONT.bold, fontSize: 17, lineHeight: 22, color: '#1A1A1A', includeFontPadding: false },
+  designMrp: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 22, color: '#8A8D93', textDecorationLine: 'line-through', includeFontPadding: false },
+  designName: { marginTop: 2, minHeight: 51, fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 17, color: '#1A1A1A', includeFontPadding: false },
+  designWeight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 17, color: '#8A8D93' },
   name: { ...PRODUCT_TITLE_FONT, lineHeight: 18 },
   bandName: { fontFamily: APP_FONT.semibold, fontSize: 15, lineHeight: 19, height:38, letterSpacing: -0.2, color: '#1E2026', includeFontPadding: false },
   bandPackRow:{flexDirection:'row',alignItems:'center',gap:4,marginTop:6,height:18},
@@ -262,6 +325,10 @@ const cardText = StyleSheet.create({
   bandStock:{fontFamily:APP_FONT.semibold,fontSize:10,lineHeight:15,color:'#D92D20',flexShrink:1},
   bandPriceRow:{flexDirection:'row',alignItems:'baseline',flexWrap:'wrap',columnGap:5,marginTop:6,minHeight:21},
   bandPrice:{fontSize:16,lineHeight:21},
+  slideDetails:{paddingHorizontal:5,paddingTop:2,paddingBottom:8},
+  slideName:{fontFamily:APP_FONT.medium,fontSize:13,lineHeight:16,minHeight:32,marginTop:2,color:'#1E2026',includeFontPadding:false},
+  slidePackRow:{flexDirection:'row',alignItems:'center',gap:4,marginTop:2},
+  slideWeight:{fontFamily:APP_FONT.regular,fontSize:12,lineHeight:16,color:'#8A8D93',flexShrink:1},
   bandMrp:{fontSize:14,lineHeight:21,flexShrink:0,color:'#8A8D93'},
   weight: { fontFamily: APP_FONT.regular, fontSize: 13, lineHeight: 18, height: 18, includeFontPadding: false },
   // Tile card text, measured from the reference (2-line name, grey size,

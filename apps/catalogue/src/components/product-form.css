@@ -6,6 +6,8 @@ body.admin-form {
 }
 body.admin-form > .fixed,
 body.admin-form > dialog {
+  /* This site's page colour is black; admin has none, so the form's `bg-bg` boxes stay plain. */
+  --color-bg: transparent;
   color: var(--color-ink);
   color-scheme: light;
   font-family: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;

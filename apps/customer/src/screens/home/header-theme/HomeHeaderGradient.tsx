@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { headerHexWithOpacity } from '../../../../../../packages/home-content/headerTheme.js';
 import { AppImage as Image } from '../../../components/AppImage';
+import { CampaignTint } from '../campaign-cards/CampaignTint';
+import { useCampaignTintStore } from '../campaign-cards/campaignTintStore';
 import { HOME_HEADER_COLOR, useHomeHeaderThemeStore } from './homeHeaderTheme';
 import {
   ALL_HEADER_GRADIENT,
@@ -26,16 +28,19 @@ export function HomeHeaderGradient() {
   const setCustomTextMode = useHomeHeaderThemeStore((state) => state.setCustomTextMode);
   const custom = useCustomHeaderTheme();
 
+  // Campaign colours bring their own text contrast.
+  const campaign = useCampaignTintStore((state) => state.active);
   useEffect(() => {
-    setCustomTextMode(custom.enabled ? custom.textMode : 'auto');
-  }, [custom.enabled, custom.textMode, setCustomTextMode]);
+    setCustomTextMode(custom.enabled && !campaign ? custom.textMode : 'auto');
+  }, [custom.enabled, custom.textMode, campaign, setCustomTextMode]);
 
+  const skin = useCampaignTintStore((state) => !!state.skin);
   const palette = paletteForHeaderColor(color);
   // A category's own colours win over the all-category header theme.
   const topColor = stops?.[0] ?? ((custom.enabled && custom.topColor) || palette.header);
   const bottomColor = (custom.enabled && custom.bottomColor) || palette.headerTo || palette.bottom;
   const hasCustomColors = !stops && custom.enabled && Boolean(custom.topColor || custom.bottomColor);
-  const hasCustomImage = custom.enabled && Boolean(custom.imageUrl);
+  const hasCustomImage = !skin && custom.enabled && Boolean(custom.imageUrl);
 
   const builtInColors = hasCustomColors
     ? ([topColor, bottomColor] as const)
@@ -57,7 +62,8 @@ export function HomeHeaderGradient() {
           ? MEAT_HEADER_GRADIENT_LOCATIONS
           : undefined;
 
-  const colors = stops && stops.length > 1 ? (stops as [string, string, ...string[]]) : builtInColors;
+  // Admin's blend: top to middle here; CategoryRowGradient carries on to the bottom.
+  const colors = stops && stops.length > 1 ? ([stops[0], stops[1]] as [string, string]) : builtInColors;
   const locations = stops ? undefined : builtInLocations;
   const showGradient = stops
     ? stops.length > 1
@@ -105,6 +111,7 @@ export function HomeHeaderGradient() {
           ) : null}
         </>
       ) : null}
+      <CampaignTint />
     </View>
   );
 }

@@ -118,6 +118,7 @@ export function Catalogue() {
               <p className="tabular text-xs text-muted">{total === null ? 'Loading…' : `${total} product${total === 1 ? '' : 's'}`}</p>
             </div>
             <div className="flex items-center gap-2">
+              <Link href="/bulk" className="flex h-10 items-center rounded-lg border border-line px-3 text-sm">Bulk</Link>
               <Link href="/affiliates" className="flex h-10 items-center rounded-lg border border-line px-3 text-sm">Affiliates</Link>
               <button onClick={() => setEditing('new')} disabled={!options}
                 className="hidden h-10 rounded-lg bg-fg px-4 text-sm font-semibold text-black disabled:opacity-30 sm:block">
@@ -211,6 +212,7 @@ function ProductCard({ product: p, onOpen }: { product: CatalogueProduct; onOpen
           {p.unitLabel}{p.packs.length > 1 && ` · ${p.packs.length} sizes`}
         </p>
         <p className="truncate text-xs text-muted">{p.storeName}</p>
+        {p.rejectionReason && <p className="mt-1 line-clamp-3 text-xs text-danger">{p.rejectionReason}</p>}
         <div className="mt-auto flex items-baseline gap-1.5 pt-2">
           <span className="tabular text-sm font-semibold">{rupees(p.finalPrice)}</span>
           {p.mrp && p.mrp > p.finalPrice && <span className="tabular text-xs text-muted line-through">{rupees(p.mrp)}</span>}

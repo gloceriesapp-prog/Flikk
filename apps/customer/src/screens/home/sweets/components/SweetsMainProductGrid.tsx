@@ -4,7 +4,6 @@ import { SweetsCatalogueContext } from '../catalogue/SweetsCatalogue';
 import { ProductCard } from '../../products/ProductCard';
 import { View, useWindowDimensions } from 'react-native';
 import { ProductCardWidthContext } from '../../products/ProductCardLayout';
-import type { SweetFavouritePreview } from '../sweet-favourites/data';
 
 // Shares the standard card controller, stock guards and cart behavior.
 export function SweetsMainProductGrid({
@@ -13,7 +12,7 @@ export function SweetsMainProductGrid({
   testID,
   cardPrefix,
 }: {
-  products: readonly SweetFavouritePreview[];
+  products: readonly { id: string }[];
   imageUrl?: string;
   testID: string;
   cardPrefix: string;

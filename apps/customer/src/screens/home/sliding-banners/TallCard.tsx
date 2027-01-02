@@ -24,7 +24,7 @@ export function framedCardSize(screenWidth: number) {
 }
 
 // An upright card: background, title and arrow on top, products along the bottom.
-type Art = Pick<SlidingCard, 'title' | 'imageUrl' | 'bgImageUrl' | 'bgFrom' | 'bgTo'>;
+type Art = Pick<SlidingCard, 'title' | 'titleColor' | 'imageUrl' | 'bgImageUrl' | 'bgFrom' | 'bgTo'>;
 
 export function TallCard({ card, width, height, onPress, testID = 'tall-card', frame }: { card: Art; width: number; height: number; onPress: () => void; testID?: string; frame?: readonly [string, string] }) {
   // A style function on Pressable is dropped by NativeWind, so the size is fixed
@@ -37,7 +37,7 @@ export function TallCard({ card, width, height, onPress, testID = 'tall-card', f
         <View style={styles.inner}>
           <LinearGradient key={card.bgFrom + card.bgTo} colors={[card.bgFrom, card.bgTo]} style={StyleSheet.absoluteFill} />
           {card.bgImageUrl ? <Image source={{ uri: card.bgImageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" hintWidthDp={width} accessible={false} /> : null}
-          {card.title ? <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={styles.framedTitle}>{translateCopy(card.title)}</Text> : null}
+          {card.title ? <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={[styles.framedTitle, card.titleColor ? { color: card.titleColor } : null]}>{translateCopy(card.title)}</Text> : null}
           {picture}
         </View>
       </View>
@@ -51,8 +51,8 @@ export function TallCard({ card, width, height, onPress, testID = 'tall-card', f
     {card.bgImageUrl ? <Image source={{ uri: card.bgImageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" hintWidthDp={width} accessible={false} /> : null}
     <View style={styles.words}>
       {card.title ? <>
-        <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={styles.title}>{translateCopy(card.title)}</Text>
-        <View style={styles.arrow}><AppIcon icon={ArrowRight01Icon} size={10} color="#FFFFFF" strokeWidth={2.6} /></View>
+        <Text numberOfLines={2} maxFontSizeMultiplier={1.15} style={[styles.title, card.titleColor ? { color: card.titleColor } : null]}>{translateCopy(card.title)}</Text>
+        <View style={styles.arrow}><AppIcon icon={ArrowRight01Icon} size={10} color={card.titleColor || '#FFFFFF'} strokeWidth={2.6} /></View>
       </> : null}
     </View>
     {picture}

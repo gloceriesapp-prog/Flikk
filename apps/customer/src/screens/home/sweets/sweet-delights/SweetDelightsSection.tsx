@@ -1,13 +1,13 @@
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
-import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
+import { useSweetsShelfProducts } from '../catalogue/SweetsCatalogue';
 import { View } from 'react-native';
 import { useLanguageRender } from '../../../../features/language/translate';
 import { SectionTitle } from '../../components/SectionTitle';
 import { SweetsMainProductGrid } from '../components/SweetsMainProductGrid';
-import { SWEET_FAVOURITES, SWEET_FAVOURITES_HEADING_IMAGE } from '../sweet-favourites/data';
+import { SWEET_FAVOURITES_HEADING_IMAGE } from '../sweet-favourites/data';
 
 export function SweetDelightsSection({ imageUrl }: { imageUrl?: string } = {}) {
- const catalogueProducts = useSweetsShelf('picks', SWEET_FAVOURITES, 6);
+ const catalogueProducts = useSweetsShelfProducts('picks', 6);
   useLanguageRender();
   return (
     <View

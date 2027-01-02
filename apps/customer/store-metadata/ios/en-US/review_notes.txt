@@ -1,0 +1,21 @@
+Anyday is a delivery app for local shops in Udupi district, Karnataka, India. It sells physical goods only. Payment is by Razorpay (UPI, cards) or cash on delivery; there are no digital purchases.
+
+HOW TO SEE THE APP FROM OUTSIDE INDIA
+We only deliver in and around Udupi, so please set the location by hand:
+1. When the app asks for location, choose "Not now" or "Don't Allow". If you already see the "not in your area" screen, tap "Change location".
+2. Search "Katapady, Karnataka 574105", pick Katapady (Yenagudde) and confirm.
+3. Open Ammanna Enterprises to browse products and add them to the cart.
+The shop currently takes orders all day.
+
+SIGN-IN
+"Skip" on the first screen browses as a guest. To sign in, choose India (+91), enter the phone number in the Sign-In Information fields and use the password there as the 6-digit code. No SMS is needed for this review account.
+
+PERMISSIONS
+Location: to find shops near you and fill the delivery address.
+Microphone and speech recognition: only for voice search, when you tap the mic.
+Notifications: order updates.
+
+ACCOUNT DELETION
+Account > Account privacy > Request account deletion. Our team reviews it and completes it after any open order or refund is settled.
+
+Contact: hello@gloceries.com

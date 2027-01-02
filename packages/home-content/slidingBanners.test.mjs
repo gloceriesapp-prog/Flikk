@@ -71,3 +71,19 @@ test('a tall row can take the spotlight look, which never has a frame', () => {
   assert.equal(rows[0].frame, undefined);
   assert.equal(rows[1].look, undefined);
 });
+
+test('cards can open the Fresh pages, and only real ones', () => {
+  const row = (targetId) => ({ id: 'f', layout: 'tall', enabled: true, screen: 'fresh', cards: [{ title: 'Fruits', targetType: 'fresh_group', targetId }] });
+  assert.equal(writeSlidingBannersToCopy({}, [row('village')]).rows[0].cards[0].targetId, 'village');
+  assert.throws(() => writeSlidingBannersToCopy({}, [row('flowers')]), /where/);
+});
+
+test('a card keeps its own text colour, and refuses a wrong code', () => {
+  const row = (titleColor) => ({ id: 'c', layout: 'tall', enabled: true, screen: 'all', cards: [{ title: 'Sweets', targetType: 'search', titleColor }] });
+  const { copy, rows } = writeSlidingBannersToCopy({}, [row('#7a1f1f')]);
+  assert.equal(rows[0].cards[0].titleColor, '#7A1F1F');
+  assert.equal(readSlidingBanners(copy)[0].cards[0].titleColor, '#7A1F1F');
+  assert.equal('titleColor' in writeSlidingBannersToCopy({}, [row('')]).rows[0].cards[0], false);
+  assert.throws(() => writeSlidingBannersToCopy({}, [row('maroon')]), /text colour/);
+});
+

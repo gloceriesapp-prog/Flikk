@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { validateDeliveryWindows } from '@/lib/deliveryWindows';
 import { supabaseAdmin } from '@/lib/supabase/admin';
+import { readAllRows } from '../../../../../../backend/src/lib/readAllRows';
 import { withMeatDeliveryWindow } from '../../../../../../packages/product-options/meatDelivery.cjs';
 
 const SELECT = 'category, min_minutes, max_minutes, note';
@@ -16,11 +17,11 @@ export async function GET() {
   if (denied) return denied;
   const [windows, products] = await Promise.all([
     supabaseAdmin.from('category_delivery_windows').select(SELECT).order('category'),
-    supabaseAdmin.from('products').select('category'),
+    readAllRows<{ category: string | null }>((from, to) => supabaseAdmin.from('products').select('category').order('id').range(from, to)),
   ]);
   if (windows.error) return NextResponse.json({ error: 'Delivery times by category need the database update (migration 20261129090000).' }, { status: 503 });
   if (products.error) return NextResponse.json({ error: 'Could not load product categories.' }, { status: 500 });
-  const categories = [...new Set(['Meat', ...((products.data ?? []) as { category: string | null }[]).map((p) => p.category?.trim()).filter((c): c is string => !!c)])].sort();
+  const categories = [...new Set(['Meat', ...products.data.map((p) => p.category?.trim()).filter((c): c is string => !!c)])].sort();
   return NextResponse.json({ windows: withMeatDeliveryWindow(((windows.data ?? []) as Row[]).map(toWindow)), categories });
 }
 

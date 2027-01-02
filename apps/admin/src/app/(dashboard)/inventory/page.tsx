@@ -4,8 +4,8 @@
 // stocks, priced, and how much of it is left, plus what customers will
 // see (this is the same content the customer app lists, so name/price
 // layout has to stay clean, never overlapping). Category AND store
-// filters, both starting on "All" — "All" also sorts cheapest-first, the
-// one sort a founder scanning the whole catalog actually wants.
+// filters, both starting on "All". The most recently added product comes
+// first, under every filter.
 //
 // Products and stores are both real Supabase reads (lib/supabase/products.ts,
 // anon key, covered by public RLS) — no dummy/placeholder inventory. Add/
@@ -179,6 +179,12 @@ export default function InventoryPage() {
     return Array.from(cheapestByName.values());
   }
 
+  // 6,000 cards at once would freeze the page: draw them 60 at a time. A new
+  // search or filter starts again from the top.
+  const filterKey = [category, storeId, query, visibility].join('|');
+  const [drawn, setDrawn] = useState({ key: '', count: 60 });
+  const drawCount = drawn.key === filterKey ? drawn.count : 60;
+
   const filtered = (() => {
     const base = products.filter((p) => {
       const matchesCategory = category === 'All' || p.category === category;
@@ -190,7 +196,12 @@ export default function InventoryPage() {
       return matchesCategory && matchesStore && matchesQuery && matchesVisibility;
     });
     const deduped = storeId === 'all' ? dedupeCheapest(base) : base;
-    return deduped.sort((a, b) => (category === 'All' ? a.price - b.price : 0));
+    // Most recently added first. A card standing for several stores' listings
+    // counts as new as the newest of them.
+    const key = (p: Product) => (storeId === 'all' && !p.quickTabKey ? p.name.toLowerCase() : p.id);
+    const added = new Map<string, number>();
+    for (const p of base) added.set(key(p), Math.max(added.get(key(p)) ?? 0, Date.parse(p.createdAt ?? '') || 0));
+    return deduped.sort((a, b) => added.get(key(b))! - added.get(key(a))!);
   })();
 
   async function handleSave(updated: Product, homeKeys: string[] | null) {
@@ -255,17 +266,24 @@ export default function InventoryPage() {
     }
   }
 
-  async function handleAdd(newProduct: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice) {
+  async function handleAdd(newProduct: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice, pasted?: { nameKn: string }) {
     const res = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newProduct),
+      body: JSON.stringify(pasted ? { ...newProduct, fromPaste: true } : newProduct),
     });
     if (!res.ok) {
       const body = await res.json().catch(() => null);
       throw new Error(body?.error ?? 'Add failed.');
     }
     const created = (await res.json()) as Product;
+    if (pasted?.nameKn) {
+      const saved = await fetch(`/api/products/${created.id}/kannada`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: pasted.nameKn, aliases: [], revision: 0 }),
+      }).catch(() => null);
+      if (!saved?.ok) toast.error('Product added, but not its Kannada name', 'Open it and save the Kannada name again.');
+    }
+    if (pasted) toast.success('Added as pending', 'Approve it in Approvals → Products.');
     await loadData();
     setAdding(false);
     if (created.imageUrl || (created.extraImageUrls ?? []).length > 0) watchPhoto(created.id);
@@ -423,7 +441,7 @@ export default function InventoryPage() {
       {!loading && !loadError && <RequestedCataloguePanel products={products} onEdit={setEditing} query={query} />}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        {filtered.map((product) => (
+        {filtered.slice(0, drawCount).map((product) => (
           <div key={product.id} className="flex items-center gap-4 card p-3 pr-4">
             <input type="checkbox" aria-label={`Select ${product.name}`} checked={selectedIds.has(product.id)}
               onChange={() => setSelectedIds(ids => { const next = new Set(ids); if (!next.delete(product.id)) next.add(product.id); return next; })} />
@@ -441,7 +459,7 @@ export default function InventoryPage() {
               ) : null}
               {product.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={product.imageUrl} alt={product.name} className="h-full w-full object-contain" />
+                <img src={product.imageUrl} alt={product.name} loading="lazy" className="h-full w-full object-contain" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center">
                   <ImageIcon size={22} className="text-muted" />
@@ -582,7 +600,13 @@ export default function InventoryPage() {
           </div>
         ))}
 
-        {!loading && filtered.length === 0 && (
+        {filtered.length > drawCount && (
+        <button type="button" onClick={() => setDrawn({ key: filterKey, count: drawCount + 60 })}
+          className="self-center rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold text-ink">
+          Show more ({filtered.length - drawCount} left)
+        </button>
+      )}
+      {!loading && filtered.length === 0 && (
           <p className="col-span-full py-8 text-center text-sm text-muted">
             {products.length === 0 ? 'No products yet — add the first one.' : `No products match “${query}” in ${category}.`}
           </p>
@@ -592,7 +616,7 @@ export default function InventoryPage() {
       {showingOnHome && <ShowOnHomeModal product={showingOnHome} onClose={() => setShowingOnHome(null)} />}
       {editing && <EditProductModal product={editing} stores={stores} onClose={() => { setEditing(null); setPremiumStart(undefined); }} onSave={handleSave} premiumStart={premiumStart} />}
       {adding && (
-        <AddProductModal stores={stores} existingProducts={products} onClose={() => setAdding(false)} onAdd={handleAdd} />
+        <AddProductModal pasteJson stores={stores} existingProducts={products} onClose={() => setAdding(false)} onAdd={handleAdd} />
       )}
     </div>
   );

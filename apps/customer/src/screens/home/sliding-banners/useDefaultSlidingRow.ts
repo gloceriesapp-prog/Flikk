@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { SHOP_ROW_ID, SHOP_ROW_PLACEMENT } from '../../../../../../packages/home-content/homeBlocks.js';
 import { FRAME_FROM, FRAME_TO, SLIDING_DEFAULT_SECONDS, STORY_PLACEMENT, STORY_ROW_ID, type SlidingRow } from '../../../../../../packages/home-content/slidingBanners.js';
 import { useCategoryCards } from '../category-cards/useCategoryCards';
 
@@ -10,7 +11,7 @@ const MAX = 6;
 export function useDefaultSlidingRow(): SlidingRow {
   const { items } = useCategoryCards();
   return useMemo(() => ({
-    id: 'shop-categories', enabled: true, order: 0, screen: 'all', placement: 'namma-brands', seconds: SLIDING_DEFAULT_SECONDS,
+    id: SHOP_ROW_ID, enabled: true, order: 0, screen: 'all', placement: SHOP_ROW_PLACEMENT, seconds: SLIDING_DEFAULT_SECONDS,
     cards: items.slice(0, MAX).map((item, index) => ({
       title: item.name, subtitle: '', buttonLabel: 'Shop now', imageUrl: item.imageUrl, imageFit: 'corner' as const,
       bgFrom: COLOURS[index % COLOURS.length]![0], bgTo: COLOURS[index % COLOURS.length]![1],

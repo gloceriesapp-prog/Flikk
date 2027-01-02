@@ -42,7 +42,7 @@ export const CategoryCard = memo(function CategoryCard({
                 {item.logoUrl ? (
                   <AppImage source={{ uri: item.logoUrl }} contentFit="contain" style={styles.logo} hintWidthDp={size.width} />
                 ) : (
-                  <Text numberOfLines={2} adjustsFontSizeToFit ellipsizeMode="tail" style={styles.title}>{translateCopy(item.name)}</Text>
+                  <Text numberOfLines={2} adjustsFontSizeToFit ellipsizeMode="tail" style={[styles.title, item.titleColor ? { color: item.titleColor } : null]}>{translateCopy(item.name)}</Text>
                 )}
               </View>
             ) : null}

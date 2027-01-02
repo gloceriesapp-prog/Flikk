@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ImagePlus, X } from '../icons';
 import { useProductPhotoCrop } from './photo-crop/useProductPhotoCrop';
-import { MAX_EXTRA_IMAGES } from '../../lib/productValidation';
+import { MAX_PHOTOS } from '../../lib/productValidation';
+import { orderByName } from '../../lib/photoOrder';
 import { fitSavedPhotos, loadPhotoFile } from '../../lib/fitReviewPhotos';
 import { isFittedPhoto } from '../../lib/productPhotoCrop';
+import { useImproveQuality } from './ImproveQualityToggle';
 import { uploadPhoto, originalProductPhoto, type UploadedPhoto } from '../../lib/productPhotoUpload';
 
 export function ProductGalleryEditor({
@@ -23,7 +25,12 @@ export function ProductGalleryEditor({
   onPhotoUploaded,
   existingProductId,
   onFitted,
+  max = MAX_PHOTOS,
+  fileOrder,
 }: {
+  max?: number; // cover included
+  // Selected files with these names go first, in this order.
+  fileOrder?: string[];
   // Swaps refitted photos in place (old url to new photo). Shows the Fit button.
   onFitted?: (swaps: Map<string, UploadedPhoto>) => void;
   existingProductId?: string;
@@ -42,6 +49,7 @@ export function ProductGalleryEditor({
 }) {
   const { preparePhotos, cropDialog, processingNotice } = useProductPhotoCrop(removeGeminiWatermark);
   const [preparing, setPreparing] = useState(false);
+  const { improve, toggle } = useImproveQuality(!removeGeminiWatermark);
   const input = useRef<HTMLInputElement>(null);
   const replaceCoverOnPick = useRef(false);
   const inFlight = useRef(false);
@@ -50,7 +58,8 @@ export function ProductGalleryEditor({
   const [remaining, setRemaining] = useState(0);
   const [errors, setErrors] = useState<string[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(false);
-  const available = MAX_EXTRA_IMAGES - urls.length + (hasCover ? 0 : 1);
+  const count = urls.length + Number(hasCover);
+  const available = Math.max(0, max - count);
 
   function choosePhotos(replaceCover: boolean) {
     replaceCoverOnPick.current = replaceCover;
@@ -58,9 +67,18 @@ export function ProductGalleryEditor({
   }
 
   async function uploadBatch(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files ?? []);
+    const files = orderByName(Array.from(event.target.files ?? []), fileOrder);
     event.target.value = '';
-    await uploadFiles(files, replaceCoverOnPick.current);
+    // Too many photos: let uploadFiles say so before any time is spent on them.
+    const fits = files.length <= available + Number(replaceCoverOnPick.current && hasCover);
+    if (inFlight.current) return;
+    setPreparing(true);
+    onUploadingChange(true);
+    try {
+      await uploadFiles(fits ? await improve(files) : files, replaceCoverOnPick.current);
+    } finally {
+      if (!inFlight.current) { setPreparing(false); onUploadingChange(false); }
+    }
   }
 
   async function cleanCurrentPhoto() {
@@ -117,7 +135,8 @@ export function ProductGalleryEditor({
     if (inFlight.current || !files.length) return;
     const capacity = available + Number(replaceCover && hasCover);
     if (files.length > capacity) {
-      setErrors([`Choose up to ${capacity} photo${capacity === 1 ? '' : 's'}, or remove existing gallery photos to make room.`]);
+      setErrors([capacity ? `Choose up to ${capacity} photo${capacity === 1 ? '' : 's'}, or remove existing gallery photos to make room.`
+        : `A product can have at most ${max} photos. Remove one to add another.`]);
       return;
     }
 
@@ -218,7 +237,7 @@ export function ProductGalleryEditor({
         </div>
       )}
       <p className="text-xs font-medium text-muted">
-        Photos ({urls.length + Number(hasCover)}/{MAX_EXTRA_IMAGES + 1})
+        Photos ({count}/{max})
       </p>
       <p className="text-xs text-muted">
         {coverFields ? 'Select multiple files from the Product images tile. The first becomes the main image.' : hasCover ? 'Use the arrows to change the photo order.' : 'The first uploaded photo becomes the main image.'}
@@ -269,6 +288,7 @@ export function ProductGalleryEditor({
           </button>
         )}
       </div>
+      {toggle}
       {onFitted && saved.length > 0 && (
         <button type="button" onClick={() => void fitCurrentPhotos()} disabled={preparing || remaining > 0}
           className="flex h-9 items-center gap-1.5 self-start rounded-full border border-border bg-card px-3 text-sm font-medium text-ink hover:bg-accent disabled:opacity-50">

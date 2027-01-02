@@ -1,8 +1,12 @@
 export const HORIZONTAL_PRODUCT_CARD_GAP = 16;
 
-// Three full cards and a slice of the fourth, so the row reads as
-// scrollable. The reference has a gap about 15% of a card's width.
-export const HORIZONTAL_VISIBLE_CARDS = 3.1;
+// Where a row's first card starts, in line with the section heading.
+const LEAD = 16;
+// Three full cards and a clear slice of the fourth (about a fifth of it, as in
+// the reference), so the row reads as scrollable on every phone width.
+export const HORIZONTAL_VISIBLE_CARDS = 3.2;
 export function horizontalProductCardWidth(viewportWidth: number): number {
-  return Math.min(134, Math.max(96, Math.floor((viewportWidth - 16 - 3 * HORIZONTAL_PRODUCT_CARD_GAP) / HORIZONTAL_VISIBLE_CARDS)));
+  const width = Math.floor((viewportWidth - LEAD - 3 * HORIZONTAL_PRODUCT_CARD_GAP) / HORIZONTAL_VISIBLE_CARDS);
+  // 80 keeps the slice on a 320 dp phone; tablets show more cards, not huge ones.
+  return Math.min(134, Math.max(80, width));
 }

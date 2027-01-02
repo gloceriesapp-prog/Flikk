@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import type { RiderOrder } from '../../data/mockOrders';
-import { orderTripLegs, tripLegs, tripStep } from './tripStep';
+import { orderTripLegs, otherStoresPacking, tripLegs, tripStep } from './tripStep';
 
 const customerCoords = { latitude: 13.4, longitude: 74.75 };
 const leg = (id: string, status: RiderOrder['status'], lat: number, distanceKm: number, tripId?: string) =>
@@ -46,5 +46,13 @@ assert.equal(tripStep([{ ...b, status: 'delivered' }], none).kind, 'done');
 // A cancelled leg is skipped, not waited on.
 s = tripStep([{ ...b, status: 'cancelled' }, c], none);
 assert.ok(s.kind === 'to_store' && s.leg.id === 'C' && s.stop === 2);
+
+// Pickup stays locked while another shop of the trip is packing.
+const bPacking = { ...b, storeName: 'Shop B', packing: true };
+const cReady = { ...c, storeName: 'Shop C', packing: false };
+assert.deepEqual(otherStoresPacking([cReady, bPacking], 'C'), ['Shop B']);
+assert.deepEqual(otherStoresPacking([cReady, bPacking], 'B'), [], 'its own packing has its own message');
+assert.deepEqual(otherStoresPacking([cReady, { ...bPacking, status: 'cancelled' }], 'C'), [], 'a cancelled shop is not waited on');
+assert.deepEqual(otherStoresPacking([cReady], 'C'), []);
 
 console.log('tripStep selfcheck passed');

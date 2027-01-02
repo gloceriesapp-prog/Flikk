@@ -10,6 +10,8 @@ import { CATEGORY_CARD_TINTS, MAX_CATEGORY_CARDS } from './categoryCardLayout';
 export interface CategoryCardItem {
   id: string;
   name: string;
+  /** Admin's own colour for the name; the tab's ink when absent. */
+  titleColor?: string;
   imageUrl: string;
   logoUrl?: string;
   bgFrom: string;

@@ -131,11 +131,11 @@ export default function StoresPage() {
                 <span
                   className={clsx(
                     'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                    store.isActive ? 'bg-green-50 text-success' : 'bg-red-50 text-danger'
+                    store.setupPending ? 'bg-amber-50 text-amber-700' : store.isActive ? 'bg-green-50 text-success' : 'bg-red-50 text-danger'
                   )}
                   title={store.adminSuspended ? (store.suspendedReason ?? undefined) : undefined}
                 >
-                  {store.adminSuspended ? 'Suspended' : store.isActive ? 'Open' : 'Closed'}
+                  {store.setupPending ? 'Setup pending' : store.adminSuspended ? 'Suspended' : store.isActive ? 'Open' : 'Closed'}
                 </span>
               </div>
               <p className="mt-0.5 truncate text-xs font-medium text-muted">{store.category}</p>

@@ -18,7 +18,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { requireAdmin } from '@/lib/auth/requireAdmin';
 import { storePublicImage } from '@/features/media/publicImages';
 import { isOriginalProductImage } from '@/lib/productImageOriginal';
-import { MAX_EXTRA_IMAGES } from '@/lib/productValidation';
+import { MAX_PHOTOS } from '@/lib/productValidation';
 import {
   PhotoroomError, categoryPreset, cleanPromptBase, presetBase, type PresetId, callPhotoroom, capReached, checkFrame, headlineBackground, headlineLines, isPreset, monthStart, nextMonthLabel, photoroomKey, scrub,
 } from '@/lib/photoroom';
@@ -156,8 +156,8 @@ export async function POST(request: Request) {
       // (rembg) photo back if a premium one is there now.
       const main = target && placement === 'main' ? target : current && premium.has(current) ? standard : current;
       if (!main && current) return NextResponse.json({ error: 'No standard photo to switch back to.' }, { status: 409 });
-      if (target && placement === 'gallery' && extras.length >= MAX_EXTRA_IMAGES) {
-        return NextResponse.json({ error: `The gallery is full (${MAX_EXTRA_IMAGES} photos). Remove one, then try again.` }, { status: 409 });
+      if (target && placement === 'gallery' && extras.length >= MAX_PHOTOS - 1) {
+        return NextResponse.json({ error: `A product can have at most ${MAX_PHOTOS} photos. Remove one, then try again.` }, { status: 409 });
       }
       const extraImageUrls = target && placement === 'gallery' ? [target, ...extras] : extras;
       // Only if the main photo is still what was read, so a newer upload is

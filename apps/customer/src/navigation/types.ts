@@ -76,6 +76,7 @@ export type AppStackParamList = {
   BrandProducts: { brand: import('../api/brands').PopularBrand };
   CategoryDetail: { categoryId: string; label: string; subcategoryId?: string };
   MeatGroup: { group: import('../screens/home/meat/meatGroups').MeatGroupKey };
+  FreshGroup: { group: import('../screens/home/fresh/freshGroups').FreshGroupKey };
   BreakfastEssentials: undefined;
   KitchenEssentials: undefined;
   FestivalCollection: { collection: FestivalCollectionKey };

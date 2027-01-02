@@ -2,6 +2,7 @@
 
 import { NUTRITION_BASES, NUTRITION_LIMITS, packTemplate, rowCells, toPackTable, type Nutrition, type NutritionRow } from '../../lib/nutrition';
 import { NutritionPreview } from './NutritionPreview';
+import { NutritionPasteBox } from './NutritionPasteBox';
 
 const FIELD = 'h-9 rounded-lg border border-border bg-card px-3 text-sm text-ink';
 const BUTTON = 'rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-ink disabled:opacity-40';
@@ -80,6 +81,8 @@ export function NutritionEditor({ value, onChange }: { value: Nutrition | null; 
         <input aria-label="Footnote" className={`${FIELD} mt-2 w-full`} maxLength={NUTRITION_LIMITS.note}
           placeholder="Footnote under the table, e.g. what * and # mean" value={value?.note ?? ''} onChange={(e) => patch({ note: e.target.value })} />
       </>}
+
+      <NutritionPasteBox hasValues={rows.some((row) => !!row.value.trim() || !!row.more?.some((cell) => cell.trim() && !cell.startsWith('%')))} onFill={onChange} />
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={BUTTON} disabled={full} onClick={() => setRows([...rows, { label: '', value: '' }])}>Add row</button>

@@ -28,6 +28,8 @@ import { useImageLookahead } from '../../../components/media/useImageLookahead';
 import { ImageRequestPriorityBoundary } from '../../../components/media/ImageRequestPriority';
 import type { HomeBrowseItem } from './homeBrowseTypes';
 import { useSlidingBannerItems } from '../sliding-banners/useSlidingBanners';
+import { pinCampaigns } from '../campaign-cards/pinCampaigns';
+import { useCampaignTintStore } from '../campaign-cards/campaignTintStore';
 import { TileViewContent } from '../app-tiles/views/TileViewContent';
 import type { TileView } from '../app-tiles/appTiles';
 
@@ -51,7 +53,9 @@ const FOOTER = <View className="h-60" />;
 // One vertical virtualizer, including for managed categories. Batch whole
 // sections individually so their product cards never all mount in one commit.
 function HomeBrowseList({ items: ownItems, bannerScreen = '', readinessKey, startupLoading, onReady, ...props }: ListProps & { items: HomeBrowseItem[]; bannerScreen?: string }) {
-  const items = useSlidingBannerItems(ownItems, bannerScreen);
+  const placedItems = useSlidingBannerItems(ownItems, bannerScreen);
+  const campaigns = useCampaignTintStore(state => state.active) && bannerScreen === 'all';
+  const items = useMemo(() => (campaigns ? pinCampaigns(placedItems) : placedItems), [campaigns, placedItems]);
   const location = useLocationStore(state => state.location);
   const customerId = useAuthStore(state => state.customerId);
   const sessionEpoch = useAuthStore(state => state.sessionEpoch);

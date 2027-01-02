@@ -73,7 +73,7 @@ export const NAV_GROUPS: NavGroup[] = [
     title: 'Home screen',
     items: [
       section('Quick categories', Home, [['/home-categories', 'Categories'], ['/home-content', 'Page builder'], ['/quick-category-banners', 'Header banners']]),
-      section('“All” tab', LayoutGrid, [['/home-sections', 'Layout'], ['/section-headings', 'Section headers'], ['/festive-panel', 'Welcome block']]),
+      section('“All” tab', LayoutGrid, [['/home-map', 'What’s on Home'], ['/home-sections', 'Layout'], ['/section-headings', 'Section headers'], ['/festive-panel', 'Welcome block']]),
       section('Cards & banners', Sparkles, [['/spotlight-cards', 'Spotlight'], ['/category-cards', 'Category cards'], ['/sliding-banners', 'Sliding'], ['/wave-banner', 'Wave']]),
       section('Header colours', LayoutGrid, [['/home-header', 'Home'], ['/category-header-colors', 'Categories']]),
       section('Brands', Tag, [['/namma-brands', 'Namma Brands'], ['/popular-brands', 'Popular Brands']]),

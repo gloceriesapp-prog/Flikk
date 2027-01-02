@@ -19,6 +19,10 @@ export const TALL_MAX_CARDS = 12;
 export const MEAT_PAGES = Object.freeze([
   { id: 'fish', label: 'Fish & Seafood' }, { id: 'chicken', label: 'Chicken & Eggs' }, { id: 'masalas', label: 'Masalas' },
 ]);
+// The Fresh tab's own pages, likewise.
+export const FRESH_PAGES = Object.freeze([
+  { id: 'everyday', label: 'Vegetables' }, { id: 'fruits', label: 'Fruits' }, { id: 'village', label: 'Village Fresh' },
+]);
 export const SLIDING_TITLE_MAX = 40;
 export const SLIDING_SUBTITLE_MAX = 60;
 export const SLIDING_BUTTON_MAX = 14;
@@ -55,9 +59,9 @@ const httpsUrl = (value) => {
 };
 
 function cleanCard(input) {
-  const meat = input?.targetType === 'meat_group';
-  const targetType = meat || SPOTLIGHT_TARGET_TYPES.includes(input?.targetType) ? input.targetType : 'search';
-  const targetId = meat ? (MEAT_PAGES.find((page) => page.id === input?.targetId)?.id ?? null) : targetIdFor(targetType, input?.targetId);
+  const pages = input?.targetType === 'meat_group' ? MEAT_PAGES : input?.targetType === 'fresh_group' ? FRESH_PAGES : null;
+  const targetType = pages || SPOTLIGHT_TARGET_TYPES.includes(input?.targetType) ? input.targetType : 'search';
+  const targetId = pages ? (pages.find((page) => page.id === input?.targetId)?.id ?? null) : targetIdFor(targetType, input?.targetId);
   const targetParentId = targetType === 'subcategory' ? targetIdFor('category', input?.targetParentId) : '';
   return {
     title: cleanText(input?.title, SLIDING_TITLE_MAX),
@@ -68,6 +72,8 @@ function cleanCard(input) {
     imageFit: SLIDING_IMAGE_FITS.includes(input?.imageFit) ? input.imageFit : 'corner',
     bgFrom: colour(input?.bgFrom, '#0E3C02'),
     bgTo: colour(input?.bgTo, '#082501'),
+    // The title's colour; absent means the design's own (white on upright cards).
+    ...(colour(input?.titleColor, '') ? { titleColor: colour(input.titleColor, '') } : {}),
     targetType,
     targetId: targetId ?? '',
     targetParentId: targetParentId ?? '',
@@ -135,6 +141,7 @@ export function writeSlidingBannersToCopy(baseCopy, input) {
     if (raw.length > max) throw new Error(`${where}: use up to ${max} cards.`);
     if (raw.length !== row.cards.length) throw new Error(`${where}: each card needs a title or a picture.`);
     if (row.enabled && !row.cards.length) throw new Error(`${where}: add a card, or switch the row off.`);
+    if (raw.some((card, i) => String(card.titleColor ?? '').trim() && !row.cards[i].titleColor)) throw new Error(`${where}: write the text colour as a code like #101C10, or leave it empty.`);
     if (row.cards.some((card) => card.broken)) throw new Error(`${where}: choose where each card should go.`);
     if (raw.some((card, i) => (card.imageUrl && !row.cards[i].imageUrl) || (card.bgImageUrl && !row.cards[i].bgImageUrl))) throw new Error(`${where}: pictures must be https:// links.`);
   });

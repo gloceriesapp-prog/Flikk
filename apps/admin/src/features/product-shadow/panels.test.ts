@@ -28,6 +28,8 @@ test('background panel says what the photo is and offers the right action', () =
   assert.match(removed, /Background removed/);
   assert.match(removed, /Restore original photo/);
   assert.doesNotMatch(removed, />Remove background</);
+  assert.match(removed, /Clean edges/);
+  assert.doesNotMatch(original, /Clean edges/);
 });
 
 test('the shadow choice works before the background is removed; it just does not draw yet', () => {

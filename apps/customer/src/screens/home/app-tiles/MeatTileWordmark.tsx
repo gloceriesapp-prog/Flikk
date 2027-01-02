@@ -34,7 +34,7 @@ export function MeatTileWordmark() {
     return () => cancelAnimation(phase);
   }, [active, focused, phase, reduced]);
   return <View style={styles.mark} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Text numberOfLines={1} style={styles.fixed}>Meat &</Text>
+    <Text numberOfLines={1} maxFontSizeMultiplier={1} style={styles.fixed}>Meat &</Text>
     <View style={styles.window}>
       <TurningWord word="Seafood" at={0} phase={phase} />
       <TurningWord word="Poultry" at={1} phase={phase} />
@@ -54,7 +54,7 @@ function TurningWord({ word, at, phase }: { word: string; at: number; phase: { v
       ],
     };
   });
-  return <Animated.Text numberOfLines={1} style={[styles.word, turn]}>{word}</Animated.Text>;
+  return <Animated.Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.word, turn]}>{word}</Animated.Text>;
 }
 const styles = StyleSheet.create({
   mark: { alignItems: 'center', width: '100%' },

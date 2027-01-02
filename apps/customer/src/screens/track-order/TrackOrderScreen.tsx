@@ -64,6 +64,7 @@ function TrackingDetails({ navigation, route }: Props) {
       outForDelivery={outForDelivery}
       response={riderLocation.data}
       route={riderLocation.route}
+      plannedRoute={riderLocation.plannedRoute}
       onOffRoute={riderLocation.reroute}
       fetchedAt={riderLocation.fetchedAt}
     />

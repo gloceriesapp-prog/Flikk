@@ -38,11 +38,12 @@ export interface StoreRow {
   lng: number | null;
   delivery_radius_km: number | null;
   zone_id: string;
+  owner_user_id?: string | null;
   zones: { name: string } | null;
 }
 
 export const STORE_SELECT =
-  'id, manual_address, udyam_number, avg_prep_minutes, name, category, district, is_active, admin_suspended, suspended_reason, suspended_at, created_at, phone, open_time, close_time, owner_name, address_line, city, state, country, photo_url, fssai_number, shop_establishment_number, pan_number, aadhaar_last4, bank_name, bank_account_last4, turnover_exceeds_gst_threshold, gst_number, drug_license_number, lat, lng, delivery_radius_km, zone_id, zones(name)';
+  'id, manual_address, udyam_number, avg_prep_minutes, name, category, district, is_active, admin_suspended, suspended_reason, suspended_at, created_at, phone, open_time, close_time, owner_name, address_line, city, state, country, photo_url, fssai_number, shop_establishment_number, pan_number, aadhaar_last4, bank_name, bank_account_last4, turnover_exceeds_gst_threshold, gst_number, drug_license_number, lat, lng, delivery_radius_km, zone_id, owner_user_id, zones(name)';
 
 export function mapRowToStore(row: StoreRow): Store {
   return {
@@ -65,6 +66,7 @@ export function mapRowToStore(row: StoreRow): Store {
     suspendedReason: row.suspended_reason ?? null,
     suspendedAt: row.suspended_at ?? null,
     ownerName: row.owner_name ?? '',
+    setupPending: row.owner_user_id === null,
     joinedAt: new Date(row.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
     addressLine: row.address_line ?? '',
     city: row.city ?? '',

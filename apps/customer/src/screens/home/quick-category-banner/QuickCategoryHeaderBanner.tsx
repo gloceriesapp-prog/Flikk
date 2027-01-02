@@ -1,6 +1,6 @@
 import { MeatHeaderEdge } from '../header-theme/MeatHeaderEdge';
 import { headerBannerBackground } from '../header-theme/homeHeaderPalette';
-import { useBannerImageLayout } from '../../../components/media/useBannerImageLayout';
+import { HEADER_BANNER_RATIO } from '../../../components/media/useBannerImageLayout';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { AppImage } from '../../../components/AppImage';
@@ -19,11 +19,10 @@ export function QuickCategoryHeaderBanner({ tab }: { tab: RemoteHomeTab }) {
   const meat = kind === 'meat';
   const placeholder = placeholders[kind];
   const source = uri && uri !== failed ? { uri } : placeholder;
-  const { aspectRatio, onLoad } = useBannerImageLayout(uri && uri !== failed ? uri : `asset:${placeholder}`);
-  const banner = <View testID="quick-category-header-banner" style={{ width: '100%', aspectRatio, backgroundColor: headerBannerBackground(tab), overflow: 'hidden', marginBottom: meat ? 0 : 12 }}>
+  const banner = <View testID="quick-category-header-banner" style={{ width: '100%', aspectRatio: HEADER_BANNER_RATIO, backgroundColor: headerBannerBackground(tab), overflow: 'hidden', marginBottom: meat ? 0 : 12 }}>
     <AppImage source={source}
-      style={{ width: '100%', height: '100%' }} resizeMode="contain" priority="high" transition={0}
-      onLoad={onLoad} accessibilityLabel={`${tab.label ?? tab.name} banner`} onError={() => { if (uri) setFailed(uri); }} />
+      style={{ width: '100%', height: '100%' }} resizeMode="cover" priority="high" transition={0}
+      accessibilityLabel={`${tab.label ?? tab.name} banner`} onError={() => { if (uri) setFailed(uri); }} />
   </View>;
   return meat ? <View style={{ marginBottom: 12 }}>{banner}<MeatHeaderEdge /></View> : banner;
 }

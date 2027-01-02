@@ -6,6 +6,9 @@
 //   * the caller must be the order's / trip's own customer (404 otherwise,
 //     same as GET /orders/:id/live — existence is never confirmed);
 //   * before a rider is assigned, return only the store and delivery pins;
+//   * before pickup, ?planned=1 also returns planned_route, the store ->
+//     customer road. It is the order's saved drop route (legRoutes.ts), so the
+//     same line is reused after pickup;
 //   * once a rider is assigned to this order (heading to the store) and
 //     while it is out_for_delivery, return the rider's position and the
 //     shared road route for that leg (legRoutes.ts: pickup = rider -> store,
@@ -19,6 +22,7 @@
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
+import { logger } from '../lib/logger.js';
 import type { LatLng } from '../lib/routeDirections.js';
 import { legRoute, type Leg } from './legRoutes.js';
 import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth.js';
@@ -48,6 +52,8 @@ export interface RiderLocationResponse {
   destination: Coordinates | null;
   pickup?: Coordinates | null;
   route?: LatLng[] | null;
+  // Store -> customer road before pickup; only with ?planned=1.
+  planned_route?: LatLng[] | null;
   stale_after_seconds: number;
 }
 interface RiderRow { current_lat: unknown; current_lng: unknown; last_location_update: string | null }
@@ -135,6 +141,21 @@ async function legPayload(query: AuthedRequest['query'], orderId: string, leg: L
   return { ...body, route_version: route?.version ?? null, ...(query.route === '1' ? { route: route?.points ?? null } : {}) };
 }
 
+// The road from the store to the customer, shown before pickup. A failed
+// lookup must not take the pins down with it.
+async function plannedRoad(query: AuthedRequest['query'], orderId: string, body: RiderLocationResponse): Promise<RiderLocationResponse> {
+  const { pickup, destination } = body;
+  if (query.planned !== '1' || !pickup || !destination) return body;
+  try {
+    const route = await legRoute(orderId, 'drop', { latitude: pickup.lat, longitude: pickup.lng },
+      { latitude: destination.lat, longitude: destination.lng }, null, true);
+    return { ...body, planned_route: route?.points ?? null };
+  } catch (err) {
+    logger.warn({ err }, 'Planned delivery route unavailable');
+    return { ...body, planned_route: null };
+  }
+}
+
 export const riderLocationOrdersRouter = Router();
 export const riderLocationTripsRouter = Router();
 
@@ -147,12 +168,13 @@ riderLocationOrdersRouter.get('/:id/rider-location', requireAuth, requireRole('c
       .eq('id', id).eq('customer_id', req.user!.id).maybeSingle();
     if (error) throw unavailable();
     if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
-    if (isBeforePickup(order.status) && !order.rider_id) return send(res, beforePickup(order, order.stores));
+    if (isBeforePickup(order.status) && !order.rider_id) return send(res, await plannedRoad(req.query, order.id, beforePickup(order, order.stores)));
     if (!isBeforePickup(order.status) && order.status !== 'out_for_delivery') return send(res, inactive());
     const leg: Leg = isBeforePickup(order.status) ? 'pickup' : 'drop';
     const rider = await readRider(order.rider_id!);
-    send(res, await legPayload(req.query, order.id, leg, riderLocationView(rider, leg === 'drop' ? order.picked_up_at : null),
-      pickupOf(order.stores), destinationOf(order)));
+    const body = await legPayload(req.query, order.id, leg, riderLocationView(rider, leg === 'drop' ? order.picked_up_at : null),
+      pickupOf(order.stores), destinationOf(order));
+    send(res, leg === 'pickup' ? await plannedRoad(req.query, order.id, body) : body);
   } catch (err) { next(err); }
 });
 
@@ -177,9 +199,10 @@ riderLocationTripsRouter.get('/:id/rider-location', requireAuth, requireRole('cu
         ?? pendingLegs.find(l => pickupOf(l.stores))
         ?? firstPending;
       // A rider heading to this store: rider -> store leg, same as the rider app.
-      if (!pending.rider_id) return send(res, beforePickup(trip, pending.stores));
+      if (!pending.rider_id) return send(res, await plannedRoad(req.query, pending.id, beforePickup(trip, pending.stores)));
       const rider = await readRider(pending.rider_id);
-      return send(res, await legPayload(req.query, pending.id, 'pickup', riderLocationView(rider, null), pickupOf(pending.stores), destinationOf(trip)));
+      const body = await legPayload(req.query, pending.id, 'pickup', riderLocationView(rider, null), pickupOf(pending.stores), destinationOf(trip));
+      return send(res, await plannedRoad(req.query, pending.id, body));
     }
     // After all pickups, use the most recent pickup that has a rider.
     const activeLegs = (legs ?? []).filter(l => l.status === 'out_for_delivery');

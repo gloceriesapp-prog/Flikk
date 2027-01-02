@@ -1,31 +1,18 @@
-import { fireEvent, render, within } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { createSection } from '../src/screens/home/content/contracts';
-import { FreshProduceTabs } from '../src/screens/home/fresh/components/FreshProduceTabs';
+import { FreshCategoryTiles } from '../src/screens/home/fresh/FreshCategoryTiles';
+import { TallCard } from '../src/screens/home/sliding-banners/TallCard';
+import { freshGroupSidebar } from '../src/screens/home/fresh/freshGroups';
+import { CATEGORY_PAGES } from '../../../packages/category-navigation/pages.cjs';
 import { freshChoiceProducts, partitionFreshSections } from '../src/screens/home/fresh/freshProduceSections';
-jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
+const mockNavigate = jest.fn();
+let mockCounts: Record<string, number> = { everyday: 4, fruits: 2 };
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: mockNavigate }) }));
+jest.mock('../src/screens/home/fresh/useFreshGroups', () => ({ useFreshGroups: () => ({ groups: ['everyday', 'fruits'].map(key => ({ key, count: mockCounts[key], sidebar: [] })) }) }));
 // Explicit legacy fixture: new-install seeds intentionally changed, but old
 // published documents still partition by these IDs when placement is absent.
 const legacySections = [createSection('products','everyday-fresh'), createSection('products','everyday-vegetables'), createSection('products','fruit-favourites'), createSection('hero','home-grown-nearby'), createSection('footer','footer')];
 
-it('has three full-width choices with accessible selection', async () => {
-  const onChange = jest.fn();
-  const view = await render(<FreshProduceTabs value="everyday" onChange={onChange} />);
-  expect(view.getAllByRole('tab')).toHaveLength(3);
-  expect(view.getByText('Fresh Every Morning')).toBeTruthy();
-  expect(view.getByText('Picked today for your kitchen')).toBeTruthy();
-  expect(view.getByText('Vegetables')).toBeTruthy();
-  expect(view.getByText('Fruits')).toBeTruthy();
-  expect(view.getByText('Village Fresh')).toBeTruthy();
-  expect(view.queryByText('From nearby shops')).toBeNull();
-  expect(view.queryByText('Choose your vegetables')).toBeNull();
-  expect(view.getByRole('tab', { name: 'Vegetables', selected: true })).toBeTruthy();
-  await fireEvent.press(view.getByRole('tab', { name: 'Fruits' }));
-  expect(onChange).toHaveBeenCalledWith('fruits');
-  await fireEvent.press(view.getByRole('tab', { name: 'Village Fresh' }));
-  expect(onChange).toHaveBeenCalledWith('village');
-  await view.rerender(<FreshProduceTabs value="village" onChange={onChange} />);
-  expect(view.getByRole('tab', { name: 'Village Fresh', selected: true })).toBeTruthy();
-});
 it('keeps Everyday Fresh above the selector and separates fruit and village content', () => {
   const parts = partitionFreshSections(legacySections);
   expect(parts.intro.at(-1)?.id).toBe('everyday-fresh');
@@ -59,13 +46,6 @@ it('uses explicit placements for new, renamed and reordered sections', () => {
   expect(parts.everyday.some(s => s.id === shared.id)).toBe(true);
   expect(parts.intro.some(s => s.id === shelf.id || s.id === shared.id)).toBe(false);
 });
-it('renders published titles, using the default for a choice saved before it existed', async () => {
-  const view = await render(<FreshProduceTabs value="village" onChange={jest.fn()} titles={{ everyday: 'Daily Veg', village: 'Local Harvest' }} />);
-  expect(view.getAllByRole('tab')).toHaveLength(3);
-  expect(view.getByRole('tab', { name: 'Fruits' })).toBeTruthy();
-  expect(view.getByRole('tab', { name: 'Local Harvest', selected: true })).toBeTruthy();
-  expect(view.getByText('Daily Veg')).toBeTruthy();
-});
 it('counts each nearby product of a choice once', () => {
   const a = { ...createSection('products', 'a', 'A'), selection: { ...createSection('products', 'a', 'A').selection, mode: 'manual' as const, productIds: ['p1', 'p2'] } };
   const b = { ...a, id: 'b', selection: { ...a.selection, productIds: ['p2', 'p3'] } };
@@ -74,10 +54,34 @@ it('counts each nearby product of a choice once', () => {
   expect(freshChoiceProducts([], products)).toHaveLength(0);
 });
 
-it('gives each choice its own card, with no item numbers', async () => {
-  const view = await render(<FreshProduceTabs value="fruits" onChange={jest.fn()} images={{ everyday: 'https://example.com/veg.png', fruits: 'https://example.com/fruits.png', village: 'https://example.com/village.png' }} />);
-  for (const [name, id] of [['Vegetables', 'everyday'], ['Fruits', 'fruits'], ['Village Fresh', 'village']]) {
-    expect(within(view.getByRole('tab', { name })).getByTestId(`fresh-choice-card-${id}`)).toBeTruthy();
-  }
-  expect(view.queryByText(/\bitems?\b/)).toBeNull();
+
+it('shows the three Fresh cards, each opening its own page', async () => {
+  const view = await render(<FreshCategoryTiles village={{ sectionId: 'home-grown-nearby' }} />);
+  for (const name of ['Vegetables', 'Fruits', 'Village Fresh']) expect(view.getByText(name)).toBeTruthy();
+  await fireEvent.press(view.getByTestId('fresh-group-fruits'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('FreshGroup', { group: 'fruits' });
+  await fireEvent.press(view.getByTestId('fresh-group-village'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('HomeContentCollection', { tabKey: 'fresh', sectionId: 'home-grown-nearby' });
 });
+it('uses admin names and hides a card with nothing nearby', async () => {
+  mockCounts = { everyday: 3, fruits: 0 };
+  const view = await render(<FreshCategoryTiles titles={{ everyday: 'Daily Veg', village: 'Local Harvest' }} />);
+  expect(view.getByText('Daily Veg')).toBeTruthy();
+  expect(view.queryByTestId('fresh-group-fruits')).toBeNull();
+  expect(view.queryByTestId('fresh-group-village')).toBeNull();
+});
+it('gives each card page only its own stocked groups', () => {
+  const page = CATEGORY_PAGES.find(item => item.name === 'Fruits & Veg')!;
+  const rows = page.groups.map(group => ({ id: group.id, label: group.name, itemCount: group.name === 'Roots' ? 0 : 1 }));
+  expect(freshGroupSidebar('everyday', rows).map(row => row.label)).toEqual(['Vegetables', 'Gourds', 'Leafy Greens', 'Daily Needs']);
+  expect(freshGroupSidebar('fruits', rows).map(row => row.label)).toEqual(['Fruits']);
+});
+
+it('draws a card title in the colour admin chose, else white', async () => {
+  const card = { title: 'Sweets', imageUrl: '', bgFrom: '#FFFFFF', bgTo: '#FFFFFF' };
+  const view = await render(<TallCard card={{ ...card, titleColor: '#7A1F1F' }} width={90} height={115} onPress={jest.fn()} />);
+  expect(view.getByText('Sweets')).toHaveStyle({ color: '#7A1F1F' });
+  await view.rerender(<TallCard card={card} width={90} height={115} onPress={jest.fn()} />);
+  expect(view.getByText('Sweets')).toHaveStyle({ color: '#FFFFFF' });
+});
+

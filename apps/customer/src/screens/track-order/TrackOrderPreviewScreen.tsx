@@ -132,6 +132,9 @@ function riderLocation(url: string, elapsed: number): unknown {
   const pins = { pickup: PICKUP, destination: DESTINATION, stale_after_seconds: 180 };
   const fix = (point: { lat: number; lng: number }) => ({ ...point, updated_at: new Date().toISOString(), age_seconds: 2, stale: false });
   const withRoute = url.includes('route=1');
+  if (stage.name === 'pickup' && url.includes('planned=1')) {
+    return { ...pins, active: true, leg: 'pickup', rider_location: fix(TO_STORE[stage.ping]!), planned_route: asRoute(PLANNED) };
+  }
   if (stage.name === 'pickup') {
     // Heading to the store: one saved route, rider -> store (version 1).
     return { ...pins, active: true, leg: 'pickup', route_version: 1, rider_location: fix(TO_STORE[stage.ping]!), route: withRoute ? asRoute(TO_STORE) : null };
@@ -145,9 +148,9 @@ function riderLocation(url: string, elapsed: number): unknown {
       route: withRoute ? asRoute(rerouted ? RIDDEN.slice(REROUTE_AT) : PLANNED) : null,
     };
   }
-  // Before a rider (pins only) and after delivery (nothing to track).
+  // Before a rider (pins and the planned road) and after delivery (nothing to track).
   return stage.name === 'placed'
-    ? { ...pins, active: false, rider_location: null }
+    ? { ...pins, active: false, rider_location: null, planned_route: url.includes('planned=1') ? asRoute(PLANNED) : null }
     : { active: false, rider_location: null, destination: null, stale_after_seconds: 180 };
 }
 

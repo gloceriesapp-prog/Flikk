@@ -353,7 +353,10 @@ ordersRouter.patch(
         .select('id, status, store_id, rider_id, customer_id, trip_id, total, provider_payment_id, payment_method')
         .eq('id', req.params.id)
         .single();
-      if (error || !order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+      // A database fault must not read as "not found": the rider app drops a
+      // queued step on a 4xx and keeps it on a 5xx.
+      if (error && error.code !== 'PGRST116' && error.code !== '22P02') throw error;
+      if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
 
       if (to === 'packed' && order.payment_method === 'online' && !order.provider_payment_id) {
         throw new AppError(409, 'PAYMENT_PENDING', 'Wait for payment before packing this order.');
@@ -362,6 +365,23 @@ ordersRouter.patch(
       if (to === 'delivered' && from === 'delivered' && req.user!.role === 'rider' && order.rider_id === req.user!.id) {
         res.json(await completeDelivery(order.id, req.user!.id));
         return;
+      }
+      // A rider's app resends "Picked up" and "Can't deliver" when the reply is
+      // lost on a weak network. If that rider's order is already there, answer
+      // with it: no write, no money, no pushes. "Delivered" replays above.
+      const repeatable = req.user!.role === 'rider' && (to === 'out_for_delivery' || to === 'failed');
+      const currentIfRepeated = async (): Promise<Record<string, unknown> | null> => {
+        if (!repeatable) return null;
+        const { data: current, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
+        if (readError) throw readError;
+        return current.rider_id === req.user!.id && current.status === to ? current : null;
+      };
+      if (repeatable && from === to && order.rider_id === req.user!.id) {
+        const current = await currentIfRepeated();
+        if (current) {
+          res.json(current);
+          return;
+        }
       }
       if (!isValidTransition(from, to)) {
         throw new AppError(409, 'INVALID_TRANSITION', `Cannot move order from ${from} to ${to}.`);
@@ -457,7 +477,17 @@ ordersRouter.patch(
           const { error: tripError } = await supabase.rpc('fail_assigned_trip', {
             p_trip: order.trip_id, p_rider: req.user!.id, p_reason: reason,
           });
-          if (tripError) throw new AppError(409, 'TRIP_CHANGED', 'Refresh this trip before retrying.');
+          if (tripError) {
+            // Two copies of the same report can arrive together.
+            const current = await currentIfRepeated();
+            if (current) {
+              res.json(current);
+              return;
+            }
+            // P0001 is the function's own refusal; anything else can be retried.
+            if (tripError.code !== 'P0001') throw tripError;
+            throw new AppError(409, 'TRIP_CHANGED', 'Refresh this trip before retrying.');
+          }
           const { data: failed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
           if (readError) throw readError;
           res.json(failed);
@@ -485,7 +515,15 @@ ordersRouter.patch(
         // sibling trip leg is unpacked; same outcome as the pre-check above.
         if (updateErr?.code === 'P0409' && to === 'out_for_delivery') throw tripNotReady();
         if (updateErr) throw to === 'packed' ? partnerOrderError(updateErr) : updateErr;
-        if (!result) throw new AppError(409, 'ORDER_CHANGED', 'The order changed. Refresh before retrying.');
+        if (!result) {
+          // Same repeat, arriving while the first one was being written.
+          const current = await currentIfRepeated();
+          if (current) {
+            res.json(current);
+            return;
+          }
+          throw new AppError(409, 'ORDER_CHANGED', 'The order changed. Refresh before retrying.');
+        }
         updated = result;
       }
 

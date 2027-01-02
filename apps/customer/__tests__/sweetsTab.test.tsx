@@ -99,7 +99,7 @@ it('changes only the four-tab block, preserving every other section and the cata
   expect(stockCards(view)).toHaveLength(1);
   await fireEvent.press(block.getByRole('tab', { name: 'Bengali' }));
   expect(block.getByText('Rasgulla')).toBeTruthy();
-  expect(block.getAllByTestId(/^sweets-collection-product-(?!rail$)/)).toHaveLength(2);
+  expect(block.getAllByTestId(/^sweets-product-/)).toHaveLength(2);
   expect(stockCards(view)).toHaveLength(1);
   for (const [index,id] of preserved.entries()) expect(view.getByTestId(id)).toBe(original[index]);
   await fireEvent.press(block.getByRole('tab', { name: 'Namkeen' }));

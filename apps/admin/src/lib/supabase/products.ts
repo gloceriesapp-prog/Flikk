@@ -27,6 +27,7 @@ interface ProductVariantRow {
 }
 
 export interface ProductRow {
+  created_at?: string;
   customer_visible?: boolean;
   id: string;
   store_id: string;
@@ -79,7 +80,7 @@ export interface ProductRow {
 }
 
 export const PRODUCT_SELECT =
-  'id, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(*), product_options(*), image_has_alpha, shadow_enabled, original_image_url, nutrition, ingredients';
+  'id, created_at, store_id, name, unit, price, original_price, category, stock_status, image_url, extra_image_urls, cut_options_enabled, bulk_min_kg, waive_commission, show_unit_price, morning_slot, slot_delivery, serving_options, preorder_enabled, preorder_min_qty, preorder_lead_days, brand_id, brands(name), bg_color, local_name, is_veg, freshness_tag, description, sub_category_id, quick_tab_key, approval_status, pending_image_url, pending_changes, pending_changes_at, stock_quantity, stock_tracking_enabled, stores(name, district), product_variants(*), product_options(*), image_has_alpha, shadow_enabled, original_image_url, nutrition, ingredients';
 const SHADOW_COLUMNS = ', image_has_alpha, shadow_enabled, original_image_url';
 
 export function productColumns(scoped: boolean) {
@@ -159,6 +160,7 @@ export function mapRowToProduct(row: ProductRow): Product {
   const variants = mapVariants((row.product_variants ?? []).filter((v) => !v.option_id), row);
 
   return {
+    createdAt: row.created_at,
     customerVisible: row.customer_visible,
     id: row.id,
     name: row.name,

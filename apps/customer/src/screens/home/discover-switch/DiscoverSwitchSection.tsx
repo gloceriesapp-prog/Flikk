@@ -48,7 +48,7 @@ export function DiscoverSwitchSection({ bestsellers }: { bestsellers: Product[] 
         })}
       </View>
       <View key={active.id} style={styles.rail}>
-        <ProductSection products={preview} layout="horizontal" showDiscountBadge cardScale={0.95} />
+        <ProductSection products={preview} layout="horizontal" showDiscountBadge />
       </View>
       <HomeProductCollectionButton label={translateUI('ui.bc9f6e64fddd13f2', { value1: active.label }, 'See all {value1}')}
         title={active.label} products={active.products} preview={preview} />

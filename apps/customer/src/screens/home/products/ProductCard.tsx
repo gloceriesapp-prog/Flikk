@@ -18,7 +18,8 @@
 // mounting. Gating on isDetailOpen is deliberate: calling it unconditionally
 // here made a full Home grid fire ~36 similar-product requests on one open.
 
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { ProductCardSurfaceContext } from './ProductCardLayout';
 import { prefetchImages } from '../../../components/AppImage';
 import { ProductDetailSheet } from '../../../components/ProductDetailSheet/ProductDetailSheet';
 import { useSimilarProducts } from '../../../components/ProductDetailSheet/useSimilarProducts';
@@ -86,6 +87,7 @@ const ProductCardShell = memo(function ProductCardShell({
   const displayProduct = useMemo(() => searchProductDisplay(product), [product]);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isFlavourOpen, setIsFlavourOpen] = useState(false);
+  const surface = useContext(ProductCardSurfaceContext);
 
   // Gated on isDetailOpen: this fires ONLY once the card is tapped open, not on
   // mount — a whole Home grid of cards used to each fire this on mount (~36
@@ -121,8 +123,10 @@ const ProductCardShell = memo(function ProductCardShell({
         isAvailable={isAvailable && matchedOption?.isAvailable !== false}
         availabilityLabel={matchedOption?.isAvailable === false ? 'Out of stock' : availabilityLabel}
       />
+      <ProductCardSurfaceContext.Provider value={surface === 'design' ? 'standard' : surface}>
       <FlavourPickerSheet product={product} visible={isFlavourOpen} onClose={() => setIsFlavourOpen(false)} isAvailable={isAvailable} availabilityLabel={availabilityLabel} onOpenDetails={() => setIsDetailOpen(true)} />
       <ProductDetailSheet product={product} visible={isDetailOpen} onClose={() => setIsDetailOpen(false)} />
+      </ProductCardSurfaceContext.Provider>
     </>
   );
 });

@@ -1,33 +1,29 @@
-import {addToCart} from '../src/store/addToCart';
-import { fireEvent, render, within } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TopFiveSection } from '../src/screens/home/sweets/top-five/TopFiveSection';
 import { SweetsCatalogueContext } from '../src/screens/home/sweets/catalogue/SweetsCatalogue';
-import {parivarProducts} from '../test-fixtures/parivar';
-jest.mock('../src/store/addToCart',()=>({addToCart:jest.fn()}));
-const screen=()=> <SweetsCatalogueContext.Provider value={parivarProducts}><TopFiveSection /></SweetsCatalogueContext.Provider>;
-it('keeps five ranked cards, white background and signature artwork with real products', async()=>{
- const view=await render(screen());
- expect(view.getByTestId('sweets-top-five').props.style.backgroundColor).toBe('#FFFFFF');
- expect(view.getAllByTestId(/^top-sweet-rank-/)).toHaveLength(5);
- expect(view.getByText('SIGNATURE')).toBeTruthy();
- expect(view.queryByText(/Sample collection/)).toBeNull();
- for(const button of view.getAllByRole('button',{name:'Currently unavailable'}))expect(button).toBeDisabled();
- expect(view.queryByText('Unavailable')).toBeNull();
- expect(view.getAllByText('ADD')).toHaveLength(5);
-});
-it('shows the real 1 kg price and unit price without offering nonexistent 500 g packs',async()=>{
- const view=await render(screen()),first=within(view.getByTestId('mysore'));
- expect(first.getByText('₹820')).toBeTruthy();expect(first.getByText('₹82/100g')).toBeTruthy();
- expect(view.queryByRole('radio',{name:'Special Mysore Pak, 500 grams'})).toBeNull();
- expect(view.getByRole('radio',{name:'Special Mysore Pak, 1000 grams'})).toBeTruthy();
-});
-it('does not invent ranked products without inventory',async()=>{
- const view=await render(<TopFiveSection />);expect(view.queryAllByTestId(/^top-sweet-rank-/)).toHaveLength(0);
+import type { Product } from '../src/screens/home/products/types';
+import { useCartStore } from '../src/store/useCartStore';
+import { parivarProducts } from '../test-fixtures/parivar';
+
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ navigate: jest.fn() }) }));
+
+const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false, gcTime: Infinity } } });
+const screen = (products: readonly Product[]) => <QueryClientProvider client={client}>
+  <SweetsCatalogueContext.Provider value={products}><TopFiveSection /></SweetsCatalogueContext.Provider>
+</QueryClientProvider>;
+beforeEach(() => useCartStore.setState(useCartStore.getInitialState(), true));
+
+it('keeps the white shelf and heading, without invented products', async () => {
+  const view = await render(screen([]));
+  expect(view.getByTestId('sweets-top-five').props.style.backgroundColor).toBe('#FFFFFF');
+  expect(view.queryByRole('button', { name: /to cart$/ })).toBeNull();
 });
 
-it('adds the real product, store, pack and catalogue price when stock is available',async()=>{
- const product={...parivarProducts[0],isAvailable:true,availableQuantity:2};
- const view=await render(<SweetsCatalogueContext.Provider value={[product]}><TopFiveSection /></SweetsCatalogueContext.Provider>);
- await fireEvent.press(view.getByRole('button',{name:'Add to cart'}));
- expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({productId:'mysore',variantId:'pack-mysore',storeId:'shop',price:820,weight:'1 kg'}));
+it('adds the real product, store, pack and price from the main card', async () => {
+  const product = { ...parivarProducts[0], isAvailable: true, availableQuantity: 2 };
+  const view = await render(screen([product]));
+  await fireEvent.press(view.getByRole('button', { name: `Add ${product.name} to cart` }));
+  expect(useCartStore.getState().items).toEqual([expect.objectContaining({ productId: 'mysore', variantId: 'pack-mysore', storeId: 'shop', price: 820 })]);
+  expect(view.getByRole('button', { name: `Increase quantity of ${product.name}` })).toBeTruthy();
 });

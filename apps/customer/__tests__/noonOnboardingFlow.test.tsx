@@ -96,6 +96,17 @@ describe('LocationPermissionScreen auto-prompt flow', () => {
     });
   });
 
+  it('explains first when never asked, and Continue opens the prompt', async () => {
+    mockGetForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined' });
+    const navigation = makeNavigation() as { replace: jest.Mock };
+    const view = await render(<LocationPermissionScreen navigation={navigation as never} route={{ key: 'lp', name: 'LocationPermission' } as never} />);
+    await waitFor(() => expect(view.getByText('Find everything nearby')).toBeTruthy());
+    expect(mockRequestLocationPermission).not.toHaveBeenCalled();
+    expect(view.queryByText('Choose location manually')).toBeNull();
+    await fireEvent.press(view.getByText('Continue'));
+    await waitFor(() => expect(mockRequestLocationPermission).toHaveBeenCalledTimes(1));
+  });
+
   it('advances to LocationSearch with skipPermissionPrompt when denied', async () => {
     mockRequestLocationPermission.mockResolvedValue(false);
     const navigation = makeNavigation() as { replace: jest.Mock };

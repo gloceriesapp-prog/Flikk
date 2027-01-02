@@ -19,7 +19,7 @@
 // occupy layout space at height 0's midpoint and visibly clip weirdly.
 
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { DeliveryModeSwitcher } from './DeliveryModeSwitcher';
 import { LocationSelector } from './LocationSelector';
@@ -50,7 +50,8 @@ const MAX_HEIGHT = 64;
 // instead of "Delivering to"/"Yenna Gudde"). A small 10px restores real
 // legibility at rest. MIN_TOP_PADDING stays 0 — this row still collapses
 // down to fully flush once scrolled past COLLAPSE_DISTANCE, same as before.
-const MAX_TOP_PADDING = 10;
+// Android's three-line heading starts closer to the status bar.
+const MAX_TOP_PADDING = Platform.OS === 'android' ? 4 : 10;
 const MIN_TOP_PADDING = 0;
 
 interface Props {

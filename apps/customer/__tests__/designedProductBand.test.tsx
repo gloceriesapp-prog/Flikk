@@ -1,5 +1,7 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { useContext } from 'react';
+import { Animated, StyleSheet, Text } from 'react-native';
+import { BandRailContext } from '../src/screens/home/content/design-band/bandRail';
 import { DesignedProductBand } from '../src/screens/home/content/DesignedProductBand';
 import { createSection } from '../src/screens/home/content/contracts';
 
@@ -8,7 +10,10 @@ jest.mock('../src/components/AppImage', () => ({ AppImage: jest.requireActual('r
 jest.mock('../src/screens/home/section-heading/SectionHeadingScope', () => ({
   useSectionHeading: () => ({ settings: { showSeeAll: true }, action: jest.fn() }),
 }));
-const section = { ...createSection('products', 'catch', 'Today’s Catch'), style: 'band' as const, backgroundColor: '#CBE6F2' };
+function Rail() {
+  return <Animated.ScrollView testID="rail" horizontal onScroll={useContext(BandRailContext)?.onScroll}><Text>Products</Text></Animated.ScrollView>;
+}
+const section = { ...createSection('products', 'catch', 'Today’s Catch'), style: 'band' as const, backgroundColor: '#CBE6F2', layout: 'grid' as const };
 
 it('shows one footer destination and opens the complete collection', async () => {
   const open = jest.fn();
@@ -58,4 +63,14 @@ it('keeps long artwork headings in normal flow instead of clipping them to a fix
  expect(header.height).toBeUndefined();expect(header.minHeight).toBeGreaterThan(0);
  expect(heading.position).not.toBe('absolute');expect(heading.paddingBottom).toBeGreaterThan(0);
  expect(view.getByLabelText('Delivered in 25 mins!')).toBeTruthy();
+});
+
+it('slides a product row over the title and offers All once the cards cover it', async () => {
+  const open = jest.fn();
+  const view = await render(<DesignedProductBand section={{ ...section, layout: 'horizontal' as const }} productCount={8} onSeeAll={open}><Rail /></DesignedProductBand>);
+  await fireEvent.press(view.getByTestId('band-all-tab', { includeHiddenElements: true }));
+  expect(open).not.toHaveBeenCalled();
+  await fireEvent.scroll(view.getByTestId('rail'), { nativeEvent: { contentOffset: { x: 400, y: 0 } } });
+  await fireEvent.press(view.getByLabelText('View all 8 Today’s Catch'));
+  expect(open).toHaveBeenCalledTimes(1);
 });

@@ -3,9 +3,9 @@ vi.mock('../db/supabase.js',()=>({supabase:{}}));
 import {CATEGORY_PAGES,pageForProduct,groupForProduct,groupedDirectory,groupedMatches,groupedProductPage,sidebarGroups,type PageProduct} from './categoryPages.js';
 function product(id:string,category:string,name:string,sub:string,price=1):PageProduct{return {id,category,name,price,original_price:null,is_veg:true,brand_name:null,image_url:null,sub_categories:{id:'sub-'+id,name:sub,category_id:'category-'+category}};}
 it('exposes exactly the eight requested pages and ordered sidebar labels',()=>{
- expect(CATEGORY_PAGES.map(p=>p.name)).toEqual(['Fruits & Veg','Meat & Fish','Dairy & Eggs','Rice, Atta & Dal','Oil & Masala','Cooking Needs','Breakfast','Tea & Coffee']);
+ expect(CATEGORY_PAGES.map(p=>p.name)).toEqual(['Fruits & Veg','Meat & Fish','Dairy & Eggs','Rice, Atta & Dal','Oil & Masala','Cooking Needs','Breakfast','Tea & Coffee','Sweets']);
  expect(CATEGORY_PAGES[0]!.groups.map(g=>g.name)).toEqual(['Daily Needs','Vegetables','Gourds','Leafy Greens','Roots','Fruits']);
- expect(groupedDirectory([]).flatMap(s=>s.categories)).toHaveLength(8);
+ expect(groupedDirectory([]).flatMap(s=>s.categories)).toHaveLength(9);
 });
 it.each([
  ['Fruits & Vegetables','Onion','Daily Essentials','Fruits & Veg','Daily Needs'],
@@ -39,4 +39,11 @@ it('filters within a grouped page, then applies sort and stable cursor paging',(
  const first=groupedProductPage(available,filter,null,2);expect(first.map(p=>p.id)).toEqual(['b','c']);
  expect(groupedProductPage(available,filter,first[1]!,2).map(p=>p.id)).toEqual(['a']);
  expect(groupedMatches(rows,CATEGORY_PAGES[4]!.id,'Powders').map(p=>p.id)).toEqual(['b']);
+});
+
+it('sweets have their own page, filed by sub-category',()=>{
+ const sweets=CATEGORY_PAGES.find(p=>p.name==='Sweets')!;
+ expect(pageForProduct(product('s','Sweets','Ladoo','Laddu'))).toBe(sweets);
+ expect(groupForProduct(product('s','Sweets','Ladoo','Laddu'))).toBe('Laddu');
+ expect(groupForProduct(product('o','Sweets','Ajmir Cake','Cake'))).toBe('Other Sweets');
 });

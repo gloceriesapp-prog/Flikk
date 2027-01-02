@@ -8,6 +8,9 @@ const db = vi.hoisted(() => ({
   upserted: null as unknown,
   inserted: null as unknown,
   deleted: null as unknown,
+  updated: null as unknown,
+  updateMatches: [] as { key: string }[],
+  content: null as null | { copy: Record<string, string>; updated_at: string },
   sections: [{ key: 'trending', title: null, enabled: true, sort_index: 0, is_custom: false, display_layout: 'horizontal' }] as Record<string, unknown>[],
   categories: [] as { id: string }[],
   pins: [{ section_key: 'trending', product_id: 'b0000000-0000-4000-8000-000000000002', position: 0 }] as Record<string, unknown>[],
@@ -19,11 +22,17 @@ vi.mock('@/lib/auth/requireAdmin', () => ({ requireAdmin: async () => db.authori
 vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: {
   rpc: async (name: string, args: unknown) => { db.rpc = { name, args }; return db.rpcResult; },
   from: (table: string) => {
+    if (table === 'app_content') {
+      const read = { eq: () => read, maybeSingle: async () => ({ data: db.content, error: null }) };
+      const write = { eq: () => write, select: () => ({ maybeSingle: async () => ({ data: { updated_at: 't2' }, error: null }) }) };
+      return { select: () => read, update: (value: unknown) => { db.updated = value; return write; } };
+    }
     const rows = table === 'home_sections' ? db.sections : table === 'categories' ? db.categories : db.pins;
     const chain: Record<string, unknown> = {
       select: () => chain, order: () => chain, limit: () => chain, eq: () => chain, in: () => chain,
       maybeSingle: async () => ({ data: { sort_index: 120 }, error: null }),
       upsert: async (value: unknown) => { db.upserted = value; return { error: null }; },
+      update: (value: unknown) => { db.updated = value; return { eq: () => ({ select: async () => ({ data: db.updateMatches, error: null }) }) }; },
       insert: async (value: unknown) => { db.inserted = value; return { error: null }; },
       delete: () => { db.deleted = table; return chain; },
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(resolve),
@@ -34,6 +43,7 @@ vi.mock('@/lib/supabase/admin', () => ({ supabaseAdmin: {
 import * as sections from '../../../apps/admin/src/app/api/home-sections/route';
 import * as picks from '../../../apps/admin/src/app/api/home-sections/products/route';
 import * as byProduct from '../../../apps/admin/src/app/api/home-sections/by-product/route';
+import * as pageLayout from '../../../apps/admin/src/app/api/page-layout/route';
 import { acceptsPins, isoToScheduleInput, newCustomSectionKey, parseProductIds, pinCapacity, scheduleToIso } from '../../../apps/admin/src/lib/homeSectionPins';
 import { RECOMMENDED_SECTION_KEY } from '../../../packages/home-content/recommendedSection.js';
 
@@ -41,7 +51,7 @@ const A = 'a0000000-0000-4000-8000-000000000001';
 const B = 'b0000000-0000-4000-8000-000000000002';
 const json = (body: unknown, method = 'PUT') => new Request('http://admin/api', { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
 
-beforeEach(() => { db.authorized = true; db.rpc = null; db.rpcResult = { data: null, error: null }; db.upserted = null; db.inserted = null; db.deleted = null; });
+beforeEach(() => { db.authorized = true; db.rpc = null; db.rpcResult = { data: null, error: null }; db.upserted = null; db.inserted = null; db.deleted = null; db.updated = null; db.updateMatches = []; db.content = null; });
 
 it('helpers: only product rails and custom sections take picks; ids and schedules are validated', () => {
   expect(acceptsPins('trending')).toBe(true);
@@ -222,4 +232,36 @@ it('offers the automatic newest-products section and saves its layout without a 
     key: 'new-for-you', title: 'Just arrived', enabled: false, is_custom: false, bg_color: '#EDF4FF', display_layout: 'grid',
   })]);
   expect(acceptsPins('new-for-you')).toBe(false);
+});
+
+it('PATCH changes only the Live switch, adds a row for a fixed block, and refuses anything else', async () => {
+  db.updateMatches = [{ key: 'trending' }];
+  expect((await sections.PATCH(json({ key: 'trending', enabled: false }, 'PATCH'))).status).toBe(200);
+  expect(db.updated).toEqual({ enabled: false });
+  expect(db.inserted).toBeNull();
+
+  db.updateMatches = [];
+  expect((await sections.PATCH(json({ key: 'buy-again', enabled: false }, 'PATCH'))).status).toBe(200);
+  expect(db.inserted).toEqual({ key: 'buy-again', enabled: false, sort_index: 0, is_custom: false, pinned_only: false });
+
+  db.inserted = null;
+  expect((await sections.PATCH(json({ key: 'made-up', enabled: true }, 'PATCH'))).status).toBe(404);
+  expect((await sections.PATCH(json({ key: 'trending', enabled: 'yes' }, 'PATCH'))).status).toBe(400);
+  db.authorized = false;
+  expect((await sections.PATCH(json({ key: 'trending', enabled: true }, 'PATCH'))).status).toBe(401);
+  expect(db.inserted).toBeNull();
+});
+
+it("saving the All tab order writes only the order, never the card rows, and needs sign-in", async () => {
+  const row = JSON.stringify({ enabled: true, screen: 'all', placement: 'top', cards: [{ title: 'A' }] });
+  db.content = { copy: { 'home.slidingBanners.r1': row }, updated_at: 't1' };
+  const body = { screen: 'all', layout: { order: ['trending', 'welcome-gifts'], hidden: [] }, updatedAt: 't1' };
+  expect((await pageLayout.PUT(json(body))).status).toBe(200);
+  expect((db.updated as { copy: Record<string, string> }).copy).toEqual({ 'home.slidingBanners.r1': row, 'home.pageOrder.all': JSON.stringify(body.layout) });
+
+  db.updated = null;
+  expect((await pageLayout.PUT(json({ ...body, updatedAt: 'old' }))).status).toBe(409);
+  db.authorized = false;
+  expect((await pageLayout.PUT(json(body))).status).toBe(401);
+  expect(db.updated).toBeNull();
 });

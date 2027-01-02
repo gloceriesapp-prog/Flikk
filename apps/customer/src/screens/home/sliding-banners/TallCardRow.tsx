@@ -47,9 +47,9 @@ export function TallCardRow({ row }: { row: SlidingRow }) {
     return <View testID={`card-row-${row.id}`} style={styles.root}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: spot.inset, gap: spot.gap }}>
         {row.cards.map((card, index) => <CategoryCard key={index} onPress={() => press(card)} item={{
-          id: `${row.id}-${index}`, name: card.title, imageUrl: card.imageUrl || card.bgImageUrl || '', bgFrom: card.bgFrom, bgTo: card.bgTo,
+          id: `${row.id}-${index}`, name: card.title, titleColor: card.titleColor, imageUrl: card.imageUrl || card.bgImageUrl || '', bgFrom: card.bgFrom, bgTo: card.bgTo,
           imageFit: card.imageUrl ? 'contain' : 'cover', showOverlay: Boolean(card.title),
-          textTheme: 'light', targetType: card.targetType === 'meat_group' ? 'search' : card.targetType, targetId: card.targetId, targetParentId: card.targetParentId, targetLabel: card.title,
+          textTheme: 'light', targetType: card.targetType === 'meat_group' || card.targetType === 'fresh_group' ? 'search' : card.targetType, targetId: card.targetId, targetParentId: card.targetParentId, targetLabel: card.title,
         }} />)}
       </ScrollView>
     </View>;

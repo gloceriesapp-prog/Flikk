@@ -8,6 +8,9 @@ const db = vi.hoisted(() => ({
   rpc: vi.fn(),
   updates: [] as unknown[],
   verifyDelivery: vi.fn(),
+  // Answers for successive order reads; falls back to `order`.
+  reads: [] as Record<string, unknown>[],
+  readError: null as { code: string } | null,
   notifyStores: vi.fn(),
 }));
 vi.mock('../db/supabase.js', () => ({ supabase: {
@@ -21,7 +24,8 @@ vi.mock('../db/supabase.js', () => ({ supabase: {
       neq: () => builder,
       is: () => builder,
       limit: () => Promise.resolve({ data: db.placedSiblings, error: null }),
-      single: () => Promise.resolve({ data: db.order, error: db.order ? null : { code: 'PGRST116' } }),
+      single: () => db.readError ? Promise.resolve({ data: null, error: db.readError })
+        : Promise.resolve({ data: db.reads.shift() ?? db.order, error: db.order ? null : { code: 'PGRST116' } }),
       maybeSingle: () => Promise.resolve(mode === 'update' ? db.updateResult : { data: db.order, error: null }),
     };
     return builder;
@@ -55,6 +59,8 @@ beforeEach(() => {
   db.placedSiblings = [];
   db.updateResult = { data: { ...leg, status: 'out_for_delivery' }, error: null };
   db.updates = [];
+  db.reads = [];
+  db.readError = null;
 });
 
 it('refuses picking up a trip leg while another shop in the trip has not packed', async () => {
@@ -92,6 +98,63 @@ it('sends the earned pushes only from the call that actually delivered', async (
   db.verifyDelivery.mockResolvedValue({ order: { ...leg, status: 'delivered' }, replayed: true });
   expect((await patchStatus({ status: 'delivered' })).err).toBeUndefined();
   expect(db.notifyStores).not.toHaveBeenCalled();
+});
+
+it('answers a repeated pickup from the same rider without writing again', async () => {
+  db.order = { ...leg, status: 'out_for_delivery' };
+  const { err, res } = await patchStatus({ status: 'out_for_delivery' });
+  expect(err).toBeUndefined();
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ id: 'leg-a', status: 'out_for_delivery' }));
+  expect(db.updates).toHaveLength(0);
+});
+
+it('answers a repeated delivery failure without failing the trip again', async () => {
+  db.order = { ...leg, status: 'failed' };
+  const { err, res } = await patchStatus({ status: 'failed', reason: 'customer_unreachable' });
+  expect(err).toBeUndefined();
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed' }));
+  expect(db.rpc).not.toHaveBeenCalled();
+  expect(db.updates).toHaveLength(0);
+});
+
+it("does not treat another rider's order as a repeat", async () => {
+  db.order = { ...leg, status: 'out_for_delivery', rider_id: 'rider-2' };
+  expect((await patchStatus({ status: 'out_for_delivery' })).err).toMatchObject({ status: 409, code: 'INVALID_TRANSITION' });
+});
+
+it('still refuses a pickup after the order was delivered', async () => {
+  db.order = { ...leg, status: 'delivered' };
+  expect((await patchStatus({ status: 'out_for_delivery' })).err).toMatchObject({ status: 409, code: 'INVALID_TRANSITION' });
+});
+
+it('reports the order as changed when the guarded write misses and it is not where the rider asked', async () => {
+  db.updateResult = { data: null, error: null };
+  expect((await patchStatus({ status: 'out_for_delivery' })).err).toMatchObject({ status: 409, code: 'ORDER_CHANGED' });
+});
+
+it('answers with the order when an identical report lands during the write', async () => {
+  db.reads = [{ ...leg }, { ...leg, status: 'out_for_delivery' }];
+  db.updateResult = { data: null, error: null };
+  const { err, res } = await patchStatus({ status: 'out_for_delivery' });
+  expect(err).toBeUndefined();
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'out_for_delivery' }));
+});
+
+it('answers with the failed order when the trip was already failed by an identical report', async () => {
+  db.reads = [{ ...leg, status: 'out_for_delivery' }, { ...leg, status: 'failed' }];
+  db.rpc.mockResolvedValue({ data: null, error: { code: 'P0001' } });
+  const { err, res } = await patchStatus({ status: 'failed', reason: 'customer_unreachable' });
+  expect(err).toBeUndefined();
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'failed' }));
+});
+
+it('passes database faults through so the app keeps the step', async () => {
+  db.readError = { code: '57014' };
+  expect((await patchStatus({ status: 'out_for_delivery' })).err).toEqual({ code: '57014' });
+  db.readError = null;
+  db.order = { ...leg, status: 'out_for_delivery' };
+  db.rpc.mockResolvedValue({ data: null, error: { code: '40P01' } });
+  expect((await patchStatus({ status: 'failed', reason: 'customer_unreachable' })).err).toEqual({ code: '40P01' });
 });
 
 it('admin cannot assign a single trip leg; the whole trip must be assigned', async () => {

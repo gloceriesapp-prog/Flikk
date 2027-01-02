@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { ScrollView, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useHomeTabs } from '../data/useHomeTabs';
@@ -46,6 +46,12 @@ export function HomeAppTiles() {
   const collapse = useTileCollapseContext();
   const tint = useHeaderTint();
   const emeraldNight = useHomeHeaderThemeStore(state => state.homeVideoVisible);
+  // Slide the picked card into view, so a half-shown one does not stay cut off.
+  const row = useRef<ScrollView>(null);
+  const at = items.findIndex(item => item.id === selected);
+  useEffect(() => {
+    if (at >= 0) row.current?.scrollTo({ x: Math.max(0, (at - 2) * (tileWidth + APP_TILE.gap)), animated: true });
+  }, [at, tileWidth]);
   // Holds still while the header under it scrolls (the delivery row slides
   // beneath, over the header colour), then leaves with the page.
   const pinned = useAnimatedStyle(() => {
@@ -56,10 +62,10 @@ export function HomeAppTiles() {
   const fade = useAnimatedStyle(() => ({ opacity: 1 - (collapse?.progress.value ?? 0) }));
   if (!items.length) return null;
   return <Animated.View style={[{ zIndex: 1 }, pinned]}><Animated.View style={fade}>
-    <ScrollView testID="home-app-tiles" horizontal showsHorizontalScrollIndicator={false}
+    <ScrollView ref={row} testID="home-app-tiles" horizontal showsHorizontalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingHorizontal: APP_TILE.inset, gap: APP_TILE.gap, paddingTop: ROW_PAD.top, paddingBottom: ROW_PAD.bottom }}>
-      {items.map(item => <AppTile key={item.id} item={item} width={tileWidth} height={tileHeight} radius={tileRadius} picked={item.id === selected} onPress={pick} />)}
+      {items.map((item, index) => <AppTile key={item.id} index={index} item={item} width={tileWidth} height={tileHeight} radius={tileRadius} picked={item.id === selected} onPress={pick} />)}
     </ScrollView>
   </Animated.View></Animated.View>;
 }

@@ -118,3 +118,24 @@ it('pages only the chosen brand at delivery stores and applies customer prices',
   const changed = await request('/brand/:id', { ...pin, after: result.nextCursor }, { id: brandId });
   expect(changed.next).toHaveBeenCalledWith(expect.objectContaining({ code: 'INVALID_CURSOR' }));
 });
+
+it('returns hand-picked products in order, at customer prices, from delivery stores only', async () => {
+  const ids = ['00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000302'];
+  const row = (id: string) => ({ id, product_variants: [{ price: 20, platform_markup: 5, original_price: 30, is_default: true }] });
+  const query = { select: vi.fn().mockReturnThis(), in: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
+    then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [row(ids[1]!), row(ids[0]!)], error: null }).then(resolve) };
+  mocks.fromProducts.mockReturnValue(query);
+  const { res } = await request('/selection', { ...pin, ids: ids.join(',') });
+  expect(query.in).toHaveBeenCalledWith('store_id', ['s1']);
+  expect(query.eq).toHaveBeenCalledWith('approval_status', 'approved');
+  expect(query.eq).toHaveBeenCalledWith('customer_visible', true);
+  const out = vi.mocked(res.json).mock.calls[0]![0] as { id: string; price: number }[];
+  expect(out.map(item => [item.id, item.price])).toEqual([[ids[0], 25], [ids[1], 25]]);
+});
+
+it('refuses a bad or oversized selection', async () => {
+  for (const ids of ['', 'nope', Array.from({ length: 9 }, (_, i) => `00000000-0000-4000-8000-00000000040${i}`).join(',')]) {
+    const { next } = await request('/selection', { ...pin, ids });
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ code: 'INVALID_PRODUCTS' }));
+  }
+});

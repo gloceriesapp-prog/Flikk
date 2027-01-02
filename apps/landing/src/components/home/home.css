@@ -1,6 +1,5 @@
-/* Home feed at storefront proportions: a 1000px column (968px content),
-   320×215 offer cards, 126px product cards, 112px category tiles and a
-   16/14/13/12px type scale. Gloceries colours; Outfit on the shelves. */
+/* Home feed at storefront proportions: max-w-6xl (1152px) column,
+   136px product cards with 16px gap (matching w-34 + gap-4), 8-across category tiles. */
 .home-feed {
   --home-ink: rgba(2, 6, 12, 0.92);
   --home-text: rgba(2, 6, 12, 0.75);
@@ -11,10 +10,20 @@
   --home-lime-deep: #7cb518;
   --home-action: #155dfc;
   --home-deal: #00a16c;
-  max-width: 1000px;
+  max-width: 1152px;
   margin: 0 auto;
   padding: 12px 16px 40px;
   color: var(--home-text);
+}
+@media (min-width: 640px) {
+  .home-feed {
+    padding-inline: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .home-feed {
+    padding-inline: 32px;
+  }
 }
 
 .home-section {
@@ -133,43 +142,16 @@
 .home-rail-track {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 126px;
-  gap: 6px;
+  grid-auto-columns: 136px;
+  gap: 16px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding-bottom: 4px;
 }
-.home-rail-arrow {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .home-rail-arrow {
-    position: absolute;
-    top: 46px;
-    z-index: 2;
-    display: grid;
-    height: 34px;
-    width: 34px;
-    place-items: center;
-    border-radius: 999px;
-    border: 1px solid #e2e2e7;
-    background: #fff;
-    font-size: 20px;
-    line-height: 1;
-    color: var(--home-text);
-    box-shadow: 0 4px 12px rgba(2, 6, 12, 0.12);
-  }
-  .home-rail-arrow.left {
-    left: -17px;
-  }
-  .home-rail-arrow.right {
-    right: -17px;
-  }
-}
 
 .home-rail-track > .shop-tile {
-  flex: 0 0 138px;
+  flex: 0 0 136px;
   scroll-snap-align: start;
 }
 
@@ -196,8 +178,8 @@
 }
 @media (min-width: 900px) {
   .home-category-grid {
-    grid-template-columns: repeat(8, 112px);
-    justify-content: space-between;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 18px 14px;
   }
 }
 .home-category-tile {
@@ -217,9 +199,9 @@
 }
 .home-category-name {
   padding-top: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 17px;
+  line-height: 18px;
   letter-spacing: -0.33px;
   color: var(--home-text);
 }
@@ -347,16 +329,16 @@
 }
 
 /* Brand tiles. */
-.home-brands { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 6px; }
-.home-brand { display: grid; justify-items: center; gap: 12px; width: 108px; }
+.home-brands { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 6px; }
+.home-brand { display: grid; justify-items: center; gap: 7px; width: 78px; }
 .home-brand-tile {
-  display: grid; place-items: center; width: 108px; height: 104px; overflow: hidden; padding: 12px; border-radius: 30px;
-  background: linear-gradient(#fff 62%, #eef4ff); border: 2px solid #e9f0fc; box-shadow: 0 6px 0 #edf3fd;
-  font-size: 34px; font-weight: 700; color: #155dfc; transition: transform 0.15s, box-shadow 0.15s;
+  display: grid; place-items: center; width: 76px; height: 76px; overflow: hidden; padding: 10px; border-radius: 18px;
+  background: #fff; border: 1px solid #e8ecf2; box-shadow: 0 1px 3px rgba(16, 28, 16, 0.05);
+  font-size: 24px; font-weight: 700; color: #155dfc; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
-.home-brand-tile img { width: 84px; height: 72px; }
-.home-brand:hover .home-brand-tile { transform: translateY(-3px); box-shadow: 0 9px 0 #e2ecfd; }
-.home-brand-name { max-width: 108px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: #000; }
+.home-brand-tile img { width: 54px; height: 54px; }
+.home-brand:hover .home-brand-tile { transform: translateY(-2px); border-color: #cbd5e1; box-shadow: 0 4px 10px rgba(16, 28, 16, 0.08); }
+.home-brand-name { max-width: 78px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 600; line-height: 15px; text-align: center; color: #101114; }
 @media (prefers-reduced-motion: reduce) { .home-brand-tile { transition: none; } }
 /* Promo cards: three across on a laptop, one and a bit on a phone. */
 .home-promos { display: grid; grid-auto-flow: column; grid-auto-columns: 84%; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }

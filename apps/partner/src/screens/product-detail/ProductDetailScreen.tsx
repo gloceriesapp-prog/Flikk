@@ -57,6 +57,9 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const [category, setCategory] = useState(product?.category ?? '');
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  // Off by default. Only small photos are changed (the server decides).
+  const [improveQuality, setImproveQuality] = useState(false);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [name, setName] = useState(product?.name ?? '');
   const [draft, setDraft] = useState<ProductVariant[]>(product?.variants ?? []);
   const [saving, setSaving] = useState(false);
@@ -127,10 +130,13 @@ export function ProductDetailScreen({ route, navigation }: Props) {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
       if (result.canceled || !result.assets[0]?.uri) return;
       setUploadingPhoto(true);
+      setPhotoNote(null);
       const asset = result.assets[0];
       const compressed = await compressImageToTarget(asset.uri, asset.width);
-      const photo = await uploadProductPhoto(compressed.base64, 'image/jpeg');
+      const photo = await uploadProductPhoto(compressed.base64, 'image/jpeg', improveQuality);
       setImageUrl(photo.url);
+      setPhotoNote(photo.upscale === 'not_needed' ? 'Already large enough, so quality was not changed.'
+        : photo.upscale === 'unavailable' || (improveQuality && !photo.upscale) ? 'Could not improve quality. Your photo was uploaded as it is.' : null);
     } catch (err) { Alert.alert('Photo upload failed', err instanceof Error ? err.message : 'Please try again.'); }
     finally { setUploadingPhoto(false); }
   }
@@ -245,7 +251,23 @@ export function ProductDetailScreen({ route, navigation }: Props) {
           </View>
         </View>
 
-        <Text className="text-sm text-ink/60">{uploadingPhoto ? 'Uploading photo…' : 'Tap the photo to replace it. Changes may need approval.'}</Text>
+        <View className="gap-1">
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: improveQuality, disabled: uploadingPhoto }}
+            disabled={uploadingPhoto}
+            onPress={() => setImproveQuality((on) => !on)}
+            className="min-h-11 flex-row items-center gap-3"
+          >
+            <View className="h-5 w-5 items-center justify-center rounded border" style={{ borderColor: colors.ink, backgroundColor: improveQuality ? colors.ink : 'transparent' }}>
+              {improveQuality && <Text className="text-xs font-bold text-white">✓</Text>}
+            </View>
+            <Text className="text-sm text-ink">Improve quality</Text>
+          </Pressable>
+          {!uploadingPhoto && photoNote && <Text className="text-xs text-ink/70">{photoNote}</Text>}
+        </View>
+
+        <Text className="text-sm text-ink/60">{uploadingPhoto ? (improveQuality ? 'Uploading and improving photo…' : 'Uploading photo…') : 'Tap the photo to replace it. Changes may need approval.'}</Text>
         <ProductCategoryPicker selected={category} onSelect={setCategory} />
 
         <View className="gap-3">

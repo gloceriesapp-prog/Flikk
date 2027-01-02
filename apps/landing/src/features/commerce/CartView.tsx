@@ -2,18 +2,21 @@
 import { ChevronRightIcon } from '@/components/icons/iconly';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { SignIn } from './SignIn';
+import { useState } from 'react';
+import { LoginDialog } from './header/LoginDialog';
 import { AddressBook } from './AddressBook';
 import { Bill, money } from './Bill';
 import { PaymentRecovery } from './checkout/PaymentRecovery';
 import { CONSUMER_POLICY } from '../../../../../packages/home-content/consumerPolicy.js';
 import { CartItems } from './cart/CartItems';
+import { useCartEstimate } from './cart/useCartEstimate';
 import { useCheckout } from './checkout/useCheckout';
 export function CartView() {
   const router = useRouter();
+  const [showLogin, setShowLogin] = useState(false);
+  const estimate = useCartEstimate();
   const {
     account,
-    profile,
     authLoading,
     authError,
     address,
@@ -55,13 +58,64 @@ export function CartView() {
         </button>
       </section>
     );
-  if (!account)
+  if (!account) {
+    if (!cart.lines.length) {
+      return (
+        <div className="web-empty">
+          <h2>Your cart is empty</h2>
+          <Link href="/shop" className="web-primary">
+            Explore products
+          </Link>
+        </div>
+      );
+    }
     return (
       <>
-        {cart.lines.length > 0 && <CartItems />}
-        <SignIn initialProfile={profile} onSignedIn={() => void initialize()} />
+        <div className="web-checkout-grid">
+          <div>
+            <CartItems />
+          </div>
+          <aside>
+            <div id="bill" />
+            {estimate.bill ? (
+              <Bill quote={{ bill: estimate.bill }} />
+            ) : (
+              <section className="web-panel">
+                {estimate.hasPin
+                  ? estimate.error ?? 'Calculating your bill…'
+                  : 'Set your delivery location to see the complete bill.'}
+              </section>
+            )}
+            <section className="web-panel">
+              <h2>Cancellations & refunds</h2>
+              <p>{CONSUMER_POLICY.cancellation}</p>
+              <p>{CONSUMER_POLICY.refund}</p>
+              <Link href="/refund-policy" className="web-link">
+                Read the refund policy <ChevronRightIcon size={16} className="inline align-middle" />
+              </Link>
+            </section>
+          </aside>
+        </div>
+        <div className="shop-paybar cart-paybar">
+          <a href="#bill" className="cart-paybar-total">
+            <strong>{estimate.bill ? money(estimate.bill.total) : '—'}</strong>
+            <span>View detailed bill</span>
+          </a>
+          <button type="button" className="web-primary web-pay" onClick={() => setShowLogin(true)}>
+            Login to Proceed
+          </button>
+        </div>
+        {showLogin && (
+          <LoginDialog
+            onClose={() => {
+              setShowLogin(false);
+              void initialize();
+            }}
+          />
+        )}
       </>
     );
+  }
   return (
     <>
       <div className="web-section-heading">
@@ -182,7 +236,7 @@ export function CartView() {
         <div className="shop-paybar cart-paybar">
           <a href="#bill" className="cart-paybar-total">
             <strong>{quote ? money(quote.bill.total) : '—'}</strong>
-            <span>View detailed bill</span>
+            <span>{error ? error : 'View detailed bill'}</span>
           </a>
           <button
             className="web-primary web-pay"
@@ -197,7 +251,13 @@ export function CartView() {
             }
             onClick={() => router.push('/payment')}
           >
-            {address ? 'Proceed to Pay' : 'Add an address to continue'}
+            {!address
+              ? 'Add an address to continue'
+              : quote?.minimumOrder?.shortfall
+                ? `Add ${money(quote.minimumOrder.shortfall)} more`
+                : quote
+                  ? `Pay ${money(quote.bill.total)}`
+                  : 'Proceed to Pay'}
           </button>
         </div>
       )}

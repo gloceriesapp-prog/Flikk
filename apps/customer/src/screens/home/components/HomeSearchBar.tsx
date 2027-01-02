@@ -19,9 +19,11 @@ interface Props {
   borderClassName?: string;
   // Home's white header sheet uses a grey filled pill instead of white.
   surfaceClassName?: string;
+  // A tinted, fully rounded pill (deal grid skin).
+  surfaceColor?: string;
 }
 
-export function HomeSearchBar({ onPress, borderClassName = 'border-[0.7px] border-[#B9C3CC]', surfaceClassName = 'bg-white' }: Props) {
+export function HomeSearchBar({ onPress, borderClassName = 'border-[0.7px] border-[#B9C3CC]', surfaceClassName = 'bg-white', surfaceColor }: Props) {
   useLanguageRender();
   // Admin App content: home.search.placeholder replaces the rolling hints.
   const placeholder = useCopy('home.search.placeholder');
@@ -32,6 +34,7 @@ export function HomeSearchBar({ onPress, borderClassName = 'border-[0.7px] borde
         accessibilityRole="button"
         accessibilityLabel={translateUI("ui.c65cb6b210b9b6fc", undefined, "Search products")}
         className={`h-[52px] w-full flex-row items-center rounded-[17px] ${borderClassName} ${surfaceClassName} px-4 active:opacity-80`}
+        style={surfaceColor ? { backgroundColor: surfaceColor, borderRadius: 26, borderColor: 'rgba(0,0,0,0.08)' } : undefined}
       >
         <View className="pr-2">
           <AppIcon
@@ -43,7 +46,7 @@ export function HomeSearchBar({ onPress, borderClassName = 'border-[0.7px] borde
 
         <View className="flex-1">
           {placeholder ? (
-            <Text numberOfLines={1} className="text-base font-medium text-ink/55">{placeholder}</Text>
+            <Text numberOfLines={1} className="text-[17.5px] font-medium text-ink/55">{placeholder}</Text>
           ) : <RotatingSearchHint />}
         </View>
       </Pressable>

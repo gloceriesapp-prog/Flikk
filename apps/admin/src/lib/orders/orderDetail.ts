@@ -86,7 +86,7 @@ export interface OrderDetail {
     providerRefundId: string | null;
     refundedAt: string | null;
     // order_refund_jobs (single order) or trip_refunds (trip), when one exists.
-    refundJob: { scope: 'order' | 'trip'; status: string; targetPaise: number; refundedPaise: number | null; attempts: number; lastError: string | null } | null;
+    refundJob: { scope: 'order' | 'trip'; status: string; targetPaise: number; refundedPaise: number | null; attempts: number; lastError: string | null; needsApproval: boolean } | null;
   };
   promo: { code: string; discountAmount: number } | null;
   timeline: OrderTimelineEvent[];

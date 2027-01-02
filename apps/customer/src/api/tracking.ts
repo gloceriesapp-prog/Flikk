@@ -31,10 +31,15 @@ export interface RiderLocationResponse {
   destination: MapCoordinates | null;
   pickup?: MapCoordinates | null;
   route?: DeliveryRoutePoint[] | null;
+  // Store -> customer road before pickup (only when asked for).
+  planned_route?: DeliveryRoutePoint[] | null;
   stale_after_seconds: number;
 }
 export const fetchOrderRiderLocation = (id: string) => apiRequest<RiderLocationResponse>(`/orders/${id}/rider-location`);
 export const fetchTripRiderLocation = (id: string) => apiRequest<RiderLocationResponse>(`/trips/${id}/rider-location`);
+// The store -> customer road, drawn while the order is not yet picked up.
+export const fetchPlannedRoute = (id: string, isTrip: boolean, signal: AbortSignal) =>
+  apiRequest<RiderLocationResponse>(`/${isTrip ? 'trips' : 'orders'}/${id}/rider-location?planned=1`, { signal });
 // The shared saved road route for the current leg (same line the rider app draws).
 export const fetchDeliveryRoute = (id: string, isTrip: boolean, signal: AbortSignal) =>
   apiRequest<RiderLocationResponse>(`/${isTrip ? 'trips' : 'orders'}/${id}/rider-location?route=1`, { signal });

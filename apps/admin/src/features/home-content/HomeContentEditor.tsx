@@ -374,21 +374,21 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
           </div>}
           {tab === 'fresh' && (
             <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
-              <h2 className="text-base font-semibold text-slate-900">Fresh choices</h2>
-              <p className="text-sm text-slate-600">Name the three choices shown under Everyday Fresh. Then, for each section below, choose where it shows (above the choices, one choice, or all three), its heading and its products. Fruit favourites starts under Fruits and Your Neighbourhood Harvest under Village Fresh until you change them. Publish to update the app.</p>
+              <h2 className="text-base font-semibold text-slate-900">Fresh category cards</h2>
+              <p className="text-sm text-slate-600">The three cards at the top of Fresh. Vegetables and Fruits open their own pages; Village Fresh opens the Your Neighbourhood Harvest section. Add sections below as on Meat. To use your own cards instead, press Add category cards. Publish to update the app.</p>
               <div className="grid gap-4 sm:grid-cols-3">
-                {FRESH_CHOICES.map(mode => <Field key={mode} label={`${mode === 'everyday' ? 'Vegetables' : mode === 'fruits' ? 'Fruits' : 'Village'} choice title`}>
+                {FRESH_CHOICES.map(mode => <Field key={mode} label={`${mode === 'everyday' ? 'Vegetables' : mode === 'fruits' ? 'Fruits' : 'Village'} card name`}>
                   <input className={inputClass} maxLength={24} value={(draft.freshTabs ?? DEFAULT_FRESH_TABS)[mode] ?? DEFAULT_FRESH_TABS[mode]}
                     onChange={event => setDraft({ ...draft, freshTabs: { ...DEFAULT_FRESH_TABS, ...draft.freshTabs, [mode]: event.target.value } })} />
                 </Field>)}
               </div>
-              <p className="text-sm text-slate-600">Choice icons: upload a square 3D icon with a transparent background, 256 × 256 px PNG. The app shows it on a light gray tile; leave blank to keep the line icon.</p>
+              <p className="text-sm text-slate-600">Card pictures: a transparent PNG, 512 × 512 px. Leave blank to use a product photo.</p>
               <div className="grid gap-4 sm:grid-cols-3">
                 {FRESH_CHOICES.map(mode => <div key={mode} className="space-y-2">
-                  <ProductImageUpload small bucket="categories" label={`${freshTabTitle(draft.freshTabs, mode)} icon`} imageUrl={draft.freshTabImages?.[mode] || undefined}
+                  <ProductImageUpload small bucket="categories" label={`${freshTabTitle(draft.freshTabs, mode)} picture`} imageUrl={draft.freshTabImages?.[mode] || undefined}
                     onChange={url => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: url } })} />
                   {draft.freshTabImages?.[mode] && <button type="button" className="text-sm font-medium text-blue-600"
-                    onClick={() => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: '' } })}>Remove icon</button>}
+                    onClick={() => setDraft({ ...draft, freshTabImages: { ...draft.freshTabImages, [mode]: '' } })}>Remove picture</button>}
                 </div>)}
               </div>
             </div>
@@ -442,7 +442,7 @@ export function HomeContentEditor({ initialTab = 'grocery' }: { initialTab?: Hom
             </aside>
             <main className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
               {selected ? (
-                <SectionEditor sections={draft.sections} freshTabs={draft.freshTabs}
+                <SectionEditor
                   key={`${tab}-${selected.id}-${record.revision}`}
                   value={selected}
                   tabKey={tab}

@@ -1112,6 +1112,26 @@
     {
       "file": "20261228100000_product_ingredients.sql",
       "sha256": "b28505d6af5be108e402233d1d088a3bd293ecc6e9650df303812cb3d5fc017a"
+    },
+    {
+      "file": "20261229100000_refund_approval.sql",
+      "sha256": "2ccac901872f944529368b2cdc04dc7f1e8d6407c3f30c39209719bc44bb2750"
+    },
+    {
+      "file": "20261230160000_store_without_owner.sql",
+      "sha256": "f5bb086faf1bec4390362e10779d6024c0ff6df1b544a35e1c19f493472f6d95"
+    },
+    {
+      "file": "20261230180000_bulk_products.sql",
+      "sha256": "095d3d9006d07dc8774a3fc9dd1e83f1ffa09c85884a3ea60824591e5b09e13c"
+    },
+    {
+      "file": "20261230190000_type_sizes_old_unique_rules.sql",
+      "sha256": "c6aa1a58b3c6be410a716f1194715d5a8c8583497cd65f1a379be8bd71c7feba"
+    },
+    {
+      "file": "20261231100000_product_duplicates.sql",
+      "sha256": "037dbadaeaa9a5c84fcc05d8985c98b7e77b5f962ac04a5fd983bcb920ec2353"
     }
   ]
 }

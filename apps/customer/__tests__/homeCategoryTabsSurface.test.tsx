@@ -7,7 +7,7 @@ import { HomeHeaderHeightContext } from '../src/screens/home/top-header/homeHead
 
 jest.mock('../src/features/language/LocalizedText', () => ({ LocalizedText: jest.requireActual('react-native').Text }));
 jest.mock('../src/features/language/translate', () => ({ translateCopy: (text: string) => text, useLanguageRender: () => undefined }));
-jest.mock('../src/api/appConfig', () => ({ useCopyImage: (_key: string, fallback: string) => fallback }));
+jest.mock('../src/api/appConfig', () => ({ useCopy: (_key: string, fallback: string) => fallback, useCopyImage: (_key: string, fallback: string) => fallback }));
 jest.mock('../src/components/AppIcon', () => ({ AppIcon: () => null }));
 jest.mock('../src/components/AppImage', () => ({ AppImage: () => null }));
 jest.mock('../src/screens/home/data/useHomeTabs', () => ({ useHomeTabs: () => ({ data: [
@@ -128,8 +128,8 @@ describe('on Android', () => {
     const row = view.getByTestId('quick-tab-strip');
     await fireEvent(row, 'layout', { nativeEvent: { layout: { width } } });
     for (const tab of view.getAllByRole('tab')) expect(tab.props.style.width).toBe(slot);
-    expect(view.getByTestId('quick-tab-active-card')).toHaveStyle({ width: slot - 4, left: 0, top: 0, borderTopLeftRadius: 14 });
-    expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 40, paddingTop: 6 });
+    expect(view.getByTestId('quick-tab-active-card')).toHaveStyle({ width: slot - 4, left: 0, top: 0, borderTopLeftRadius: 16 });
+    expect(view.getByTestId('quick-tab-icon-all')).toHaveStyle({ height: 40, paddingTop: 12 });
     expect(view.getByTestId('quick-tab-underline')).toHaveStyle({ height: 2 });
   });
 });

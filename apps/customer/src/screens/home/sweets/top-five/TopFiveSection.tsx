@@ -1,19 +1,16 @@
 import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
-import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSweetsShelfProducts } from '../catalogue/SweetsCatalogue';
+import { SweetsProductShelf } from '../components/SweetsProductShelf';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LocalizedText as Text } from '../../../../features/language/LocalizedText';
 import { translateCopy, useLanguageRender } from '../../../../features/language/translate';
-import { TOP_SWEET_PREVIEWS } from './data';
-import { TopSweetCard } from './TopSweetCard';
 
 const EDGE_COLOURS = ['#961D36', '#EAB640', '#269B72', '#D72F65'];
 export function TopFiveSection() {
-  const catalogueProducts = useSweetsShelf('top', TOP_SWEET_PREVIEWS, 5);
+  const catalogueProducts = useSweetsShelfProducts('top', 5);
   useLanguageRender();
-  const { width } = useWindowDimensions();
-  const cardWidth = Math.min(184, Math.round(width * 0.42));
   return (
     <View
       testID="sweets-top-five"
@@ -35,22 +32,7 @@ export function TopFiveSection() {
           <SectionHeadingAction />
         </View>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 3,
-          gap: 10,
-          alignItems: 'flex-start',
-        }}
-        snapToInterval={cardWidth + 38}
-        decelerationRate="fast"
-      >
-        {catalogueProducts.map((product, index) => (
-          <TopSweetCard key={product.id} product={product} rank={index + 1} width={cardWidth} />
-        ))}
-      </ScrollView>
+      <SweetsProductShelf products={catalogueProducts} />
       
       <Svg
         pointerEvents="none"

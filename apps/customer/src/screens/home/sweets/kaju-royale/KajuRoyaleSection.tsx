@@ -1,25 +1,15 @@
 import { SectionHeadingAction } from '../../components/SectionViewAll';
 import { SweetsShelfButton } from '../catalogue/SweetsShelfButton';
-import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSweetsShelfProducts } from '../catalogue/SweetsCatalogue';
+import { SweetsProductShelf } from '../components/SweetsProductShelf';
+import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { LocalizedText as Text } from '../../../../features/language/LocalizedText';
 import { translateCopy, useLanguageRender } from '../../../../features/language/translate';
-import { KajuRoyaleCard } from './KajuRoyaleCard';
-import { KAJU_PREVIEW_PRODUCTS } from './data';
 
 export function KajuRoyaleSection() {
-  const catalogueProducts = useSweetsShelf('kaju', KAJU_PREVIEW_PRODUCTS, 24);
+  const catalogueProducts = useSweetsShelfProducts('kaju');
   useLanguageRender();
-  const { width } = useWindowDimensions();
-  const cardWidth = Math.min(196, Math.floor((width - 48) / 2.15));
-  const cards = catalogueProducts.map((product) => (
-    <KajuRoyaleCard
-      key={product.id}
-      product={product}
-      width={cardWidth}
-    />
-  ));
   return (
     <LinearGradient
       testID="sweets-kaju-royale"
@@ -41,15 +31,7 @@ export function KajuRoyaleSection() {
           <SectionHeadingAction />
         </View>
       </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: 16, gap: 12, alignItems: 'flex-start' }}
-          snapToInterval={cardWidth + 12}
-          decelerationRate="fast"
-        >
-          {cards}
-        </ScrollView>
+        <SweetsProductShelf products={catalogueProducts} coloured />
 
       
       <SweetsShelfButton shelf="kaju" title="Kaju Royale" previewCount={24} />

@@ -14,6 +14,7 @@ interface Page {
 interface Query {
   search?: string;
   category?: string | null;
+  subcategory?: string | null;
   productId?: string;
 }
 interface Result {
@@ -24,7 +25,7 @@ interface Result {
   loadingMore: boolean;
 }
 
-function queryUrl(pin: Pin, { search, category, productId }: Query) {
+function queryUrl(pin: Pin, { search, category, subcategory, productId }: Query) {
   const params = new URLSearchParams({ lat: String(pin.lat), lng: String(pin.lng), limit: '30' });
   if (productId) return `/browse/product/${encodeURIComponent(productId)}?${params}`;
   if (search && search.length >= 2) {
@@ -33,6 +34,7 @@ function queryUrl(pin: Pin, { search, category, productId }: Query) {
   }
   if (category) {
     params.set('category', category);
+    if (subcategory) params.set('subcategory', subcategory);
     return `/browse/category?${params}`;
   }
   return `/browse/catalog?${params}`;

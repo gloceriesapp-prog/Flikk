@@ -3,7 +3,7 @@
 // sheets separately; only Home includes quick categories.
 
 import { useContext } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -16,7 +16,8 @@ import { useActiveHeaderGradient } from '../data/useActiveHeaderGradient';
 // import { HomeHeaderNotice } from '../components/HomeReveal';
 import { HomeSearchSheet } from './HomeSearchSheet';
 import { HomeHeaderGradient } from '../header-theme/HomeHeaderGradient';
-import { useHeaderIsLight } from '../header-theme/homeHeaderTheme';
+import { SKY_SCENES } from '../header-sky/skyScenes';
+import { useHeaderIsLight, useHomeHeaderThemeStore } from '../header-theme/homeHeaderTheme';
 import { useHeaderColors } from '../header-theme/useHeaderColors';
 import { TopHeaderScrollContext } from './topHeaderScroll';
 import { HomeAppTiles } from '../app-tiles/HomeAppTiles';
@@ -40,6 +41,8 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
   const sendPage = useAppTileStore(state => state.selected === 'send') && routeName === 'Home';
   const { top: topColor } = useHeaderColors();
   const lightHeader=useHeaderIsLight();
+  // A dark sky takes white text up here, while the tabs on the pale fade stay black.
+  const skyWhite = useHomeHeaderThemeStore(state => !!state.sky && SKY_SCENES[state.sky].whiteText) && routeName === 'Home';
   const headerStyle = { backgroundColor: videoBackground || sendPage ? 'transparent' : topColor };
   // The sky stays visible behind pinned tiles. Fade delivery details before
   // they can slide through the gaps between those transparent-backed cards.
@@ -59,7 +62,7 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
           <CollapsibleHeaderTop
             scrollY={scrollY}
             collapse={!scrollWithPage}
-            light={videoBackground || lightHeader}
+            light={!skyWhite && (videoBackground || lightHeader)}
             showWishlist={false}
             onChangeLocation={() => navigation.navigate('SelectLocation')}
             isClosed={isClosed}
@@ -78,4 +81,4 @@ export function AppTopHeader({ scrollWithPage = false, videoBackground = false }
 
 // Paint the actual header surface, rather than a flattened absolute child.
 // Android must invalidate the delivery row's background on every tint change.
-const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: APP_TILE.inset } });
+const styles = StyleSheet.create({ container: { overflow: 'hidden' }, delivery: { paddingHorizontal: Platform.OS === 'android' ? 12 : APP_TILE.inset } });

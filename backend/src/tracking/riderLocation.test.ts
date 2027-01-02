@@ -104,6 +104,39 @@ describe('GET /orders/:id/rider-location', () => {
     expect(mocks.legRoute).not.toHaveBeenCalled();
   });
 
+  it('returns the store -> home road before pickup only when asked, reusing the drop route', async () => {
+    const road = [{ latitude: 12.95, longitude: 77.58 }, { latitude: 12.97, longitude: 77.59 }];
+    mocks.legRoute.mockResolvedValue({ leg: 'drop', points: road, version: 1, distanceM: 2500, durationS: 400 });
+    order('packed', { rider_id: null, picked_up_at: null, stores: { lat: 12.95, lng: 77.58 } });
+
+    expect((await call(riderLocationOrdersRouter, ORDER)).body).not.toHaveProperty('planned_route');
+    expect(mocks.legRoute).not.toHaveBeenCalled();
+
+    const { body } = await call(riderLocationOrdersRouter, ORDER, 'owner', { planned: '1' });
+    expect(mocks.legRoute).toHaveBeenLastCalledWith(ORDER, 'drop', road[0], road[1], null, true);
+    expect(body).toMatchObject({ active: false, planned_route: road });
+
+    mocks.legRoute.mockClear();
+    await call(riderLocationOrdersRouter, ORDER, 'another-customer', { planned: '1' });
+    expect(mocks.legRoute).not.toHaveBeenCalled();
+
+    mocks.legRoute.mockRejectedValue(new Error('down'));
+    const failed = await call(riderLocationOrdersRouter, ORDER, 'owner', { planned: '1' });
+    expect(failed.next).not.toHaveBeenCalled();
+    expect(failed.body).toMatchObject({ planned_route: null, pickup: { lat: 12.95 }, destination: { lat: 12.97 } });
+  });
+
+  it('keeps the planned road while the rider heads to the store', async () => {
+    const road = [{ latitude: 12.95, longitude: 77.58 }, { latitude: 12.97, longitude: 77.59 }];
+    mocks.legRoute.mockResolvedValue({ leg: 'drop', points: road, version: 1, distanceM: 2500, durationS: 400 });
+    order('packed', { picked_up_at: null, stores: { lat: 12.95, lng: 77.58 } });
+    rider(20);
+    const { body } = await call(riderLocationOrdersRouter, ORDER, 'owner', { planned: '1' });
+    expect(body).toMatchObject({ active: true, leg: 'pickup', planned_route: road });
+    // The rider's own road to the store is only checked, never created, here.
+    expect(mocks.legRoute).toHaveBeenNthCalledWith(1, ORDER, 'pickup', expect.anything(), expect.anything(), expect.anything(), false);
+  });
+
   it('drops from the store when the rider GPS is stale, with no fix to judge the road by', async () => {
     order('out_for_delivery', { stores: { lat: 12.95, lng: 77.58 } });
     rider(RIDER_LOCATION_STALE_SECONDS + 1);
@@ -237,6 +270,15 @@ describe('GET /trips/:id/rider-location', () => {
     legs({ status: 'delivered' }, { status: 'delivered' });
     expect((await call(riderLocationTripsRouter, TRIP)).body).toMatchObject({ active: false, rider_location: null });
     expect(mocks.selects.some(s => s.table === 'riders')).toBe(false);
+  });
+
+  it('returns the next store -> home road for a trip before pickup', async () => {
+    const road = [{ latitude: 12.93, longitude: 77.57 }, { latitude: 12.97, longitude: 77.59 }];
+    mocks.legRoute.mockResolvedValue({ leg: 'drop', points: road, version: 1, distanceM: 5000, durationS: 600 });
+    legs({ status: 'packed', picked_up_at: null, rider_id: null, stores: { lat: 12.93, lng: 77.57 } });
+    const { body } = await call(riderLocationTripsRouter, TRIP, 'owner', { planned: '1' });
+    expect(mocks.legRoute).toHaveBeenLastCalledWith('leg-0', 'drop', road[0], road[1], null, true);
+    expect(body).toMatchObject({ planned_route: road });
   });
 
   it('ignores legs belonging to a different customer', async () => {

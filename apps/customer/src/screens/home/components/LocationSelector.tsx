@@ -35,7 +35,7 @@ import { useHomeModeStore } from '../mode-switch/useHomeModeStore';
 // just what the header SAYS while closed.
 
 import { ChevronDownIcon } from '@hugeicons/core-free-icons';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { AppIcon } from '../../../components/AppIcon';
 import { useReopenLabel } from '../../../utils/useOperatingHours';
 import { useLocationStore } from '../../../store/useLocationStore';
@@ -91,7 +91,7 @@ export function LocationSelector({ onPress, isClosed = false, light = false }: P
         <View className="flex-row items-center gap-0.5">
           <Text className={closedTitle
             ? `mt-0.5 shrink text-[14px] leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/80'}`
-            : `shrink text-base font-semibold ${primaryText}`} numberOfLines={1}>
+            : `shrink ${Platform.OS === 'android' ? 'text-[15px]' : 'text-[14px]'} leading-[20px] font-medium ${light ? 'text-black/70' : 'text-white/85'}`} numberOfLines={1}>
             {verticalClosed && activeVertical.hours
               ? translateUI("home.vertical.opensAt", { time: formatIstMinute(activeVertical.hours.opensMinute) }, "Opens at {time}")
               : isClosed ? (reopen.day === 'today'

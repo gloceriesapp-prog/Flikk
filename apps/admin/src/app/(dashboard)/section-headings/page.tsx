@@ -1,5 +1,6 @@
 'use client';
 
+import { SWITCH_ONLY_BLOCKS } from '../../../../../../packages/home-content/homeBlocks.js';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -76,7 +77,7 @@ export default function SectionHeadingsPage() {
             ).then((rows) =>
               rows
                 .filter(
-                  (row) => !['brand-footer', 'welcome-banner', 'deals-section'].includes(row.key),
+                  (row) => !['brand-footer', 'welcome-banner', 'deals-section', ...SWITCH_ONLY_BLOCKS].includes(row.key),
                 )
                 .map((row) => ({
                   id: row.key,

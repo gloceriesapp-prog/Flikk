@@ -7,7 +7,7 @@ import { moved } from '../sliding-banners/RowEditor';
 import { useSlidingRows } from '../sliding-banners/useSlidingRows';
 import { CardsPreview } from './CardsPreview';
 import { CategoryCardFields } from './CategoryCardFields';
-import { MEAT_STARTER, STORY_TAB, newCard, newCardRow, newStoryRow, rowFor } from './rows';
+import { FRESH_STARTER, MEAT_STARTER, STORY_TAB, newCard, newCardRow, newStoryRow, rowFor } from './rows';
 
 export function CategoryCardsManager() {
   const { rows, setRows, options, message, setMessage, busy, save: saveRows } = useSlidingRows();
@@ -54,6 +54,11 @@ export function CategoryCardsManager() {
             </div>
           )}
           {row.cards.length ? <CardsPreview cards={row.cards} frame={story ? [row.frameFrom ?? FRAME_FROM, row.frameTo ?? FRAME_TO] : undefined} /> : <p className="text-sm text-muted">{story ? 'No cards yet. The app shows your shop categories here until you save your own.' : 'No cards yet. The app shows this category as it does today.'}</p>}
+          {!row.cards.length && /fresh|fruit|veg/i.test(tab.name) && (
+            <button type="button" className="self-start rounded-lg border border-border px-3 py-2 text-sm" onClick={() => setCards(FRESH_STARTER.map((card) => ({ ...card })))}>
+              Start with the 3 Fresh cards (then add their pictures)
+            </button>
+          )}
           {!row.cards.length && /meat/i.test(tab.name) && (
             <button type="button" className="self-start rounded-lg border border-border px-3 py-2 text-sm" onClick={() => setCards(MEAT_STARTER.map((card) => ({ ...card })))}>
               Start with the 3 main Meat cards (then add their pictures)

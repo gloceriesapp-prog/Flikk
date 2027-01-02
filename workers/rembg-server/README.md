@@ -2,8 +2,9 @@
 
 HTTP background removal (`rembg s`) for the admin **Remove background** button
 and bulk action. The admin calls `POST $REMBG_URL/api/remove` with the photo
-and `model` (from `REMBG_MODEL`, default `isnet-general-use`). Unset
-`REMBG_URL`, a 20 s timeout or any error just keeps the original photo
+and `model` (from `REMBG_MODEL`, default `birefnet-general`, which needs about
+4 GB of memory) and waits up to 3 minutes. Unset
+`REMBG_URL`, a timeout or any error just keeps the original photo
 (`packages/server-media/removeBackground.cjs`).
 
 The queue worker in `workers/image-cutout` is separate and unchanged in how it

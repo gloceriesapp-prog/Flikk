@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import LocationModal from '@/components/location/LocationModal';
 import { AppBanner } from '@/components/download/AppBanner';
 import { SITE } from '@/lib/seo/config';
@@ -13,11 +13,15 @@ import { openCartDrawer } from '../cart/openCartDrawer';
 import { useWebSession } from '../auth/WebSessionProvider';
 import { LoginDialog } from './LoginDialog';
 import { CategoryMenu } from './CategoryMenu';
-import { AccountIcon, CartIcon, ChevronDownIcon as ChevronIcon, ChevronRightIcon, PinIcon, SearchIcon } from '@/components/icons/iconly';
+import { AccountIcon, ArrowLeftIcon, CartIcon, ChevronDownIcon as ChevronIcon, ChevronRightIcon, PinIcon, SearchIcon } from '@/components/icons/iconly';
 import './header.css';
 // Rotating search hint, like "Search for "milk"". Pauses while typing.
 const SEARCH_HINTS = ['milk', 'fresh fish', 'onion', 'curd', 'atta', 'coconut oil', 'eggs', 'tea powder'];
 const HINT_MS = 2500;
+// The location popup opens once each time the website is opened, on shop pages
+// only (not legal or partner pages). Moving between pages does not repeat it.
+const SHOP_PAGES = /^\/($|shop$|categories$|product\/)/;
+let promptedThisVisit = false;
 interface Pin {
   lat: number;
   lng: number;
@@ -28,9 +32,11 @@ function subscribeScroll(onChange: () => void) {
 }
 
 export function CommerceHeader({ promptLocation = true }: { promptLocation?: boolean }) {
-  const router = useRouter(),
+  const pathname = usePathname(),
+    router = useRouter(),
     cart = useWebCart(),
     session = useWebSession();
+  const isSubpage = pathname !== '/';
   const [location, setLocation] = useState('To see items in your area'),
     [pin, setPin] = useState<Pin | null>(null),
     [picker, setPicker] = useState(false),
@@ -50,6 +56,18 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
   const searchInput = useRef<HTMLInputElement>(null);
   const accountRef = useRef<HTMLDivElement>(null),
     accountButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!promptLocation || promptedThisVisit || !SHOP_PAGES.test(window.location.pathname)) return;
+    promptedThisVisit = true;
+    try {
+      const stored = JSON.parse(localStorage.getItem('gloceries_user_coords') ?? 'null');
+      if (stored && Number.isFinite(stored.lat) && Number.isFinite(stored.lng)) return;
+    } catch {
+      /* No valid saved location — prompt below. */
+    }
+    const id = setTimeout(() => setPicker(true), 0);
+    return () => clearTimeout(id);
+  }, [promptLocation]);
   // Page sections (e.g. the home "set your location" prompt) open the same picker.
   useEffect(() => {
     const open = () => setPicker(true);
@@ -194,7 +212,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
       {compact && (
         <div className="gl-header-compact">
           <div>
-            <strong>Gloceries</strong>
+            <strong>anyday.</strong>
             <small>{eta ? `${eta} mins delivery` : location}</small>
           </div>
           <button type="button" aria-label="Search" onClick={focusSearch}>
@@ -203,16 +221,24 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
         </div>
       )}
       <header className="gl-commerce-header">
-        <div className="gl-commerce-header-row">
-          <Link href="/" aria-label="Gloceries home" className="gl-header-brand">
+        <div className={`gl-commerce-header-row ${isSubpage ? 'is-subpage' : ''}`}>
+          {isSubpage && (
+            <button type="button" className="gl-header-back" aria-label="Go back" onClick={() => router.back()}>
+              <ArrowLeftIcon size={22} />
+            </button>
+          )}
+          <Link href="/" aria-label="anyday. home" className="gl-header-brand">
             <Image src={SITE.logoPath} alt="" width={44} height={44} priority />
-            <span>Gloceries</span>
+            <span>anyday.</span>
           </Link>
+          <div className="gl-header-left">
+          <div className="gl-location-wrap">
           <button
             className={`gl-header-location ${pin ? '' : 'empty'}`}
             type="button"
-            onClick={() => setPicker(true)}
+            onClick={() => setPicker((v) => !v)}
             aria-label={`Delivery location: ${location}. Change location`}
+            aria-expanded={picker}
             title={
               pin
                 ? 'Estimated delivery time varies by store and order.'
@@ -230,22 +256,39 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
             </span>
             <strong>
               <span className="wide">
-                <PinIcon />
-                {eta ? `${eta} mins delivery to` : deliveryTitle}
+                {eta ? `Delivering in ${eta} minutes` : serviceable === false ? 'Currently unavailable' : deliveryTitle}
               </span>
               <span className="narrow">
                 {!pin
                   ? 'Add your location'
                   : serviceable === false
-                    ? 'Outside delivery area'
-                    : 'Delivery to'}
+                    ? 'Currently unavailable'
+                    : eta
+                      ? `Delivering in ${eta} minutes`
+                      : 'Delivery available'}
               </span>
             </strong>
             <span>
-              <span>{location}</span>
+              <span>{pin ? location : 'Select Location'}</span>
               <ChevronIcon />
             </span>
           </button>
+          <LocationModal
+            isOpen={picker}
+            onClose={() => setPicker(false)}
+            currentLocation={location}
+            isFirstVisit={false}
+            onSelectLocation={(label, coords) => {
+              if (!coords) return;
+              localStorage.setItem('gloceries_user_location', label);
+              localStorage.setItem('gloceries_user_coords', JSON.stringify(coords));
+              setLocation(label);
+              setPin(coords);
+              setServiceable(null);
+              window.dispatchEvent(new Event('gloceries:location-changed'));
+            }}
+          />
+          </div>
           <form className="gl-header-search" role="search" onSubmit={find}>
             <input
               ref={searchInput}
@@ -261,7 +304,13 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
               <SearchIcon />
             </button>
           </form>
+          </div>
           <div className="gl-header-actions">
+          {isSubpage && (
+            <Link href="/shop?search=1" className="gl-header-subsearch" aria-label="Search products">
+              <SearchIcon size={22} />
+            </Link>
+          )}
           <div className="gl-header-account" ref={accountRef}>
             <button
               ref={accountButton}
@@ -288,8 +337,7 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
               ) : (
                 <>
                   <AccountIcon />
-                  <span>Login</span>
-                  <ChevronIcon />
+                  <span>Login/Signup</span>
                 </>
               )}
             </button>
@@ -333,21 +381,6 @@ export function CommerceHeader({ promptLocation = true }: { promptLocation?: boo
           </div>
         </div>
       </header>
-      <LocationModal
-        isOpen={picker}
-        onClose={() => setPicker(false)}
-        currentLocation={location}
-        isFirstVisit={false}
-        onSelectLocation={(label, coords) => {
-          if (!coords) return;
-          localStorage.setItem('gloceries_user_location', label);
-          localStorage.setItem('gloceries_user_coords', JSON.stringify(coords));
-          setLocation(label);
-          setPin(coords);
-          setServiceable(null);
-          window.dispatchEvent(new Event('gloceries:location-changed'));
-        }}
-      />
       {login && (
         <LoginDialog
           onClose={() => {

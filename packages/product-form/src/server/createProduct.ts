@@ -4,7 +4,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { toIngredients, toNutrition } from '../lib/nutrition';
-import { toBrand, toCatalogueItemLink, toCommissionWaiver, toCutOptions, toExtraImageUrls, toMorningSlot, toPreorder, toProductOptions, toProductRow, toServingOptions, toSlotDelivery, toUnitPriceFlag, toVariantMarkups, toVariantPayload, validateProductInput, type ProductWriteInput } from '../lib/productValidation';
+import { checkPhotoCount, toBrand, toCatalogueItemLink, toCommissionWaiver, toCutOptions, toExtraImageUrls, toMorningSlot, toPreorder, toProductOptions, toProductRow, toServingOptions, toSlotDelivery, toUnitPriceFlag, toVariantMarkups, toVariantPayload, validateProductInput, type ProductWriteInput } from '../lib/productValidation';
 import { CatalogueSaveError, createCatalogueSave } from './catalogueSave';
 
 export interface CreatePolicy {
@@ -44,6 +44,7 @@ export async function createProductRecord(db: SupabaseClient, body: unknown, pol
 
   // Everything is validated before anything is written.
   const extraImageUrls = toExtraImageUrls(input);
+  checkPhotoCount(input.imageUrl, extraImageUrls);
   const options = toProductOptions(input);
   const nutrition = toNutrition(input);
   const ingredients = toIngredients(input);

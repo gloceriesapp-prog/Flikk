@@ -2,13 +2,9 @@ import Link from "next/link";
 import { AREAS } from "@/lib/seo/areas";
 import { POLICIES, POLICY_ORDER, policyHref } from "@/lib/legal/policies";
 import { COMPANY as LEGAL_ENTITY } from "@/lib/legal/company";
-import { FooterAppBadges } from "./FooterAppBadges";
 import { FooterSocialLinks } from "./FooterSocialLinks";
 
 type FooterLink = { label: string; href: string };
-
-// Same QR the app banner has always used.
-const QR_SRC = "https://i.pinimg.com/736x/05/43/e7/0543e7cb27b3ba4045b94e3ca0d55e0e.jpg";
 
 // The app's live home categories (GET /category-sections), each opening the
 // web shop filtered to it.
@@ -100,7 +96,7 @@ const USEFUL: FooterLink[][] = [
     { label: "Help & Support", href: policyHref("contact") },
     { label: "Your orders", href: "/orders" },
     { label: "Your cart", href: "/cart" },
-    { label: "Mobile app", href: "#app-download-banner" },
+    { label: "Mobile app", href: "/app" },
     ...(LEGAL_ENTITY.supportEmail ? [{ label: "Email us", href: `mailto:${LEGAL_ENTITY.supportEmail}` }] : []),
   ],
   LEGAL,
@@ -113,27 +109,8 @@ export default function Footer() {
   const year = new Date().getFullYear();
   return (
     <footer className="mt-14 w-full bg-white">
-      <div className="mx-auto w-full max-w-[1000px] px-4 md:px-[22px] min-[1051px]:!px-0">
-        {/* Download card: the target of every "get the app" link. */}
-        <section
-          id="app-download-banner"
-          aria-labelledby="app-banner-heading"
-          className="relative flex scroll-mt-28 flex-col gap-6 overflow-hidden rounded-[28px] border border-[#E4ECFF] bg-gradient-to-br from-[#F2F6FF] via-white to-[#FFF6E0] px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-12"
-        >
-          <div>
-            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#155DFC]">Local shops at home</p>
-            <h2 id="app-banner-heading" className="mt-2 max-w-[420px] text-[26px] font-semibold leading-[31px] tracking-[-0.7px] text-black">
-              Your neighbourhood shops, in your pocket
-            </h2>
-            <FooterAppBadges className="mt-5 flex flex-wrap items-center gap-3" />
-          </div>
-          <div className="hidden shrink-0 rotate-3 rounded-2xl bg-white p-3 shadow-[0_14px_40px_rgba(21,93,252,0.14)] sm:block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={QR_SRC} alt="QR code to download the Gloceries app" className="h-[112px] w-[112px] rounded-lg object-cover" draggable={false} />
-          </div>
-        </section>
-
-        <div className="mt-12 space-y-9">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="space-y-9">
           {SEARCHES.map((group) => (
             <nav key={group.title} aria-label={group.title}>
               <h3 className="mb-4 text-[19px] font-semibold tracking-[-0.4px] text-black">{group.title}</h3>

@@ -17,7 +17,7 @@ function BrandLogo({ brand }: { brand: Brand }) {
   const [failed, setFailed] = useState(false);
   if (!brand.imageUrl || failed) return brand.name.slice(0, 1);
   return (
-    <Image unoptimized src={brand.imageUrl} alt="" width={84} height={72} className="object-contain" onError={() => setFailed(true)} />
+    <Image unoptimized src={brand.imageUrl} alt="" width={54} height={54} className="object-contain" onError={() => setFailed(true)} />
   );
 }
 

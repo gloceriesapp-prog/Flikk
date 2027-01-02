@@ -10,12 +10,8 @@ import { cartLineId } from '../../../../store/cartIdentity';
 // One already-cached inventory result for every shelf. Never use design samples
 // as a fallback: a missing collection is empty, not a fabricated product/price.
 export const SweetsCatalogueContext = createContext<readonly Product[]>([]);
-export function useSweetsShelf<T extends {id: string; name: string; price: number}>(shelf: SweetsShelf, templates: readonly T[], limit = 24): T[] {
- const products = useContext(SweetsCatalogueContext);
- return selectSweetsShelf(products, shelf, limit).map((p, i) => ({
-  ...templates[i % templates.length], id: p.id, name: p.name, price: p.price,
-  weight: p.weight, bestseller: p.freshnessTag?.toLowerCase() === 'best seller',
- } as T));
+export function useSweetsShelfProducts(shelf: SweetsShelf, limit = 24): Product[] {
+ return selectSweetsShelf(useContext(SweetsCatalogueContext), shelf, limit);
 }
 export function CatalogueSweetImage({id}: {id: string}) {
  const product = useContext(SweetsCatalogueContext).find(p => p.id === id);

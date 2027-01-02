@@ -4,6 +4,8 @@ export default async(page)=>{
  const id='00000000-0000-4000-8000-000000000001';
  const product={id,store_id:id,name:'Fresh Tomatoes',category:'Vegetables',price:30,original_price:40,image_url:null,is_in_stock:true,stock_tracking_enabled:true,stock_quantity:10,product_variants:[{id,unit_type:'g',quantity:500,price:30,original_price:40,is_default:true,stock_quantity:10}]};
  await page.addInitScript(()=>{localStorage.clear();localStorage.setItem('gloceries_user_coords',JSON.stringify({lat:13.34,lng:74.75}));localStorage.setItem('gloceries_user_location','Udupi, Karnataka');});
+ // The location popup opens on each visit; close it when it covers the page.
+ await page.addLocatorHandler(page.getByRole('button',{name:'Close location prompt'}),(close)=>close.click());
  await page.route('**/api/commerce/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname.replace('/api/commerce','');let body={};try{body=req.postDataJSON()??{};}catch{}let data={},status=200;
  if(path==='/auth/me'){data=signed?{phone:'+910000000000',name:name||null}:{error:{code:'UNAUTHENTICATED',message:'Sign in'}};status=signed?200:401;}
  else if(path==='/auth/customer-onboarding'){if(req.method()==='PATCH'){if(body.name){name=body.name;step='age';}if(body.age){age=body.age;step='complete';}}data={required:step!=='complete',step,name:name||null,age};}

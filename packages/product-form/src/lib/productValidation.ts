@@ -151,6 +151,16 @@ export function validateProductInput(input: Partial<ProductWriteInput>): asserts
 // Matches products_extra_image_urls_check (backend migration 20261104120000).
 export const MAX_EXTRA_IMAGES = 7;
 
+// Photos a product may have, cover included. Older products with more keep
+// them: a save may not add to the count, only keep or lower it.
+export const MAX_PHOTOS = 5;
+
+export function checkPhotoCount(cover: string | null | undefined, extras: readonly string[] | undefined, had = 0): void {
+  if ((cover?.trim() ? 1 : 0) + (extras?.length ?? 0) > Math.max(MAX_PHOTOS, had)) {
+    throw new Error(`A product can have at most ${MAX_PHOTOS} photos. Remove some and try again.`);
+  }
+}
+
 // The gallery list to store, or undefined to leave it untouched. Blank and
 // repeated entries (and a copy of the cover) are dropped rather than refused,
 // since the form can produce them while photos are being swapped around.

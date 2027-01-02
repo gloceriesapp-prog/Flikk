@@ -79,6 +79,14 @@ export function ChevronLeftIcon(props: Props) {
     </Icon>
   );
 }
+export function ArrowLeftIcon(props: Props) {
+  return (
+    <Icon {...props}>
+      <path d="M4.25 12h15.5" />
+      <path d="M10.3 6 4.25 12l6.05 6" />
+    </Icon>
+  );
+}
 
 export function ChevronRightIcon(props: Props) {
   return (

@@ -1,4 +1,12 @@
 {
+  "home.delivery.onHold": "Delivery is on hold",
+  "home.delivery.checkLater": "Check back later",
+  "home.delivery.isCurrently": "Delivery is currently",
+  "home.delivery.unavailable": "Unavailable",
+  "home.delivery.highDemand": "High demand, may take longer",
+  "home.delivery.rain": "Rain nearby, may take longer",
+  "home.delivery.rainAndDemand": "Rain and high demand",
+  "home.delivery.getIn": "Get it in",
   "address.details.floor": "Floor number (Optional)",
   "address.details.other": "Other details (Optional)",
   "cart.recommendations.heading": "More picks for your basket",

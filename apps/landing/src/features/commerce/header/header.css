@@ -1,5 +1,5 @@
-/* Header at the storefront's proportions: a 1000px row, 90px tall, with the
-   brand, a two-line location, a 304px search, Sign in and a cart button. */
+/* Header at the storefront's proportions: a 1152px (max-w-6xl) row, 90px tall, with the
+   brand, a two-line location, a flexible search, Sign in and a cart button. */
 .gl-commerce-header {
   position: sticky;
   top: 0;
@@ -8,14 +8,15 @@
   color: rgba(2, 6, 12, 0.75);
 }
 .gl-commerce-header-row {
-  max-width: 1000px;
+  max-width: 1152px;
   margin: auto;
   display: grid;
-  grid-template-columns: 148px 236px 304px auto 136px;
+  grid-template-columns: 160px 250px minmax(304px, 1fr) auto 144px;
+  gap: 20px;
   justify-content: space-between;
   align-items: center;
   min-height: 90px;
-  padding: 18px 0;
+  padding: 18px 32px;
   border-bottom: 1px solid #e9e9eb;
 }
 .gl-header-brand {
@@ -452,36 +453,55 @@
 }
 
 /* Phone layout: time badge + address + account, then search. */
-.gl-header-location > .gl-header-eta, .gl-header-location .narrow, .gl-header-compact { display: none; }
+.gl-header-location > .gl-header-eta, .gl-header-location .narrow, .gl-header-compact, .gl-header-back, .gl-header-subsearch { display: none; }
 @media (max-width: 767px) {
-  .gl-commerce-header { position: relative; top: 0; border: 0; }
+  .gl-commerce-header { position: sticky; top: 0; z-index: 50; border: 0; background: #fff; }
   .gl-commerce-header-row {
     grid-template-columns: minmax(0, 1fr) 40px;
     grid-template-areas: 'location account' 'search search';
-    gap: 12px 12px; padding: 14px 16px 6px; min-height: 0;
+    gap: 12px 12px; padding: 14px 16px 10px; min-height: 0; border-bottom: 0;
   }
-  .gl-header-brand, .gl-header-cart-wrap, .gl-header-location .wide, .gl-header-location > span:last-child svg { display: none; }
-  .gl-header-location { display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 0; }
-  .gl-header-location > .gl-header-eta {
-    display: flex; grid-row: span 2; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-    width: 42px; height: 42px; max-width: none; margin: 0; border-radius: 12px;
-    background: var(--shop-action); color: var(--shop-surface); font-size: 9px; font-weight: 700; line-height: 1;
+  .gl-commerce-header-row.is-subpage {
+    grid-template-columns: 36px minmax(0, 1fr) 36px;
+    grid-template-areas: 'back location subsearch';
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eaecf0;
   }
-  .gl-header-eta b { font-size: 17px; font-weight: 800; }
-  .gl-header-location > .gl-header-eta svg { display: block; width: 20px; height: 20px; }
+  .gl-commerce-header-row.is-subpage .gl-header-back {
+    grid-area: back;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: #101114;
+    cursor: pointer;
+  }
+  .gl-commerce-header-row.is-subpage .gl-location-wrap { grid-area: location; min-width: 0; }
+  .gl-commerce-header-row.is-subpage .gl-header-search,
+  .gl-commerce-header-row.is-subpage .gl-header-account { display: none; }
+  .gl-commerce-header-row.is-subpage .gl-header-subsearch {
+    grid-area: subsearch;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: #101114;
+  }
+  .gl-header-brand, .gl-header-cart-wrap, .gl-header-location .wide, .gl-header-location > .gl-header-eta { display: none; }
+  .gl-header-location { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; }
   .gl-header-location .narrow { display: inline; }
-  .gl-header-location strong { font-size: 14px; font-weight: 700; max-width: none; }
-  .gl-header-location > span:last-child { max-width: none; margin: 0; font-size: 13px; color: var(--shop-muted); }
+  .gl-header-location strong, .gl-header-location.empty strong { font-size: 15px; font-weight: 700; color: #101114; max-width: none; }
+  .gl-header-location > span:last-child { max-width: 100%; margin: 0; font-size: 13px; font-weight: 500; color: #101114; }
+  .gl-header-location > span:last-child svg { color: #101114; }
   .gl-header-account-button, .gl-header-account-button.signed-in {
     width: 40px; min-width: 40px; max-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%;
     justify-content: center; background: var(--shop-ink); color: var(--shop-surface);
   }
   .gl-header-search { margin: 0; height: 46px; border-radius: 14px; border: 1px solid var(--shop-line); background: var(--shop-surface); }
   .gl-header-search button { height: 44px; }
-  .gl-header-compact {
-    display: flex; position: fixed; z-index: 55; top: 0; left: 0; right: 0; align-items: center; justify-content: space-between;
-    padding: 8px 8px 8px 16px; background: var(--shop-surface); border-bottom: 1px solid var(--shop-line);
-  }
+  .gl-header-compact { display: none; }
   .gl-header-compact strong { display: block; font-size: 15px; font-weight: 800; color: var(--shop-ink); }
   .gl-header-compact small { display: block; font-size: 12px; color: var(--shop-muted); }
   .gl-header-compact button { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
@@ -527,15 +547,17 @@
   .gl-login-side { padding: 68px 20px max(20px, env(safe-area-inset-bottom)); }
 }
 
-/* Page content lines up with the header's edges at every width. */
-@media (min-width: 768px) and (max-width: 1050px) {
-  #shop-products.home-feed, main.home-feed, .web-commerce:not(.web-checkout):not(.gl-header-login) { padding-left: 22px; padding-right: 22px; }
+/* Page content lines up with the header's edges at every width (24px tablet, 32px desktop). */
+@media (min-width: 768px) {
+  #shop-products.home-feed, main.home-feed, .web-commerce:not(.web-checkout):not(.gl-header-login) { padding-left: 24px; padding-right: 24px; }
 }
-@media (min-width: 1051px) {
-  #shop-products.home-feed, main.home-feed, .web-commerce:not(.web-checkout):not(.gl-header-login) { padding-left: 0; padding-right: 0; }
+@media (min-width: 1024px) {
+  #shop-products.home-feed, main.home-feed, .web-commerce:not(.web-checkout):not(.gl-header-login) { padding-left: 32px; padding-right: 32px; }
 }
 
 /* The right-hand group. Phones place the account button themselves. */
+.gl-header-left,
+.gl-location-wrap,
 .gl-header-actions { display: contents; }
 .gl-header-category { display: none; }
 
@@ -545,7 +567,7 @@
   .gl-commerce-header-row {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas: 'brand location' 'search search';
-    justify-content: stretch; gap: 14px 24px; min-height: 0; padding: 18px 0;
+    justify-content: stretch; gap: 14px 24px; min-height: 0; padding: 18px 24px;
   }
   .gl-header-brand { grid-area: brand; height: auto; padding: 0; border: 0; gap: 0; font-size: 30px; font-weight: 600; letter-spacing: -1px; color: #101114; }
   .gl-header-brand img { display: none; }
@@ -586,8 +608,138 @@
   .gl-category-menu a:hover { background: #f4f6fa; color: #155dfc; }
   .gl-category-menu .gl-category-all { justify-content: center; margin-top: 12px; border: 1px solid #eaecf0; font-weight: 600; color: #155dfc; }
 }
-@media (min-width: 768px) and (max-width: 1050px) {
-  .gl-commerce-header-row { padding-left: 22px; padding-right: 22px; }
+@media (min-width: 1024px) {
+  .gl-commerce-header { box-shadow: none; }
+  .gl-commerce-header-row {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: 'left brand actions';
+    align-items: center;
+    gap: 20px;
+    min-height: 76px;
+    padding: 16px 32px;
+  }
+  .gl-header-left {
+    grid-area: left;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+  }
+  .gl-location-wrap {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+  }
+  .gl-header-location {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    flex-shrink: 0;
+    height: auto;
+    max-width: 190px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .gl-header-location > .gl-header-eta { display: none; }
+  .gl-header-location strong {
+    display: block;
+    max-width: 100%;
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+    color: #101114;
+  }
+  .gl-header-location strong .wide { display: inline; }
+  .gl-header-location strong .narrow { display: none; }
+  .gl-header-location > span:last-child {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #4b5261;
+  }
+  .gl-header-location > span:last-child > span {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gl-header-search {
+    flex: 1;
+    min-width: 0;
+    max-width: 260px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid #e2e2e7;
+    background: #fff;
+  }
+  .gl-header-search button { width: 38px; height: 38px; }
+  .gl-header-search input { font-size: 13.5px; padding: 0 14px 0 0; }
+  .gl-header-brand {
+    grid-area: brand;
+    justify-self: center;
+    font-size: 27px;
+    font-weight: 700;
+    letter-spacing: -0.9px;
+    color: #101114;
+  }
+  .gl-header-brand > span::after { display: none; }
+  .gl-header-actions {
+    grid-area: actions;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .gl-header-action,
+  .gl-header-cart,
+  .gl-header-cart.has-items {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #1f2430;
+  }
+  .gl-header-cart { position: relative; gap: 7px; }
+  .gl-header-cart-badge {
+    position: static;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 999px;
+    background: #1b5e46;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .gl-header-account { order: 3; }
+  .gl-header-account-button {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid #e2e2e7;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #1f2430;
+  }
+  .gl-header-account-button:hover { background: #f8f9fb; }
 }
 @media (max-width: 767px) {
   /* The round phone button has room for the person icon only. */

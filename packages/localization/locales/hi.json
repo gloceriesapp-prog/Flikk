@@ -1,4 +1,12 @@
 {
+  "home.delivery.onHold": "डिलीवरी रुकी हुई है",
+  "home.delivery.checkLater": "बाद में देखें",
+  "home.delivery.isCurrently": "डिलीवरी अभी",
+  "home.delivery.unavailable": "उपलब्ध नहीं",
+  "home.delivery.highDemand": "ज़्यादा माँग, देर हो सकती है",
+  "home.delivery.rain": "आसपास बारिश, देर हो सकती है",
+  "home.delivery.rainAndDemand": "बारिश और ज़्यादा माँग",
+  "home.delivery.getIn": "डिलीवरी समय",
   "address.details.floor": "मंज़िल संख्या (वैकल्पिक)",
   "address.details.other": "अन्य विवरण (वैकल्पिक)",
   "product.details.ingredients": "सामग्री",

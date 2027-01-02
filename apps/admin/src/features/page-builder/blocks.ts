@@ -1,7 +1,7 @@
 // What one quick category page is made of, in the order the app shows it.
 // Pure, so it is tested from backend/ with the other shared rules.
 import { BUILT_IN_BLOCKS, applyPageOrder, cardRowBlockId, type PageLayout } from '../../../../../packages/home-content/pageLayout.js';
-import { freshSectionPlacement, type HomeContentSection } from '../../../../../packages/home-content/index.js';
+import type { HomeContentSection } from '../../../../../packages/home-content/index.js';
 import type { SlidingRow } from '../../../../../packages/home-content/slidingBanners.js';
 
 export interface PageBlock {
@@ -10,7 +10,7 @@ export interface PageBlock {
   label: string;
   section?: HomeContentSection;
   row?: SlidingRow;
-  /** Sections that move with this block (the Fresh choices). */
+  /** Sections that move with this block. */
   children?: HomeContentSection[];
   hidden: boolean;
   /** Set when the app will not draw the block, with the reason. */
@@ -18,7 +18,6 @@ export interface PageBlock {
 }
 
 type Draft = Omit<PageBlock, 'hidden'>;
-const FRESH_GROUP = 'fresh-produce-tabs';
 
 const builtIn = (contentKey: string, id: string): Draft => ({ id, type: 'builtin', label: BUILT_IN_BLOCKS[contentKey]?.find((item) => item.id === id)?.label ?? id });
 const fromSection = (section: HomeContentSection): Draft => ({ id: section.id, type: 'section', label: section.title || section.kind, section });
@@ -28,13 +27,9 @@ const fromRow = (row: SlidingRow): Draft => ({ id: cardRowBlockId(row.id), type:
 /** The page as the app builds it before any order is saved. */
 function builtPage(contentKey: string, sections: HomeContentSection[]): Draft[] {
   if (contentKey === 'fresh') {
-    const where = sections.map((section) => (section.kind === 'footer' ? 'footer' : freshSectionPlacement(section, sections)));
-    return [
-      builtIn('fresh', 'fresh-promo-carousel'),
-      ...sections.filter((_, i) => where[i] === 'intro').map(fromSection),
-      { ...builtIn('fresh', FRESH_GROUP), children: sections.filter((_, i) => where[i] !== 'intro' && where[i] !== 'footer') },
-      ...sections.filter((_, i) => where[i] === 'footer').map(fromSection),
-    ];
+    return [builtIn('fresh', 'fresh-promo-carousel'), builtIn('fresh', 'fresh-category-tiles'),
+      ...sections.filter((section) => section.kind !== 'footer').map(fromSection),
+      ...sections.filter((section) => section.kind === 'footer').map(fromSection)];
   }
   if (contentKey === 'meat') {
     return [builtIn('meat', 'meat-category-tiles'), builtIn('meat', 'meat-trust-cards'),
@@ -61,7 +56,7 @@ export function pageBlocks(contentKey: string, sections: HomeContentSection[], r
   return ordered.map((block) => ({
     ...block,
     hidden: block.section ? !block.section.enabled : block.row ? !block.row.enabled : layout.hidden.includes(block.id),
-    ...(replaced && (block.id === 'meat-category-tiles' || block.id === 'grocery-categories') ? { note: 'Replaced by your own category cards' } : {}),
+    ...(replaced && (block.id === 'meat-category-tiles' || block.id === 'fresh-category-tiles' || block.id === 'grocery-categories') ? { note: 'Replaced by your own category cards' } : {}),
   }));
 }
 

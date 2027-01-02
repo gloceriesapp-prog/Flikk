@@ -1,69 +1,56 @@
-// Home's wave banner: one full-width promo with wavy edges, a title, a line of
-// text and a button. Edited in apps/admin -> /wave-banner and stored in
-// app_content.copy (home.waveBanner.*), like the spotlight cards.
-import { SPOTLIGHT_TARGET_TYPES, cleanText, targetIdFor } from './spotlightCards.js';
-
+// Home's wave banner: one picture, shown at the phone's full width with its own
+// height. Uploaded in apps/admin -> /wave-banner and stored in app_content.copy
+// (home.waveBanner.*).
 export const WAVE_BANNER_PREFIX = 'home.waveBanner.';
-export const WAVE_TITLE_MAX = 48;
-export const WAVE_SUBTITLE_MAX = 90;
-export const WAVE_BUTTON_MAX = 18;
-// Fixed spots on Home; admin also offers every Home section key.
-export const WAVE_PLACEMENTS = Object.freeze([
-  { id: 'welcome-gifts', label: 'Below the welcome gifts' },
-  { id: 'category-cards', label: 'Below the spotlight cards' },
-  { id: 'deals-showcase', label: "Below today's best deals" },
-]);
+// Narrower pictures blur on a phone; taller ones than this fill more than the screen.
+export const WAVE_MIN_WIDTH = 720;
+export const WAVE_MAX_HEIGHT_RATIO = 2;
+const MAX_PIXELS = 8000;
 
-const HEX = /^#[0-9A-Fa-f]{6}$/;
 const HTTPS = /^https:\/\/\S+$/;
-const colour = (value, fallback) => (HEX.test(String(value ?? '').trim()) ? String(value).trim().toUpperCase() : fallback);
+const pixels = (value) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 && number <= MAX_PIXELS ? number : 0;
+};
+
+/** Why a picture of this size cannot be used, or '' when it can. */
+export function waveSizeError(width, height) {
+  if (!pixels(width) || !pixels(height)) return `The picture must be at most ${MAX_PIXELS} px on each side.`;
+  if (width < WAVE_MIN_WIDTH) return `The picture is ${width} px wide. Use one at least ${WAVE_MIN_WIDTH} px wide.`;
+  if (height > width * WAVE_MAX_HEIGHT_RATIO) return 'The picture is too tall. Its height can be at most twice its width.';
+  return '';
+}
 
 function clean(input) {
-  const targetType = SPOTLIGHT_TARGET_TYPES.includes(input.targetType) ? input.targetType : 'search';
   const imageUrl = String(input.imageUrl ?? '').trim();
   return {
     enabled: input.enabled === true || input.enabled === 'true',
-    title: cleanText(input.title, WAVE_TITLE_MAX),
-    subtitle: cleanText(input.subtitle, WAVE_SUBTITLE_MAX),
-    buttonLabel: cleanText(input.buttonLabel, WAVE_BUTTON_MAX),
     imageUrl: HTTPS.test(imageUrl) && imageUrl.length <= 500 ? imageUrl : '',
-    bgFrom: colour(input.bgFrom, '#4E0F1F'),
-    bgTo: colour(input.bgTo, '#97301B'),
+    width: pixels(input.width),
+    height: pixels(input.height),
     placement: /^[a-zA-Z0-9_-]{1,64}$/.test(String(input.placement ?? '')) ? input.placement : 'welcome-gifts',
-    targetType,
-    targetId: targetIdFor(targetType, input.targetId),
-    targetParentId: targetType === 'subcategory' ? targetIdFor('category', input.targetParentId) : '',
   };
 }
 
-const FIELDS = ['enabled', 'title', 'subtitle', 'buttonLabel', 'imageUrl', 'bgFrom', 'bgTo', 'placement', 'targetType', 'targetId', 'targetParentId'];
+const FIELDS = ['enabled', 'imageUrl', 'width', 'height', 'placement'];
+const usable = (banner) => !!banner.imageUrl && !waveSizeError(banner.width, banner.height);
 
 export function readWaveBanner(copy) {
-  const input = Object.fromEntries(FIELDS.map((key) => [key, copy?.[WAVE_BANNER_PREFIX + key]]));
-  const banner = clean(input);
-  // A destination that is missing its id leaves the banner without a button.
-  const broken = banner.targetId === null || banner.targetParentId === null;
-  return {
-    configured: input.enabled !== undefined,
-    ...banner,
-    targetId: banner.targetId ?? '',
-    targetParentId: banner.targetParentId ?? '',
-    buttonLabel: broken ? '' : banner.buttonLabel,
-    enabled: banner.enabled && !!banner.title,
-  };
+  const banner = clean(Object.fromEntries(FIELDS.map((key) => [key, copy?.[WAVE_BANNER_PREFIX + key]])));
+  return { ...banner, enabled: banner.enabled && usable(banner) };
 }
 
 /** Validates admin input and returns a copy object with the banner written in. */
 export function writeWaveBannerToCopy(baseCopy, input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid banner.');
   const banner = clean(input);
-  if (banner.enabled && !banner.title) throw new Error('The banner needs a title.');
-  if (banner.buttonLabel && (banner.targetId === null || banner.targetParentId === null)) throw new Error('Choose where the button should go.');
   if (input.imageUrl && !banner.imageUrl) throw new Error('The picture must be an https:// link.');
+  if (banner.imageUrl) {
+    const problem = waveSizeError(banner.width, banner.height);
+    if (problem) throw new Error(problem);
+  } else if (banner.enabled) throw new Error('Upload a picture first.');
+  // Dropping the whole prefix also removes settings from the older text banner.
   const next = Object.fromEntries(Object.entries(baseCopy ?? {}).filter(([key, value]) => typeof value === 'string' && !key.startsWith(WAVE_BANNER_PREFIX)));
-  for (const key of FIELDS) {
-    const value = key === 'enabled' ? String(banner.enabled) : banner[key];
-    if (value) next[WAVE_BANNER_PREFIX + key] = value;
-  }
-  return { copy: next, banner: { ...banner, targetId: banner.targetId ?? '', targetParentId: banner.targetParentId ?? '' } };
+  if (banner.imageUrl) for (const key of FIELDS) next[WAVE_BANNER_PREFIX + key] = String(banner[key]);
+  return { copy: next, banner };
 }

@@ -9,14 +9,10 @@ jest.mock('../src/screens/home/content/ManagedHomeTab', () => ({ useManagedHomeS
 jest.mock('../src/screens/home/hometab/HomeTabTileGrid', () => ({ HomeTabTileGrid: () => null }));
 jest.mock('../src/api/appConfig', () => ({ useCopy: () => '', useCopyImage: () => '' }));
 
-it('uses full width and configured background, then matches uploaded image proportions', async () => {
+it('uses full width, the configured background and the shared banner shape', async () => {
   const view = await render(<FestivalBanner uri="https://images.gloceries.com/welcome-a.webp" label="Christmas" backgroundColor="#76090F" />);
-  const image = view.getByLabelText('Christmas welcome banner');
-  expect(StyleSheet.flatten(view.getByTestId('festival-welcome-banner').props.style)).toMatchObject({ width: '100%', backgroundColor: '#76090F' });
-  await fireEvent(image, 'load', { source: { width: 1600, height: 400 } });
-  expect(StyleSheet.flatten(view.getByTestId('festival-welcome-banner').props.style).aspectRatio).toBe(4);
-  await fireEvent(image, 'load', { source: { width: 0, height: 400 } });
-  expect(StyleSheet.flatten(view.getByTestId('festival-welcome-banner').props.style).aspectRatio).toBe(4);
+  expect(StyleSheet.flatten(view.getByTestId('festival-welcome-banner').props.style)).toMatchObject({ width: '100%', backgroundColor: '#76090F', aspectRatio: 1080 / 384 });
+  expect(view.getByLabelText('Christmas welcome banner').props.resizeMode).toBe('cover');
 });
 it('leaves no blank space when unset or broken and recovers when the artwork changes', async () => {
   const view = await render(<FestivalBanner uri={null} label="Christmas" backgroundColor="#76090F" />);

@@ -5,6 +5,7 @@
 import 'server-only';
 import { db } from './supabase';
 import { packPrice } from './pricing';
+import { productKey, sizeKey, type BulkDetails, type ExistingProduct } from './bulk';
 import { planEdit, unitLabel, type ApprovalStatus, type PackInput, type ProductInput, type ReviewState, type UnitType } from './review';
 
 const COLUMNS = 'id,store_id,name,unit,price,original_price,category,sub_category_id,image_url,extra_image_urls,approval_status,'
@@ -30,6 +31,8 @@ export interface CatalogueProduct {
   // What the editor sent that is waiting for admin (live products only).
   pendingName: string | null; pendingPhotos: string[] | null;
   stockQuantity: number | null; inStock: boolean;
+  // Why admin turned it down, when they said.
+  rejectionReason?: string;
 }
 
 // The product's own packs (a type's own sizes are edited in admin): default
@@ -74,7 +77,18 @@ export async function listProducts(f: { storeId?: string; category?: string; sta
   else query = query.eq('approval_status', 'approved').eq('customer_visible', true);
   const { data, error, count } = await query;
   if (error) throw new Error('Could not load products.');
-  return { products: (data as unknown as Row[]).map(map), total: count ?? 0, pageSize: PAGE_SIZE };
+  const products = (data as unknown as Row[]).map(map);
+  if (f.status === 'rejected') await addRejectionReasons(products);
+  return { products, total: count ?? 0, pageSize: PAGE_SIZE };
+}
+
+// product_reviews needs migration 20261230180000; without it no reason shows.
+async function addRejectionReasons(products: CatalogueProduct[]) {
+  if (!products.length) return;
+  const { data } = await db.from('product_reviews').select('product_id,reason').eq('decision', 'rejected')
+    .in('product_id', products.map((p) => p.id)).order('reviewed_at', { ascending: true });
+  const reasons = new Map((data ?? []).map((row) => [row.product_id as string, row.reason as string | null]));
+  for (const product of products) product.rejectionReason = reasons.get(product.id) ?? undefined;
 }
 
 export async function getProduct(id: string): Promise<CatalogueProduct | null> {
@@ -165,4 +179,50 @@ export async function updateProduct(id: string, input: ProductInput): Promise<{ 
     if (error) throw new Error('Price saved, but the name/photo change could not be saved. Try again.');
   }
   return { product: (await getProduct(id))!, queued: plan.queued };
+}
+
+// What a store already has, so bulk upload skips it before sending any photo.
+export async function existingProducts(storeId: string, email: string): Promise<ExistingProduct[]> {
+  const found: ExistingProduct[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from('products').select('name,submitted_by,product_variants(quantity,unit_type,option_id)')
+      .eq('store_id', storeId).order('id').range(from, from + 999);
+    if (error) throw new Error('Could not check the store’s products.');
+    for (const row of data as { name: string; submitted_by: string | null; product_variants: { quantity: number; unit_type: string; option_id: string | null }[] | null }[]) {
+      found.push({
+        key: productKey(row.name), mine: row.submitted_by === email,
+        sizes: (row.product_variants ?? []).filter((v) => !v.option_id).map((v) => sizeKey(Number(v.quantity), v.unit_type)),
+      });
+    }
+    if (data.length < 1000) return found;
+  }
+}
+
+// One bulk product: checked like createProduct, saved by one database function
+// that never adds the same name to a store twice. Always 'pending'.
+export async function createBulkProduct(input: ProductInput, stocks: number[], defaulted: boolean[], nameKn: string, email: string, details: BulkDetails): Promise<{ id: string; created: boolean; mine: boolean }> {
+  const category = await categoryName(input);
+  if (!input.subCategoryId) throw new InputError('Choose a subcategory.');
+  const { data, error } = await db.rpc('create_bulk_product', {
+    p_email: email,
+    p_fields: { ...packFields(input, category), store_id: input.storeId, name: input.name, image_url: input.photos[0], extra_image_urls: input.photos.slice(1),
+      ...(details.localName ? { local_name: details.localName } : {}), ...(details.description ? { description: details.description } : {}),
+      ...(details.isVeg === null ? {} : { is_veg: details.isVeg }) },
+    p_variants: variants(input.packs.map((p) => ({ ...p, id: null }))).map((pack, i) => ({ ...pack, stock_quantity: stocks[i], stock_defaulted: defaulted[i] })),
+    p_name_kn: nameKn || null,
+  });
+  if (error) {
+    if (['P0400', 'P0404', 'P0409', 'P0431'].includes(error.code)) throw new InputError(error.message);
+    if (error.code === 'PGRST202') throw new Error('Bulk upload needs the database update (migration 20261230180000).');
+    throw new Error('Could not save the product.');
+  }
+  const saved = data as { id: string; created: boolean; mine: boolean };
+  // The database function does not take ingredients. Also runs on a retry, so
+  // a lost write is filled in; an approved or already filled one is left alone.
+  if (saved.mine && details.ingredients) {
+    const { error: ingredientsError } = await db.from('products').update({ ingredients: details.ingredients })
+      .eq('id', saved.id).eq('approval_status', 'pending').is('ingredients', null);
+    if (ingredientsError) throw new Error('Saved, but not its ingredients. Upload again to retry.');
+  }
+  return saved;
 }

@@ -34,7 +34,7 @@ jest.mock('../src/screens/home/header-theme/homeHeaderTheme', () => {
   } };
 });
 
-beforeEach(() => { useHomeHeaderThemeStore.setState({ color: HOME_HEADER_COLOR }); });
+beforeEach(() => { useHomeHeaderThemeStore.setState({ color: HOME_HEADER_COLOR, stops: null }); });
 
 it('paints one native surface using the shared header tint', async () => {
   const view = await render(<HomeHeaderGradient />);
@@ -44,13 +44,22 @@ it('paints one native surface using the shared header tint', async () => {
   await act(() => useHomeHeaderThemeStore.getState().setColor('#F07AAE'));
   expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#F07AAE');
 });
-it('keeps the category gradient below the solid top header', async () => {
-  useHomeHeaderThemeStore.getState().setColor('#72C150');
-  const view = await render(<HomeHeaderGradient />);
-  expect(StyleSheet.flatten(view.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#72C150');
-  const row = await render(<CategoryRowGradient scrollY={{ value: 0 } as never} />);
-  expect(row.getByTestId('category-row-gradient').props).toMatchObject({ colors: ['#72C150', '#A6DA87', '#E5FAD6'], locations: [0, 0.45, 1] });
-  await act(() => useHomeHeaderThemeStore.getState().setColor('#FDEE00'));
+it('blends three admin colours across the header and the row, joining at the middle', async () => {
+  useHomeHeaderThemeStore.getState().setColor('#300000', ['#300000', '#500000', '#700000']);
+  const header = await render(<HomeHeaderGradient />);
+  const row = await render(<CategoryRowGradient />);
+  expect(header.getByTestId('home-header-sky').props.colors).toEqual(['#300000', '#500000']);
+  expect(row.getByTestId('category-row-gradient').props.colors).toEqual(['#500000', '#700000']);
+});
+
+it('keeps one admin colour solid, and leaves built-in colours without a row blend', async () => {
+  useHomeHeaderThemeStore.getState().setColor('#E82626', ['#E82626']);
+  const header = await render(<HomeHeaderGradient />);
+  expect(StyleSheet.flatten(header.getByTestId('home-header-gradient-current').props.style).backgroundColor).toBe('#E82626');
+  expect(header.queryByTestId('home-header-sky')).toBeNull();
+  const row = await render(<CategoryRowGradient />);
+  expect(row.queryByTestId('category-row-gradient')).toBeNull();
+  await act(() => useHomeHeaderThemeStore.getState().setColor('#72C150'));
   expect(row.queryByTestId('category-row-gradient')).toBeNull();
 });
 

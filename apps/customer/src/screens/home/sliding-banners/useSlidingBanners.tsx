@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { builtInRows } from '../../../../../../packages/home-content/homeBlocks.js';
 import { applyPageOrder, cardRowBlockId, readPageLayout } from '../../../../../../packages/home-content/pageLayout.js';
 import { readSlidingBanners } from '../../../../../../packages/home-content/slidingBanners.js';
 import { useAppConfig } from '../../../api/appConfig';
@@ -25,24 +26,20 @@ export function useSlidingBannerItems(items: HomeBrowseItem[], screen: string): 
   const config = useAppConfig();
   const fallback = useDefaultSlidingRow();
   const storyFallback = useDefaultStoryRow();
-  // Any saved row, even a switched-off one, means admin is in charge. Tall
-  // cards on a category tab say nothing about Home, so they don't count.
-  // Framed cards are separate: saving them leaves the sliding row alone.
-  const untouched = useMemo(() => !readSlidingBanners(config?.copy).some((row) => !row.frame && !row.look && (row.layout !== 'tall' || row.screen === 'all')), [config?.copy]);
-  const noStory = useMemo(() => !readSlidingBanners(config?.copy).some((row) => row.frame && row.screen === 'all'), [config?.copy]);
+  const builtIn = useMemo(() => builtInRows(readSlidingBanners(config?.copy)), [config?.copy]);
   const rows = useMemo(() => {
     if (screen !== 'all') return saved;
     return [
-      ...(noStory && storyFallback.cards.length > 1 ? [storyFallback] : []),
+      ...(builtIn.story && storyFallback.cards.length > 1 ? [storyFallback] : []),
       ...saved,
-      ...(untouched && fallback.cards.length > 1 ? [fallback] : []),
+      ...(builtIn.shop && fallback.cards.length > 1 ? [fallback] : []),
     ];
-  }, [screen, noStory, storyFallback, untouched, fallback, saved]);
+  }, [screen, builtIn, storyFallback, fallback, saved]);
   const placed = useMemo(() => {
     if (!rows.length) return items;
-    // Admin's own cards under the header replace the built-in Meat or Grocery cards.
+    // Admin's own cards under the header replace the built-in Meat, Fresh or Grocery cards.
     const own = rows.some((row) => row.layout === 'tall' && !row.look && row.placement === 'top');
-    return placeBanners(own ? items.filter((item) => item.key !== 'meat-category-tiles' && item.key !== 'grocery-categories') : items, rows, toItem);
+    return placeBanners(own ? items.filter((item) => item.key !== 'meat-category-tiles' && item.key !== 'fresh-category-tiles' && item.key !== 'grocery-categories') : items, rows, toItem);
   }, [items, rows]);
   const layout = useMemo(() => readPageLayout(config?.copy, screen), [config?.copy, screen]);
   return useMemo(() => applyPageOrder(placed, layout), [placed, layout]);

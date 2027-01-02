@@ -9,7 +9,7 @@ beforeEach(() => {
   vi.resetAllMocks(); m.ensure.mockResolvedValue({ id: 'order_one', amount: 12345 });
   m.email.mockResolvedValue('buyer@example.com');
   m.from.mockImplementation((table: string) => {
-    const row = table === 'users' ? { phone: '+919876543210' } : { reservation_expires_at: '2027-01-01T00:00:00Z' };
+    const row = table === 'users' ? { phone: '+919876543210' } : { reservation_expires_at: '2099-01-01T00:00:00Z' };
     const q = { select: vi.fn(() => q), eq: vi.fn(() => q), limit: vi.fn(() => q), maybeSingle: vi.fn(() => Promise.resolve({ data: row, error: null })) };
     return q;
   });
@@ -21,7 +21,7 @@ it('rejects old Cashfree binaries before creating a gateway order', async () => 
 });
 it('returns public SDK data only using provider amount, never client amount', async () => {
   const { res, next } = await run({ orderId: id, provider: 'razorpay', amount: 1 }); expect(next).not.toHaveBeenCalled();
-  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ provider: 'razorpay', providerOrderId: 'order_one', amount: 123.45, amountPaise: 12345, currency: 'INR', expiresAt: '2027-01-01T00:00:00.000Z' }));
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ provider: 'razorpay', providerOrderId: 'order_one', amount: 123.45, amountPaise: 12345, currency: 'INR', expiresAt: '2099-01-01T00:00:00.000Z' }));
   expect(JSON.stringify(res.json.mock.calls)).not.toContain('test-secret-key');
 });
 

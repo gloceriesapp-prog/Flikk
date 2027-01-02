@@ -1,9 +1,8 @@
-import { useSweetsShelf } from '../catalogue/SweetsCatalogue';
+import { useSweetsShelfProducts } from '../catalogue/SweetsCatalogue';
 import { SweetsMainProductGrid } from '../components/SweetsMainProductGrid';
-import { SWEET_FAVOURITES } from './data';
 
 export function SweetFavouritesGrid({ imageUrl }: { imageUrl?: string } = {}) {
- const catalogueProducts = useSweetsShelf('picks', SWEET_FAVOURITES, 6);
+ const catalogueProducts = useSweetsShelfProducts('picks', 6);
   return (
     <SweetsMainProductGrid
       products={catalogueProducts}

@@ -113,6 +113,12 @@ interface HeaderThemeState {
   // 'dark' = dark ink text, 'auto' = compute from active header background).
   customTextMode: 'auto' | 'white' | 'dark';
   setCustomTextMode: (mode: 'auto' | 'white' | 'dark') => void;
+  // Admin's text and icon colour for the tab Home is showing ('auto' elsewhere).
+  tabTextMode: 'auto' | 'white' | 'black';
+  setTabTextMode: (mode: 'auto' | 'white' | 'black') => void;
+  // Admin's animated sky for the tab Home is showing.
+  sky: 'day' | 'night' | null;
+  setSky: (sky: 'day' | 'night' | null) => void;
   // null: no tint (Home not showing), the header falls back to HOME_HEADER_COLOR.
   color: string | null;
   // Admin's top-to-bottom colours for the picked category; null = built-in look.
@@ -128,6 +134,10 @@ export const useHomeHeaderThemeStore = create<HeaderThemeState>((set) => ({
   setHomeVideoVisible: (homeVideoVisible) => set(state => state.homeVideoVisible === homeVideoVisible ? state : { homeVideoVisible }),
   customTextMode: 'auto',
   setCustomTextMode: (customTextMode) => set(state => state.customTextMode === customTextMode ? state : { customTextMode }),
+  sky: null,
+  setSky: (sky) => set(state => state.sky === sky ? state : { sky }),
+  tabTextMode: 'auto',
+  setTabTextMode: (tabTextMode) => set(state => state.tabTextMode === tabTextMode ? state : { tabTextMode }),
   color: null,
   stops: null,
   gloceriesColor: HOME_HEADER_COLOR,
@@ -151,6 +161,7 @@ export const useHomeHeaderThemeStore = create<HeaderThemeState>((set) => ({
 
 type HeaderTint = {
   tint: SharedValue<string>;
+  mid: SharedValue<string>;
   bottom: SharedValue<string>;
   deep: SharedValue<string>;
   accent: SharedValue<string>;
@@ -162,7 +173,8 @@ const HeaderTintContext = createContext<HeaderTint | null>(null);
 // rather than waiting for a separate React effect in every header component.
 export function headerColors(color: string, stops?: string[] | null) {
   const palette = paletteForHeaderColor(color);
-  return { tint: color, bottom: stops?.[stops.length - 1] ?? palette.bottom, deep: palette.strip, accent: palette.accent };
+  const bottom = stops?.[stops.length - 1] ?? palette.bottom;
+  return { tint: color, mid: stops ? stops[1] ?? color : bottom, bottom, deep: palette.strip, accent: palette.accent };
 }
 const currentColors = () => {
   const { color, stops } = useHomeHeaderThemeStore.getState();
@@ -172,15 +184,16 @@ const currentColors = () => {
 export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
   const initial = currentColors();
   const tint = useSharedValue(initial.tint);
+  const mid = useSharedValue(initial.mid);
   const bottom = useSharedValue(initial.bottom);
   const deep = useSharedValue(initial.deep);
   const accent = useSharedValue(initial.accent);
-  const value = useMemo(() => ({ tint, bottom, deep, accent }), [tint, bottom, deep, accent]);
+  const value = useMemo(() => ({ tint, mid, bottom, deep, accent }), [tint, mid, bottom, deep, accent]);
   useLayoutEffect(() => {
     let requested = '';
     const update = () => {
       const nextColors = currentColors();
-      const next = `${nextColors.tint}|${nextColors.bottom}`;
+      const next = `${nextColors.tint}|${nextColors.mid}|${nextColors.bottom}`;
       if (requested === next) return;
       requested = next;
       // Reanimated string withTiming from a JS store subscriber can lag or
@@ -188,6 +201,7 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
       // both iOS and Android (leaving e.g. green status strip/search bar over
       // Meat's red header). Snap atomically so every header slice stays in lockstep.
       tint.set(nextColors.tint);
+      mid.set(nextColors.mid);
       bottom.set(nextColors.bottom);
       deep.set(nextColors.deep);
       accent.set(nextColors.accent);
@@ -196,14 +210,14 @@ export function HomeHeaderThemeProvider({ children }: { children: ReactNode }) {
     // Subscribe before reconciling: child layout effects may publish a tint.
     update();
     return unsubscribe;
-  }, [tint, bottom, deep, accent]);
+  }, [tint, mid, bottom, deep, accent]);
   return createElement(HeaderTintContext.Provider, { value }, children);
 }
 
-export function useHeaderTint(deep: boolean | 'bottom' = false): SharedValue<string> {
+export function useHeaderTint(deep: boolean | 'mid' | 'bottom' = false): SharedValue<string> {
   const theme = useContext(HeaderTintContext);
   if (!theme) throw new Error('Home header tint requires HomeHeaderThemeProvider.');
-  return deep === 'bottom' ? theme.bottom : deep ? theme.deep : theme.tint;
+  return deep === 'mid' ? theme.mid : deep === 'bottom' ? theme.bottom : deep ? theme.deep : theme.tint;
 }
 
 export function useHeaderAccent() {
@@ -213,6 +227,8 @@ export function useHeaderAccent() {
 }
 export function useHeaderIsLight() {
   return useHomeHeaderThemeStore((state) => {
+    if (state.tabTextMode === 'black') return true;
+    if (state.tabTextMode === 'white') return false;
     if (state.customTextMode === 'dark') return true;
     if (state.customTextMode === 'white') return false;
     return isLightHeaderColor(state.color ?? HOME_HEADER_COLOR);

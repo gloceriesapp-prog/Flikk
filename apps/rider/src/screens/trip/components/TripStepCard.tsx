@@ -25,6 +25,8 @@ interface Props {
   step: ActiveTripStep;
   // "Shetty Medicals → Customer" — the rest of the route (store steps only).
   nextUp: string | null;
+  // Other shops of the trip still packing; pickup waits for them too.
+  otherPacking: string[];
   busy: boolean;
   // Bumped after a failed slide so the knob resets.
   attempt: number;
@@ -141,11 +143,12 @@ function ItemList({ order }: { order: RiderOrder }) {
   );
 }
 
-export function TripStepCard({ step, nextUp, busy, attempt, onSlide, onCall, onNavigate }: Props) {
+export function TripStepCard({ step, nextUp, otherPacking, busy, attempt, onSlide, onCall, onNavigate }: Props) {
   const atStore = isStoreStep(step);
   const order = stepOrder(step);
   const packingText = usePackingLabel(atStore && order.packing ? (order.readyAt ?? null) : null);
   const waitingForStore = step.kind === 'at_store' && !!order.packing;
+  const waitingForOthers = step.kind === 'at_store' && otherPacking.length > 0;
 
   const tag = isStoreStep(step)
     ? `${step.stops > 1 ? `Stop ${step.stop} of ${step.stops} · ` : ''}Pick up`
@@ -198,6 +201,10 @@ export function TripStepCard({ step, nextUp, busy, attempt, onSlide, onCall, onN
       ) : null}
       {waitingForStore && packingText ? (
         <Text className="mt-3 text-[13px] font-semibold text-[#B45309]">{packingText} — slide once it’s handed over.</Text>
+      ) : waitingForOthers ? (
+        <Text className="mt-3 text-[13px] font-semibold text-[#B45309]">
+          Waiting for {otherPacking.join(', ')} to finish packing. You can slide when every shop is ready.
+        </Text>
       ) : null}
       {step.kind === 'at_customer' ? (
         <View className="mt-4">
@@ -210,7 +217,7 @@ export function TripStepCard({ step, nextUp, busy, attempt, onSlide, onCall, onN
           key={`${step.kind}-${order.id}-${attempt}`}
           label={SLIDE_LABEL[step.kind]}
           busy={busy}
-          disabled={waitingForStore}
+          disabled={waitingForStore || waitingForOthers}
           onSlide={onSlide}
         />
       </View>

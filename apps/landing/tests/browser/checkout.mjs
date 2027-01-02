@@ -8,6 +8,8 @@ export default async function checkoutFlow(page, scenario = 'online') {
  await page.evaluate(()=>{localStorage.clear();sessionStorage.removeItem('commerce-fixture');});
  let signed=scenario!=='online',placed=0,verified=0,items=[],paid=false;
  await page.addInitScript(()=>{if(!sessionStorage.getItem('commerce-fixture')){localStorage.clear();sessionStorage.setItem('commerce-fixture','ready');}localStorage.setItem('gloceries_user_coords',JSON.stringify({lat:13.34,lng:74.75}));localStorage.setItem('gloceries_user_location','Udupi, Karnataka');});
+ // The location popup opens on each visit; close it when it covers the page.
+ await page.addLocatorHandler(page.getByRole('button',{name:'Close location prompt'}),(close)=>close.click());
  await page.route('**/api/commerce/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname.replace('/api/commerce','');let body={};try{body=req.postDataJSON()??{};}catch{}let data={},status=200;
  if(path==='/auth/me'){data=signed?{phone:'+910000000000',name:'Demo customer'}:{error:{message:'Sign in',code:'UNAUTHENTICATED'}};status=signed?200:401;}
  else if(path==='/auth/otp/request')data={ok:true};

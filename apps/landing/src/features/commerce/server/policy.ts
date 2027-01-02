@@ -7,6 +7,7 @@ const routes: [RegExp, string[]][] = [
   [/^session$/, ['DELETE']],
   [/^addresses$/, ['GET', 'POST']],
   [/^categories$/, ['GET']],
+  [/^categories\/[a-zA-Z0-9-]+\/subcategories$/, ['GET']],
   [/^category-sections$/, ['GET']],
   [/^delivery-settings$/, ['GET']],
   [/^categories\/popular-brands$/, ['GET']],
@@ -28,7 +29,7 @@ export function allowedRoute(path: string, method: string) {
   return routes.some(([pattern, methods]) => pattern.test(path) && methods.includes(method));
 }
 export function publicRoute(path: string) {
-  return /^(auth\/otp\/|browse\/|categories$|categories\/popular-brands$|category-sections$|delivery-settings$|app-config\/web-home$|stores\/|payments\/(availability|wallets|netbanking-banks)$|checkout\/estimate$)/.test(
+  return /^(auth\/otp\/|browse\/|categories$|categories\/popular-brands$|categories\/[a-zA-Z0-9-]+\/subcategories$|category-sections$|delivery-settings$|app-config\/web-home$|stores\/|payments\/(availability|wallets|netbanking-banks)$|checkout\/estimate$)/.test(
     path,
   );
 }

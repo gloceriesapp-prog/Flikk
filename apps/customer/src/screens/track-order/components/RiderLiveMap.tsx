@@ -1,11 +1,11 @@
 import { LocalizedText as Text } from "../../../features/language/LocalizedText";
 import { translateUI, useLanguageRender } from "../../../features/language/translate";
 // While the order is being prepared (or the rider is on the way to the
-// store), show the store and delivery pins joined by a dashed line: the
-// path the order will take. Once the rider has picked up, the map is rider -> customer: the scooter,
-// the delivery pin and a line between them. On a Google map that line is
-// the road ahead (re-requested from the rider when they leave it); otherwise,
-// or until a road route arrives, it is a dashed connector.
+// store), show the store and delivery pins joined by the road the order will
+// take. Once the rider has picked up, the map is rider -> customer: the
+// scooter, the delivery pin and the road ahead (re-requested from the rider
+// when they leave it). The line only ever follows a road route from the
+// server: without one (or on a map that can't show it) there are just pins.
 //
 // Map conventions follow LocationSearchScreen: Google provider + grayscale
 // style on Android (and iOS builds with the native Google SDK), Apple Maps muted
@@ -72,28 +72,6 @@ function DeliveryEndpoint({ coordinate, isPickup = false }: { coordinate: MapCoo
 
 const toLatLng = (c: MapCoordinates) => ({ latitude: c.lat, longitude: c.lng });
 
-// Draw the dashed link locally. Native Google Maps providers differ in
-// how they size dashes, so use short segments for a consistent appearance.
-function dashedConnector(from: DeliveryRoutePoint, to: DeliveryRoutePoint): DeliveryRoutePoint[][] {
-  const latitudeDelta = to.latitude - from.latitude;
-  const longitudeDelta = to.longitude - from.longitude;
-  if (!latitudeDelta && !longitudeDelta) return [];
-
-  function point(progress: number) {
-    const curve = 0.48 * progress * (1 - progress);
-    return {
-      latitude: from.latitude + latitudeDelta * progress + longitudeDelta * curve,
-      longitude: from.longitude + longitudeDelta * progress - latitudeDelta * curve,
-    };
-  }
-
-  const dashCount = 12;
-  return Array.from({ length: dashCount }, (_, index) => [
-    point((index + 0.18) / dashCount),
-    point((index + 0.72) / dashCount),
-  ]);
-}
-
 class MapBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -106,11 +84,13 @@ interface Props {
   response: RiderLocationResponse | undefined;
   fetchedAt: number;
   route?: DeliveryRoutePoint[] | null;
+  // Store -> customer road, drawn before pickup.
+  plannedRoute?: DeliveryRoutePoint[] | null;
   // Called while a fresh rider fix is off the road route (rate-limited by caller).
   onOffRoute?: () => void;
 }
 
-export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOffRoute }: Props) {
+export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, plannedRoute, onOffRoute }: Props) {
   useLanguageRender();
   const [now, setNow] = useState(() => Date.now());
   const [mapFailed, setMapFailed] = useState(false);
@@ -148,8 +128,9 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
   const destLat = destination?.lat; const destLng = destination?.lng;
   const pickup = response?.pickup;
   const pickupLat = pickup?.lat; const pickupLng = pickup?.lng;
-  // The customer sees a route only once the order is out for delivery (drop
-  // leg): before that, just the rider, store and home pins, no line.
+  // Before pickup the store -> home road; from out for delivery (drop leg)
+  // the road from the rider.
+  const planned = leg !== 'drop' && USES_GOOGLE_MAPS && plannedRoute && plannedRoute.length >= 2 ? plannedRoute : null;
   const roadRoute = leg === 'drop' && USES_GOOGLE_MAPS && route && route.length >= 2 ? route : null;
 
   const previousMatch = confirmed?.route === roadRoute ? confirmed : null;
@@ -172,17 +153,13 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
   const pickupPoint = pickup ? toLatLng(pickup) : null;
   // Where the rider is heading on this leg (which way the scooter faces).
   const targetPoint = towardStore ? pickupPoint : destinationPoint;
-  const followsRoad = roadRoute !== null && (!riderPoint || onRoute);
-  const roadAhead = followsRoad ? remainingRoad(roadRoute, progress) : null;
-  // The solid line starts at the scooter itself, not the snapped road point.
-  const solidLine = roadAhead && riderPoint ? [riderPoint, ...roadAhead] : roadAhead;
-  // Blue dashes: out for delivery but off the saved road, straight to the
-  // customer while the server re-routes.
-  const riderDashes = leg === 'drop' && !followsRoad && riderPoint && destinationPoint ? dashedConnector(riderPoint, destinationPoint) : [];
-  // Before pickup: dashed store -> home, so the delivery path is always shown.
-  const storeDashes = leg !== 'drop' && pickupPoint && destinationPoint ? dashedConnector(pickupPoint, destinationPoint) : [];
+  // Off the road, keep the last road line until the new route arrives.
+  const roadAhead = roadRoute ? remainingRoad(roadRoute, progress) : null;
+  const riderOnLine = !!riderPoint && onRoute && !!roadAhead;
+  // On the road the line starts at the scooter itself, not the snapped point.
+  const solidLine = riderOnLine ? [riderPoint, ...roadAhead] : roadAhead;
   const heading = riderHeading(
-    riderPoint && onRoute && roadAhead ? roadAhead
+    riderOnLine ? roadAhead
       : riderPoint && targetPoint ? [riderPoint, targetPoint] : null,
   );
   // A stopped rider keeps facing the way they were going.
@@ -198,7 +175,7 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
     if (!map || !mapReady || userMoved) return;
 
     const focus = riderLat !== undefined && riderLng !== undefined ? { latitude: riderLat, longitude: riderLng } : null;
-    const key = [leg, roadRoute !== null, pickupLat, pickupLng, destLat, destLng].join(',');
+    const key = [leg, roadRoute !== null, planned !== null, pickupLat, pickupLng, destLat, destLng].join(',');
     const previous = lastFrame.current;
     if (previous?.key === key
       && (!focus || (previous.focus && mapDistanceMeters(previous.focus, focus) < CAMERA_ADVANCE_METERS))) return;
@@ -210,6 +187,7 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
       points.push({ latitude: pickupLat, longitude: pickupLng });
     }
     if (leg && !focus && roadRoute) points.push(...remainingRoad(roadRoute, progress));
+    if (planned) points.push(...planned);
     const first = points[0];
     if (!first) return;
 
@@ -225,7 +203,7 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
       if (reduceMotion) map.setCamera(camera);
       else map.animateCamera(camera, { duration: 400 });
     }
-  }, [destLat, destLng, leg, mapReady, pickupLat, pickupLng, progress, reduceMotion, riderLat, riderLng, roadRoute, userMoved]);
+  }, [destLat, destLng, leg, mapReady, pickupLat, pickupLng, planned, progress, reduceMotion, riderLat, riderLng, roadRoute, userMoved]);
 
   function recenter() {
     lastFrame.current = null;
@@ -269,20 +247,17 @@ export function RiderLiveMap({ outForDelivery, response, fetchedAt, route, onOff
               pitchEnabled={false}
               accessibilityLabel={translateUI("ui.32c9abddac557750", {value1: caption}, "Map. {value1}")}
             >
-              {storeDashes.map((coordinates, index) => (
-                <Polyline key={`store-${index}`} coordinates={coordinates} strokeWidth={3} strokeColor={colors.primary} />
-              ))}
-              {riderDashes.map((coordinates, index) => (
-                <Polyline key={`rider-${index}`} coordinates={coordinates} strokeWidth={3} strokeColor={colors.primary} />
-              ))}
-              {!riderPoint && solidLine && solidLine.length >= 2 ? (
+              {planned ? (
+                <Polyline coordinates={planned} strokeWidth={4} strokeColor={colors.primary} lineCap="round" />
+              ) : null}
+              {!riderOnLine && solidLine && solidLine.length >= 2 ? (
                 <Polyline coordinates={solidLine} strokeWidth={4} strokeColor={colors.primary} lineCap="round" />
               ) : null}
               {pickup && leg !== 'drop' ? <DeliveryEndpoint coordinate={pickup} isPickup /> : null}
               {destination ? <DeliveryEndpoint coordinate={destination} /> : null}
               {riderPoint ? (
                 <GlidingRider latitude={riderPoint.latitude} longitude={riderPoint.longitude}
-                  fixAt={Date.parse(response.rider_location?.updated_at ?? '') || fetchedAt} glide={onRoute ? glide : null} line={solidLine}
+                  fixAt={Date.parse(response.rider_location?.updated_at ?? '') || fetchedAt} glide={onRoute ? glide : null} line={riderOnLine ? solidLine : null}
                   heading={rotation} reduceMotion={reduceMotion} />
               ) : null}
             </MapView>

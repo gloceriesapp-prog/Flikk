@@ -102,6 +102,16 @@ Official references:
 - https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/
 - https://razorpay.com/docs/api/refunds/normal/
 
+## Refund approval (migration 20261229100000)
+
+A refund job for a cancelled or failed order is sent only after an admin
+approves it (admin Refunds page, `approve_refund`, audited). The worker's claim
+functions enforce this; the payment code is unchanged. Money captured for a
+checkout that had already closed or was switched to cash on delivery is still
+refunded without approval. A trip refund whose amount grows (another shop
+removed, then a full cancel) needs approval again. Approving a failed-trip
+refund amount counts as approval. There is no reject action.
+
 ## Trip refunds in rounds (migration 20261226100000)
 
 `trip_refunds` is one row per trip. Removing a meat shop refunds its share

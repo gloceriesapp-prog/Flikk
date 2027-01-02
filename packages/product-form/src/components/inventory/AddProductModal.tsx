@@ -32,10 +32,14 @@ import { appendProductPhotos, swapFirstGalleryPhoto, originalProductPhoto, type 
 import { ChickenOptionsEditor } from './ChickenOptionsEditor';
 import { IngredientsField } from './IngredientsField';
 import { NutritionEditor } from './NutritionEditor';
+import { CopyFromProduct } from './CopyFromProduct';
+import type { CopySource } from '../../lib/copySource';
 import { toNutrition, type Nutrition } from '../../lib/nutrition';
 import { ProductVariantsEditor, emptyVariant } from './ProductVariantsEditor';
 import { ProductFlavoursEditor } from './ProductFlavoursEditor';
 import { ServingOptionsEditor } from './ServingOptionsEditor';
+import { PasteJsonBox } from './PasteJsonBox';
+import { PHOTO_NOTE, type PastedProduct } from '../../lib/productJson';
 import { PreorderEditor } from './PreorderEditor';
 import { createPortal } from 'react-dom';
 
@@ -87,9 +91,13 @@ export interface ProductFormHost {
   loadTree: () => Promise<CatalogueTreeCategory[]>;
   // Adding a brand or sub-category goes live without review.
   allowCreate?: boolean;
+  // Admin only: fill the form from one product's JSON.
+  pasteJson?: boolean;
   // Admin's version adds the paid Premium background.
   renderImageStyle?: (props: ImageStyleBoxProps) => ReactNode;
   homeSections?: { keys: string[]; panel: ReactNode };
+  // Finds products to copy category, brand, nutrition and ingredients from.
+  searchCopySources?: (query: string, signal: AbortSignal) => Promise<CopySource[]>;
   // Extra class on the overlay, for a site with its own colour theme.
   className?: string;
 }
@@ -97,8 +105,10 @@ export interface ProductFormHost {
 export function ProductForm({
   loadTree,
   allowCreate = false,
+  pasteJson = false,
   renderImageStyle = (props) => <ImageStyleBox {...props} />,
   homeSections,
+  searchCopySources,
   className = '',
   stores,
   existingProducts,
@@ -112,7 +122,8 @@ export function ProductForm({
   onClose: () => void;
   // homeKeys: Home sections to pick the new product in once it is created.
   // imageStyle: Premium opens the generate step once the product exists.
-  onAdd: (product: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice) => Promise<void>;
+  // pasted: filled from JSON, so it is saved as pending.
+  onAdd: (product: NewProductInput, homeKeys: string[], imageStyle: ImageStyleChoice, pasted?: { nameKn: string }) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(() => makeEmptyDraft(stores));
   const [removeGeminiWatermark, setRemoveGeminiWatermark] = useState(false);
@@ -120,6 +131,7 @@ export function ProductForm({
   const quickTabOnly = quickTabTitle !== undefined;
   const category = quickTabTitle ?? draft.category;
   const setPlacement = useCallback((placement: CataloguePlacement) => setDraft((d) => ({ ...d, ...placement })), []);
+  const [pasted, setPasted] = useState<{ nameKn: string; notes: string[]; photos: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [flavourUploading, setFlavourUploading] = useState(false);
@@ -152,6 +164,35 @@ export function ProductForm({
       setImageStyle(next);
       setError(null);
     } catch (error) { setError(error instanceof Error ? error.message : 'Could not change image style.'); }
+  }
+
+  // The category follows the sub-category. The store chosen here stays.
+  async function fillFromPaste(product: PastedProduct) {
+    const notes = [...product.notes];
+    const tree = await loadTree().catch(() => null);
+    if (!tree) throw new Error('Could not load your categories. Press Proceed again.');
+    const wanted = product.subCategory.toLowerCase();
+    let found = tree.flatMap((c) => c.subCategories.filter((s) => s.name.trim().toLowerCase() === wanted)
+      .map((s) => ({ subCategoryId: s.id, category: c.name })));
+    // A category in the JSON has to be the sub-category's own.
+    if (product.category && found.length) {
+      const match = found.filter((f) => f.category.trim().toLowerCase() === product.category.toLowerCase());
+      if (!match.length) {
+        throw new Error(`“${product.subCategory}” is under ${found.map((f) => f.category).join(' and ')}, not “${product.category}”. Fix the category or remove it.`);
+      }
+      found = match;
+    }
+    if (found.length > 1) notes.push(`“${product.subCategory}” is in ${found.map((f) => f.category).join(' and ')}. Pick the category below.`);
+    else if (!found.length) notes.push(product.subCategory ? `No sub-category is named “${product.subCategory}”. Pick one below.` : 'Pick the sub-category below.');
+    const store = stores.find((s) => s.id === draft.storeId);
+    if (product.store && store && product.store.toLowerCase() !== store.name.trim().toLowerCase()) {
+      notes.push(`The JSON names ${product.store}. It will be added to ${store.name}.`);
+    }
+    setError(null);
+    setPasted({ nameKn: product.nameKn, notes, photos: product.photos });
+    setDraft((d) => ({ ...d, name: product.name, variants: product.variants, options: [], catalogueItemId: undefined,
+      ...(found.length === 1 ? found[0] : { subCategoryId: undefined, category: '' }),
+      description: product.description, localName: product.localName, ingredients: product.ingredients, isVeg: product.isVeg }));
   }
 
   async function handleAdd() {
@@ -229,7 +270,7 @@ export function ProductForm({
         catalogueItemId: draft.catalogueItemId,
         isVeg: draft.isVeg,
         freshnessTag: draft.freshnessTag || undefined,
-      }, homeSections?.keys ?? [], draft.imageUrl ? imageStyle : { style: 'standard' });
+      }, homeSections?.keys ?? [], draft.imageUrl ? imageStyle : { style: 'standard' }, pasted ? { nameKn: pasted.nameKn.trim() } : undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add product — try again.');
       setSubmitting(false);
@@ -269,7 +310,23 @@ export function ProductForm({
             ))}
           </select>
 
+          {pasteJson && !quickTabOnly && <PasteJsonBox notes={(pasted?.notes ?? []).filter((note) => {
+            const size = /^Size (\d+): enter the MRP/.exec(note);
+            if (note === PHOTO_NOTE) return !draft.imageUrl;
+            return !size || !draft.variants[Number(size[1]) - 1]?.originalPrice;
+          })} onFill={fillFromPaste} />}
+          {pasted && <p className="text-xs text-muted">Pasted products wait for approval before customers see them.</p>}
+
+          {!quickTabOnly && searchCopySources && <CopyFromProduct search={searchCopySources} onPick={(source) => {
+            setError(null);
+            setDraft((d) => ({ ...d,
+              category: source.category, subCategoryId: source.subCategoryId ?? undefined, brandId: source.brandId ?? undefined,
+              nutrition: source.nutrition, ingredients: source.ingredients ?? '',
+            }));
+          }} />}
+
           <ProductGalleryEditor
+            fileOrder={pasted?.photos}
             preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto}
             coverUrl={draft.imageUrl}
             coverFields={
@@ -300,6 +357,13 @@ export function ProductForm({
           {renderImageStyle({ removeGeminiWatermark, onRemoveGeminiWatermarkChange: setRemoveGeminiWatermark, value: imageStyle, category, onChange: changeImageStyle, disabled: photosUploading || submitting })}
 
 
+          {pasted && <input
+            value={pasted.nameKn}
+            onChange={(e) => setPasted({ ...pasted, nameKn: e.target.value })}
+            className={FIELD_CLASS}
+            placeholder="Kannada name — optional"
+            aria-label="Kannada name"
+          />}
           <input
             value={draft.localName}
             onChange={(e) => setDraft({ ...draft, localName: e.target.value })}
@@ -341,7 +405,7 @@ export function ProductForm({
             <NutritionEditor value={draft.nutrition} onChange={(nutrition) => setDraft((current) => ({ ...current, nutrition }))} />
           )}
 
-          <ProductVariantsEditor category={category} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })}
+          <ProductVariantsEditor category={category} suggestMrp={!pasted} variants={draft.variants} onChange={(variants) => setDraft({ ...draft, variants })}
             onPackChange={(from, to) => setDraft((current) => ({ ...current, options: renamePack(current.options ?? [], from, to) }))} />
 
           <ProductFlavoursEditor category={category} preserveOriginal={imageStyle.style === 'none'} removeGeminiWatermark={removeGeminiWatermark} onPhotoUploaded={rememberPhoto} variants={draft.variants} options={draft.options ?? []} onChange={(options) => setDraft((current) => ({ ...current, options }))} onBusyChange={setFlavourUploading} />

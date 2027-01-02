@@ -61,9 +61,15 @@ export function AddStoreModal({ onClose, onAdd }: { onClose: () => void; onAdd: 
   const lng = Number(draft.lng);
   const hasPin = draft.lat.trim() !== '' && draft.lng.trim() !== '' && Number.isFinite(lat) && Number.isFinite(lng);
 
+  const pinTyped = draft.lat.trim() !== '' || draft.lng.trim() !== '';
+
   async function handleAdd() {
-    if (!hasPin) {
-      setError('Enter the store’s latitude and longitude — without a map pin customers cannot find it.');
+    if (!draft.name.trim()) {
+      setError('Enter the store name.');
+      return;
+    }
+    if (pinTyped && !hasPin) {
+      setError('Enter both latitude and longitude as numbers, or leave both empty.');
       return;
     }
     setSubmitting(true);
@@ -71,8 +77,9 @@ export function AddStoreModal({ onClose, onAdd }: { onClose: () => void; onAdd: 
     try {
       await onAdd({
         ...draft,
-        lat,
-        lng,
+        // An empty pin is left out: not set yet, never 0,0.
+        lat: hasPin ? lat : undefined,
+        lng: hasPin ? lng : undefined,
         phone: draft.phone.trim() || null,
         gstNumber: draft.gstNumber.trim() || null,
         udyamNumber: draft.udyamNumber.trim() || null,
@@ -146,7 +153,9 @@ export function AddStoreModal({ onClose, onAdd }: { onClose: () => void; onAdd: 
 
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Owner</p>
           <p className="-mt-2 text-xs text-muted">
-            The owner must have signed in to a Gloceries app once with this phone. Their account becomes the store owner.
+            Only the store name is needed. Without an owner phone the store is saved as “Setup pending”: hidden from
+            customers until you add the owner and details. With a phone, the owner must have signed in to a Gloceries
+            app once, and all details below are required.
           </p>
           <div className="flex gap-3">
             <input
@@ -311,7 +320,7 @@ export function AddStoreModal({ onClose, onAdd }: { onClose: () => void; onAdd: 
           <button
             type="button"
             onClick={handleAdd}
-            disabled={!draft.name.trim() || !draft.ownerPhone.trim() || submitting}
+            disabled={!draft.name.trim() || submitting}
             className="rounded-[10px] bg-brand px-5 py-2 text-sm font-medium text-white disabled:opacity-40 hover:bg-brand-strong"
           >
             {submitting ? 'Adding…' : 'Add store'}

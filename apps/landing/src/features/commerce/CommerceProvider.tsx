@@ -2,7 +2,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { WebSessionProvider } from './auth/WebSessionProvider';
 import { CartBar } from './cart/CartBar';
-import { BottomNav } from './nav/BottomNav';
 import { OfflineNotice } from './common/OfflineNotice';
 import { CART_STORAGE, changeQuantity, restoreCart, lineKey } from './cart';
 import type { CartLine } from './types';
@@ -83,7 +82,6 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         <OfflineNotice />
         {children}
         <CartBar />
-        <BottomNav />
       </Context.Provider>
     </WebSessionProvider>
   );

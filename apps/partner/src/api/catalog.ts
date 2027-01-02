@@ -5,8 +5,10 @@
 import { apiRequest } from './client';
 import type { BackendVariantInput } from '../screens/catalog/data';
 
-export async function uploadProductPhoto(base64: string, contentType: string): Promise<{ url: string; assetId: string }> {
-  return apiRequest('/partner/product-photo', { method: 'POST', body: { base64, contentType } });
+// `upscale` is only sent when the owner ticks "Improve quality"; the reply then
+// says what happened.
+export async function uploadProductPhoto(base64: string, contentType: string, upscale = false): Promise<{ url: string; assetId: string; upscale?: 'applied' | 'not_needed' | 'unavailable' }> {
+  return apiRequest('/partner/product-photo', { method: 'POST', body: { base64, contentType, ...(upscale ? { upscale: true } : {}) } });
 }
 
 // Real PATCH/DELETE — backend/src/routes/partner.ts's own PATCH/DELETE

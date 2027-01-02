@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { ScreenStatusBar as StatusBar } from '../../components/ScreenStatusBar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import * as Location from 'expo-location';
 import { AppImage } from '../../components/AppImage';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { getCurrentCoordinates, getInitialLocationSeed, requestLocationPermission } from '../../location/geocoding';
@@ -22,6 +23,8 @@ export function LocationPermissionScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
+  // True while this phone has never been asked: explain first, then prompt.
+  const [intro, setIntro] = useState(false);
   const requesting = useRef(false);
   const autoRequested = useRef(false);
 
@@ -67,13 +70,13 @@ export function LocationPermissionScreen({ navigation }: Props) {
   useEffect(() => {
     if (autoRequested.current) return;
     autoRequested.current = true;
-    void handleAllow();
+    // Already answered (allowed or denied): carry straight on, as no prompt will show.
+    void Location.getForegroundPermissionsAsync()
+      .then(({ status }) => (status === 'undetermined' ? setIntro(true) : handleAllow()))
+      .catch(() => setIntro(true));
   }, [handleAllow]);
 
-  // Match Noon's first-run transition: go straight from splash into the OS
-  // location prompt over a clean white surface, showing fallback controls only
-  // if GPS lookup fails after permission is granted.
-  if (!error) {
+  if (!intro && !error) {
     return (
       <View className="flex-1 bg-white">
         <StatusBar style="dark" />
@@ -101,10 +104,13 @@ export function LocationPermissionScreen({ navigation }: Props) {
           {translateUI("ui.989a4ec28932d7bf", undefined, "Use your precise location to find nearby stores and place your delivery pin. Your assigned rider uses the confirmed pin to reach you.")}</Text>
         {error && <Text accessibilityLiveRegion="polite" className="mt-3 text-center text-[13px] font-medium text-red-500">{error}</Text>}
         <View className="mt-6 gap-3">
-          <PrimaryButton label={translateUI("ui.dc9080f6a572140b", undefined, "Use my current location")} onPress={handleAllow} loading={loading} variant="blue" />
-          <Pressable accessibilityRole="button" onPress={() => navigation.replace('LocationSearch', { skipPermissionPrompt: true })} className="py-2">
-            <Text className="text-center text-[15px] font-semibold text-[#181A1B]/70">{translateUI("ui.db93d00e853bcbd5", undefined, "Choose location manually")}</Text>
-          </Pressable>
+          {/* Before the first prompt there is one button, which always opens it (App Review 5.1.1). */}
+          <PrimaryButton label={error ? translateUI("ui.dc9080f6a572140b", undefined, "Use my current location") : translateUI("ui.31fbef162594de01", undefined, "Continue")} onPress={handleAllow} loading={loading} variant="blue" />
+          {error && (
+            <Pressable accessibilityRole="button" onPress={() => navigation.replace('LocationSearch', { skipPermissionPrompt: true })} className="py-2">
+              <Text className="text-center text-[15px] font-semibold text-[#181A1B]/70">{translateUI("ui.db93d00e853bcbd5", undefined, "Choose location manually")}</Text>
+            </Pressable>
+          )}
         </View>
         <View className="pb-safe" />
       </View>

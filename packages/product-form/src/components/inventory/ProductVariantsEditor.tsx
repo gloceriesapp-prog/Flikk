@@ -31,6 +31,7 @@ export function ProductVariantsEditor({
   onChange,
   onPackChange,
   owner = '',
+  suggestMrp = true,
 }: {
   category: string;
   variants: ProductVariant[];
@@ -40,6 +41,8 @@ export function ProductVariantsEditor({
   onPackChange?: (from: string, to: string) => void;
   // "Type 1 " when these are a type's own sizes; starts every field's name.
   owner?: string;
+  // Off for a pasted product: its MRP is what was given, or blank.
+  suggestMrp?: boolean;
 }) {
   const rowName = (index: number) => `${owner}${owner ? 'size' : 'Size'} ${index + 1}`;
   const typedFrom = useRef('');
@@ -62,7 +65,7 @@ export function ProductVariantsEditor({
     // until the MRP is edited by hand; it used to stick at the first digit's
     // suggestion, which then capped the customer price and our extra.
     const untouched = variant.originalPrice == null || variant.originalPrice === suggestedMrp(category, variant.price);
-    const suggestion = untouched ? suggestedMrp(category, price) ?? undefined : variant.originalPrice;
+    const suggestion = suggestMrp && untouched ? suggestedMrp(category, price) ?? undefined : variant.originalPrice;
     updateVariant(index, { price, originalPrice: suggestion });
   }
 
@@ -161,7 +164,7 @@ export function ProductVariantsEditor({
             step={1}
             value={variant.stockQuantity ?? ''}
             onChange={(e) =>
-              updateVariant(index, { stockQuantity: e.target.value === '' ? undefined : Math.max(0, Math.trunc(Number(e.target.value))) })
+              updateVariant(index, { stockDefaulted: undefined, stockQuantity: e.target.value === '' ? undefined : Math.max(0, Math.trunc(Number(e.target.value))) })
             }
             placeholder="Stock"
             className="w-24 rounded-lg border border-border bg-card px-2 py-1.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10"
