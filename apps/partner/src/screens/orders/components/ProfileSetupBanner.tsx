@@ -14,12 +14,11 @@
 // over unset payout details; they should just be told plainly so they fix
 // it before the first payout cycle needs it.
 
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { AlertCircleIcon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { AppIcon } from '../../../components/AppIcon';
 import type { StoreProfile } from '../../store-settings/data';
 
-const ACCENT = '#B45309';
 
 // hasPayoutAccount: undefined while GET /partner/payout-account is still
 // loading — never nags about payout details before we actually know.
@@ -41,23 +40,13 @@ export function ProfileSetupBanner({ profile, hasPayoutAccount, onPress }: Props
   if (missing.length === 0) return null;
 
   return (
-    <Pressable
-      onPress={onPress}
-      className="mx-5 mb-3 flex-row items-center gap-3 rounded-2xl bg-[#FDF2E9] px-4 py-3.5"
-      style={({ pressed }) => ({ borderColor: `${ACCENT}30`, backgroundColor: `${ACCENT}0D`, opacity: pressed ? 0.8 : 1 })}
-    >
-      <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: `${ACCENT}1A` }}>
-        <AppIcon icon={AlertCircleIcon} size={17} color={ACCENT} />
-      </View>
-      <View className="flex-1">
-        <Text className="text-[14px] font-semibold" style={{ color: ACCENT }}>
-          Finish setting up your store
-        </Text>
-        <Text className="mt-0.5 text-[12.5px] font-medium" style={{ color: `${ACCENT}CC` }}>
-          Add your {missing.join(' and ')} to start receiving orders.
-        </Text>
-      </View>
-      <AppIcon icon={ArrowRight01Icon} size={16} color={ACCENT} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Finish setting up your store"
+      accessibilityHint={`Add your ${missing.join(' and ')} in Store settings`}
+      className="mx-5 mb-3 min-h-[48px] flex-row items-center gap-2.5 rounded-xl bg-black px-3.5 py-3"
+      style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+      <AppIcon icon={AlertCircleIcon} size={17} color="#FFFFFF" />
+      <Text className="min-w-0 flex-1 text-[13px] font-semibold text-white" numberOfLines={1}>Finish setting up your store</Text>
+      <AppIcon icon={ArrowRight01Icon} size={16} color="#FFFFFF" />
     </Pressable>
   );
 }

@@ -33,6 +33,7 @@ interface FestivalGreeting {
 }
 
 const inputClass = 'w-full rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/10';
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 export default function FestivalGreetingPage() {
   const initialized = useRef(false);
@@ -103,6 +104,10 @@ export default function FestivalGreetingPage() {
       setError('Give the festival tab a title.');
       return;
     }
+    if (!HEX_COLOR.test(tabHeaderColor) || !HEX_COLOR.test(tabBackgroundColor)) {
+      setError('Enter a six-digit hex colour for the header and background, such as #F6C667.');
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -166,7 +171,7 @@ export default function FestivalGreetingPage() {
             <label htmlFor="tab-title" className="mb-1.5 block text-xs font-medium text-muted">Tab title</label>
             <input id="tab-title" value={tabTitle} maxLength={30} onChange={(e) => setTabTitle(e.target.value)} placeholder="e.g. Diwali" className={inputClass} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             {([
               ['tab-bg', 'Welcome banner & festival background', tabBackgroundColor, setTabBackgroundColor],
               ['tab-header', 'Header colour', tabHeaderColor, setTabHeaderColor],
@@ -174,9 +179,23 @@ export default function FestivalGreetingPage() {
               <div key={id}>
                 <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted">{label}</label>
                 <div className="flex items-center gap-2">
-                  <input id={id} type="color" value={value} onChange={(e) => setValue(e.target.value.toUpperCase())} className="h-10 w-12 rounded-lg border border-border bg-canvas" />
-                  <span className="text-sm font-medium text-ink">{value}</span>
+                  <input id={id} type="color" value={HEX_COLOR.test(value) ? value : '#FFFFFF'} onChange={(e) => setValue(e.target.value.toUpperCase())} className="h-10 w-12 shrink-0 rounded-lg border border-border bg-canvas" />
+                  <input
+                    type="text"
+                    aria-label={`${label} hex code`}
+                    aria-describedby={`${id}-hint`}
+                    aria-invalid={!HEX_COLOR.test(value)}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value.trim().toUpperCase())}
+                    maxLength={7}
+                    spellCheck={false}
+                    placeholder="#F6C667"
+                    className={`min-w-0 ${inputClass}`}
+                  />
                 </div>
+                <p id={`${id}-hint`} className={`mt-1 text-xs ${HEX_COLOR.test(value) ? 'text-muted' : 'text-danger'}`}>
+                  Enter a CSS hex colour, such as #F6C667.
+                </p>
               </div>
             ))}
           </div>

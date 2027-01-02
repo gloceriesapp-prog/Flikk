@@ -26,3 +26,5 @@ Expo 57 · React Native 0.86 · React 19 · NativeWind 4 · FlashList 2 · Reani
 npm run typecheck && npm run lint && npm test -- --runInBand --watchman=false
 ```
 Release docs: `ANDROID_RELEASE.md`, `IOS_RELEASE_READINESS.md`, `OTA_UPDATES.md`. Performance notes: `PERF_AUDIT.md`.
+
+Packing shortages: render retained `packing_state=unavailable` lines as removed. Customer bill and `item_refund` amounts/status come from the API. Tracking must refetch detail when packing_revision advances, and keep polling while item_refund_pending is true after delivery. My refunds aggregates actual item amounts, not the original capture. Never recompute a refund or coupon eligibility on device.

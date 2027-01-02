@@ -13,7 +13,7 @@ import Link from 'next/link';
 import clsx from 'clsx';
 import { Pencil, Clock, MapPin, Plus, Search, Store as StoreIcon } from '@/components/icons';
 import type { NewStoreInput, Store } from '@/lib/types';
-import { fetchStores } from '@/lib/supabase/stores';
+import { fetchStores, matchesStoreSearch } from '@/lib/supabase/stores';
 import { AddStoreModal } from '@/components/stores/AddStoreModal';
 import { StoreChangeRequests } from '@/components/stores/StoreChangeRequests';
 
@@ -51,7 +51,7 @@ export default function StoresPage() {
     Promise.resolve().then(() => setAdding(true));
   }, []);
 
-  const filtered = stores.filter((s) => [s.name, s.ownerName, s.phone, s.city, s.district].some(value => value.toLowerCase().includes(query.trim().toLowerCase())));
+  const filtered = stores.filter(store => matchesStoreSearch(store, query));
 
   async function handleAdd(newStore: NewStoreInput) {
     const res = await fetch('/api/stores', {
@@ -100,7 +100,7 @@ export default function StoresPage() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name, owner, phone or place…"
+          placeholder="Search store ID, name, owner, phone or place…"
           className="w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
         />
       </div>
@@ -138,6 +138,7 @@ export default function StoresPage() {
                   {store.adminSuspended ? 'Suspended' : store.isActive ? 'Open' : 'Closed'}
                 </span>
               </div>
+              {store.storeCode ? <p className="mt-0.5 text-xs font-medium text-muted">ID: {store.storeCode}</p> : null}
               <p className="mt-0.5 truncate text-xs font-medium text-muted">{store.category}</p>
 
               <div className="mt-2 flex flex-col gap-1 text-xs text-muted">

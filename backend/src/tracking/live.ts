@@ -1,3 +1,4 @@
+import { fulfilmentLive } from '../fulfilment/presentation.js';
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
@@ -5,7 +6,7 @@ import { requireAuth, requireRole, type AuthedRequest } from '../middleware/auth
 import { tripRefundSummary } from '../payments/tripRefunds.js';
 
 // No items, address, seller joins, rider profile or historical delivery count.
-export const ORDER_LIVE_SELECT = 'id,live_revision,status,rider_id,estimated_delivery_minutes,estimated_delivery_at,packed_at,picked_up_at,rider_arrived_at,delivered_at,cancel_reason,refund_status,provider_refund_id,refunded_at,provider_payment_id,payment_provider';
+export const ORDER_LIVE_SELECT = 'id,live_revision,packing_revision,fulfilment_total,fulfilment_refund_attempts(status),status,rider_id,estimated_delivery_minutes,estimated_delivery_at,packed_at,picked_up_at,rider_arrived_at,delivered_at,cancel_reason,refund_status,provider_refund_id,refunded_at,provider_payment_id,payment_provider';
 export const liveOrdersRouter = Router();
 export const liveTripsRouter = Router();
 function unavailable() { return new AppError(503, 'TRACKING_UNAVAILABLE', 'Tracking is temporarily unavailable. Please retry.'); }
@@ -16,13 +17,13 @@ liveOrdersRouter.get('/:id/live', requireAuth, requireRole('customer'), async (r
     if (error) throw unavailable();
     if (!data) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
     res.set('Cache-Control', 'private, no-store');
-    res.json(data);
+    res.json(fulfilmentLive(data));
   } catch (error) { next(error); }
 });
 liveTripsRouter.get('/:id/live', requireAuth, requireRole('customer'), async (req: AuthedRequest, res, next) => {
   try {
     const { data: trip, error } = await supabase.from('trips')
-      .select('id,live_revision,status,estimated_delivery_minutes,estimated_delivery_at,provider_payment_id,payment_provider')
+      .select('id,live_revision,fulfilment_total,status,estimated_delivery_minutes,estimated_delivery_at,provider_payment_id,payment_provider')
       .eq('id', req.params.id).eq('customer_id', req.user!.id).maybeSingle();
     if (error) throw unavailable();
     if (!trip) throw new AppError(404, 'TRIP_NOT_FOUND', 'Trip not found.');
@@ -32,6 +33,6 @@ liveTripsRouter.get('/:id/live', requireAuth, requireRole('customer'), async (re
     ]);
     if (ordersError) throw unavailable();
     res.set('Cache-Control', 'private, no-store');
-    res.json({ ...trip, orders: orders ?? [], cancellation_refund: refund });
+    res.json({ ...trip, orders: (orders ?? []).map(fulfilmentLive), cancellation_refund: refund });
   } catch (error) { next(error); }
 });

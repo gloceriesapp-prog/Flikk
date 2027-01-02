@@ -1,3 +1,4 @@
+import { fulfilmentBill } from '../fulfilment/presentation.js';
 import { receiptItems } from '../customer-experience/receipt.js';
 import { Router } from 'express';
 import { supabase } from '../db/supabase.js';
@@ -11,7 +12,7 @@ export const PLACED_ORDER_FILTER = 'payment_method.eq.cod,provider_payment_id.no
 // trips!orders_trip_id_fkey: orders and trips are linked both ways (orders.trip_id
 // and trips.cancel_origin_order_id, migration 109), so an unnamed trips(...)
 // embed is ambiguous (PostgREST PGRST201) and the whole query fails.
-export const HISTORY_SELECT = 'id, order_number, store_id, status, total, placed_at, packed_at, picked_up_at, delivered_at, trip_id, estimated_delivery_minutes, estimated_delivery_at, live_revision, is_bulk, deliver_from, deliver_until, order_items(product_id, quantity, unit_price_at_order, unit_at_order, cut_size, option_name_at_order, serving, product_name_at_order, product_image_at_order, products(name, image_url)), stores(name, avg_prep_minutes), trips!orders_trip_id_fkey(total, delivery_fee)';
+export const HISTORY_SELECT = 'id, order_number, store_id, status, total, fulfilment_total, placed_at, packed_at, picked_up_at, delivered_at, trip_id, estimated_delivery_minutes, estimated_delivery_at, live_revision, is_bulk, deliver_from, deliver_until, order_items(packing_state, product_id, quantity, unit_price_at_order, unit_at_order, cut_size, option_name_at_order, serving, product_name_at_order, product_image_at_order, products(name, image_url)), stores(name, avg_prep_minutes), trips!orders_trip_id_fkey(total, fulfilment_total, delivery_fee)';
 function timestamp(value: unknown) {
   if (value === undefined) return null;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value)))
@@ -49,7 +50,7 @@ customerHistoryRouter.get('/history', requireAuth, requireRole('customer'), asyn
     }
     const last = selected.at(-1);
     res.set('Cache-Control', 'private, no-store');
-    res.json({ items: orders, nextCursor: heads.length > page.limit && last
+    res.json({ items: orders.map(fulfilmentBill), nextCursor: heads.length > page.limit && last
       ? encodeCursor(page, { at: last.placed_at, id: last.entity_id, kind: last.is_trip }) : null });
   } catch (error) { next(error); }
 });
@@ -64,6 +65,6 @@ customerHistoryRouter.get('/history-status', requireAuth, requireRole('customer'
       .select('id, status, placed_at, packed_at, picked_up_at, delivered_at, estimated_delivery_minutes, estimated_delivery_at, live_revision')
       .eq('customer_id', req.user!.id).or(PLACED_ORDER_FILTER).in('id', [...new Set(ids)]);
     if (error) throw error;
-    res.set('Cache-Control', 'private, no-store'); res.json(data ?? []);
+    res.set('Cache-Control', 'private, no-store'); res.json((data ?? []).map(fulfilmentBill));
   } catch (error) { next(error); }
 });

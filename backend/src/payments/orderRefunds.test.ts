@@ -37,3 +37,13 @@ it('recognizes completion without sending another refund',async()=>{
  await processOrderRefund(job);expect(m.create).not.toHaveBeenCalled();
  expect(m.rpc).toHaveBeenLastCalledWith('save_order_refund',expect.objectContaining({p_patch:expect.objectContaining({status:'completed'})}));
 });
+
+it('keeps frozen reservations on source and list 404 reads',async()=>{
+ for(const stage of ['source','list'] as const){
+  m.source.mockResolvedValue({provider:'razorpay',paymentId:'pay_one'});m.list.mockResolvedValue([]);m.rpc.mockClear();m.create.mockClear();
+  m[stage].mockRejectedValueOnce(new RazorpayError(404,'BAD_REQUEST_ERROR','not_found'));
+  await processOrderRefund({...job,request_paise:5000});
+  expect(m.create).not.toHaveBeenCalled();
+  expect(m.rpc).toHaveBeenLastCalledWith('save_order_refund',expect.objectContaining({p_patch:expect.objectContaining({status:'processing'})}));
+  }
+});

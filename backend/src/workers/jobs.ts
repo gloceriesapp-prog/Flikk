@@ -53,7 +53,7 @@ export const queues = {
   merchantOrderReceipts: runMerchantOrderReceipts,
   // "Pack it" alerts for accepted scheduled orders (migration 20261208140000).
   slotReminders: enqueueSlotReminders,
-  // "Order still waiting" with 5 minutes left to accept (migration 20261222090000).
+  // Final-minute escalation for versioned orders; legacy reminders retain their policy.
   acceptReminders: enqueueAcceptReminders,
   // "Payout sent" to store owners/staff (migration 20261205130000).
   storePayoutPush: runStorePayoutPush,
@@ -71,10 +71,10 @@ export const queueEveryMs: Record<string, number> & Record<keyof typeof queues, 
   customerNotifications: 10 * second,
   reservationExpiry: 15 * second,
   storeAvailability: 30 * second,
-  storeNoResponse: 30 * second,
+  storeNoResponse: 15 * second,
   // Rules counted in minutes, or bank transfers that take days.
   orderSla: minute,
-  acceptReminders: minute,
+  acceptReminders: 15 * second,
   slotReminders: minute,
   tripRefunds: minute,
   orderRefunds: minute,

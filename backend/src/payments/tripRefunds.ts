@@ -28,7 +28,8 @@ async function save(job: TripRefundJob, patch: Record<string, unknown>) {
 // manual-refund path (mark_order_refund_manual) instead of a dead 'failed'.
 export const TRIP_REFUND_MANUAL_NOTE = 'Provider rejected the refund: refund manually';
 export async function processTripRefund(job: TripRefundJob): Promise<void> {
-    try {
+    let freshRequest = false;
+  try {
         const source = await refundSource('trip', job.trip_id, job.payment_id);
         if (source.provider === 'legacy' || source.paymentId !== job.payment_id) {
             await save(job, { status: 'manual_required', last_error: LEGACY_REFUND_NOTE, release: true });
@@ -46,23 +47,25 @@ export async function processTripRefund(job: TripRefundJob): Promise<void> {
             const amount = Number(job.request_paise ?? progress.remaining);
             if (!await save(job, { request_paise: amount }))
                 return;
+            freshRequest = job.request_paise === null;
             const refund = await createOrAdoptRefund(source.paymentId, refundId, amount, 'Gloceries trip refund');
             providerId = refund.id;
             status = refund.status === 'failed' ? 'failed' : 'processing';
             // Confirm all partial refunds, including earlier shop refunds, before
             // declaring the combined amount complete.
         }
+        const definitiveFailure = status === 'failed';
         if (status === 'failed')
             status = 'manual_required';
-        await save(job, { status, provider_refund_id: providerId, refunded_paise: progress.completed,
+        await save(job, { status, definitive_failure: definitiveFailure, provider_refund_id: providerId, refunded_paise: progress.completed,
             last_error: status === 'manual_required' ? TRIP_REFUND_MANUAL_NOTE : null, release: true,
             next_attempt_at: new Date(Date.now() + 60000).toISOString() });
     }
     catch (err) {
         logger.warn({ tripId: job.trip_id, providerStatus: err instanceof RazorpayError ? err.providerStatus : undefined,
             providerCode: err instanceof RazorpayError ? err.providerCode : undefined, providerReason: err instanceof RazorpayError ? err.providerReason : undefined }, '[tripRefunds] reconciliation delayed');
-        const rejected = isDefinitiveRejection(err);
-        await save(job, { status: rejected ? 'manual_required' : 'processing', last_error: rejected ? TRIP_REFUND_MANUAL_NOTE : err instanceof RazorpayError && err.providerReason === 'insufficient_balance' ? 'Refund awaiting merchant balance' : 'Refund confirmation delayed', release: true,
+        const rejected = freshRequest && isDefinitiveRejection(err);
+        await save(job, { status: rejected ? 'manual_required' : 'processing', definitive_failure: rejected, last_error: rejected ? TRIP_REFUND_MANUAL_NOTE : err instanceof RazorpayError && err.providerReason === 'insufficient_balance' ? 'Refund awaiting merchant balance' : 'Refund confirmation delayed', release: true,
             next_attempt_at: new Date(Date.now() + Math.min(900000, 15000 * 2 ** Math.min(job.attempts, 6))).toISOString() });
     }
 }

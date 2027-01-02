@@ -11,3 +11,8 @@ export function refundPresentation(status: string, providerRefundId?: string | n
   return { title: REFUND_LABELS.queued, message: 'Your refund is queued. We’ll update you when it is initiated. You do not need to request it again.' };
 }
 export const refundReason = (reason: string) => ({ store_no_response: 'Store did not accept the order in time', customer_cancelled: 'Order cancelled', store_closed: 'Store is closed', store_out_of_stock: 'Store out of items', store_refused_handover: 'Store could not fulfil the order', long_wait_at_store: 'Pickup delay', vehicle_breakdown: 'Delivery vehicle issue', unsafe_conditions: 'Unsafe delivery conditions', other: 'Order issue' } as Record<string, string>)[reason] ?? reason;
+
+export function refundUpdateLabel(status: string): string {
+  if (status === 'superseded') return 'Included in full order refund';
+  return REFUND_LABELS[status as keyof typeof REFUND_LABELS] ?? 'Refund update';
+}

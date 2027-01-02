@@ -1,6 +1,5 @@
-/* Home feed at storefront proportions: a 1000px column (968px content),
-   320×215 offer cards, 126px product cards, 112px category tiles and a
-   16/14/13/12px type scale. Gloceries colours; Inter on the shelves. */
+/* Home feed at storefront proportions: max-w-6xl (1152px) column,
+   136px product cards with 16px gap (matching w-34 + gap-4), 8-across category tiles. */
 .home-feed {
   --home-ink: rgba(2, 6, 12, 0.92);
   --home-text: rgba(2, 6, 12, 0.75);
@@ -11,10 +10,15 @@
   --home-lime-deep: #7cb518;
   --home-action: #155dfc;
   --home-deal: #00a16c;
-  max-width: 1000px;
+  max-width: 1152px;
   margin: 0 auto;
   padding: 12px 16px 40px;
   color: var(--home-text);
+}
+@media (min-width: 1024px) {
+  .home-feed {
+    padding-inline: 32px;
+  }
 }
 
 .home-section {
@@ -173,81 +177,53 @@
   background: rgba(2, 6, 12, 0.2);
 }
 
-/* Product shelves */
+/* Product shelves: 7 full cards + 8th half-visible at 1280px */
 .home-rail {
   position: relative;
 }
 .home-rail-track {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 126px;
-  gap: 6px;
+  grid-auto-columns: 136px;
+  gap: 16px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   padding-bottom: 4px;
-}
-.home-rail-arrow {
-  display: none;
-}
-@media (min-width: 1024px) {
-  .home-rail-arrow {
-    position: absolute;
-    top: 46px;
-    z-index: 2;
-    display: grid;
-    height: 34px;
-    width: 34px;
-    place-items: center;
-    border-radius: 999px;
-    border: 1px solid #e2e2e7;
-    background: #fff;
-    font-size: 20px;
-    line-height: 1;
-    color: var(--home-text);
-    box-shadow: 0 4px 12px rgba(2, 6, 12, 0.12);
-  }
-  .home-rail-arrow.left {
-    left: -17px;
-  }
-  .home-rail-arrow.right {
-    right: -17px;
-  }
 }
 
 .home-card {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding-right: 6px;
   scroll-snap-align: start;
 }
 .home-card-photo {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--home-tile);
 }
 .home-card-photo > img {
-  border-radius: 12px;
+  border-radius: 14px;
 }
 .home-card-noimage {
   display: grid;
   height: 100%;
   place-items: center;
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 700;
   color: var(--home-lime-deep);
 }
 .home-card-action {
   position: absolute;
-  right: 6px;
-  top: 6px;
+  right: 8px;
+  top: 8px;
 }
 .home-card-add {
   display: grid;
-  height: 28px;
-  width: 28px;
+  height: 32px;
+  width: 32px;
   place-items: center;
   border-radius: 8px;
   border: 1px solid var(--home-action);
@@ -262,7 +238,7 @@
 }
 .home-card-stepper {
   display: flex;
-  height: 28px;
+  height: 32px;
   align-items: center;
   overflow: hidden;
   border-radius: 8px;
@@ -273,8 +249,8 @@
   font-variant-numeric: tabular-nums;
 }
 .home-card-stepper button {
-  height: 28px;
-  width: 24px;
+  height: 32px;
+  width: 26px;
   font-size: 16px;
 }
 .home-card-stepper button:disabled {
@@ -318,13 +294,13 @@
 .home-card-name {
   margin-top: 8px;
   display: -webkit-box;
-  min-height: 36px;
+  min-height: 38px;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 19px;
   letter-spacing: -0.35px;
   color: var(--home-text);
 }
@@ -374,7 +350,7 @@
   font-variant-numeric: tabular-nums;
 }
 .home-card-price strong {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.35px;
   color: var(--home-text);
@@ -409,8 +385,8 @@
 }
 @media (min-width: 900px) {
   .home-category-grid {
-    grid-template-columns: repeat(8, 112px);
-    justify-content: space-between;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 18px 14px;
   }
 }
 .home-category-tile {
@@ -430,9 +406,9 @@
 }
 .home-category-name {
   padding-top: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 17px;
+  line-height: 18px;
   letter-spacing: -0.33px;
   color: var(--home-text);
 }

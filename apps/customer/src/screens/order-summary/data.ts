@@ -9,7 +9,7 @@ export interface SummaryItem extends ApiOrderItem {
 
 export interface OrderSummary {
   sellers?: { orderNumber: string; name: string; address?: string | null; fssaiNumber?: string | null; gstin?: string | null; historical: boolean }[];
-  refunds?: { targetId: string; kind: 'order' | 'trip'; status: string; providerRefundId?: string | null }[];
+  refunds?: { targetId: string; kind: 'order' | 'trip'; status: string; amount?: number; providerRefundId?: string | null }[];
   arrival: PurchaseOrder;
   items: SummaryItem[];
   address: OrderDeliveryAddress | null;
@@ -36,7 +36,9 @@ export function buildOrderSummary(order?: ApiOrder, trip?: ApiTrip): OrderSummar
   const payment = trip ?? first;
   const items = legs.flatMap((leg) => leg.order_items.map((item) => ({ ...item, storeName: leg.stores?.name ?? 'Store' })));
   return {
-    refunds: trip?.cancellation_refund ? [{ targetId: trip.id, kind: 'trip', status: trip.cancellation_refund.status, providerRefundId: first.provider_refund_id }]
+    refunds: payment.item_refund && !trip?.cancellation_refund && first.refund_status === 'none'
+      ? [{ targetId: trip?.id ?? first.id, kind: trip ? 'trip' : 'order', status: payment.item_refund.status, amount: payment.item_refund.amount }]
+      : trip?.cancellation_refund ? [{ targetId: trip.id, kind: 'trip', status: trip.cancellation_refund.status, providerRefundId: first.provider_refund_id }]
       : legs.filter(leg => leg.refund_status && leg.refund_status !== 'none').map(leg => ({ targetId: leg.id, kind: 'order', status: leg.refund_status, providerRefundId: leg.provider_refund_id })),
     sellers: legs.map(leg => ({ orderNumber: leg.order_number, name: leg.seller_snapshot?.name || leg.stores?.name || 'Seller',
       address: leg.seller_snapshot?.address, fssaiNumber: leg.seller_snapshot?.fssaiNumber, gstin: leg.seller_snapshot?.gstin,

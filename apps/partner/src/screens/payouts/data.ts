@@ -1,14 +1,31 @@
-// Real payout display shapes — GET /partner/payouts (api/payouts.ts) is
-// the only source of every figure here (gross/commission/net), computed
-// server-side by jobs/weeklyPayouts.ts from that store's actually
-// delivered orders for the week. This file only ever reshapes that real
-// response for display (real date labels, a real next-settlement date),
-// it never invents or re-derives a payout figure itself.
+// Read-only display shapes for server-calculated store-ledger payouts and
+// period reporting. Weekly-named date fields are legacy compatibility;
+// balances and report totals are never derived from paginated rows here.
 
 import { colors } from '../../theme/tokens';
-import type { ApiPayout, PayoutStatus } from '../../api/payouts';
+import type { ApiPayout, PayoutStatus, PayoutEarningsReport, PayoutPeriod } from '../../api/payouts';
 
 export type { PayoutStatus };
+
+// Display only: keep paise precision and never turn an invalid amount into zero.
+export function formatPayoutAmount(amount: number): string {
+  if (!Number.isFinite(amount)) return '—';
+  return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 2 })}`;
+}
+
+export const PAYOUT_PERIOD_OPTIONS: { value: PayoutPeriod; label: string; caption: string }[] = [
+  { value: 'today', label: 'Today’s sales', caption: 'Today' },
+  { value: 'week', label: 'Weekly', caption: 'This week' },
+  { value: 'month', label: 'Monthly', caption: 'This month' },
+  { value: 'all', label: 'All time', caption: 'All time' },
+];
+
+// Only unit conversion/formatting. Missing or previous-period data is not zero.
+export function payoutReportDisplay(report: PayoutEarningsReport | undefined, period: PayoutPeriod) {
+  if (!report || report.period !== period) return { balance: '—', sales: '—', paid: '—' };
+  return { balance: formatPayoutAmount(report.balancePaise / 100),
+    sales: formatPayoutAmount(report.salesPaise / 100), paid: formatPayoutAmount(report.paidPaise / 100) };
+}
 
 export interface WeeklyPayout {
   id: string;

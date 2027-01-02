@@ -19,6 +19,7 @@ function fromChange(row: ChangeRow | null | undefined): StoreProfileChange | nul
 interface StoreRow {
   access_role?: 'owner' | 'manager';
   id: string;
+  store_code?: string;
   name: string;
   category: string;
   is_active: boolean;
@@ -67,6 +68,7 @@ export interface StoreProfileWithDocs extends StoreProfile {
 function fromRow(row: StoreRow): StoreProfileWithDocs {
   return {
     id: row.id,
+    storeCode: row.store_code ?? '',
     accessRole: row.access_role ?? 'owner',
     storeName: row.name,
     category: row.category,

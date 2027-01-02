@@ -40,6 +40,9 @@ export function useOrderExpiryWatcher(): void {
           continue;
         }
 
+        // New policy reminders belong to the single incoming-order controller.
+        if (order.storeResponsePolicyVersion === 1) continue;
+
         // Scheduled orders aren't on the minutes clock (they can arrive at
         // night); the server rings when the shop opens and before the slot.
         if (order.scheduled) continue;

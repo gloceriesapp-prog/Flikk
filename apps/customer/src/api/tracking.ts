@@ -1,7 +1,7 @@
 import { apiRequest } from './client';
 import type { ApiOrder } from './orders';
 import type { ApiTrip } from './trips';
-export type OrderLive = Pick<ApiOrder, 'id' | 'live_revision' | 'status' | 'estimated_delivery_minutes' | 'estimated_delivery_at' |
+export type OrderLive = Pick<ApiOrder, 'id' | 'live_revision' | 'packing_revision' | 'item_refund_pending' | 'status' | 'estimated_delivery_minutes' | 'estimated_delivery_at' |
   'packed_at' | 'picked_up_at' | 'rider_arrived_at' | 'delivered_at' | 'cancel_reason' | 'refund_status' |
   'provider_refund_id' | 'refunded_at' | 'provider_payment_id'> & { rider_id: string | null };
 export type TripLive = Pick<ApiTrip, 'id' | 'live_revision' | 'status' | 'estimated_delivery_minutes' | 'estimated_delivery_at' | 'provider_payment_id' | 'cancellation_refund'> & { orders: OrderLive[] };

@@ -28,8 +28,9 @@ export function OrderSummaryProductCard({ item }: { item: ApiOrderItem }) {
             <Text className="text-[11.5px] font-semibold text-ink/70">{translateUI("ui.50dddedb9e89ccfc", undefined, "Qty ")}{item.quantity}</Text>
           </View>
         </View>
+        {item.packing_state === 'unavailable' && <Text className="mt-1 text-xs font-medium text-red-600">Sorry, unavailable · removed from your bill</Text>}
       </View>
-      <Text className="text-[15px] font-bold text-ink">{formatOrderPrice(item.unit_price_at_order * item.quantity)}</Text>
+      <Text style={{ textDecorationLine: item.packing_state === 'unavailable' ? 'line-through' : 'none', opacity: item.packing_state === 'unavailable' ? 0.45 : 1 }} className="text-[15px] font-bold text-ink">{formatOrderPrice(item.unit_price_at_order * item.quantity)}</Text>
     </View>
   );
 }

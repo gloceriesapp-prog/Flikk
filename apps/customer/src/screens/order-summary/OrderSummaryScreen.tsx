@@ -62,7 +62,7 @@ export function OrderSummaryScreen({ navigation, route }: Props) {
             <>
               <View className="mx-5 mt-4 gap-4">
                 {summary.refunds?.map(refund => <View key={`${refund.kind}:${refund.targetId}`} accessibilityLiveRegion="polite" className="gap-2 rounded-3xl bg-white p-5">
-                  <Text className="text-[16px] font-semibold text-ink">{refundPresentation(refund.status, refund.providerRefundId).title}</Text>
+                  <Text className="text-[16px] font-semibold text-ink">{refund.amount != null ? `Item refund · ₹${refund.amount.toFixed(2)} · ` : ''}{refundPresentation(refund.status, refund.providerRefundId).title}</Text>
                   <Text className="text-[13px] leading-5 text-ink/65">{refundPresentation(refund.status, refund.providerRefundId).message}</Text>
                   <Pressable accessibilityRole="button" onPress={() => navigation.navigate('RefundDetail', { kind: refund.kind, refundId: refund.targetId })} className="min-h-11 justify-center">
                     <Text className="text-[13px] font-semibold text-[#155DFC]">{translateUI("ui.de0dabbc8aed37ec", undefined, "View refund details")}</Text>

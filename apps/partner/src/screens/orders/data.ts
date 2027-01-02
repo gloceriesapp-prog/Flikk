@@ -12,6 +12,8 @@ const SERVING_LABEL = { chilled: 'Chilled', room_temperature: 'Room temperature'
 export type PartnerOrderStatus = 'placed' | 'packed' | 'out_for_delivery' | 'delivered' | 'failed' | 'cancelled';
 
 export interface OrderLineItem {
+  id?: string;
+  packingState?: 'pending' | 'picked' | 'unavailable';
   productId: string;
   name: string;
   quantity: number;
@@ -26,6 +28,7 @@ export interface OrderLineItem {
 }
 
 export interface PartnerOrder {
+  packingRevision?: number;
   // Bulk chicken order (orders.is_bulk) — badge on the card and detail.
   isBulk?: boolean;
   // Delivery window, e.g. "Sat 7 Nov, 7:00 – 9:00 AM", for an order booked
@@ -87,6 +90,9 @@ export interface PartnerOrder {
   // day). A real fetch populates this from orders.placed_at.
   placedAtTimestamp: number;
   acceptedAtTimestamp?: number;
+  packingReminderMinutes?: number;
+  containsNonVeg?: boolean;
+  storeResponsePolicyVersion?: number;
   acceptanceDeadlineTimestamp?: number;
   preparationDeadlineTimestamp?: number;
   // Epoch ms the order reached the store (orders.store_visible_at: checkout
@@ -133,13 +139,18 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
 
   return {
     id: order.id,
+    packingRevision: order.packing_revision,
     orderNumber: order.order_number,
     isBulk: order.is_bulk === true,
+    packingReminderMinutes: order.packing_reminder_minutes ?? undefined,
+    containsNonVeg: order.order_items.some(item => item.products?.is_veg === false),
     preorderWindow: order.deliver_from && order.deliver_until ? formatDeliveryWindow(order.deliver_from, order.deliver_until) : undefined,
     scheduled: Boolean(order.deliver_from && order.deliver_until),
     deliverFromTimestamp: order.deliver_from ? Date.parse(order.deliver_from) : undefined,
     customerName: order.users?.name?.trim() || order.users?.phone || 'Customer',
     items: order.order_items.map((item) => ({
+      id: item.id,
+      packingState: item.packing_state,
       productId: item.product_id,
       name: item.product_name_at_order ?? item.products?.name ?? 'Item',
       quantity: item.quantity,
@@ -183,6 +194,7 @@ export function mapApiOrder(order: ApiOrder, allOrders: ApiOrder[]): PartnerOrde
     customerPhone: order.users?.phone ?? '',
     placedAtTimestamp: new Date(order.placed_at).getTime(),
     acceptedAtTimestamp: order.accepted_at ? Date.parse(order.accepted_at) : undefined,
+    storeResponsePolicyVersion: order.store_response_policy_version ?? undefined,
     acceptanceDeadlineTimestamp: order.acceptance_deadline_at ? Date.parse(order.acceptance_deadline_at) : undefined,
     preparationDeadlineTimestamp: order.preparation_deadline_at ? Date.parse(order.preparation_deadline_at) : undefined,
     acceptWindowStartTimestamp: order.store_visible_at ? new Date(order.store_visible_at).getTime() : undefined,

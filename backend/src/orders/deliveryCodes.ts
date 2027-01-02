@@ -1,3 +1,4 @@
+import { fulfilmentBill } from '../fulfilment/presentation.js';
 import { supabase } from '../db/supabase.js';
 import { AppError } from '../lib/errors.js';
 
@@ -28,7 +29,7 @@ export async function verifyDelivery(orderId: string, riderId: string) {
       'This delivery could not be completed. Pull to refresh or contact support.',
     );
   }
-  return { order: result.order!, replayed: result.replayed === true };
+  return { order: fulfilmentBill(result.order!), replayed: result.replayed === true };
 }
 
 export async function pruneDeliveryCodes(): Promise<void> {

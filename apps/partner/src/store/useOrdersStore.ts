@@ -18,6 +18,7 @@ interface OrdersState {
   loadMore: () => Promise<void>;
   nextCursor: string | null;
   acknowledgeOrder: (id: string) => Promise<void>;
+  mergePackingOrder: (row: ApiOrder) => void;
   markPacked: (id: string) => Promise<void>;
   rejectOrder: (id: string, reason: string) => Promise<void>;
   clearNewlyArrived: (id: string) => void;
@@ -149,6 +150,12 @@ export const useOrdersStore = create<OrdersState>((set) => ({
       if (isCurrentSession(epoch) && revision === readRevision && generation === readGeneration) set({ error: error instanceof Error ? error.message : 'Could not load more orders.' });
       throw error;
     } finally { if (isCurrentSession(epoch) && generation === readGeneration) set({ loading: false }); }
+  },
+  mergePackingOrder: row => {
+    revision += 1;
+    set(state => ({ orders: isQueueOrder(row)
+      ? state.orders.map(order => order.id === row.id ? mapApiOrder(row, [row]) : order)
+      : state.orders.filter(order => order.id !== row.id) }));
   },
   acknowledgeOrder: id => runAction(id, async () => {
     const epoch = getSessionEpoch();

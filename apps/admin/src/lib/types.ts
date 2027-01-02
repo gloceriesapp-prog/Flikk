@@ -250,6 +250,7 @@ export interface AdminPayoutRow {
 // only the pre-approval submission). A store graduates from Application to
 // Store the moment it's approved.
 export interface Store {
+  storeCode?: string;
   manualAddress?: string;
   udyamNumber?: string;
   avgPrepMinutes?: number;

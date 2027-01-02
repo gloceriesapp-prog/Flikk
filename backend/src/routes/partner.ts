@@ -8,6 +8,7 @@ import { storePublicImage } from '../media/publicImages.js';
 import { readPrivateDocument } from '../media/privateDocuments.js';
 import { readPage, cursorFilter, sendPage } from '../lib/cursorPagination.js';
 import { CURRENT_PAYOUT_ID, earnedTodayPaise, payoutOrders, payoutProofLink, payoutRows, storeMoneySummary } from '../partner/storeLedger.js';
+import { parseEarningsPeriod, storeEarningsReport } from '../partner/earningsReport.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (value: unknown): value is string => typeof value === 'string' && UUID_RE.test(value);
@@ -134,7 +135,7 @@ async function storeDocumentPhotos(data: Record<string, unknown>, userId: string
 }
 
 const STORE_SELECT =
-  'id, name, category, is_active, admin_suspended, suspended_reason, suspended_at, district, address_line, manual_address, lat, lng, photo_url, open_time, close_time, availability_override, availability_override_until, availability_next_change_at, avg_prep_minutes, payout_method, payout_upi_id, payout_upi_verified_name, payout_bank_name, payout_bank_account_number, payout_bank_ifsc, owner_name, gst_number, shop_establishment_number, fssai_number, pan_number, drug_license_number, profile_photo_path, aadhaar_photo_path, store_doc_path';
+  'id, store_code, name, category, is_active, admin_suspended, suspended_reason, suspended_at, district, address_line, manual_address, lat, lng, photo_url, open_time, close_time, availability_override, availability_override_until, availability_next_change_at, avg_prep_minutes, payout_method, payout_upi_id, payout_upi_verified_name, payout_bank_name, payout_bank_account_number, payout_bank_ifsc, owner_name, gst_number, shop_establishment_number, fssai_number, pan_number, drug_license_number, profile_photo_path, aadhaar_photo_path, store_doc_path';
 
 // Business documents are write-once from the owner's side — real, not
 // just a disabled input client-side (a raw PATCH call could otherwise
@@ -576,6 +577,25 @@ partnerRouter.get('/orders/:id', async (req: AuthedRequest, res, next) => {
   } catch (error) { next(error); }
 });
 
+partnerRouter.post('/orders/:id/packing', async (req: AuthedRequest, res, next) => {
+  try {
+    const { lineId, action, picked, revision, key } = req.body ?? {};
+    if (!isUuid(req.params.id) || !isUuid(lineId) || !isUuid(key) || !['pick','unavailable'].includes(action)
+      || !Number.isSafeInteger(revision) || revision < 0 || (action === 'pick' && typeof picked !== 'boolean')) {
+      throw new AppError(400, 'INVALID_PACKING_COMMAND', 'Choose a valid item and checklist action.');
+    }
+    const storeId = await ownStoreId(req.user!.id);
+    const { error } = await supabase.rpc('partner_packing_command', {
+      p_order: req.params.id, p_store: storeId, p_actor: req.user!.id, p_line: lineId,
+      p_action: action, p_picked: action === 'pick' ? picked : null, p_revision: revision, p_key: key,
+    });
+    if (error) throw partnerOrderError(error);
+    const { data, error: readError } = await supabase.from('orders').select(PARTNER_ORDER_SELECT).eq('id', req.params.id).eq('store_id', storeId).single();
+    if (readError) throw readError;
+    res.json(toStoreOrder(data));
+  } catch (error) { next(error); }
+});
+
 partnerRouter.post('/orders/:id/accept', async (req: AuthedRequest, res, next) => {
   try {
     const storeId = await ownStoreId(req.user!.id);
@@ -792,7 +812,7 @@ partnerRouter.post('/products', async (req: AuthedRequest, res, next) => {
       if (error) throw error;
       productId = data as string;
     } else {
-      productId = await saveCatalogueProduct({ productId: null, storeScope: storeId, fields, variants });
+      productId = await saveCatalogueProduct({ actorId: req.user!.id, productId: null, storeScope: storeId, fields, variants });
     }
     const { data, error: refetchError } = await supabase
       .from('products')
@@ -836,6 +856,7 @@ partnerRouter.patch('/products/:id', async (req: AuthedRequest, res, next) => {
     }
 
     const productId = await saveCatalogueProduct({
+      actorId: req.user!.id,
       productId: String(req.params.id),
       storeScope: storeId,
       fields,
@@ -914,9 +935,10 @@ partnerRouter.get('/payouts', async (req: AuthedRequest, res, next) => {
 
 partnerRouter.get('/earnings/summary', async (req: AuthedRequest, res, next) => {
   try {
+    const period = req.query.period === undefined ? null : parseEarningsPeriod(req.query.period);
     const storeId = await ownStoreId(req.user!.id);
     res.setHeader('Cache-Control', 'no-store');
-    res.json(await storeMoneySummary(storeId));
+    res.json(period ? await storeEarningsReport(storeId, period) : await storeMoneySummary(storeId));
   } catch (err) {
     next(err);
   }

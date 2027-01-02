@@ -27,6 +27,7 @@ export interface StoreProfileChange {
 export interface StoreProfile {
   accessRole?: 'owner' | 'manager';
   id: string;
+  storeCode: string;
   storeName: string;
   category: string;
   isOpen: boolean;
@@ -124,6 +125,7 @@ export const STORE_CATEGORIES = [
 // that resolves.
 export const EMPTY_STORE_PROFILE: StoreProfile = {
   id: '',
+  storeCode: '',
   storeName: '',
   category: '',
   isOpen: false,

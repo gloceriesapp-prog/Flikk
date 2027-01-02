@@ -39,6 +39,8 @@ export function useForegroundRefresh(canLoadOrders: boolean, isLoggedIn: boolean
         void useCatalogStore.getState().loadProducts().catch(() => {});
         void useStoreProfileStore.getState().loadProfile().catch(() => {});
         void queryClient.invalidateQueries({ queryKey: COMMISSION_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: ['payout-report'] });
+        void queryClient.invalidateQueries({ queryKey: ['payouts'] });
       }
       if (isLoggedIn) {
         // Re-detect a permission flipped in system settings; un-dismiss so a

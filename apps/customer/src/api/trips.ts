@@ -42,6 +42,7 @@ export async function cancelTrip(tripId:string,reason:string):Promise<TripCancel
 }
 
 export interface ApiTrip {
+  item_refund?: { amount: number; status: string };
   live_revision?: number;
   cancellation_refund?: TripRefund | null;
   estimated_delivery_minutes?: number | null;

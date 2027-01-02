@@ -27,10 +27,8 @@ const native: OrderRingNative | undefined = Platform.OS === 'android' ? NativeMo
 // builds that can play them.
 export const orderRingSupported = !!native;
 
-// ponytail: fixed at the default accept window (orderExpiry.ts, 10 min); the
-// backend cancels unanswered orders then anyway. Pass the admin-set window in
-// the push if it ever changes.
-export const RING_TIMEOUT_MS = 10 * 60 * 1000;
+// Bound background alerts to the same short bell as foreground alerts.
+export const RING_TIMEOUT_MS = 3500;
 
 export function startRinging(payload: OrderRingPayload): Promise<void> {
   return native ? native.ring(payload.orderId, payload.title, payload.body, RING_TIMEOUT_MS) : Promise.resolve();

@@ -4,6 +4,7 @@
 import type { Store } from '../types';
 
 export interface StoreRow {
+  store_code?: string;
   manual_address: string | null;
   udyam_number: string | null;
   avg_prep_minutes: number | null;
@@ -42,11 +43,12 @@ export interface StoreRow {
 }
 
 export const STORE_SELECT =
-  'id, manual_address, udyam_number, avg_prep_minutes, name, category, district, is_active, admin_suspended, suspended_reason, suspended_at, created_at, phone, open_time, close_time, owner_name, address_line, city, state, country, photo_url, fssai_number, shop_establishment_number, pan_number, aadhaar_last4, bank_name, bank_account_last4, turnover_exceeds_gst_threshold, gst_number, drug_license_number, lat, lng, delivery_radius_km, zone_id, zones(name)';
+  'id, store_code, manual_address, udyam_number, avg_prep_minutes, name, category, district, is_active, admin_suspended, suspended_reason, suspended_at, created_at, phone, open_time, close_time, owner_name, address_line, city, state, country, photo_url, fssai_number, shop_establishment_number, pan_number, aadhaar_last4, bank_name, bank_account_last4, turnover_exceeds_gst_threshold, gst_number, drug_license_number, lat, lng, delivery_radius_km, zone_id, zones(name)';
 
 export function mapRowToStore(row: StoreRow): Store {
   return {
     id: row.id,
+    storeCode: row.store_code ?? '',
     manualAddress: row.manual_address ?? '',
     udyamNumber: row.udyam_number ?? '',
     avgPrepMinutes: row.avg_prep_minutes ?? undefined,
@@ -91,4 +93,10 @@ export async function fetchStores(): Promise<Store[]> {
   const body = await response.json();
   if (!response.ok) throw new Error(body.error ?? 'Could not load stores.');
   return body as Store[];
+}
+
+export function matchesStoreSearch(store: Pick<Store, 'storeCode' | 'name' | 'ownerName' | 'phone' | 'city' | 'district'>, query: string): boolean {
+  const term = query.trim().toLowerCase();
+  return [store.storeCode ?? '', store.name, store.ownerName, store.phone, store.city, store.district]
+    .some(value => value.toLowerCase().includes(term));
 }

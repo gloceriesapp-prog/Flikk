@@ -7,6 +7,7 @@
 import { apiRequest } from './client';
 
 export interface ApiOrderItem {
+  packing_state?: 'pending' | 'picked' | 'unavailable';
   id: string;
   product_id: string;
   product_name_at_order?: string | null;
@@ -20,10 +21,11 @@ export interface ApiOrderItem {
   option_name_at_order?: string | null;
   // Chilled / room temperature the customer chose.
   serving?: 'chilled' | 'room_temperature' | null;
-  products: { name: string; unit: string; image_url: string | null } | null;
+  products: { name: string; unit: string; image_url: string | null; is_veg?: boolean | null } | null;
 }
 
 export interface ApiOrder {
+  packing_revision?: number;
   id: string;
   order_number: string;
   // 'failed' = rider couldn't complete the drop after pickup (goods already
@@ -50,6 +52,8 @@ export interface ApiOrder {
   provider_payment_id: string | null;
   placed_at: string;
   accepted_at?: string | null;
+  packing_reminder_minutes?: 5 | 35 | null;
+  store_response_policy_version?: number | null;
   acceptance_deadline_at?: string | null;
   preparation_deadline_at?: string | null;
   // migration 109 — when the order reached the store (accept window start).
@@ -107,4 +111,11 @@ export function fetchOrderDetail(orderId: string): Promise<ApiOrder> {
 
 export function fetchOrderTransitions(ids: string[]): Promise<ApiOrder[]> {
   return apiRequest(`/partner/orders/transitions?${new URLSearchParams({ ids: ids.join(',') })}`);
+}
+
+export interface PackingCommand {
+  lineId: string; action: 'pick' | 'unavailable'; picked?: boolean; revision: number; key: string;
+}
+export function savePacking(orderId: string, command: PackingCommand): Promise<ApiOrder> {
+  return apiRequest(`/partner/orders/${encodeURIComponent(orderId)}/packing`, { method: 'POST', body: command });
 }

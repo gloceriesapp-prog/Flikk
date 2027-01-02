@@ -12,3 +12,8 @@ test('shows a combined trip refund once instead of duplicating it for each shop'
  const trip = { id: 'trip-one', orders: [{...order,provider_refund_id:'rfnd_one'}, {...order,id:'order-two'}], cancellation_refund: {status:'processing'} } as unknown as ApiTrip;
  expect(buildOrderSummary(undefined,trip)?.refunds).toEqual([{ targetId:'trip-one',kind:'trip',status:'processing',providerRefundId:'rfnd_one' }]);
 });
+
+test('shows the actual partial refund on an otherwise ongoing order', () => {
+ const changed = { ...order, refund_status: 'none' as const, item_refund: { amount: 80, status: 'processing' } };
+ expect(buildOrderSummary(changed)?.refunds).toEqual([{ targetId: 'order-one', kind: 'order', amount: 80, status: 'processing' }]);
+});

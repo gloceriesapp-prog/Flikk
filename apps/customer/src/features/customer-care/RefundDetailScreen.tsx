@@ -7,7 +7,7 @@ import type { AppStackParamList } from '../../navigation/types';
 import { getRefund, type RefundUpdate } from './api';
 import { useCareDetail } from './useCareQuery';
 import { CareLayout, CareButton, QueryNotice, displayDate } from './components/CareLayout';
-import { REFUND_LABELS, refundPresentation, refundReason } from './refundPresentation';
+import { refundUpdateLabel, refundPresentation, refundReason } from './refundPresentation';
 type Props = NativeStackScreenProps<AppStackParamList, 'RefundDetail'>;
 function RefundDetails({ navigation, route }: Props) {
   useLanguageRender();
@@ -43,7 +43,7 @@ function RefundDetails({ navigation, route }: Props) {
    <View className="gap-2 rounded-3xl bg-white p-5"><Text className="font-bold text-black">{translateUI("ui.f234918f4f1eb424", undefined, "Where your refund goes")}</Text><Text className="text-sm text-gray-600">{refund.destination}</Text><Text className="mt-2 font-bold text-black">{translateUI("ui.f4181666199aa2a4", undefined, "Linked order")}</Text><Text className="text-sm text-gray-600">{refund.reference}</Text><Text className="text-xs text-gray-500">{translateUI("ui.54711b790f97c3ba", undefined, "Placed ")}{displayDate(refund.order_placed_at)}</Text>{refund.updated_at ? <Text className="text-xs text-gray-500">{translateUI("ui.da61b3d8540b2815", undefined, "Last recorded update ")}{displayDate(refund.updated_at)}</Text> : null}</View>
    <CareButton label={translateUI("ui.7847976ae4c8e012", undefined, "View order summary")} onPress={() => navigation.navigate('OrderSummary', { orderId: refund.target_id, isTrip: refund.kind === 'trip' })}/>
    <Text className="text-lg font-bold text-black">{translateUI("ui.0cdcc12f4c9c0709", undefined, "Refund updates")}</Text>
-   {updates.map(update => <View key={update.id} className="rounded-2xl bg-white p-4"><Text className="font-bold text-black">{REFUND_LABELS[update.status as keyof typeof REFUND_LABELS] ?? update.status}</Text><Text className="mt-1 text-xs text-gray-500">{displayDate(update.created_at)}</Text></View>)}
+   {updates.map(update => <View key={update.id} className="rounded-2xl bg-white p-4"><Text className="font-bold text-black">{refundUpdateLabel(update.status)}</Text><Text className="mt-1 text-xs text-gray-500">{displayDate(update.created_at)}</Text></View>)}
    {!updates.length ? <Text className="text-sm text-gray-500">{translateUI("ui.96eb46bb6ffe67d2", undefined, "Your current refund status is shown above. Earlier updates were not recorded.")}</Text> : null}
    {more && (query.data?.updates.length ?? 0) >= 25 ? <CareButton label={translateUI("ui.87ddf109fb2bd56e", undefined, "Earlier updates")} onPress={() => void loadOlder()} disabled={busy}/> : null}
    <CareButton label={translateUI("ui.b66bba8b5c646f75", undefined, "Get help with this refund")} onPress={() => navigation.navigate('Support', { target: { orderId: refund.target_id, isTrip: refund.kind === 'trip' }, category: 'payment' })}/>

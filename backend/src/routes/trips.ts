@@ -1,3 +1,4 @@
+import { fulfilmentBill } from '../fulfilment/presentation.js';
 import { receiptItems, withReceiptAddress } from '../customer-experience/receipt.js';
 import { cancelCustomerTrip } from '../lib/tripCancellation.js';
 import { tripRefundSummary } from '../payments/tripRefunds.js';
@@ -142,7 +143,7 @@ tripsRouter.get('/:id', requireAuth, requireRole('customer'), async (req: Authed
 
     const { data: orders, error: ordersErr } = await supabase
       .from('orders')
-      .select('*, order_items(*, products(name, image_url, unit)), stores(name, avg_prep_minutes)')
+      .select('*, order_items(*, products(name, image_url, unit)), fulfilment_refund_attempts(amount_paise,status,updated_at), stores(name, avg_prep_minutes)')
       .eq('trip_id', trip.id)
       .order('placed_at', { ascending: true });
     if (ordersErr) throw ordersErr;
@@ -168,7 +169,7 @@ tripsRouter.get('/:id', requireAuth, requireRole('customer'), async (req: Authed
     }
     const ordersWithRiders = (orders ?? []).map((o) => ({ ...o, order_items: receiptItems(o.order_items), riders: o.rider_id ? (ridersById.get(o.rider_id) ?? null) : null }));
 
-    res.json({ ...withReceiptAddress(trip), orders: ordersWithRiders, cancellation_refund: await tripRefundSummary(trip.id) });
+    res.json({ ...fulfilmentBill(withReceiptAddress({ ...trip, fulfilment_refund_attempts: ordersWithRiders.flatMap(order => order.fulfilment_refund_attempts ?? []) })), orders: ordersWithRiders.map(fulfilmentBill), cancellation_refund: await tripRefundSummary(trip.id) });
   } catch (err) {
     next(err);
   }

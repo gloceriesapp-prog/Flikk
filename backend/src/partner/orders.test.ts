@@ -10,7 +10,7 @@ it('conceals foreign orders and preserves database outage errors', () => {
   expect(partnerOrderError(outage)).toBe(outage);
 });
 it('returns authoritative timing and purchased snapshots without delivery proof', () => {
-  expect(PARTNER_ORDER_SELECT).toContain('store_visible_at, accepted_at, acceptance_deadline_at, preparation_deadline_at');
+  expect(PARTNER_ORDER_SELECT).toContain('store_visible_at, accepted_at, store_response_policy_version, packing_reminder_minutes, acceptance_deadline_at, preparation_deadline_at');
   expect(PARTNER_ORDER_SELECT).toContain('product_name_at_order, product_image_at_order');
   expect(PARTNER_ORDER_SELECT).not.toContain('delivery_otp');
 });

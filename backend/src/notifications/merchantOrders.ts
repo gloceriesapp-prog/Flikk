@@ -32,7 +32,7 @@ export function merchantAlert(job: Pick<Job, 'kind' | 'store_open' | 'deliver_fr
     return { title: 'Pack scheduled order', body: slot ? `Delivery ${slot}. Pack it now so the rider can pick it up.` : 'A scheduled order is due soon. Pack it now.', ...loud };
   }
   if (job.kind === 'accept_reminder') {
-    return { title: 'Order still waiting', body: 'Accept it now. It will be cancelled in a few minutes if nobody answers.', ...loud };
+    return { title: 'Order still waiting', body: 'Nobody has accepted this order yet. Open Partner now before its response deadline.', ...loud };
   }
   if (job.kind === 'store_open') {
     return { title: 'Scheduled order waiting', body: slot ? `Accept it now for delivery ${slot}.` : 'Accept the scheduled order now.', ...loud };

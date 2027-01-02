@@ -1,5 +1,16 @@
 # Manual payouts (no RazorpayX)
 
+## Partner balance and period reporting
+
+`GET /partner/earnings/summary?period=today|week|month|all` is a read-only report scoped to the authenticated store. Without `period`, the original summary response is unchanged. Apply `20261229140000_store_period_reporting.sql` before deploying this reporting endpoint; a human applies production migrations.
+
+- `balancePaise`: the existing all-time unpaid ledger balance, including reversals and adjustments. It does not change meaning when switching periods.
+- `salesPaise`: frozen gross store-price line totals for delivered orders in the period, before deductions and refunds. `orderCount` counts distinct delivered orders.
+- `paidPaise`: amounts from recorded payouts whose `paid_at` falls in the period.
+- Periods start at IST midnight, Monday midnight, or the first of the month and end exclusively at the server's current time; all time has no lower bound. These are calendar periods to date, not rolling seven/thirty-day windows.
+
+All amounts are server-calculated integer paise, independent of history pagination. The RPC is service-role-only and writes no transfers or ledger entries. Failed or malformed reports are errors, never zero balances. Local regression: `python3 scripts/test-store-reporting.py` (isolated disposable database).
+
 ## Optional UPI validation
 
 The partner form offers **Verify UPI ID** using the gateway's validation-only

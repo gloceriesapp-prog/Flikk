@@ -8,3 +8,5 @@ Sweets may exist only as a built-in customer fallback. Its missing-row entry off
 
 
 Header banners live at `/quick-category-banners`, linked from the Quick categories navigation. Every managed/custom tab has a separate stable image key in app content; All and Pre-order are excluded. Uploads are landscape banners (1620 × 600 recommended), separate from small tab icons and in-feed advertising posters. Saving refreshes the singleton and uses its revision fence, preserving unrelated copy and section documents. Clearing an override restores existing tab artwork or a bundled temporary placeholder. Customer app config invalidation applies saved changes without resetting product selections. Sweets, Udupi and festival headers retain their decorations.
+
+Festival header and welcome-background colours at `/festival-greeting` support both a colour picker and an editable CSS hex-code field. Both controls share the same value; enter `#` followed by six hexadecimal digits. Invalid or incomplete codes must be corrected before saving, matching the existing API colour format.

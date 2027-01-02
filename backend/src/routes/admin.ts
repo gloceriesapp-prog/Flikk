@@ -24,6 +24,20 @@ import { createNotification } from '../lib/notifications.js';
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('admin'));
 
+adminRouter.post('/fulfilment-refunds/:id/resolve', async (req: AuthedRequest, res, next) => {
+  try {
+    const { action, amountPaise, reference } = req.body ?? {};
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(req.params.id)) || !['retry','manual','manual_full','reconcile'].includes(action)
+      || !Number.isSafeInteger(amountPaise) || amountPaise <= 0 || (['manual','manual_full'].includes(action) && (typeof reference !== 'string' || reference.trim().length < 3 || reference.length > 200))) {
+      throw new AppError(400, 'INVALID_REFUND_RESOLUTION', 'Choose an exact refund amount and resolution.');
+    }
+    const { error } = await supabase.rpc('resolve_fulfilment_refund', { p_id: req.params.id, p_admin: req.user!.id, p_action: action, p_amount: amountPaise, p_reference: reference ?? null });
+    if (error?.message?.includes('RECONCILE_FROZEN_REFUND_FIRST')) throw new AppError(409, 'REFUND_RECONCILIATION_REQUIRED', 'Reconcile the existing provider request before retrying or recording a manual transfer.');
+    if (error) throw new AppError(409, 'REFUND_CHANGED', 'Refresh this refund before recording a resolution.');
+    res.json({ ok: true });
+  } catch (error) { next(error); }
+});
+
 // Inventory (admin dashboard's own screen) — same lib/products.ts
 // validation/mapping routes/partner.ts uses for a store owner's own
 // products, just without the store-scoping: a founder can list/create/edit
@@ -48,6 +62,7 @@ adminRouter.post('/products', async (req, res, next) => {
     validateProductInput(input);
 
     const productId = await saveCatalogueProduct({
+      actorId: (req as AuthedRequest).user!.id,
       productId: null,
       storeScope: null,
       fields: toProductRow(input),
@@ -78,6 +93,7 @@ adminRouter.patch('/products/:id', async (req, res, next) => {
       fields.pending_image_url = null;
     }
     const productId = await saveCatalogueProduct({
+      actorId: (req as AuthedRequest).user!.id,
       productId: String(req.params.id),
       storeScope: null,
       fields,

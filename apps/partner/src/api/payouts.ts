@@ -1,14 +1,24 @@
-// Real GET /partner/payouts + GET /partner/payouts/:id/orders (backend/src/
-// routes/partner.ts) — every figure here is jobs/weeklyPayouts.ts's own
-// server-computed sum of that store's delivered orders for the week,
-// never something this app derives itself (screens/payouts/data.ts's own
-// former header note on why: a shop owner needs to trust the total is
-// built from real orders, not take it on faith).
+// Store-ledger payout reads: server amounts use integer paise in reports
+// and legacy rupee fields in payout history. No money is calculated here.
 
 import { createPayoutAccountApi, type PayoutRowStatus } from '@gloceries/shared';
 import { apiRequest } from './client';
 
 export type PayoutStatus = PayoutRowStatus;
+
+export type PayoutPeriod = 'today' | 'week' | 'month' | 'all';
+export interface PayoutEarningsReport {
+  period: PayoutPeriod;
+  balancePaise: number;
+  salesPaise: number;
+  paidPaise: number;
+  orderCount: number;
+  periodStart: string | null;
+  periodEnd: string;
+}
+export function fetchPayoutEarnings(period: PayoutPeriod): Promise<PayoutEarningsReport> {
+  return apiRequest(`/partner/earnings/summary?period=${period}`);
+}
 
 export interface ApiPayout {
   id: string;

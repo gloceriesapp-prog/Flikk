@@ -19,11 +19,11 @@ vi.mock('../db/supabase.js', () => ({ supabase: {
 const live = vi.hoisted(() => ({ attach: vi.fn() }));
 vi.mock('../partner/orderStream.js', () => ({ attachPartnerOrderStream: live.attach }));
 import { partnerRouter } from './partner.js';
-async function request(method: string, path: string, query: Record<string, unknown> = {}) {
+async function request(method: string, path: string, query: Record<string, unknown> = {}, body?: unknown) {
   const handler = partnerRouter.stack.find(layer => layer.route?.path === path && (layer.route as unknown as { methods: Record<string, boolean> }).methods[method])!.route!.stack.at(-1)!.handle as RequestHandler;
   const res = { json: vi.fn(), set: vi.fn() } as unknown as Response;
   const next = vi.fn();
-  await handler({ user: { id: 'owner' }, params: { id: 'order-1' }, query } as unknown as Request, res, next);
+  await handler({ user: { id: 'owner' }, params: { id: body ? '00000000-0000-4000-8000-000000000001' : 'order-1' }, query, body } as unknown as Request, res, next);
   return { res, error: next.mock.calls[0]?.[0] };
 }
 beforeEach(() => { db.filters = []; db.row = { id: 'order-1', status: 'placed' }; db.error = null; db.rpcs = []; });
@@ -102,4 +102,22 @@ it('derives live-stream scope from the authenticated store, ignoring requested f
   const { res, error } = await request('get', '/orders/events', { store_id: 'foreign-store' });
   expect(error).toBeUndefined();
   expect(live.attach).toHaveBeenLastCalledWith(expect.objectContaining({ user: { id: 'owner' } }), res, 'owned-store');
+});
+
+const packing = { lineId: '00000000-0000-4000-8000-000000000002', action: 'pick', picked: true, revision: 2, key: '00000000-0000-4000-8000-000000000003' };
+it('packing uses authenticated store and server amounts, ignoring supplied money and store IDs', async () => {
+ const { error } = await request('post', '/orders/:id/packing', {}, { ...packing, storeId: 'foreign', refundAmount: 90000 });
+ expect(error).toBeUndefined();
+ expect(db.rpcs).toEqual([['partner_packing_command', { p_order: '00000000-0000-4000-8000-000000000001', p_store: 'owned-store', p_actor: 'owner', p_line: packing.lineId, p_action: 'pick', p_picked: true, p_revision: 2, p_key: packing.key }]]);
+});
+it('packing validates desired state, expected revision and idempotency key before any write', async () => {
+ for (const change of [{ lineId: 'bad' }, { key: 'bad' }, { revision: -1 }, { revision: 1.5 }, { picked: undefined }, { action: 'toggle' }]) {
+  expect((await request('post', '/orders/:id/packing', {}, { ...packing, ...change })).error).toMatchObject({ status: 400 });
+ }
+ expect(db.rpcs).toEqual([]);
+});
+it('packing returns a retryable conflict without claiming success after another staff member writes', async () => {
+ db.error = { code: 'P0409', message: 'PACKING_CHANGED' };
+ const { res, error } = await request('post', '/orders/:id/packing', {}, packing);
+ expect(error).toMatchObject({ code: 'PACKING_CHANGED', status: 409 }); expect(res.json).not.toHaveBeenCalled();
 });

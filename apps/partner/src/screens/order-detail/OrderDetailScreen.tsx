@@ -1,3 +1,4 @@
+import { PackingChecklist } from '../../features/packing/PackingChecklist';
 import { BackIcon } from '../../components/PartnerIcons';
 // Account-scoped detail reads work independently of the queue, including cold-start
 // push navigation. Transient failures preserve the last loaded order.
@@ -61,6 +62,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
   const rejectOrder = useOrdersStore(state => state.rejectOrder);
   // Reject after the new-order alert has closed (accepted, or opened from
   // the list): a missing item often only shows up while packing.
+  const [packingOpen, setPackingOpen] = useState(false);
   const [rejecting, setRejecting] = useState(false);
   const [rejectBusy, setRejectBusy] = useState(false);
   const storeOpen = useStoreProfileStore(state => state.profile.isOpen && !state.profile.adminSuspended);
@@ -170,16 +172,10 @@ export function OrderDetailScreen({ route, navigation }: Props) {
           // customer actually received their order) than a store owner
           // marking their own order packed for pickup.
           <Pressable
-            onPress={() => {
-              markPacked(order.id)
-                .then(() => navigation.goBack())
-                .catch((err) => {
-                  Alert.alert('Could not update order', err instanceof ApiError ? err.message : 'Please try again.');
-                });
-            }}
+            onPress={() => setPackingOpen(true)}
             className="h-[62px] w-full items-center justify-center rounded-full bg-[#1447e6] active:opacity-80"
           >
-            <Text className="text-lg font-medium text-white">Ready for Pickup</Text>
+            <Text className="text-lg font-medium text-white">Pick order / Order ready</Text>
           </Pressable>
         ) : order.status === 'delivered' ? (
           // Final state — a real green pill with a checkmark, not the same
@@ -218,6 +214,7 @@ export function OrderDetailScreen({ route, navigation }: Props) {
           </Pressable>
         )}
       </View>
+      {packingOpen && <PackingChecklist initialOrder={order} onClose={() => { setPackingOpen(false); void query.refetch(); }} onReady={async () => { await markPacked(order.id); navigation.goBack(); }} />}
     </SafeAreaView>
   );
 }

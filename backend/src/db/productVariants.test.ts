@@ -28,3 +28,9 @@ it('maps a reserved-pack refusal to 409 and scope misses to 404', async () => {
   rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0400', message: 'Each pack size can only be listed once' } });
   await expect(saveCatalogueProduct({ productId: 'p', storeScope: 's', fields: {}, variants: null })).rejects.toBeInstanceOf(AppError);
 });
+
+it('passes the authenticated actor to the audited explicit restock transaction', async () => {
+ rpc.mockResolvedValue({ data: 'product-1', error: null });
+ await saveCatalogueProduct({ actorId: 'owner-1', productId: 'product-1', storeScope: 'store-1', fields: {}, variants: null });
+ expect(rpc).toHaveBeenCalledWith('save_catalogue_product_with_fulfilment', { p_actor: 'owner-1', p_product: 'product-1', p_store: 'store-1', p_fields: {}, p_variants: null });
+});

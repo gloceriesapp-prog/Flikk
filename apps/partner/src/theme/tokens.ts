@@ -3,15 +3,19 @@
 // on why /packages/shared doesn't exist yet.
 
 export const colors = {
+  white: '#FFFFFF',
   lime: '#A8D93A',
   limeDeep: '#7CB518',
   limeSoft: '#EEF7DC',
   ink: '#101C10',
+  charcoal: '#242424',
+  charcoalRaised: '#333333',
   coral: '#FF6B4A',
   primary: '#155DFC',
   gold: '#D9A441',
   mist: '#F6FAF0',
   success: '#2E9E77',
+  online: '#15803D',
   danger: '#D64545',
 } as const;
 

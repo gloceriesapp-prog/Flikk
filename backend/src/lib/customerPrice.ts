@@ -92,6 +92,8 @@ interface StoreFacingOrder {
   item_total?: number;
   total?: number;
   store_item_total?: number | null;
+  fulfilment_store_total?: number | null;
+  fulfilment_commission_amount?: number | null;
   order_items?: { unit_price_at_order: number; store_unit_price_at_order?: number | null }[];
 }
 
@@ -99,10 +101,11 @@ interface StoreFacingOrder {
 // Orders from before the markup existed have no store columns and read as is.
 export function toStoreOrder<T extends object>(row: T): T {
   const order = row as StoreFacingOrder;
-  const { store_item_total, ...rest } = order;
-  const storeTotal = store_item_total == null ? order.item_total : Number(store_item_total);
+  const { store_item_total, fulfilment_store_total, fulfilment_commission_amount, ...rest } = order;
+  const storeTotal = fulfilment_store_total != null ? Number(fulfilment_store_total) : store_item_total == null ? order.item_total : Number(store_item_total);
   return {
-    ...rest,
+    ...withoutFulfilmentInternals(rest),
+    ...(fulfilment_commission_amount != null ? { commission_amount: Number(fulfilment_commission_amount) } : {}),
     // Stores fulfil items; Gloceries handles customer delivery/contact. Keep
     // legacy clients safe even when an older internal projection included PII.
     users: null,
@@ -111,7 +114,7 @@ export function toStoreOrder<T extends object>(row: T): T {
     ...(order.total !== undefined ? { total: storeTotal } : {}),
     ...(order.order_items ? {
       order_items: order.order_items.map(({ store_unit_price_at_order, ...item }) => ({
-        ...item,
+        ...withoutFulfilmentInternals(item),
         unit_price_at_order: store_unit_price_at_order == null ? item.unit_price_at_order : Number(store_unit_price_at_order),
       })),
     } : {}),
@@ -121,4 +124,10 @@ export function toStoreOrder<T extends object>(row: T): T {
 // The store's amount for one order, for payout and earnings math.
 export function storeItemTotal(order: { item_total: number; store_item_total?: number | null }): number {
   return Number(order.store_item_total ?? order.item_total);
+}
+
+function withoutFulfilmentInternals<T extends object>(row: T): T {
+  const shown = { ...row } as Record<string, unknown>;
+  for (const key of ['fulfilment_pricing', 'fulfilment_total', 'fulfilment_item_total', 'fulfilment_discount_amount', 'fulfilment_store_total', 'fulfilment_commission_amount', 'packing_actor', 'packing_updated_at']) delete shown[key];
+  return shown as T;
 }

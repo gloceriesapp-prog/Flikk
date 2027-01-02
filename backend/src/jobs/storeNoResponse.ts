@@ -2,16 +2,9 @@ import { supabase } from '../db/supabase.js';
 import { logger } from '../lib/logger.js';
 import { metrics } from '../observability/metrics.js';
 
-// Server-side safety net for orders a store never answers. The partner app
-// also auto-rejects on its own timer, but only while it is open; this job
-// does it regardless. cancel_unanswered_store_orders (migration 109) cancels
-// every order still 'placed' longer than delivery_settings
-// .store_response_timeout_minutes after it reached the store (COD at
-// checkout, online once paid; unpaid checkouts are left to reservation
-// expiry) with reason STORE_NO_RESPONSE_REASON, through the same paths as a
-// partner reject: single orders get the guarded status write (stock released,
-// refund queued, customer notification row -> customerNotifications push
-// worker), trip legs cancel the whole trip via cancel_trip_from_leg.
+// Server-only cancellation at the snapshotted acceptance deadline, including
+// when the app is closed. The transactional RPC coordinates with acceptance,
+// releases stock, queues refunds and notifies customers through existing paths.
 export const STORE_NO_RESPONSE_REASON = 'store_no_response';
 export const STORE_NO_RESPONSE_BATCH = 50;
 

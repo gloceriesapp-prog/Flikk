@@ -1072,6 +1072,42 @@
     {
       "file": "20261223100000_affiliates.sql",
       "sha256": "d04612053f6269899593ff150844aee4c51292c3d3fe8a559ee3eb76512bbc12"
+    },
+    {
+      "file": "20261229120000_store_identification_codes.sql",
+      "sha256": "9f699c12edc3d8cf61d6dc0c749a6e16c7d03f6822ad173ec62bee3170179579"
+    },
+    {
+      "file": "20261229130000_mix_store_identification_codes.sql",
+      "sha256": "c5d2269d126b2c639d130c1364f913ea59659235f9e44e517742f25189cf7021"
+    },
+    {
+      "file": "20261229140000_store_period_reporting.sql",
+      "sha256": "272b162fe53779ec97b3611852deb1dfa16e9b16a032c7229d8d6818bd435861"
+    },
+    {
+      "file": "20261229150000_partner_order_response_policy.sql",
+      "sha256": "71cd7a676bdeee30fe4f35d64b54456b04e0156417d628f07de86f0ebecf509c"
+    },
+    {
+      "file": "20261229160000_order_identification_and_packing_reminders.sql",
+      "sha256": "d309828db0a5593705afb54e0d04cc4802e4fd5c2261173eded69bf80a55b575"
+    },
+    {
+      "file": "20261230110000_partner_fulfilment.sql",
+      "sha256": "e17285b2eb858d696c51d50e668af68a40d111d3826e039d88eda1c7be7c0670"
+    },
+    {
+      "file": "20261230111000_fulfilment_refund_attempts.sql",
+      "sha256": "9c6d1a106aa229486b471d855f1afbf323d4740033b44563814170578265ca63"
+    },
+    {
+      "file": "20261230112000_fulfilment_refund_reconciliation_guards.sql",
+      "sha256": "a30eec6e7cea5717e84a38e2b1061e540645e7a3cb2cffe480cc1b53f3b1e125"
+    },
+    {
+      "file": "20261230113000_fulfilment_lifecycle_integration.sql",
+      "sha256": "13e58ab81ea307e7270f432ea20706ac9d64eb6607f838cf589a5c62b3bf8579"
     }
   ]
 }

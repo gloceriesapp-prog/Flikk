@@ -17,7 +17,7 @@ type Money = number | string | null | undefined;
 // The order columns this needs (routes select them alongside their own).
 // The trips embed names its foreign key: trips.cancel_origin_order_id also
 // links the two tables, and an unnamed trips(...) fails with PGRST201.
-export const DELIVERY_MONEY_COLUMNS = 'payment_method, total, delivery_fee, store_id, trips!orders_trip_id_fkey(delivery_fee, total)';
+export const DELIVERY_MONEY_COLUMNS = 'payment_method, total, fulfilment_total, delivery_fee, store_id, trips!orders_trip_id_fkey(delivery_fee, total, fulfilment_total)';
 
 export interface DeliveryMoneyOrder {
   id: string;
@@ -25,8 +25,9 @@ export interface DeliveryMoneyOrder {
   store_id?: string | null;
   payment_method?: string | null;
   total?: Money;
+  fulfilment_total?: Money;
   delivery_fee?: Money;
-  trips?: { delivery_fee?: Money; total?: Money } | null;
+  trips?: { delivery_fee?: Money; total?: Money; fulfilment_total?: Money } | null;
 }
 
 export interface TripLeg { trip_id: string | null; store_id: string | null; status: string; total: Money }
@@ -62,8 +63,8 @@ export function deliveryMoney(order: DeliveryMoneyOrder, legs: TripLeg[], settin
   let cash = 0;
   if (paymentMethod === 'cod') {
     cash = order.trip_id
-      ? num(order.trips?.total) - tripLegs.filter((leg) => leg.status === 'cancelled').reduce((sum, leg) => sum + num(leg.total), 0)
-      : num(order.total);
+      ? num(order.trips?.fulfilment_total ?? order.trips?.total) - tripLegs.filter((leg) => leg.status === 'cancelled' && order.trips?.fulfilment_total == null).reduce((sum, leg) => sum + num(leg.total), 0)
+      : num(order.fulfilment_total ?? order.total);
   }
   let payout: RiderPayout;
   let tip = 0;

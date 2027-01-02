@@ -1,4 +1,5 @@
-import { partnerOrderError } from '../partner/orders.js';
+import { fulfilmentBill } from '../fulfilment/presentation.js';
+import { PARTNER_ORDER_SELECT, partnerOrderError } from '../partner/orders.js';
 import { resolveStoreAccess } from '../stores/access.js';
 import { logger } from '../lib/logger.js';
 import { deliveryStores } from '../customer-experience/browse.js';
@@ -32,7 +33,7 @@ import { recentOrderProductIds, reorderByRank, reorderWindowStart } from '../lib
 import { notifyRiderOrderPacked, triggerDispatch } from '../lib/riderDispatch.js';
 import { notifySlaCancelled, type SlaCancelled } from '../jobs/orderSla.js';
 import { assertPaymentMethodAvailable } from '../payments/availability.js';
-import { applyCustomerPrices } from '../lib/customerPrice.js';
+import { applyCustomerPrices, toStoreOrder } from '../lib/customerPrice.js';
 import { resolvePreorder } from '../lib/preorders.js';
 
 export const ordersRouter = Router();
@@ -165,7 +166,7 @@ ordersRouter.get('/', requireAuth, requireRole('customer'), async (req: AuthedRe
       .eq('customer_id', req.user!.id).or(PLACED_ORDER_FILTER)
       .order('placed_at', { ascending: false }).order('id', { ascending: false }).limit(20);
     if (error) throw error;
-    res.json(data);
+    res.json(fulfilmentBill(data));
   } catch (err) {
     next(err);
   }
@@ -276,7 +277,7 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     // here is filtered defensively so a route bug can't leak cross-role data.
     const { data, error } = await supabase
       .from('orders')
-      .select('*, order_items(*, products(name, image_url, unit)), stores(name, avg_prep_minutes), addresses(label, line1, landmark, recipient_name, recipient_phone, map_address)')
+      .select('*, order_items(*, products(name, image_url, unit)), fulfilment_refund_attempts(amount_paise,status,updated_at), stores(name, avg_prep_minutes), addresses(label, line1, landmark, recipient_name, recipient_phone, map_address)')
       .eq('id', req.params.id)
       .maybeSingle();
     if (error) throw new AppError(503, 'TRACKING_UNAVAILABLE', 'Tracking is temporarily unavailable. Please retry.');
@@ -315,11 +316,19 @@ ordersRouter.get('/:id', requireAuth, async (req: AuthedRequest, res, next) => {
     }
 
     res.set('Cache-Control','private, no-store');
-    res.json({ ...withReceiptAddress(data), order_items: receiptItems(data.order_items), riders: rider });
+    res.json({ ...fulfilmentBill(withReceiptAddress(data)), order_items: receiptItems(data.order_items), riders: rider });
   } catch (err) {
     next(err);
   }
 });
+
+// Status writes return the same merchant projection as the owned queue.
+async function statusResponse(row: Record<string, unknown>, role: string) {
+  if (role !== 'store_owner') return fulfilmentBill(row);
+  const { data, error } = await supabase.from('orders').select(PARTNER_ORDER_SELECT).eq('id', row.id).eq('store_id', row.store_id).single();
+  if (error) throw error;
+  return toStoreOrder(data);
+}
 
 interface StatusBody {
   status: OrderStatus;
@@ -359,7 +368,7 @@ ordersRouter.patch(
       }
       const from = order.status as OrderStatus;
       if (to === 'delivered' && from === 'delivered' && req.user!.role === 'rider' && order.rider_id === req.user!.id) {
-        res.json(await completeDelivery(order.id, req.user!.id));
+        res.json(fulfilmentBill(await completeDelivery(order.id, req.user!.id)));
         return;
       }
       if (!isValidTransition(from, to)) {
@@ -422,7 +431,7 @@ ordersRouter.patch(
         }
         const { data: cancelled, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
         if (readError) throw readError;
-        res.json(cancelled);
+        res.json(await statusResponse(cancelled, req.user!.role));
         return;
       }
 
@@ -445,7 +454,7 @@ ordersRouter.patch(
           if (tripError) throw new AppError(409, 'TRIP_CHANGED', 'Refresh this trip before retrying.');
           const { data: failed, error: readError } = await supabase.from('orders').select().eq('id', order.id).single();
           if (readError) throw readError;
-          res.json(failed);
+          res.json(fulfilmentBill(failed));
           return;
         }
         // REUSE orders.cancel_reason — status ('failed' vs 'cancelled')
@@ -459,7 +468,11 @@ ordersRouter.patch(
       // transaction. Other status writes have atomic financial DB triggers.
       let updated: Record<string, unknown>;
       let deliveryReplayed = false;
-      if (to === 'delivered') {
+      if (to === 'packed') {
+        const { data: packedResult, error: packingError } = await supabase.rpc('partner_ready_order', { p_order: order.id, p_store: order.store_id, p_actor: req.user!.id });
+        if (packingError) throw partnerOrderError(packingError);
+        updated = packedResult;
+      } else if (to === 'delivered') {
         const delivery = await verifyDelivery(order.id, req.user!.id);
         updated = delivery.order;
         deliveryReplayed = delivery.replayed;
@@ -469,7 +482,7 @@ ordersRouter.patch(
         // guard_checkout_order (migration 107) refuses a pickup while a
         // sibling trip leg is unpacked; same outcome as the pre-check above.
         if (updateErr?.code === 'P0409' && to === 'out_for_delivery') throw tripNotReady();
-        if (updateErr) throw to === 'packed' ? partnerOrderError(updateErr) : updateErr;
+        if (updateErr) throw updateErr;
         if (!result) throw new AppError(409, 'ORDER_CHANGED', 'The order changed. Refresh before retrying.');
         updated = result;
       }
@@ -497,7 +510,7 @@ ordersRouter.patch(
       // time TrackOrderScreen polls.
       // The database trigger records an inbox entry and durable push job atomically.
 
-      res.json(updated);
+      res.json(await statusResponse(updated, req.user!.role));
     } catch (err) {
       next(err);
     }

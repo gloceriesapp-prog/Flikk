@@ -5,13 +5,14 @@ export const terminal = (status: string) => ['delivered', 'cancelled', 'failed']
 interface Progress {
   status?: string;
   refund_status?: string;
+  item_refund_pending?: boolean;
   orders?: Progress[];
   cancellation_refund?: { status: string } | null;
 }
 export function liveFinished(live: Progress) {
   if (live.cancellation_refund && ['queued', 'processing'].includes(live.cancellation_refund.status)) return false;
   const orders = 'orders' in live ? live.orders ?? [] : [live];
-  return orders.length > 0 && orders.every(order => terminal(order.status ?? '') && order.refund_status !== 'processing');
+  return orders.length > 0 && orders.every(order => !order.item_refund_pending && terminal(order.status ?? '') && order.refund_status !== 'processing');
 }
 export function orderCanAdvance(details: ApiOrder | undefined, live: OrderLive | undefined) {
   return !!details && !!live && details.id === live.id && (live.live_revision ?? 0) > (details.live_revision ?? 0);
@@ -31,7 +32,7 @@ export function mergeOrder(details: ApiOrder | undefined, live: OrderLive | unde
   return { ...details, ...live, riders: details.rider_id === live.rider_id ? details.riders : null };
 }
 export function needsOrderDetails(details: ApiOrder | undefined, live: OrderLive | undefined) {
-  return !!details && !!live && details.id === live.id && !liveIsOlder(details, live) && (details.rider_id ?? null) !== live.rider_id;
+  return !!details && !!live && details.id === live.id && !liveIsOlder(details, live) && ((details.rider_id ?? null) !== live.rider_id || (live.packing_revision ?? 0) > (details.packing_revision ?? 0));
 }
 export function mergeTrip(details: ApiTrip | undefined, live: TripLive | undefined): ApiTrip | undefined {
   if (!details || !live || details.id !== live.id) return details;

@@ -13,6 +13,7 @@ interface StoredBill {
 const roundMoney = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
 
 export function calculateOrderBill(items: ApiOrderItem[], bill: StoredBill) {
+  items = items.filter(item => item.packing_state !== 'unavailable');
   const mrps = items.map((item) => item.variant_mrp_at_order ?? item.unit_mrp_at_order);
   const hasMrpSnapshot = items.length > 0 && mrps.every((mrp, index) =>
     typeof mrp === 'number' && Number.isFinite(mrp) && mrp >= items[index].unit_price_at_order);

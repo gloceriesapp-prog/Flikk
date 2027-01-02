@@ -1,3 +1,4 @@
+import { processFulfilmentRefund, type FulfilmentRefundJob } from '../fulfilment/refunds.js';
 import { supabase } from '../db/supabase.js';
 import { logger } from '../lib/logger.js';
 import { RazorpayError, refundRequestKey } from './razorpayClient.js';
@@ -28,6 +29,7 @@ async function save(job: OrderRefundJob, patch: Record<string, unknown>) {
   return data === true;
 }
 export async function processOrderRefund(job: OrderRefundJob): Promise<void> {
+  let freshRequest = false;
   try {
     const source = await refundSource('order', job.order_id, job.payment_id);
     if (source.provider === 'legacy' || source.paymentId !== job.payment_id) {
@@ -54,6 +56,7 @@ export async function processOrderRefund(job: OrderRefundJob): Promise<void> {
       // Freeze before provider call; lost responses retry the same id/body.
       if (!await save(job, { request_paise: amount }))
         return;
+      freshRequest = job.request_paise === null;
       own = await createOrAdoptRefund(source.paymentId, refundId, amount, 'Gloceries order refund');
     }
     const finished = own?.status === 'completed' && completed + (existing.some(r => r.id === own!.id) ? 0 : own.amount) >= Number(job.target_paise);
@@ -61,7 +64,7 @@ export async function processOrderRefund(job: OrderRefundJob): Promise<void> {
       last_error: own?.status === 'failed' ? 'Provider refund failed' : null, release: true, next_attempt_at: new Date(Date.now() + 60000).toISOString() });
   }
   catch (error) {
-    const rejected = isDefinitiveRejection(error);
+    const rejected = freshRequest && isDefinitiveRejection(error);
     const provider = { refundJobId: job.id, providerStatus: error instanceof RazorpayError ? error.providerStatus : undefined,
       providerCode: error instanceof RazorpayError ? error.providerCode : undefined,
       providerReason: error instanceof RazorpayError ? error.providerReason : undefined };
@@ -80,7 +83,7 @@ export async function runOrderRefunds(): Promise<void> {
   const { data, error } = await supabase.rpc('claim_order_refunds');
   if (error)
     throw error;
-  const jobs = data as OrderRefundJob[] ?? [];
+  const jobs = data as Array<OrderRefundJob | FulfilmentRefundJob> ?? [];
   for (let index = 0; index < jobs.length; index += 5)
-    await Promise.all(jobs.slice(index, index + 5).map(processOrderRefund));
+    await Promise.all(jobs.slice(index, index + 5).map(job => 'fulfilment_refund' in job ? processFulfilmentRefund(job) : processOrderRefund(job)));
 }

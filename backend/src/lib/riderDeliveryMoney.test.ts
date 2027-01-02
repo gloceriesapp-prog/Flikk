@@ -111,3 +111,8 @@ describe('GET /rider/cash-balance', () => {
     expect(db.filters).toEqual([['rider_cash_collections', 'eq:rider_id', 'rider-1'], ['rider_cash_collections', 'is:settled_at', null]]);
   });
 });
+
+it('uses revised COD totals, including zero, without subtracting a removed trip leg twice', () => {
+ expect(deliveryMoney({ id: 'o', trip_id: null, payment_method: 'cod', total: 300, fulfilment_total: 0 }, [], settings).cash_to_collect).toBe(0);
+ expect(deliveryMoney({ id: 'o', trip_id: 't', payment_method: 'cod', trips: { total: 400, fulfilment_total: 120 } }, [{ trip_id: 't', store_id: 's', status: 'cancelled', total: 100 }], settings).cash_to_collect).toBe(120);
+});

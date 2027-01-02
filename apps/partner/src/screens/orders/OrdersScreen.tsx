@@ -10,19 +10,15 @@ import { useFocusEffect } from '@react-navigation/native';
 // useState — OrderDetailScreen (P3) needs to read and act on the same
 // orders. This screen just renders what the store holds.
 
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError } from '../../api/client';
+import { useQuery } from '@tanstack/react-query';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BottomNavBar } from '../../components/BottomNavBar/BottomNavBar';
-import { fetchTodayStats } from '../../api/stats';
-import { useChangeStoreLocation } from '../../hooks/useChangeStoreLocation';
 import { useOrdersStore } from '../../store/useOrdersStore';
 import { useStoreProfileStore } from '../../store/useStoreProfileStore';
 import { useFocusedPoll } from '../../features/foreground-refresh/useFocusedPoll';
-import { msUntilNextIstMidnight } from '../../utils/nextIstMidnight';
 import type { PartnerOrder, PartnerOrderStatus } from './data';
 import { scheduledQueue } from '../../features/scheduled-orders';
 import { OrderCard } from './components/OrderCard';
@@ -30,14 +26,14 @@ import { OrderStatusFilter, type OrderStatusFilterValue } from './components/Ord
 import { ProfileSetupBanner } from './components/ProfileSetupBanner';
 import { fetchPayoutAccount, PAYOUT_ACCOUNT_QUERY_KEY } from '../../api/payouts';
 import { StoreProfileHeader } from './components/StoreProfileHeader';
-import { TodayStatsCard } from './components/TodayStatsCard';
+import { EmptyOrderSearch } from './components/EmptyOrderSearch';
 import type { AppStackParamList } from '../../navigation/types';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'Orders'>;
 
 // Same flat gray apps/partner's own Payouts screen uses (PayoutsScreen.tsx
 // — itself matching apps/customer's checkout flow, CheckoutScreen.tsx's
-// `#F1F2F4`) — cards (OrderCard, TodayStatsCard) stay solid white on top
+// `#F1F2F4`) — order cards stay solid white on top
 // of it, same contrast relationship as those screens, per an explicit ask
 // to match it here too.
 const PAGE_BG = '#F1F2F4';
@@ -79,7 +75,6 @@ export function OrdersScreen({ navigation }: Props) {
   const profile = useStoreProfileStore((state) => state.profile);
   const toggleOpen = useStoreProfileStore((state) => state.toggleOpen);
   const loadProfile = useStoreProfileStore((state) => state.loadProfile);
-  const changeStoreLocation = useChangeStoreLocation();
 
   useFocusEffect(useCallback(() => {
     void loadProfile();
@@ -93,72 +88,7 @@ export function OrdersScreen({ navigation }: Props) {
   // a suspension / re-activation done in admin lands without a manual pull.
   useFocusedPoll(loadProfile, 25_000);
 
-  // Real IST-calendar-day-scoped stats (api/stats.ts, GET /partner/stats/
-  // today) — replaces the old client-side derivation from useOrdersStore's
-  // queue, which had no date scoping at all (see TodayStatsCard.tsx's own
-  // former header note on that bug).
-  const queryClient = useQueryClient();
-  const { data: todayStats } = useQuery({
-    queryKey: ['stats-today', queryScope],
-    queryFn: fetchTodayStats,
-    // Cheap server aggregate — a periodic refetch so these numbers never sit
-    // at the global staleTime. Queue changes also invalidate these totals.
-    // React Query pauses intervals while the app is backgrounded.
-    refetchInterval: 30_000,
-  });
   const { data: payoutAccount } = useQuery({ queryKey: [...PAYOUT_ACCOUNT_QUERY_KEY, queryScope], queryFn: fetchPayoutAccount });
-
-  // Stats-affecting projection of the queue — each order's id + status. This
-  // string changes exactly when an event that moves TodayStatsCard's numbers
-  // happens: a new order (pending++), markPacked/reject (pending−−), or an
-  // order reaching 'delivered' (earning + orders-today — useOrdersStore's own
-  // justDelivered transition is what flips that status here). zustand only
-  // re-renders this selector when the string genuinely changes, so the
-  // invalidate effect below fires on those transitions, not on every poll
-  // that returns an unchanged queue.
-  const orderStatusSignature = useOrdersStore((state) =>
-    state.orders.map((order) => `${order.id}:${order.status}`).join('|'),
-  );
-
-  // Real day-boundary refresh, not a periodic poll — schedules exactly at
-  // the next real IST midnight (utils/nextIstMidnight.ts) and reschedules
-  // itself for the following day each time it fires, so a store owner who
-  // leaves this screen open across midnight sees today's numbers reset to
-  // the new day on their own instead of showing yesterday's stats until
-  // the next manual reload.
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    function scheduleMidnightRefresh() {
-      timer = setTimeout(() => {
-        void queryClient.invalidateQueries({ queryKey: ['stats-today'] });
-        scheduleMidnightRefresh();
-      }, msUntilNextIstMidnight());
-    }
-    scheduleMidnightRefresh();
-    return () => clearTimeout(timer);
-  }, [queryClient]);
-
-  // Keep ['stats-today'] in step with the queue the instant it changes, not
-  // only on the 30s refetchInterval above — Pending drops the moment an order
-  // is packed/rejected, and Today's earning jumps the moment a delivery lands.
-  // Driven off orderStatusSignature (above), so it reacts to exactly the
-  // mark-packed/reject mutations and the just-delivered transition. Separate
-  // from the IST-midnight invalidate above, which owns the day rollover, not
-  // intra-day transitions.
-  useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: ['stats-today'] });
-  }, [orderStatusSignature, queryClient]);
-
-  // OrderCard's own onMarkPacked expects a plain (orderId) => void — this
-  // wraps the store's real, throwing action so a failed PATCH surfaces as
-  // an alert instead of an unhandled rejection (same "never bare `void
-  // asyncCall()`" rule this app already learned the hard way, see
-  // features/incoming-order-alert's own note on that exact bug class).
-  function handleMarkPacked(orderId: string) {
-    markPacked(orderId).catch((err) => {
-      Alert.alert('Could not update order', err instanceof ApiError ? err.message : 'Please try again.');
-    });
-  }
 
   const visibleGroups = STATUS_GROUPS.filter(
     (group) => statusFilter === 'all' || statusFilter === group.filterValue
@@ -166,26 +96,18 @@ export function OrdersScreen({ navigation }: Props) {
 
   return (
     <View className="flex-1" style={{ backgroundColor: PAGE_BG }}>
-      {/* Scroll the header with the queue in short windows; reserve room
-          for the fixed bottom navigation, including its safe-area inset. */}
+      <StoreProfileHeader
+        profile={profile}
+        onToggleOpen={toggleOpen}
+        onPressSearch={() => navigation.navigate('OrderHistory', { status: undefined })}
+        onPressSettings={() => navigation.navigate('StoreSettings')}
+      />
+      {/* Keep availability/search/profile fixed while the order queue scrolls.
+          Reserve room for bottom navigation and its safe-area inset. */}
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 96 }}
       >
-      {/* Flat gray page, no gradient wash behind the header. Stat boxes
-          still read as cards on their own (solid white + shadow), same
-          layout/spacing as before, just a gray backdrop under everything
-          now instead of white. */}
-      <StoreProfileHeader
-        profile={profile}
-        onToggleOpen={toggleOpen}
-        onPressLocation={changeStoreLocation}
-        onPressSettings={() => navigation.navigate('StoreSettings')}
-        // No notifications backend yet (specs/05-platform/notifications.md)
-        // — stubbed rather than silently doing nothing, same convention as
-        // apps/customer's HomeSearchBar mic icon.
-        onPressNotifications={() => { }}
-      />
 
       {profile.id.length > 0 && (
         <ProfileSetupBanner profile={profile} hasPayoutAccount={payoutAccount ? payoutAccount.method !== null : undefined} onPress={() => navigation.navigate('StoreSettings')} />
@@ -211,11 +133,6 @@ export function OrdersScreen({ navigation }: Props) {
             {!queueLoading && <Text className="font-semibold text-primary">Tap to retry</Text>}
           </Pressable>
         )}
-        <TodayStatsCard
-          orderCount={todayStats?.ordersToday ?? 0}
-          pendingCount={todayStats?.pendingToday ?? 0}
-          earningTotal={todayStats?.earningToday ?? 0}
-        />
       </View>
 
 
@@ -247,14 +164,12 @@ export function OrdersScreen({ navigation }: Props) {
 
 
       {orders.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-16 py-6" style={{ minHeight: 160 }}>
-          <Text accessibilityLiveRegion="polite" className="text-center text-[15px] font-semibold leading-[21px] text-ink">
-            {queueError ? 'Could not load your orders' : queueLoading ? 'Checking for orders…' : 'No active orders right now'}
-          </Text>
-          <Text className="mt-2 text-center text-[13px] font-medium leading-[19px] text-ink/60">
-            {queueError ? 'Check your connection, then tap Retry above.' : queueLoading ? 'We’re checking your store’s latest orders.' : 'New orders will appear here. View past orders in History & issues.'}
-          </Text>
-        </View>
+        <EmptyOrderSearch
+          error={queueError}
+          hasLoaded={lastUpdatedAt !== null}
+          storeReady={profile.id.length > 0}
+          acceptingOrders={profile.isOpen && !profile.adminSuspended}
+        />
       ) : (
         <View className="gap-3 px-5">
           {visibleGroups.map(
@@ -268,8 +183,8 @@ export function OrdersScreen({ navigation }: Props) {
                     <OrderCard
                       key={order.id}
                       order={order}
-                      onAcknowledge={(id) => { void acknowledgeOrder(id).catch(err => Alert.alert('Could not accept order', err instanceof Error ? err.message : 'Please retry.')); }}
-                      onMarkPacked={handleMarkPacked}
+                      onAcknowledge={acknowledgeOrder}
+                      onMarkPacked={markPacked}
                       onViewOrder={() => navigation.navigate('OrderDetail', { orderId: order.id })}
                     />
                   ))}

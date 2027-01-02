@@ -50,6 +50,7 @@ export interface CreateOrderInput {
 }
 
 export interface ApiOrderItem {
+  packing_state?: 'pending' | 'picked' | 'unavailable';
   id: string;
   product_id: string;
   quantity: number;
@@ -76,7 +77,12 @@ export interface OrderDeliveryAddress {
 }
 
 export interface ApiOrder {
+  original_total?: number;
+  packing_revision?: number;
+  item_refund_pending?: boolean;
+  fulfilment_refund_attempts?: { amount_paise: number; status: string; updated_at: string }[];
   seller_snapshot?: { name: string; address?: string | null; fssaiNumber?: string | null; gstin?: string | null } | null;
+  item_refund?: { amount: number; status: string };
   live_revision?: number;
   rider_id?: string | null;
   estimated_delivery_minutes?: number | null;

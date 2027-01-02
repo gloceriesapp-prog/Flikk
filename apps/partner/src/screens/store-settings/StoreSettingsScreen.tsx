@@ -333,10 +333,21 @@ export function StoreSettingsScreen({ navigation }: Props) {
                 accessibilityLabel="Store name, required"
                 value={name}
                 onChangeText={setName}
+                multiline={false}
                 className="text-[17px] font-semibold text-ink"
                 placeholder="Store name"
                 placeholderTextColor="#9AA5A3"
               />
+              {profile.storeCode ? (
+                <Text
+                  selectable
+                  numberOfLines={1}
+                  accessibilityLabel={`Store ID: ${profile.storeCode}`}
+                  className="text-[13px] font-medium text-ink/60"
+                >
+                  ID: {profile.storeCode}
+                </Text>
+              ) : null}
             </View>
           </View>
           <Text className="text-[12px] font-medium text-ink/60">* Required. Fields marked optional can be left blank.</Text>

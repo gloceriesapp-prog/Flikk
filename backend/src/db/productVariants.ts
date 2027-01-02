@@ -10,6 +10,7 @@ import { AppError } from '../lib/errors.js';
 import type { ProductRow, VariantPayload } from '../lib/products.js';
 
 export interface SaveCatalogueProduct {
+  actorId?: string;
   // null creates a new product.
   productId: string | null;
   // Partner calls pass their own store id: the product must belong to it.
@@ -21,7 +22,8 @@ export interface SaveCatalogueProduct {
 }
 
 export async function saveCatalogueProduct(save: SaveCatalogueProduct): Promise<string> {
-  const { data, error } = await supabase.rpc('save_catalogue_product', {
+  const { data, error } = await supabase.rpc(save.actorId ? 'save_catalogue_product_with_fulfilment' : 'save_catalogue_product', {
+    ...(save.actorId ? { p_actor: save.actorId } : {}),
     p_product: save.productId,
     p_store: save.storeScope,
     p_fields: save.fields,

@@ -36,6 +36,7 @@ Order `status`: `placed → packed → out_for_delivery → delivered`, plus `ca
 | Checkout quote / pricing | `backend/src/lib/checkoutQuote.ts`, `checkoutQuoteService.ts`, `pricing.ts`, `deliveryFees.ts`, `customerPrice.ts` | The only place money is calculated |
 | Checkout attempts | `backend/src/lib/checkoutAttempts.ts` + DB function `create_checkout_attempt` | Atomic, idempotent |
 | Payments (Razorpay) | `backend/src/payments/` | `PAYMENTS.md`, `RAZORPAY_RELEASE.md` |
+| Packing checklist / shortages | `apps/partner/src/features/packing/`, `backend/src/fulfilment/`, fulfilment RPCs | Persistent checks, atomic stock-out, revised bill, scoped partial debts; extend existing refund workers. |
 | Refunds | `backend/src/payments/orderRefunds.ts`, `tripRefunds.ts` | |
 | Commission / payouts | `backend/src/lib/commission.ts`, `backend/src/payouts/`, `earningsBreakdown.ts` | `PAYOUTS.md` |
 | Welcome offer (first orders) | `backend/src/welcome-delivery/`, `packages/welcome-delivery/`, customer `src/features/welcome-delivery/` | Phone-based; README in the backend folder |

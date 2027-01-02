@@ -160,7 +160,7 @@ function AppContent() {
                     needs to interrupt whichever tab is focused. See
                     src/features/incoming-order-alert/IncomingOrderAlert.tsx's
                     own note. */}
-                <IncomingOrderAlert />
+                <IncomingOrderAlert key={sessionEpoch} />
                 <OrderReminderBanner />
                 <DeliveryEarnedBanner />
               </>
