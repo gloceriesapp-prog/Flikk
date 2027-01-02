@@ -1,0 +1,8 @@
+**/.env
+**/.env.*
+**/node_modules
+**/.next
+**/.venv*
+**/*.pem
+**/*.p8
+**/*.log
